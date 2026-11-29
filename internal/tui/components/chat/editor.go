@@ -108,6 +108,12 @@ const (
 	// enterSettle: how long an Enter waits for more pasted keys before it sends.
 	// Short enough not to be felt.
 	enterSettle = 30 * time.Millisecond
+	// pasteStickyGap: once a paste has started, a key this close to the one
+	// before it is still part of it. Redrawing a long buffer takes longer than
+	// pasteBurstGap, and keys queued behind that redraw looked typed: each one
+	// then redrew the whole buffer, so the screen flashed and Esc waited behind
+	// thousands of them.
+	pasteStickyGap = 100 * time.Millisecond
 )
 
 // enterSettledMsg says the Enter with this sequence number was followed by
@@ -120,7 +126,11 @@ type measureMsg struct{}
 // noteKey records a key's arrival and reports whether it belongs to a paste.
 func (m *editorCmp) noteKey() bool {
 	now := m.clock()
-	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap
+	gap := pasteBurstGap
+	if m.measurePending {
+		gap = pasteStickyGap // a paste is under way
+	}
+	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < gap
 	m.lastKeyAt = now
 	if m.pendingEnter != 0 {
 		// Another key before the waiting Enter settled: the Enter was a line
