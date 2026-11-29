@@ -650,7 +650,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				// on them; this turn's own results stay whole.
 				trimmed, dropped := elideOldToolResults(msgHistory, turnStart)
 				if dropped == 0 || ContextOverflowMessage(a.estimateRequest(sessionID, trimmed), a.prov().Model()) != "" {
-					agentMessage.AddFinish(message.FinishReasonError)
+					agentMessage.AddFinish(message.FinishReasonError, over)
 					a.messages.Update(context.Background(), agentMessage)
 					return a.err(errors.New(over))
 				}
