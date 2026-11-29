@@ -126,7 +126,7 @@ func blockLabel(kind string) string {
 	default:
 		c = t.Primary()
 	}
-	return lipgloss.NewStyle().Bold(true).Foreground(c).Render("── " + kind)
+	return lipgloss.NewStyle().Bold(true).Foreground(c).Render("-- " + kind)
 }
 
 func renderMessage(msg string, isUser bool, isFocused bool, width int, info ...string) string {
@@ -825,7 +825,7 @@ func renderToolResponse(toolCall message.ToolCall, response message.ToolResult, 
 	if hidden := strings.Count(response.Content, "\n") + 1 - maxResultHeight; hidden > 0 {
 		note := lipgloss.NewStyle().Faint(true).Italic(true).
 			Foreground(theme.CurrentTheme().TextMuted()).
-			Render(fmt.Sprintf("… %d more lines folded (the model received them all)", hidden))
+			Render(fmt.Sprintf("... %d more lines folded (the model received them all)", hidden))
 		out = lipgloss.JoinVertical(lipgloss.Left, out, note)
 	}
 	return out
