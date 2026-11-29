@@ -35,7 +35,6 @@ func TestFreeTierGeminiCodeAssistShowsInteractiveEffortBar(t *testing.T) {
 	// Arrow keys move effort from default low -> medium -> high, then back to low.
 	dlg.Update(tea.KeyMsg{Type: tea.KeyRight})
 	dlg.Update(tea.KeyMsg{Type: tea.KeyRight})
-	dlg.Update(tea.KeyMsg{Type: tea.KeyRight})
 	if got := dlg.chatGPTEffort(m); got != "high" {
 		t.Fatalf("after two Right arrows got %q, want high", got)
 	}
