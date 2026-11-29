@@ -63,7 +63,7 @@ func TestDisablingFetchRemovesTheWebFetchClaim(t *testing.T) {
 	}
 	// The inverse half: unrelated lines survive, so this is gating and not a
 	// wholesale drop of the section.
-	if !strings.Contains(got, "batch: independent calls") {
+	if !strings.Contains(got, "batch independent calls") {
 		t.Error("ungated lines in the same section must survive")
 	}
 	if !strings.Contains(got, "web_search") {
