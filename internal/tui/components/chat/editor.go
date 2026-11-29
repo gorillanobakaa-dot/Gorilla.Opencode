@@ -695,7 +695,9 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// the one help key every terminal can send: ctrl+? cannot be typed in
 		// macOS Terminal.app (MacBook Air, 2026-10-23). A question that merely
 		// ENDS in "?" is unaffected; only a "?" as the very first keystroke is.
-		if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
+		// While the agent works the box is for steering, and "?" is text there.
+		busy := m.app.CoderAgent != nil && m.app.CoderAgent.IsSessionBusy(m.session.ID)
+		if !busy && msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
 			m.textarea.Value() == "" && len(m.attachments) == 0 {
 			return m, util.CmdHandler(ToggleHelpMsg{})
 		}
