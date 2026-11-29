@@ -108,7 +108,40 @@ func renderMessageFlat(msg string, isUser bool, width int, info ...string) strin
 	return lipgloss.JoinVertical(lipgloss.Left, parts...)
 }
 
+// blockLabel is the one-word heading over each transcript block, each kind in
+// its own colour, so a user turn, the reasoning, a tool call and the answer
+// never read as one run of text (owner, 2026-11-29).
+func blockLabel(kind string) string {
+	t := theme.CurrentTheme()
+	var c lipgloss.TerminalColor
+	switch kind {
+	case "YOU":
+		c = t.Secondary()
+	case "REASONING":
+		c = t.TextMuted()
+	case "TOOL":
+		c = t.Accent()
+	case "STEERING":
+		c = t.Warning()
+	default:
+		c = t.Primary()
+	}
+	return lipgloss.NewStyle().Bold(true).Foreground(c).Render("── " + kind)
+}
+
 func renderMessage(msg string, isUser bool, isFocused bool, width int, info ...string) string {
+	kind := "ANSWER"
+	if isUser {
+		kind = "YOU"
+	}
+	return renderMessageKind(msg, kind, isUser, isFocused, width, info...)
+}
+
+func renderMessageKind(msg string, kind string, isUser bool, isFocused bool, width int, info ...string) string {
+	return lipgloss.JoinVertical(lipgloss.Left, blockLabel(kind), renderMessageBody(msg, isUser, isFocused, width, info...))
+}
+
+func renderMessageBody(msg string, isUser bool, isFocused bool, width int, info ...string) string {
 	t := theme.CurrentTheme()
 
 	if !config.AlternateScreenEnabled() {
@@ -422,7 +455,7 @@ func renderAssistantMessage(
 		//      verbatim, line by line, by the printer.
 		// The reasoning is already in the terminal by this point. Rendering it
 		// again here can only disagree with what was printed.
-		content = renderMessage(thinkingContent, false, msg.ID == focusedUIMessageId, width)
+		content = renderMessageKind(thinkingContent, "REASONING", false, msg.ID == focusedUIMessageId, width)
 	}
 
 	// GORILLA OVERRIDE: tool calls can be hidden, but hiding them saves NOTHING —
@@ -781,7 +814,24 @@ func truncateHeight(content string, height int) string {
 	return content
 }
 
+// renderToolResponse shows a tool result collapsed to maxResultHeight lines and
+// says, dimmed, how many lines were folded away, so a cut result never passes
+// for the whole one (owner, 2026-11-29).
 func renderToolResponse(toolCall message.ToolCall, response message.ToolResult, width int) string {
+	out := renderToolResponseBody(toolCall, response, width)
+	if response.IsError {
+		return out
+	}
+	if hidden := strings.Count(response.Content, "\n") + 1 - maxResultHeight; hidden > 0 {
+		note := lipgloss.NewStyle().Faint(true).Italic(true).
+			Foreground(theme.CurrentTheme().TextMuted()).
+			Render(fmt.Sprintf("… %d more lines folded (the model received them all)", hidden))
+		out = lipgloss.JoinVertical(lipgloss.Left, out, note)
+	}
+	return out
+}
+
+func renderToolResponseBody(toolCall message.ToolCall, response message.ToolResult, width int) string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
@@ -989,12 +1039,12 @@ func renderToolMessage(
 		parts = append(parts, responseContent)
 	}
 
-	content := style.Render(
+	content := lipgloss.JoinVertical(lipgloss.Left, blockLabel("TOOL"), style.Render(
 		lipgloss.JoinVertical(
 			lipgloss.Left,
 			parts...,
 		),
-	)
+	))
 	if nested {
 		content = lipgloss.JoinVertical(
 			lipgloss.Left,
