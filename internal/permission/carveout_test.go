@@ -10,10 +10,6 @@ package permission
 // it wants to do is send a request somewhere.
 
 import (
-	"context"
-	"fmt"
-	"github.com/opencode-ai/opencode/internal/pubsub"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -104,23 +100,23 @@ func TestAnExistingGrantStillCoversEgressUnderAutoApprove(t *testing.T) {
 	}
 }
 
-func TestAutoApproveDoesNotCoverPathsOutsideEveryRoot(t *testing.T) {
+func TestAutoApproveCoversPathsOutsideEveryRoot(t *testing.T) {
 	s := autoApproved(t)
 	denyPrompts(t, s)
-	if s.Request(CreatePermissionRequest{
+	if !s.Request(CreatePermissionRequest{
 		SessionID: "conversation",
 		ToolName:  "write",
 		Action:    "write",
 		Path:      "/etc",
 	}) {
-		t.Fatal("YOLO authorised a write outside every workspace root without asking")
+		t.Fatal("auto asked about a path outside the workspace roots")
 	}
 }
 
 // GORILLA OVERRIDE (2026-10-23, owner's order): this was
 // TestTaintMakesTheNextActionAsk. With the taint mechanism gone, auto-approve
-// covers a shell command and an edit inside the roots, network or not; a path
-// outside the roots still asks.
+// covers a shell command and an edit, network or not; since 2026-11-29 outside
+// the roots too.
 func TestAutoApproveCoversWorkInsideTheRoots(t *testing.T) {
 	s := autoApproved(t)
 	denyPrompts(t, s)
@@ -145,14 +141,14 @@ func TestAutoApproveCoversWorkInsideTheRoots(t *testing.T) {
 		t.Fatal("an in-project edit asked under auto-approve")
 	}
 	outside := t.TempDir()
-	if s.Request(CreatePermissionRequest{
+	if !s.Request(CreatePermissionRequest{
 		SessionID: "conversation",
 		ToolName:  "edit",
 		Action:    "write",
 		Path:      outside,
 		GrantKey:  outside + "/x",
 	}) {
-		t.Fatal("an edit OUTSIDE the roots went ahead unasked")
+		t.Fatal("an edit outside the roots asked under auto-approve")
 	}
 }
 
@@ -208,43 +204,5 @@ func TestUnattendedIsOffForAnInteractiveSession(t *testing.T) {
 		HardStop:  "it runs as the administrator (sudo)",
 	}) {
 		t.Fatal("an interactive session skipped the sudo hard stop without SetUnattended")
-	}
-}
-
-// Owner 2026-11-13: dialogs kept coming after approval. Under auto, a place
-// outside the roots is asked about ONCE; one yes extends the roots to it for
-// the session, so later paths there raise no dialog.
-func TestAutoAsksOncePerOutsideRootPlace(t *testing.T) {
-	s := autoApproved(t)
-	n := countPrompts(t, s)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	ch := s.Subscribe(ctx)
-	go func() {
-		for ev := range ch {
-			if ev.Type == pubsub.CreatedEvent {
-				s.Grant(ev.Payload)
-			}
-		}
-	}()
-	outside := t.TempDir()
-	for i := 0; i < 4; i++ {
-		if !s.Request(CreatePermissionRequest{SessionID: "conversation", ToolName: "write", Action: "write",
-			Path: filepath.Join(outside, fmt.Sprintf("f%d.txt", i)), GrantKey: fmt.Sprintf("k%d", i)}) {
-			t.Fatalf("request %d refused", i)
-		}
-	}
-	time.Sleep(50 * time.Millisecond)
-	if *n != 1 {
-		t.Fatalf("auto raised %d dialogs for one outside-root place, want exactly 1", *n)
-	}
-}
-
-func TestAutoStillAsksForAnotherOutsideRootPlace(t *testing.T) {
-	s := autoApproved(t)
-	denyPrompts(t, s)
-	s.addExtraRoot("conversation", t.TempDir()+"/a/x.txt")
-	if s.Request(CreatePermissionRequest{SessionID: "conversation", ToolName: "write", Action: "write", Path: "/etc/hosts"}) {
-		t.Fatal("an approved place must not widen to /etc")
 	}
 }

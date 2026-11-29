@@ -240,7 +240,7 @@ func shellAsks(svc permission.Service, cmd string) bool {
 // TestTheMacBookAirEvidenceRaisesNoDialog is the evidence table of
 // PERMISSIONS-REWORK-PLAN.md, measured 2026-10-23 with auto-approve on: four
 // dialogs for four harmless steps. Each row now raises none. To see it fail,
-// put back the old mustAskAnyway (every egress asks; taint makes every shell
+// put back the old permission.redLine (every egress asks; taint makes every shell
 // command ask) or remove stripBenignRedirects / isVersionQuery.
 func TestTheMacBookAirEvidenceRaisesNoDialog(t *testing.T) {
 	svc, prompts := evidenceService(t)

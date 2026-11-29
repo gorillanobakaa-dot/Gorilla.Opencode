@@ -10,8 +10,8 @@ package permission
 //
 // WHAT. GORILLA_MANDATE_FILE names a JSON file: {"allow":["bash","edit",...]}.
 // While it is set and readable:
-//   - a request for a tool on the list, with no carve-out (mustAskAnyway:
-//     irreversible, hard stop, path outside the roots), is approved;
+//   - a request for a tool on the list that is not irreversible, not a hard
+//     stop and not outside the roots, is approved;
 //   - every other request that would have raised a dialog is refused at once.
 //     No dialog is published and nothing waits.
 // Irreversible and hard-stop requests are never approved by the mandate.

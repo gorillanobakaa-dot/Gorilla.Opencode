@@ -41,7 +41,7 @@ func isolateMachineState(m *testing.M) int {
 	for _, v := range []string{"XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"} {
 		os.Setenv(v, filepath.Join(tmp, v))
 	}
-	return configtest.Isolate(m)
+	return configtest.IsolateWith(m, configtest.Ask)
 }
 
 // The isolation above is itself a rule: without it these tests pass or fail

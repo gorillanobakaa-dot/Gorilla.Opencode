@@ -86,3 +86,15 @@ func TestWindowsOCRIsTheFallbackWithoutTesseract(t *testing.T) {
 		t.Errorf("doctor does not name the engine: %s", s)
 	}
 }
+
+// The PDF engine built into Windows renders a page without pdftoppm.
+func TestWindowsRendersAScannedPDF(t *testing.T) {
+	dir := t.TempDir()
+	if err := windowsRenderPDF(context.Background(), makeScannedPDF(t, windowsOCRWant), dir, 2); err != nil {
+		t.Fatal(err)
+	}
+	pages, _ := filepath.Glob(filepath.Join(dir, "page*.png"))
+	if len(pages) != 1 {
+		t.Fatalf("pages = %v", pages)
+	}
+}

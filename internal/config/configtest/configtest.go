@@ -65,3 +65,17 @@ func IsolateWith(m *testing.M, setup func()) int {
 	}
 	return m.Run()
 }
+
+// Ask seeds the throwaway config with permissions.mode "ask". Unset means
+// "auto", so a package whose tests are about the question has to say so. Call it
+// from IsolateWith's setup, before any config.Load. A test of the default sets
+// the mode to "" itself.
+func Ask() {
+	path := config.GorillaConfigFile()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		panic("configtest: " + err.Error())
+	}
+	if err := os.WriteFile(path, []byte(`{"permissions":{"mode":"ask"}}`), 0o600); err != nil {
+		panic("configtest: " + err.Error())
+	}
+}
