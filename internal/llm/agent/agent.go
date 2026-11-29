@@ -112,6 +112,9 @@ type agent struct {
 	summarizeProvider provider.Provider
 
 	activeRequests sync.Map
+	// sentSchemas holds, per session, the estimate of the tool definitions the
+	// last request carried; see addedSchemaTokens.
+	sentSchemas sync.Map
 
 	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
 	// is recorded here and applied when the turn ends, instead of being dropped.
@@ -764,7 +767,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	ctx = context.WithValue(ctx, tools.SessionIDContextKey, sessionID)
 	clock := newStreamClock()
 	wireHistory := withPlanDirective(a.agentName, msgHistory)
-	eventChan := a.prov().StreamResponse(ctx, wireHistory, a.visibleTools(sessionID))
+	sentTools := a.visibleTools(sessionID)
+	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
+	eventChan := a.prov().StreamResponse(ctx, wireHistory, sentTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,

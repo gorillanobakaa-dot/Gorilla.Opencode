@@ -31,6 +31,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -112,21 +113,32 @@ func EstimateRequestTokens(systemPrompt string, msgs []message.Message, toolset 
 		}
 	}
 
+	return total + schemaTokens(toolset)
+}
+
+// schemaTokens estimates the tool definitions as they are serialized on the
+// wire: types, enums, nested properties and the required list included, not
+// only the names and top-level descriptions.
+func schemaTokens(toolset []tools.BaseTool) int {
+	total := 0
 	for _, t := range toolset {
 		info := t.Info()
-		total += estimateTokens(info.Name) + estimateTokens(info.Description)
-		for name, schema := range info.Parameters {
-			total += estimateTokens(name)
-			if s, ok := schema.(map[string]any); ok {
-				if d, ok := s["description"].(string); ok {
-					total += estimateTokens(d)
-				}
-			}
-			total += perMessageOverhead
+		total += estimateTokens(info.Name) + estimateTokens(info.Description) + perMessageOverhead
+		schema, err := json.Marshal(map[string]any{"type": "object", "properties": info.Parameters, "required": info.Required})
+		if err == nil {
+			total += estimateTokens(string(schema))
 		}
 	}
-
 	return total
+}
+
+// addedSchemaTokens is what the next request carries in tool definitions that
+// the measured one did not (tool_search loads tools in the middle of a turn).
+func addedSchemaTokens(sent, next int) int {
+	if sent <= 0 || next <= sent {
+		return 0
+	}
+	return next - sent
 }
 
 // MeasuredNextRequest is the size of the request that follows a tool round,
