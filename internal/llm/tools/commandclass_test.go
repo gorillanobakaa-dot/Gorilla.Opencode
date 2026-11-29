@@ -34,6 +34,7 @@ func TestReadOnlyCommandsNeverAsk(t *testing.T) {
 		"rg permission internal", "which python3 git", "command -v brew", "type python3",
 		"uname -a", "sw_vers", "sysctl -n hw.ncpu", "df -h", "du -sh .", "realpath ..",
 		"git status", "git log --oneline -5", "git diff HEAD~1", "ls -la ~/Documents",
+		"git cat-file -p HEAD:go.mod", "git cat-file -t HEAD", "git cat-file --batch-check",
 		"pip3 list", "brew list", "sort names.txt", "diff a.txt b.txt", "shasum -a 256 x.pkg",
 	}
 	for _, cmd := range rows {
@@ -91,6 +92,8 @@ func TestTheseStillAsk(t *testing.T) {
 		"sort -o names.txt names.txt":              "sort writes",
 		"./install.sh --version":                   "a program by path may be one the model just wrote",
 		"python3 install.py":                       "runs a script",
+		"git cat-file --batch-check --filters":     "runs the configured filter program",
+		"git cat-file -p --textconv HEAD:a":        "runs the configured textconv program",
 		"git push --version origin":                "not a version query: three words",
 	}
 	for cmd, why := range rows {

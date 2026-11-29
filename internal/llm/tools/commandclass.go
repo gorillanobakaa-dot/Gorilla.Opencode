@@ -43,6 +43,9 @@ var readOnlyAdditions = []string{
 	"sort", "cut", "tr", "column", "od", "hexdump", "xxd", "strings", "tac", "nl", "zcat",
 	"jq", "readelf", "objdump", "nm",
 	"git count-objects", "git worktree list",
+	// One object by name or its size and type. --textconv and --filters run a
+	// configured program and are in unsafeFlagsFor.
+	"git cat-file -p", "git cat-file -t", "git cat-file -s", "git cat-file -e", "git cat-file --batch-check",
 	// Linux hardware and kernel diagnosis (owner 2026-11-14): all read; the
 	// words that make one write (iw set, ip link set, rfkill block ...) are in
 	// unsafeFlagsFor.
