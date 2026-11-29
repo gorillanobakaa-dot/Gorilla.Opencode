@@ -34,13 +34,49 @@ func localPromptCache(id models.ModelID) []option.RequestOption {
 	return []option.RequestOption{option.WithJSONSet("cache_prompt", true)}
 }
 
-var tunedOnce sync.Map // model name -> struct{}
+// tunedOnce holds, per model name, the state of its tuning. Only an applied
+// tune is final: a failed one is tried again on a later request, up to
+// tuneAttempts, so one failed start does not leave the model untuned for the
+// whole session.
+var tunedOnce sync.Map // model name -> *tuneState
+
+type tuneState struct {
+	mu       sync.Mutex
+	running  bool
+	applied  bool
+	failures int
+}
+
+const tuneAttempts = 3
+
+// begin claims a tuning attempt; false when one is running, one has applied, or
+// the attempts are used up.
+func (s *tuneState) begin() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running || s.applied || s.failures >= tuneAttempts {
+		return false
+	}
+	s.running = true
+	return true
+}
+
+func (s *tuneState) end(applied bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.running = false
+	if applied {
+		s.applied = true
+		return
+	}
+	s.failures++
+}
 
 // tuneTimeout bounds the one call: loading a large model is slow, hanging is not allowed.
 const tuneTimeout = 15 * time.Minute
 
-// ensureTuned runs `fieldkit models tune MODEL --apply` once per process and
-// model, before the first request, when fieldkit is installed. The tuner reads
+// ensureTuned runs `fieldkit models tune MODEL --apply` before a request until it
+// has applied once for this model, when fieldkit is installed. The tuner reads
 // the host and the GGUF, picks the load settings, and loads the model through
 // LM Studio's lms only if it is not loaded already (it never loads a second
 // copy). Nothing is sent anywhere: both programs are local. Any failure is
@@ -50,9 +86,13 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 	if apiModel == "" || !models.IsOnMachine(id) || os.Getenv("GORILLA_LOCAL_TUNE") == "0" {
 		return
 	}
-	if _, dup := tunedOnce.LoadOrStore(apiModel, struct{}{}); dup {
+	v, _ := tunedOnce.LoadOrStore(apiModel, &tuneState{})
+	state := v.(*tuneState)
+	if !state.begin() {
 		return
 	}
+	applied := false
+	defer func() { state.end(applied) }()
 	bin, err := exec.LookPath("fieldkit")
 	if err != nil {
 		logging.Debug("local tune skipped: fieldkit is not installed")
@@ -66,6 +106,7 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 		logging.Debug("local tune did not apply", "model", apiModel, "err", err.Error(), "output", line)
 		return
 	}
+	applied = true
 	logging.Debug("local tune applied", "model", apiModel, "output", line)
 }
 

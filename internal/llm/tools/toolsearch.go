@@ -49,7 +49,7 @@ const ToolSearchToolName = "tool_search"
 
 // minSearchScore is the relevance floor below which a match is treated as no
 // match. See the measurement in searchCatalogue.
-var scoreFloor = 1.2
+const scoreFloor = 1.2
 
 // deferredByDefault names the tools withheld until asked for.
 //
@@ -281,19 +281,8 @@ func NewToolSearchTool(catalogue func() []BaseTool) BaseTool {
 
 func (t *toolSearchTool) Info() ToolInfo {
 	return ToolInfo{
-		Name: ToolSearchToolName,
-		Description: `Load a tool you do not currently have.
-
-Most of this agent's tools are not loaded up front, to keep every turn cheap. You can see their names and one-line summaries below, but NOT their parameters — you cannot call one until you load it here.
-
-Call this the moment you realise you need a capability you have not got. Do not apologise for not having a tool, and do not tell the user a tool is unavailable: search for it first. It will be loaded and stay loaded for the rest of this conversation.
-
-QUERY FORMS
-  select:review               load exactly this tool
-  select:review,patch_port    load several by name
-  port a patch onto a kernel  keywords; the closest matches are loaded
-
-After this returns, call the loaded tool normally. If nothing matches, the capability genuinely does not exist here — say so then, and not before.`,
+		Name:        ToolSearchToolName,
+		Description: `Load a tool you do not have yet; the listed names cannot be called until loaded. query: "select:name1,name2" or keywords. Search before saying a tool is unavailable.`,
 		Parameters: map[string]any{
 			"query": map[string]any{
 				"type":        "string",
@@ -424,6 +413,12 @@ func firstParagraph(s string) string {
 // -flavoured overlap score across name, description and parameter names, which
 // is what the Claude API's bm25 variant searches too.
 func searchCatalogue(candidates []BaseTool, query string, limit int) []BaseTool {
+	return searchCatalogueAbove(candidates, query, limit, scoreFloor)
+}
+
+// searchCatalogueAbove is searchCatalogue with the relevance floor given by the
+// caller: a parameter, not a variable, because searches run concurrently.
+func searchCatalogueAbove(candidates []BaseTool, query string, limit int, floor float64) []BaseTool {
 	if rest, ok := cutPrefixFold(query, "select:"); ok {
 		var out []BaseTool
 		for _, want := range strings.Split(rest, ",") {
@@ -479,7 +474,7 @@ func searchCatalogue(candidates []BaseTool, query string, limit int) []BaseTool 
 		// the model tools that do not do what it wants. It also trims the tail
 		// on good queries, so a search for patch porting stops dragging in the
 		// two tools that merely mention patches.
-		if score >= scoreFloor {
+		if score > 0 && score >= floor {
 			ranked = append(ranked, scored{c, score})
 		}
 	}
@@ -507,10 +502,7 @@ func searchCatalogue(candidates []BaseTool, query string, limit int) []BaseTool 
 // not hypothetical -- was the model abandoning the task with the right tool
 // one word away.
 func searchCatalogueRelaxed(candidates []BaseTool, query string, limit int) []BaseTool {
-	saved := scoreFloor
-	scoreFloor = 0
-	defer func() { scoreFloor = saved }()
-	return searchCatalogue(candidates, query, limit)
+	return searchCatalogueAbove(candidates, query, limit, 0)
 }
 
 func cutPrefixFold(s, prefix string) (string, bool) {
