@@ -226,6 +226,12 @@ func loadoutIDForTool(name string) (string, bool) {
 		return config.BinaryInspectComponentID, true
 	case tools.ArchiveToolName:
 		return config.ArchiveComponentID, true
+	case tools.PeersToolName, tools.SendMessageToolName:
+		return "tool.peers", true
+	case tools.WindowsToolName:
+		return "tool.windows", true
+	case tools.UsageToolName:
+		return "tool.usage", true
 	}
 	return "", false
 }

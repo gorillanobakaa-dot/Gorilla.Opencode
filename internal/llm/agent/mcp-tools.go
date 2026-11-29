@@ -261,6 +261,7 @@ func runLocalTool(ctx context.Context, c MCPClient, sessionID, serverName, toolN
 }
 
 func NewMcpTool(name string, tool mcp.Tool, permissions permission.Service, mcpConfig config.MCPServer) tools.BaseTool {
+	tools.MarkMCPDeferrable(fmt.Sprintf("%s_%s", name, tool.Name))
 	return &mcpTool{
 		mcpName:     name,
 		tool:        tool,

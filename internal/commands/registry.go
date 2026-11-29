@@ -528,7 +528,11 @@ var All = []Command{
 			"message, and you pay for that description each time. Switching off " +
 			"what you are not using makes every message cheaper. This is also " +
 			"where you turn language servers off — press L for all of them at " +
-			"once, or pick them one by one.",
+			"once, or pick them one by one. By default only a one-line pointer " +
+			"for most tools (MCP server tools included) is sent; the AI loads a " +
+			"tool's full description with tool_search only when it needs it. " +
+			"New sessions start at low reasoning effort, and helpers run on the " +
+			"cheapest model of the provider.",
 	},
 	{
 		Name:    "settings",

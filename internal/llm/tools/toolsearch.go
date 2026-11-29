@@ -73,6 +73,29 @@ var deferredByDefault = map[string]bool{
 	// GORILLA (2026-10-21): the forensics pair, used on demand.
 	BinaryInspectToolName: true,
 	ArchiveToolName:       true,
+	// GORILLA FIX (2026-11-29): only bash, edit, view, write, find, patch, files and tool_search
+	// ride every turn. Everything else is one catalogue line until searched:
+	// on a 4 tok/s local model or a satellite link each schema is minutes.
+	DiagnosticsToolName: true,
+	PeersToolName:       true,
+	SendMessageToolName: true,
+	UsageToolName:       true,
+	WindowsToolName:     true,
+	"research":          true,
+}
+
+// mcpDeferred holds MCP tool names: every MCP tool is deferred, since one
+// server alone can add thousands of schema tokens to every turn.
+var (
+	mcpDeferredMu sync.RWMutex
+	mcpDeferred   = map[string]bool{}
+)
+
+// MarkMCPDeferrable registers an MCP tool name as deferred.
+func MarkMCPDeferrable(name string) {
+	mcpDeferredMu.Lock()
+	mcpDeferred[name] = true
+	mcpDeferredMu.Unlock()
 }
 
 // NeverDeferred are the tools that must always be present, whatever else
@@ -171,7 +194,12 @@ func IsDeferrable(name string) bool {
 	if NeverDeferred[name] {
 		return false
 	}
-	return deferredByDefault[name]
+	if deferredByDefault[name] {
+		return true
+	}
+	mcpDeferredMu.RLock()
+	defer mcpDeferredMu.RUnlock()
+	return mcpDeferred[name]
 }
 
 // VisibleTools filters a toolset down to what this session should actually be
@@ -576,7 +604,7 @@ func DeferredCatalogueBlock(all []BaseTool) string {
 		"for the rest of this conversation.\n\n")
 	for _, t := range deferred {
 		info := t.Info()
-		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 100))
+		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 40))
 	}
 	b.WriteString("\nNever tell the user a capability is missing without searching for it first.\n")
 

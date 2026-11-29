@@ -139,7 +139,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// on a slow endpoint saves the most tokens and is the least likely to
 	// reliably notice it should search first. Try it, measure it, keep it if
 	// your model handles it.
-	{ToolSearchComponentID, "Deferred tool loading (tool_search)", "every tool schema is sent on every turn again -- simpler and more reliable for small models, but several thousand tokens more per turn, and adding tools keeps making it worse", 287, false, false},
+	{ToolSearchComponentID, "Deferred tool loading (tool_search, MCP too)", "every tool and MCP schema is sent on every turn again -- simpler and more reliable for small models, but several thousand tokens more per turn, and adding tools keeps making it worse", 287, true, false},
 	{"tool.bio_lookup", "Biology & chemistry databases", "agent loses direct lookup of proteins, genes, structures, compounds, drug labels and pathways; it can still search papers ABOUT them with /research, but it cannot fetch the record itself and will be guessing at accessions and formulas", 506, false, false},
 	{"tool.patch_port", "Patch porting -- forward-port, backport, rebase", "agent loses forward-porting, backporting, rebasing, patch refresh and series porting; it can still run git by hand, but nothing tells it whether a patch applied cleanly, was merged three-way, or was RELOCATED by fuzz -- and those are not the same thing", 734, true, false},
 	// GORILLA (2026-10-10): session-to-session messaging (internal/peers). This
@@ -606,7 +606,7 @@ func LoadoutEnabled(id string) bool {
 	}
 	// GORILLA (P22): a local model gets deferred tool loading while the row is
 	// still at its default. See localtrim.go.
-	if id == ToolSearchComponentID && !v && !loadoutState[localTrimOffKey] && LocalTrimActive() {
+	if id == ToolSearchComponentID && !v && !loadoutState[localTrimOffKey] && LocalTrimActive() && !toolSearchShippedOn() {
 		return true
 	}
 	return v
@@ -630,7 +630,9 @@ func ToggleLoadout(id string) {
 	if !ok {
 		cur = true
 	}
-	if id == ToolSearchComponentID && !cur && LocalTrimActive() {
+	// GORILLA FIX (2026-11-29): deferral now ships ON for everyone, so the
+	// local-trim opt-out branch only applies if a build ships it off again.
+	if id == ToolSearchComponentID && !cur && LocalTrimActive() && !toolSearchShippedOn() {
 		// What the owner SEES is the local trim (row shown on). Pressing the key
 		// means "off": remembered as the opt-out, and pressed again it hands the
 		// row back to the automatic rule.
@@ -1874,3 +1876,13 @@ func init() {
 // IsLowBandwidthOff reports whether the preset switches a component off.
 // Exported so a test can explain WHY the preset saves what it saves.
 func IsLowBandwidthOff(id string) bool { return lowBandwidthOff[id] }
+
+// toolSearchShippedOn reports the shipped default of the deferral row.
+func toolSearchShippedOn() bool {
+	for _, c := range LoadoutComponents {
+		if c.ID == ToolSearchComponentID {
+			return c.Default
+		}
+	}
+	return false
+}
