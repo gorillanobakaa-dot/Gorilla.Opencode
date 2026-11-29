@@ -39,16 +39,16 @@ func TestLocalModelGetsDeferredToolsByDefault(t *testing.T) {
 
 func TestRemoteEndpointModelIsNotTrimmed(t *testing.T) {
 	withCoderModel(t, "remote.p22-b", "https://integrate.api.nvidia.com/v1")
-	if LoadoutEnabled(ToolSearchComponentID) {
-		t.Fatal("a remote endpoint must keep the shipped default (off)")
+	if !LoadoutEnabled(ToolSearchComponentID) {
+		t.Fatal("a remote endpoint must keep the shipped default (on)")
 	}
 }
 
 func TestLocalTrimEnvironmentOptOut(t *testing.T) {
 	withCoderModel(t, "local.p22-c", "http://127.0.0.1:1234/v1")
 	t.Setenv(LocalTrimDisabledEnv, "0")
-	if LoadoutEnabled(ToolSearchComponentID) {
-		t.Fatal("GORILLA_LOCAL_TRIM=0 must switch the trim off")
+	if !LoadoutEnabled(ToolSearchComponentID) {
+		t.Fatal("GORILLA_LOCAL_TRIM=0 must leave the shipped default (on)")
 	}
 }
 
