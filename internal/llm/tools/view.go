@@ -246,6 +246,13 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	//
 	// Images are handled above and are NOT binary as far as this tool is
 	// concerned — they are read with OCR.
+	if md, ok := gaConvert(ctx, filePath); ok {
+		const gaCap = 120000
+		if len(md) > gaCap {
+			md = md[:gaCap] + "\n\n[truncated: converted text exceeds 120000 characters; run `ga md FILE --out FILE.md` and view ranges of it]"
+		}
+		return NewTextResponse("<file kind=\"converted by ga md\">\n" + md + "\n</file>"), nil
+	}
 	if kind := binaryFileKind(filePath); kind != "" {
 		return NewTextErrorResponse(fmt.Sprintf(
 			"%s is a binary file (%s), so its contents are not text and were not read.\n\n"+
