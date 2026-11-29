@@ -139,7 +139,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// on a slow endpoint saves the most tokens and is the least likely to
 	// reliably notice it should search first. Try it, measure it, keep it if
 	// your model handles it.
-	{ToolSearchComponentID, "Deferred tool loading (tool_search)", "every tool schema is sent on every turn again -- simpler and more reliable for small models, but several thousand tokens more per turn, and adding tools keeps making it worse", 287, true, false},
+	{ToolSearchComponentID, "Deferred tool loading (tool_search, MCP too)", "every tool and MCP schema is sent on every turn again -- simpler and more reliable for small models, but several thousand tokens more per turn, and adding tools keeps making it worse", 287, true, false},
 	{"tool.bio_lookup", "Biology & chemistry databases", "agent loses direct lookup of proteins, genes, structures, compounds, drug labels and pathways; it can still search papers ABOUT them with /research, but it cannot fetch the record itself and will be guessing at accessions and formulas", 506, false, false},
 	{"tool.patch_port", "Patch porting -- forward-port, backport, rebase", "agent loses forward-porting, backporting, rebasing, patch refresh and series porting; it can still run git by hand, but nothing tells it whether a patch applied cleanly, was merged three-way, or was RELOCATED by fuzz -- and those are not the same thing", 734, true, false},
 	// GORILLA (2026-10-10): session-to-session messaging (internal/peers). This
