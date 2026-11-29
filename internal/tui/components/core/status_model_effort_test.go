@@ -36,8 +36,8 @@ func TestStatusBarShowsActiveChatGPTEffort(t *testing.T) {
 
 	cfg.Agents[config.AgentCoder] = config.Agent{Model: id, ReasoningEffort: ""}
 	m := statusCmp{width: 140}
-	if got := ansi.Strip(m.model()); !strings.Contains(got, "GPT-6.2-Sol (Medium) (ChatGPT sign-in)") {
-		t.Errorf("default ChatGPT status chip = %q, want (Medium)", got)
+	if got := ansi.Strip(m.model()); !strings.Contains(got, "GPT-6.2-Sol (Low) (ChatGPT sign-in)") {
+		t.Errorf("default ChatGPT status chip = %q, want (Low): new sessions start at low effort", got)
 	}
 
 	cfg.Agents[config.AgentCoder] = config.Agent{Model: id, ReasoningEffort: "xhigh"}

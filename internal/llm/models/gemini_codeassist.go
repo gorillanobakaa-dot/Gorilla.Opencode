@@ -78,7 +78,7 @@ func init() {
 		// already filters to thinking-capable Gemini 2.5+ and 3.x models.
 		clone.CanReason = true
 		if len(clone.ReasoningEfforts) == 0 {
-			clone.DefaultReasoningEffort = "medium"
+			clone.DefaultReasoningEffort = "low"
 			clone.ReasoningEfforts = []ReasoningEffort{
 				{Effort: "low", Description: "Faster responses, lighter reasoning (2K thinking budget)"},
 				{Effort: "medium", Description: "Balanced speed and reasoning quality (8K thinking budget)"},

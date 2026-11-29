@@ -67,7 +67,7 @@ func TestDisplayNameWithEffort(t *testing.T) {
 			{Effort: "ultra"},
 		},
 	}
-	if got := DisplayNameWithEffort(gpt, ""); got != "GPT-6.2-Sol (Medium) (ChatGPT sign-in)" {
+	if got := DisplayNameWithEffort(gpt, ""); got != "GPT-6.2-Sol (Low) (ChatGPT sign-in)" {
 		t.Errorf("default effort = %q", got)
 	}
 	if got := DisplayNameWithEffort(gpt, "xhigh"); got != "GPT-6.2-Sol (XHigh) (ChatGPT sign-in)" {
