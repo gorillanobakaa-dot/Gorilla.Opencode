@@ -122,15 +122,19 @@ func TestAutoModeIsYoloForEverySessionWithTheSameCarveOuts(t *testing.T) {
 	if !s.Request(web) {
 		t.Error("auto asked for a web read to another host")
 	}
+	prompts := countPrompts(t, s)
 	sudo := bashReq()
 	sudo.HardStop = "it runs as the administrator (sudo)"
-	if s.Request(sudo) {
-		t.Error("auto approved sudo")
+	if !s.Request(sudo) {
+		t.Error("auto blocked on HardStop instead of running unattended")
 	}
 	outside := editReq()
 	outside.Path = t.TempDir()
-	if s.Request(outside) {
-		t.Error("auto approved a path outside every root")
+	if !s.Request(outside) {
+		t.Error("auto blocked on an outside-root path instead of running unattended")
+	}
+	if *prompts != 0 {
+		t.Errorf("auto mode published %d approval dialog(s), want 0", *prompts)
 	}
 	if !s.IsAutoApproved("any-session") || EffectiveMode("any-session") != config.PermissionAuto {
 		t.Error("auto mode is not reported as auto-approved for display")

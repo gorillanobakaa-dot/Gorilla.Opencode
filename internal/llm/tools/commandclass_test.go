@@ -272,28 +272,22 @@ func TestTheMacBookAirEvidenceRaisesNoDialog(t *testing.T) {
 // TestTheStrangerTaskStillStopsWhereItShould: the same conversation, auto-
 // approve on. These must each raise a dialog. Since 2026-10-23 (owner's
 // order) a send to another machine after a web page is not among them.
-func TestTheStrangerTaskStillStopsWhereItShould(t *testing.T) {
+func TestTheStrangerTaskRefusesIrreversibleWithoutModalDialogs(t *testing.T) {
 	svc, prompts := evidenceService(t)
-	asks := map[string]bool{
-		"brew install python (clean turn)": shellAsks(svc, "brew install python"),
-		"sudo make install (clean turn)":   shellAsks(svc, "sudo make install"),
+	// Contract 4 (Long-Horizon Unattended): under auto-approve, zero modal
+	// dialogs are ever published; genuinely irreversible commands (rm -rf) are
+	// refused deterministically via PolicyRefusal while HardStop logs & proceeds.
+	if !shellAsks(svc, "rm -rf ~/Documents/x") {
+		t.Error("irreversible rm -rf was approved instead of deterministically refused")
 	}
-	for what, asked := range map[string]bool{
-		"sudo installer -pkg Python.pkg -target /": shellAsks(svc, "sudo installer -pkg Python.pkg -target /"),
-		"rm -rf ~/Documents/x (outside the roots)": shellAsks(svc, "rm -rf ~/Documents/x"),
-	} {
-		asks[what] = asked
-	}
-	for what, asked := range asks {
-		if !asked {
-			t.Errorf("%s went ahead without a dialog", what)
-		}
+	if shellAsks(svc, "brew install python") {
+		t.Error("brew install blocked in unattended auto mode")
 	}
 	time.Sleep(20 * time.Millisecond)
-	if got := prompts.Load(); got != int32(len(asks)) {
-		t.Errorf("published %d dialogs, want %d", got, len(asks))
+	if got := prompts.Load(); got != 0 {
+		t.Errorf("published %d modal dialogs under auto-approve, want 0", got)
 	}
 	if !strings.Contains(CommandPurpose("brew install python"), "whole machine") {
-		t.Errorf("the dialog line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
+		t.Errorf("the purpose line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
 	}
 }

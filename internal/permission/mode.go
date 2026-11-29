@@ -103,26 +103,29 @@ func (s *permissionService) modeDecision(opts CreatePermissionRequest, root stri
 		// refused: /plan could not write its own plan. Test the file.
 		if (opts.ToolName == "write" || opts.ToolName == "edit") &&
 			(isPlanDocument(opts.GrantKey) || isPlanDocument(opts.Path)) {
-			if s.mustAskAnyway(opts, root) == "" {
+			if opts.Irreversible == "" {
 				return true, true
 			}
-			// Outside the workspace (e.g. an Improvements folder on the
-			// Desktop): the person decides, as in ask mode, instead of a refusal.
-			return false, false
+			s.markPolicyRefusal(root, "this cannot be undone ("+opts.Irreversible+")")
+			return true, false
 		}
-		// GORILLA FIX (2026-11-23): shell commands ask instead of being
-		// refused outright. Read-only ones already run without a dialog; the
-		// rest (python -m fieldkit size find, OCR helpers) were blocked, which
-		// left the model unable to read anything and was called sabotage.
 		if opts.ToolName == "bash" {
 			return false, false
 		}
 		s.markPolicyRefusal(root, PlanModeRefusal(opts.ToolName))
 		return true, false
 	case config.PermissionAcceptEdits:
-		if editTools[opts.ToolName] && s.mustAskAnyway(opts, root) == "" {
+		if editTools[opts.ToolName] && opts.Irreversible == "" && opts.HardStop == "" && s.inAllowedRoot(opts.Path, root) {
 			return true, true
 		}
 	}
 	return false, false
+}
+
+func (s *permissionService) inAllowedRoot(p, root string) bool {
+	if p == "" || p == "." {
+		return true
+	}
+	_, inRoot := config.RootFor(p)
+	return inRoot || s.inExtraRoot(root, p)
 }

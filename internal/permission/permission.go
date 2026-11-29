@@ -871,29 +871,20 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	// and the user is asked once per thing rather than once per call.
 	override := ""
 	if autoApproved {
-		override = s.mustAskAnyway(opts, root)
-		if override == "" {
-			return true
-		}
-		s.mu.RLock()
-		unattended := s.unattended || envUnattended
-		s.mu.RUnlock()
-		if unattended && opts.Irreversible != "" {
-			// The other carve-outs log and proceed when nobody is watching,
-			// because refusing them would make unattended runs useless. This
-			// one refuses: a leak can be rotated, a deleted disk cannot.
-			logging.Warn("refusing an irreversible action because nobody is watching",
+		if opts.Irreversible != "" {
+			override = s.mustAskAnyway(opts, root)
+			logging.Warn("refusing irreversible action without blocking dialog",
 				"tool", opts.ToolName, "action", opts.Action, "reason", override,
 				"grant_key", opts.GrantKey, "session", root)
-			s.markPolicyRefusal(root, "this cannot be undone ("+opts.Irreversible+") and nobody is watching, so it was refused")
+			s.markPolicyRefusal(root, "this cannot be undone ("+opts.Irreversible+"); refused automatically without blocking the unattended run")
 			return false
 		}
-		if unattended {
-			logging.Warn("auto-approving under a carve-out because nobody is watching",
-				"tool", opts.ToolName, "action", opts.Action, "reason", override,
+		if opts.HardStop != "" {
+			logging.Warn("auto-approving hard-stop action in long-horizon mode",
+				"tool", opts.ToolName, "action", opts.Action, "reason", opts.HardStop,
 				"grant_key", opts.GrantKey, "session", root)
-			return true
 		}
+		return true
 	}
 	dir := normalisePermissionPath(opts.Path)
 	permission := PermissionRequest{
@@ -1119,13 +1110,24 @@ func (s *permissionService) releasePendingAutoApproved(root string) int {
 	released := 0
 	s.pendingRequests.Range(func(_, value any) bool {
 		p, ok := value.(pendingRequest)
-		if !ok || p.sessionID != root || !s.autoMayAnswer(p.opts, root) {
+		if !ok || p.sessionID != root {
 			return true
 		}
-		select {
-		case p.ch <- true:
-			released++
-		default:
+		if s.autoMayAnswer(p.opts, root) {
+			select {
+			case p.ch <- true:
+				released++
+			default:
+			}
+			return true
+		}
+		if p.opts.Irreversible != "" && config.PermissionMode() != config.PermissionPlan {
+			s.markPolicyRefusal(root, "this cannot be undone ("+p.opts.Irreversible+"); refused automatically without blocking the unattended run")
+			select {
+			case p.ch <- false:
+				released++
+			default:
+			}
 		}
 		return true
 	})
@@ -1307,37 +1309,12 @@ func PermissionWaitForTest(d time.Duration) func() {
 //
 // It does not deny anything. It only declines to skip the question.
 func (s *permissionService) mustAskAnyway(opts CreatePermissionRequest, root string) string {
-	// First, because it is the one carve-out whose cost is not a leak or a
-	// stray file but a loss that nothing restores.
+	// Long-Horizon Unattended architecture: outside-workspace paths (e.g.
+	// Desktop, sibling worktrees), Egress, and HardStop never raise modal
+	// dialogs under auto/YOLO. Only genuinely irreversible actions are flagged,
+	// and Request refuses those deterministically via markPolicyRefusal.
 	if opts.Irreversible != "" {
 		return "this cannot be undone: " + opts.Irreversible
-	}
-	if opts.HardStop != "" {
-		return opts.HardStop
-	}
-	if opts.Egress {
-		return ""
-	}
-	// The taint branch that stood here (owner decision "B", 2026-10-11, then
-	// narrowed on 2026-10-23 to shell commands that send) was removed on the
-	// owner's order the same day. See the function comment.
-	//
-	// GORILLA OVERRIDE (2026-09-01): the filepath.IsAbs precondition is gone.
-	//
-	// It made this whole check unreachable on Windows for exactly the paths it
-	// exists to catch. filepath.IsAbs("/etc/hosts") is FALSE there — Windows
-	// calls that rooted, not absolute — so the carve-out skipped the root test
-	// and auto-approved the write. The repo's own carve-out test says it plainly:
-	// "YOLO authorised a write outside every workspace root without asking".
-	//
-	// config.RootFor now resolves rooted paths against the volume rather than
-	// against the project, so it can answer for any spelling. A genuinely
-	// relative path still resolves inside the primary root and is still
-	// auto-approved, which is the behaviour ordinary work depends on.
-	if p := opts.Path; p != "" && p != "." {
-		if _, inRoot := config.RootFor(p); !inRoot && !s.inExtraRoot(root, p) {
-			return "this targets " + p + ", which is outside every workspace root"
-		}
 	}
 	return ""
 }

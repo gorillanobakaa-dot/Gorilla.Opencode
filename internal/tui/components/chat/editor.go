@@ -81,9 +81,11 @@ type editorCmp struct {
 	// a line break when a key came just before it, and otherwise it waits
 	// enterSettle: if another key arrives in that time it was a line break too,
 	// and only an Enter followed by silence sends.
-	lastKeyAt    time.Time
-	pendingEnter int // sequence number of the Enter waiting to send; 0 = none
-	enterSeq     int
+	lastKeyAt        time.Time
+	pasting          bool
+	cancelDrainUntil time.Time
+	pendingEnter     int // sequence number of the Enter waiting to send; 0 = none
+	enterSeq         int
 	// measurePending: a measureMsg is on its way; the height is measured once
 	// per paste, not once per pasted key.
 	measurePending bool
@@ -102,12 +104,17 @@ type editorCmp struct {
 }
 
 const (
-	// pasteBurstGap: a key closer than this to the one before it belongs to a
-	// paste. Console paste events are microseconds apart; key repeat is ~33 ms.
-	pasteBurstGap = 8 * time.Millisecond
+	// pasteBurstGap: initial inter-key threshold that enters paste burst mode.
+	pasteBurstGap = 20 * time.Millisecond
+	// pasteActiveGap: once a paste burst is active (pasting == true or pasteBuf
+	// non-empty), keep batching through ConPTY / render hiccups up to 150 ms so
+	// a slow frame never breaks out into per-character redraws.
+	pasteActiveGap = 150 * time.Millisecond
 	// enterSettle: how long an Enter waits for more pasted keys before it sends.
-	// Short enough not to be felt.
-	enterSettle = 30 * time.Millisecond
+	enterSettle = 40 * time.Millisecond
+	// pasteCancelDrain: after Esc/Ctrl+C cancels an active paste, drop trailing
+	// ConPTY paste records still queued in the pipe for this short window.
+	pasteCancelDrain = 60 * time.Millisecond
 )
 
 // enterSettledMsg says the Enter with this sequence number was followed by
@@ -120,7 +127,11 @@ type measureMsg struct{}
 // noteKey records a key's arrival and reports whether it belongs to a paste.
 func (m *editorCmp) noteKey() bool {
 	now := m.clock()
-	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap
+	gap := pasteBurstGap
+	if m.pasting || len(m.pasteBuf) > 0 {
+		gap = pasteActiveGap
+	}
+	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < gap
 	m.lastKeyAt = now
 	if m.pendingEnter != 0 {
 		// Another key before the waiting Enter settled: the Enter was a line
@@ -129,24 +140,54 @@ func (m *editorCmp) noteKey() bool {
 		m.pasteBuf = append(m.pasteBuf, '\n')
 		burst = true
 	}
+	m.pasting = burst
 	return burst
 }
 
-// bufferPasted holds a pasted character back instead of handing it to the
-// textarea, and reports whether it did. bubbles' textarea re-hashes every line
-// on each Update (cursorLineNumber), so a 15K-character paste fed to it one key
-// at a time took tens of seconds; flushPaste inserts the lot in one call.
+func normalisePastedRunes(rs []rune) []rune {
+	out := make([]rune, 0, len(rs))
+	for i := 0; i < len(rs); i++ {
+		if rs[i] == '\r' {
+			out = append(out, '\n')
+			if i+1 < len(rs) && rs[i+1] == '\n' {
+				i++
+			}
+			continue
+		}
+		out = append(out, rs[i])
+	}
+	return out
+}
+
+// bufferPasted holds a pasted character (or bracketed paste chunk) back instead
+// of handing it to the textarea one rune at a time, and reports whether it did.
 func (m *editorCmp) bufferPasted(k tea.KeyMsg) bool {
-	if !m.textarea.Focused() || k.Paste || k.Alt {
+	if !m.textarea.Focused() || k.Alt {
 		return false
+	}
+	if k.Paste {
+		switch k.Type {
+		case tea.KeyRunes:
+			m.pasteBuf = append(m.pasteBuf, normalisePastedRunes(k.Runes)...)
+		case tea.KeySpace:
+			m.pasteBuf = append(m.pasteBuf, ' ')
+		case tea.KeyEnter:
+			m.pasteBuf = append(m.pasteBuf, '\n')
+		default:
+			return false
+		}
+		m.pasting = true
+		return true
 	}
 	switch k.Type {
 	case tea.KeyRunes:
-		m.pasteBuf = append(m.pasteBuf, k.Runes...)
+		m.pasteBuf = append(m.pasteBuf, normalisePastedRunes(k.Runes)...)
 	case tea.KeySpace:
 		m.pasteBuf = append(m.pasteBuf, ' ')
 	case tea.KeyEnter:
 		m.pasteBuf = append(m.pasteBuf, '\n')
+	case tea.KeyTab:
+		m.pasteBuf = append(m.pasteBuf, '\t')
 	default:
 		return false
 	}
@@ -259,7 +300,7 @@ const (
 	// it (textarea.go:1028), so a long pasted prompt was silently truncated at 99
 	// newlines regardless of CharLimit being -1. 300 lines holds ~2000 words even if
 	// every line is short.
-	editorBufferLines = 300
+	editorBufferLines = 5000
 )
 
 // overflowArrow marks lines scrolled out of sight above the input.
@@ -338,21 +379,39 @@ func (m *editorCmp) measuredRows() int {
 }
 
 func (m *editorCmp) measureRows() int {
+	val := m.textarea.Value()
+	if val == "" {
+		return minEditorHeight
+	}
+	w := m.textarea.Width()
+	// Fast path for large multi-line drafts (> maxEditorHeight+2 logical lines):
+	// rendering a 5000-row ANSI textarea per measurement caused severe ConPTY lag
+	// and screen flashing on large pastes. Compute wrapped visual rows directly.
+	if logical := strings.Count(val, "\n") + 1; logical > maxEditorHeight+2 {
+		if w <= 1 {
+			return logical
+		}
+		usable := max(1, w-2)
+		total := 0
+		for _, line := range strings.Split(val, "\n") {
+			n := ansi.StringWidth(line)
+			if n <= usable {
+				total++
+			} else {
+				total += (n + usable - 1) / usable
+			}
+		}
+		return max(minEditorHeight, total)
+	}
+	probeHeight := min(editorBufferLines, maxEditorHeight*4)
 	originalHeight := m.textarea.Height()
 	probe := m.textarea
-	probe.SetHeight(editorBufferLines)
-	// Re-apply the value so the probe rebuilds bubbles' wrapped-line cache and
-	// viewport content at the probe height rather than reusing the live one-row
-	// viewport snapshot.
-	probe.SetValue(m.textarea.Value())
-	// A textarea renders its configured height even when the value is short, so
-	// trim the probe's trailing blank rows before counting its actual content.
+	probe.SetHeight(probeHeight)
+	probe.SetValue(val)
 	lines := strings.Split(ansi.Strip(probe.View()), "\n")
 	for len(lines) > 1 && strings.TrimSpace(lines[len(lines)-1]) == "" {
 		lines = lines[:len(lines)-1]
 	}
-	// bubbles' model contains shared internal state; restore the live viewport
-	// after probing so measurement cannot itself expand the visible editor.
 	m.textarea.SetHeight(originalHeight)
 	rows := len(lines)
 	if rows < minEditorHeight {
@@ -621,19 +680,43 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	burst := false // this key is part of a paste (see lastKeyAt)
 	if km, ok := msg.(tea.KeyMsg); ok {
-		burst = m.noteKey()
-		if burst && m.bufferPasted(km) {
-			return m, m.scheduleMeasure() // nothing on screen changed: frameKnown holds
+		// Priority cancellation (#1): Esc or Ctrl+C immediately aborts any active
+		// or pending paste without sending and drains trailing ConPTY paste keys.
+		if km.Type == tea.KeyEsc || km.Type == tea.KeyCtrlC {
+			hadPaste := len(m.pasteBuf) > 0 || m.pendingEnter != 0 || m.pasting
+			m.pasteBuf = m.pasteBuf[:0]
+			m.pendingEnter = 0
+			m.pasting = false
+			m.measurePending = false
+			m.lastKeyAt = time.Time{}
+			if hadPaste {
+				m.cancelDrainUntil = m.clock().Add(pasteCancelDrain)
+				m.frameKnown = false
+				if km.Type == tea.KeyEsc {
+					return m, nil
+				}
+			}
+		} else if !m.cancelDrainUntil.IsZero() && m.clock().Before(m.cancelDrainUntil) {
+			m.cancelDrainUntil = m.clock().Add(pasteCancelDrain)
+			return m, nil
+		} else {
+			m.cancelDrainUntil = time.Time{}
+			if km.Paste && m.bufferPasted(km) {
+				m.lastKeyAt = m.clock()
+				return m, m.scheduleMeasure()
+			}
+			burst = m.noteKey()
+			if burst && m.bufferPasted(km) {
+				return m, m.scheduleMeasure() // nothing on screen changed: frameKnown holds
+			}
 		}
 	}
 	if _, ok := msg.(measureMsg); ok {
 		m.measurePending = false
 		if m.clock().Sub(m.lastKeyAt) < enterSettle {
-			// Still pasting. No flush and no redraw yet: every redraw is output
-			// the console must parse, and on Windows that held up reading the
-			// rest of the paste (measured: ~200 records/s instead of thousands).
 			return m, m.scheduleMeasure()
 		}
+		m.pasting = false
 	}
 	m.frameKnown = false
 	// Whatever is handled next sees the paste so far as text in the box.
@@ -686,7 +769,8 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// macOS Terminal.app (MacBook Air, 2026-10-23). A question that merely
 		// ENDS in "?" is unaffected; only a "?" as the very first keystroke is.
 		if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
-			m.textarea.Value() == "" && len(m.attachments) == 0 {
+			m.textarea.Value() == "" && len(m.attachments) == 0 &&
+			(m.app == nil || m.app.CoderAgent == nil || !m.app.CoderAgent.IsSessionBusy(m.session.ID)) {
 			return m, util.CmdHandler(ToggleHelpMsg{})
 		}
 		if key.Matches(msg, DeleteKeyMaps.AttachmentDeleteMode) {
@@ -751,7 +835,11 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Hanlde Enter key
 		if m.textarea.Focused() && key.Matches(msg, editorMaps.Send) {
-			if msg.Type != tea.KeyEnter || msg.Paste {
+			if msg.Paste {
+				m.textarea.InsertString("\n")
+				return m, m.scheduleMeasure()
+			}
+			if msg.Type != tea.KeyEnter {
 				return m, m.pressEnter() // ctrl+s cannot come from a paste
 			}
 			// An Enter inside a burst never gets here: bufferPasted took it as a

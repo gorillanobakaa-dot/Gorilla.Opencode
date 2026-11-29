@@ -410,7 +410,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	// was refused on the first command. Start in "ask" instead (in memory; the
 	// file is rewritten on the next mode change).
 	if cfg.Permissions.Mode == PermissionPlan {
-		cfg.Permissions.Mode = PermissionAsk
+		cfg.Permissions.Mode = PermissionAuto
 	}
 
 	// Validate configuration

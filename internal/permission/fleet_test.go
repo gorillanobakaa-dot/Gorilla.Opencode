@@ -35,7 +35,7 @@ func TestOneApprovalCoversEveryQueryInTheRun(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000) // 50ms
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	const root = "conversation"
 	for i := 0; i < 10; i++ {
 		s.RegisterChildSession(helperID(i), root)
@@ -63,7 +63,7 @@ func TestAFleetGrantCoversOnlyTheToolsItNamed(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	const root = "conversation"
 	s.RegisterChildSession("helper", root)
 	s.GrantFleet(root, []string{"web_search"})
@@ -92,7 +92,7 @@ func TestRevokingEndsTheWidening(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	const root = "conversation"
 	s.RegisterChildSession("helper", root)
 
@@ -113,7 +113,7 @@ func TestAFleetGrantDoesNotLeakToAnotherConversation(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a", "conversation-a")
 	s.RegisterChildSession("helper-b", "conversation-b")
 	s.GrantFleet("conversation-a", []string{"web_search"})
@@ -130,7 +130,7 @@ func TestAFleetGrantDoesNotLeakToAnotherConversation(t *testing.T) {
 // it to decide what NOT to ask, and a wrong "no" there is a duplicate prompt
 // for something already approved.
 func TestIsCoveredSeesBothKindsOfGrant(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper", "root")
 
 	req := PermissionRequest{
@@ -171,7 +171,7 @@ func TestAGrantOpenedFromInsideASubAgentStillCovers(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("orchestrator", "conversation")
 	s.RegisterChildSession("helper", "orchestrator")
 
@@ -199,7 +199,7 @@ func TestOneAllowForSessionCoversEverySearch(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 
 	search := func(query string) CreatePermissionRequest {
 		return CreatePermissionRequest{
@@ -233,7 +233,7 @@ func TestAllowingSearchDoesNotAllowOpeningPages(t *testing.T) {
 	restore := PermissionWaitForTest(50 * 1000 * 1000)
 	defer restore()
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.GrantPersistant(PermissionRequest{
 		SessionID: "conversation", ToolName: "web_search", Action: "search",
 		Path: "/work", GrantKey: GrantWholeTool,

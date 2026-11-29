@@ -89,7 +89,7 @@ func TestSessionGrantCoversTheDirectoryItWasGivenFor(t *testing.T) {
 	const session = "s1"
 	project := "/home/user/project"
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.sessionPermissions = append(s.sessionPermissions, PermissionRequest{
 		SessionID: session,
 		ToolName:  "edit",

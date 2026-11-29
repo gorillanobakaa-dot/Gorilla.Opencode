@@ -31,6 +31,10 @@ func familyService(t *testing.T) *permissionService {
 	if _, err := config.Load(t.TempDir(), false); err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
+	if err := config.SetPermissionMode(config.PermissionAsk); err != nil {
+		t.Fatalf("SetPermissionMode(ask): %v", err)
+	}
+	t.Cleanup(func() { _ = config.SetPermissionMode(config.PermissionAuto) })
 	RegisterFamilyMatcher(familyTool, wordPrefixMatcher)
 	s := NewPermissionService().(*permissionService)
 	denyPrompts(t, s) // an uncovered request is published, unanswered, denied in 50ms
@@ -173,12 +177,13 @@ func TestUnderAutoApproveAFamilyStillAsksForTheCarveOuts(t *testing.T) {
 	if s.Request(r) {
 		t.Error("auto-approve + family covered an irreversible request")
 	}
-	// A hard stop asks; only a grant the person chose for it covers it (a
-	// carve-out falls through to grant matching, it does not deny).
+	// Contract 4 (Long-Horizon Unattended): under auto-approve, HardStop logs
+	// and proceeds without raising a blocking modal dialog; Irreversible above
+	// is deterministically refused.
 	r = familyReq("brew install git")
 	r.HardStop = "it installs software for the whole machine"
-	if s.Request(r) {
-		t.Error("auto-approve covered a hard stop no grant covers")
+	if !s.Request(r) {
+		t.Error("auto-approve blocked on a hard stop instead of proceeding unattended")
 	}
 }
 

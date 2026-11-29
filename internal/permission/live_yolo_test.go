@@ -20,6 +20,10 @@ func newLiveService(t *testing.T, wait time.Duration) *permissionService {
 	if _, err := config.Load(t.TempDir(), false); err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
+	if err := config.SetPermissionMode(config.PermissionAsk); err != nil {
+		t.Fatalf("SetPermissionMode(ask): %v", err)
+	}
+	t.Cleanup(func() { _ = config.SetPermissionMode(config.PermissionAuto) })
 	t.Cleanup(PermissionWaitForTest(wait))
 	return NewPermissionService().(*permissionService)
 }
@@ -87,7 +91,7 @@ func TestYoloMidRunStillAsksAboutWhatCannotBeUndone(t *testing.T) {
 	}
 }
 
-func TestYoloMidRunStillAsksOutsideEveryRoot(t *testing.T) {
+func TestYoloMidRunReleasesOutsideRootWithoutModalDialog(t *testing.T) {
 	s := newLiveService(t, 300*time.Millisecond)
 	req := ordinaryEdit()
 	req.Path = "/definitely/not/a/workspace/root/file.txt"
@@ -97,8 +101,8 @@ func TestYoloMidRunStillAsksOutsideEveryRoot(t *testing.T) {
 
 	s.AutoApproveSession("conversation")
 
-	if ok := <-got; ok {
-		t.Fatal("YOLO turned on mid-run approved a write outside every workspace root without asking")
+	if ok := <-got; !ok {
+		t.Fatal("YOLO turned on mid-run left an outside-root request blocked instead of approving it")
 	}
 }
 

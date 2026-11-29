@@ -82,16 +82,17 @@ func SetWebPermission(v string) error {
 	return updateCfgFile(func(c *Config) { c.Permissions.Web = v })
 }
 
-// PermissionMode reports the standing mode; "ask" until something is set.
+// PermissionMode reports the standing mode; "auto" (long-horizon unattended)
+// unless the person explicitly picked ask, accept-edits, or plan.
 func PermissionMode() string {
 	if cfg == nil {
-		return PermissionAsk
+		return PermissionAuto
 	}
 	switch cfg.Permissions.Mode {
-	case PermissionAcceptEdits, PermissionPlan, PermissionAuto:
+	case PermissionAsk, PermissionAcceptEdits, PermissionPlan, PermissionAuto:
 		return cfg.Permissions.Mode
 	}
-	return PermissionAsk
+	return PermissionAuto
 }
 
 // NormalisePermissionMode accepts the spellings people type and returns the
@@ -142,7 +143,7 @@ func PermissionModeLayman(mode string) string {
 	case PermissionPlan:
 		return "read-only: nothing is changed or run; the AI describes what it would do"
 	case PermissionAuto:
-		return "approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace"
+		return "autonomous long-horizon mode (default): runs without approval dialogs; irreversible destructive actions are refused automatically"
 	}
 	return "every change asks once; answer \"allow for session\" or \"allow family\" to stop repeats"
 }
@@ -156,7 +157,7 @@ func init() {
 			"plan: read-only, the AI describes instead of doing. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. " +
 			"Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not \"ask\".",
 		Kind:    KindEnum,
-		Default: PermissionAsk,
+		Default: PermissionAuto,
 		Options: PermissionModes,
 		Get:     func() any { return PermissionMode() },
 		Set: func(v any) error {

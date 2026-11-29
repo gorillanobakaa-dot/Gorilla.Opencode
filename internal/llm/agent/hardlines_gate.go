@@ -53,7 +53,7 @@ func hardlinesToolName(tool string) string {
 	case "edit", "patch":
 		return "Edit"
 	case "view":
-		return "Read"
+		return "view"
 	}
 	return ""
 }
