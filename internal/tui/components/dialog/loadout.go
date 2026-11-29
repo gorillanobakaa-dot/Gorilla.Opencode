@@ -154,7 +154,8 @@ var loadoutKeys = loadoutKeyMap{
 const (
 	rowPace  = 0 // "AI request speed" dial
 	rowLeash = 1 // "Extra AI helpers" dial
-	numDials = 2
+	rowSize  = 2 // prompt size for the current model
+	numDials = 3
 )
 
 func loadoutRowCount() int {
@@ -282,6 +283,10 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					util.ReportInfo("Selected: "+subAgentLabel()),
 				)
 			}
+			if m.selectedIdx == rowSize {
+				m.recordApplied(rowSize, "SAVED: prompt size = "+config.PromptProfile(config.CoderModelID()))
+				return m, nil
+			}
 			if e, ok := extraAtRow(m.selectedIdx); ok {
 				now := !config.ExtraEnabled(e.ID)
 				if err := config.SetExtra(e.ID, now); err != nil {
@@ -356,6 +361,17 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// promptSizeDesc names the current model's profile and what it costs.
+func promptSizeDesc() string {
+	switch config.PromptProfile(config.CoderModelID()) {
+	case config.ProfileCompact:
+		return "compact: fewer instructions (figures here show full)"
+	case config.ProfileMinimal:
+		return "minimal: core rules only (figures here show full)"
+	}
+	return "full: every instruction you left on"
+}
+
 func (m *loadoutDialogCmp) recordApplied(row int, note string) {
 	m.lastAppliedRow = row + 1 // 1-based so zero value means "none yet"
 	m.lastAppliedNote = note
@@ -366,6 +382,13 @@ func (m *loadoutDialogCmp) recordApplied(row int, note string) {
 // tool row it does nothing (those toggle with space). dir<0 = less, dir>0 = more.
 func (m *loadoutDialogCmp) adjustSelected(dir int) tea.Cmd {
 	switch m.selectedIdx {
+	case rowSize:
+		p, err := config.StepPromptProfile(config.CoderModelID(), dir)
+		if err != nil {
+			return util.ReportError(err)
+		}
+		m.recordApplied(rowSize, "SAVED: prompt size = "+p)
+		return tea.Batch(util.CmdHandler(LoadoutChangedMsg{}), util.ReportInfo("Prompt size for this model: "+p))
 	case rowPace:
 		config.StepRateLimitRPM(dir)
 		m.recordApplied(rowPace, "SAVED: AI server pace = "+rateLimitLabel())
@@ -659,6 +682,7 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	var rows []string
 	rows = append(rows, dialRow(rowPace, m.selectedIdx == rowPace, "AI SERVER requests — pace-setter", paceDesc()))
 	rows = append(rows, dialRow(rowLeash, m.selectedIdx == rowLeash, "GORILLA AGENTS/SUBAGENTS — leash", leashDesc()))
+	rows = append(rows, dialRow(rowSize, m.selectedIdx == rowSize, "PROMPT SIZE for this model", promptSizeDesc()))
 
 	// --- Section 2: switch features on/off ---
 	featHeader := base.Foreground(t.Primary()).Bold(true).Width(w).
@@ -796,7 +820,7 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	}
 	parts = append(parts,
 		dialHeader,
-		rows[rowPace], rows[rowLeash], "",
+		rows[rowPace], rows[rowLeash], rows[rowSize], "",
 		featHeader,
 		lipgloss.JoinVertical(lipgloss.Left, shown...),
 	)

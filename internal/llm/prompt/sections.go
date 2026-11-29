@@ -225,14 +225,14 @@ func CoderSections() []Section {
 // If every section is off, fall back to the whole factory prompt. Turning
 // everything off is a lobotomy rather than a configuration, and an empty system
 // prompt fails silently — the agent just gets worse with no error to explain it.
-func assembleCoderPrompt() string {
+func assembleCoderPrompt(modelID string) string {
 	secs := CoderSections()
 	if len(secs) == 0 {
 		return applyToolGates(Factory(PromptCoder))
 	}
 	var keep []string
 	for _, s := range secs {
-		if !config.LoadoutEnabled(s.ID) {
+		if !config.LoadoutEnabled(s.ID) || !config.ProfileKeeps(modelID, strings.TrimPrefix(s.ID, sectionIDPrefix)) {
 			continue
 		}
 		// Gate individual lines on the tools they describe, then drop a section
