@@ -159,11 +159,14 @@ func TestASlowRedrawDoesNotEndThePaste(t *testing.T) {
 	for _, k := range consoleKeys("ab") {
 		m.Update(k)
 	}
-	for _, k := range consoleKeys("cdef") {
-		*clock = clock.Add(40 * time.Millisecond) // the redraw before this key
+	*clock = clock.Add(40 * time.Millisecond)
+	m.Update(measureMsg{})                     // the settle fires and the paste so far is inserted
+	*clock = clock.Add(200 * time.Millisecond) // a slow redraw
+	m.View()
+	for _, k := range consoleKeys("cd") {
 		m.Update(k)
 	}
-	if got := string(m.pasteBuf); got != "bcdef" {
-		t.Fatalf("keys left the paste after a slow redraw: buffered %q, want \"bcdef\"", got)
+	if got := string(m.pasteBuf); got != "cd" {
+		t.Fatalf("keys queued behind a slow redraw left the paste: buffered %q, want \"cd\"", got)
 	}
 }

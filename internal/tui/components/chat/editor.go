@@ -92,6 +92,13 @@ type editorCmp struct {
 	// frame is the last View; frameKnown says nothing has changed since.
 	frame      string
 	frameKnown bool
+
+	// Redrawing a long paste takes far longer than pasteBurstGap, so keys
+	// queued behind it looked typed: each then redrew the whole buffer, the
+	// screen flashed and Esc waited behind thousands of them. drawnAt is when
+	// the last redraw of pasted text ended.
+	pasteUndrawn bool
+	drawnAt      time.Time
 	// rows is measureRows' answer for rowsValue at rowsWidth.
 	rows        int
 	rowsKnown   bool
@@ -108,12 +115,6 @@ const (
 	// enterSettle: how long an Enter waits for more pasted keys before it sends.
 	// Short enough not to be felt.
 	enterSettle = 30 * time.Millisecond
-	// pasteStickyGap: once a paste has started, a key this close to the one
-	// before it is still part of it. Redrawing a long buffer takes longer than
-	// pasteBurstGap, and keys queued behind that redraw looked typed: each one
-	// then redrew the whole buffer, so the screen flashed and Esc waited behind
-	// thousands of them.
-	pasteStickyGap = 100 * time.Millisecond
 )
 
 // enterSettledMsg says the Enter with this sequence number was followed by
@@ -126,11 +127,10 @@ type measureMsg struct{}
 // noteKey records a key's arrival and reports whether it belongs to a paste.
 func (m *editorCmp) noteKey() bool {
 	now := m.clock()
-	gap := pasteBurstGap
-	if m.measurePending {
-		gap = pasteStickyGap // a paste is under way
-	}
-	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < gap
+	// A key handled right after pasted text was drawn was queued behind that
+	// redraw, however long it took: it is still the paste.
+	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap ||
+		!m.drawnAt.IsZero() && now.Sub(m.drawnAt) < pasteBurstGap
 	m.lastKeyAt = now
 	if m.pendingEnter != 0 {
 		// Another key before the waiting Enter settled: the Enter was a line
@@ -169,6 +169,7 @@ func (m *editorCmp) flushPaste() {
 	}
 	m.textarea.InsertString(string(m.pasteBuf))
 	m.pasteBuf = m.pasteBuf[:0]
+	m.pasteUndrawn = true
 }
 
 func (m *editorCmp) scheduleMeasure() tea.Cmd {
@@ -832,6 +833,10 @@ func (m *editorCmp) View() string {
 	if !m.frameKnown {
 		m.frame = m.render()
 		m.frameKnown = true
+		if m.pasteUndrawn {
+			m.pasteUndrawn = false
+			m.drawnAt = m.clock()
+		}
 	}
 	return m.frame
 }
