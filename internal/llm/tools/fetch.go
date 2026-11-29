@@ -661,12 +661,15 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 			notes = append(notes, fmt.Sprintf("rendered by a local browser (%s) via fieldkit web fetch: "+
 				"the HTTP page had only %d characters of readable text", browser, httpChars))
 		case text != "":
-			notes = append(notes, "the browser fallback (fieldkit web fetch) found no more text than the HTTP page")
+			notes = append(notes, fmt.Sprintf("THIN PAGE: only %d characters of readable text; the browser "+
+				"fallback (fieldkit web fetch) found no more", httpChars))
 		case reason != "" && httpChars == 0:
 			browserNote = "\n\nThe browser fallback (fieldkit web fetch) was tried and failed: " + reason + "."
 		case reason != "":
-			notes = append(notes, fmt.Sprintf("only %d characters of text; the browser fallback "+
-				"(fieldkit web fetch) was tried and failed: %s", httpChars, reason))
+			notes = append(notes, fmt.Sprintf("THIN PAGE: only %d characters of readable text; the browser "+
+				"fallback (fieldkit web fetch) was tried and failed: %s", httpChars, reason))
+		default:
+			notes = append(notes, fmt.Sprintf("THIN PAGE: only %d characters of readable text", httpChars))
 		}
 	}
 
