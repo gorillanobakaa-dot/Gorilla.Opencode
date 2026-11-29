@@ -184,7 +184,8 @@ remains the evidence until a run where the model does call it.
   (`TestReadOnlyCommandsNeverAsk`), per must-ask row (`TestTheseStillAsk`), hard
   stops, network rows, and the evidence table (`TestTheMacBookAirEvidenceRaisesNoDialog`,
   0 dialogs), run 2 (`TestTheMacBookAirRun2RaisesNoDialog`, 0 dialogs), plus
-  `TestTheStrangerTaskStillStopsWhereItShould` (7 dialogs).
+  `TestTheStrangerTaskStillStopsWhereItShould` (4 refusals, 0 dialogs).
+  A permanent delete outside every workspace root is a hard stop too.
 - `internal/tui/components/dialog/permission_content_test.go`: command and URL
   shown in full at 80x24, 100x30, 160x45; no row wider or taller than the window;
   a grant button never without its sentence.

@@ -6,7 +6,7 @@ package permission
 // the editor refused /yolo while the agent worked. A tool already parked on a
 // permission question therefore stayed parked. These tests pin the new rules:
 // turning YOLO on answers what is waiting, repeating it changes nothing, and
-// the carve-outs still ask.
+// an irreversible command is still not approved.
 
 import (
 	"testing"
@@ -87,7 +87,7 @@ func TestYoloMidRunStillAsksAboutWhatCannotBeUndone(t *testing.T) {
 	}
 }
 
-func TestYoloMidRunStillAsksOutsideEveryRoot(t *testing.T) {
+func TestYoloMidRunCoversOutsideEveryRoot(t *testing.T) {
 	s := newLiveService(t, 300*time.Millisecond)
 	req := ordinaryEdit()
 	req.Path = "/definitely/not/a/workspace/root/file.txt"
@@ -97,8 +97,8 @@ func TestYoloMidRunStillAsksOutsideEveryRoot(t *testing.T) {
 
 	s.AutoApproveSession("conversation")
 
-	if ok := <-got; ok {
-		t.Fatal("YOLO turned on mid-run approved a write outside every workspace root without asking")
+	if ok := <-got; !ok {
+		t.Fatal("YOLO turned on mid-run left a write outside the workspace roots refused")
 	}
 }
 

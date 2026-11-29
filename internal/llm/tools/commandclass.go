@@ -362,6 +362,26 @@ func HardStopIn(cmd string) string {
 			}
 		}
 	}
+	return outsideRootsDelete(cmd)
+}
+
+// outsideRootsDelete stops a permanent delete aimed outside every workspace
+// root. Auto-approve no longer asks about outside paths, so without this
+// `rm -rf ~/Documents/x` would run with nobody having seen it. Temp and build
+// output stay excused.
+func outsideRootsDelete(cmd string) string {
+	for _, seg := range splitShellCommands(cmd) {
+		if PermanentDeleteIn(seg) == "" || OnlyScratchTargets(seg) {
+			continue
+		}
+		p := bashRequestPath(seg)
+		if p == config.WorkingDirectory() {
+			continue
+		}
+		if _, inside := config.RootFor(p); !inside {
+			return "it deletes for good outside every workspace root"
+		}
+	}
 	return ""
 }
 
