@@ -211,6 +211,11 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 		}
 		if fr := m.FinishReason(); isAbnormal(fr) {
 			fmt.Fprintf(b, "> **Ended: %s**\n\n", fr)
+			if d := strings.TrimSpace(m.FinishPart().Details); d != "" {
+				fmt.Fprintf(b, "```\n%s\n```\n\n", d)
+			} else if fr == message.FinishReasonError {
+				b.WriteString("No error text was recorded.\n\n")
+			}
 		}
 
 	// GORILLA OVERRIDE: the case whose absence made the whole export useless for
