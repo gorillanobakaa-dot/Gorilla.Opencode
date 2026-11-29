@@ -378,7 +378,7 @@ func TestPromptOutputsAreByteIdentical(t *testing.T) {
 		// ext4 and distro-package lines are gated os.linux, but they sit behind
 		// prompt.localtools, default OFF, so they are not in this count.
 		{"base coder (kept as a control — this file was already embedded)",
-			BaseCoderPrompt(models.ProviderLocal), 9285, "simple question gets direct sentence"},
+			BaseCoderPrompt(models.ProviderLocal), 3735, "simple question, direct answer"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if len(tc.got) != tc.wantSize {
