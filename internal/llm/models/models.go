@@ -130,6 +130,11 @@ func (m Model) ResolveReasoningEffort(saved string) string {
 	if m.SupportsReasoningEffort(saved) {
 		return saved
 	}
+	// GORILLA FIX (2026-11-29): a session with no saved choice starts at LOW.
+	// A saved choice (the effort bar, /model) always wins above.
+	if m.SupportsReasoningEffort("low") {
+		return "low"
+	}
 	if m.SupportsReasoningEffort(m.DefaultReasoningEffort) {
 		return m.DefaultReasoningEffort
 	}

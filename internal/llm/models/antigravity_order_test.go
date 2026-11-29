@@ -185,11 +185,11 @@ func TestPreferredAntigravityModelsComeFromTheFetchedList(t *testing.T) {
 	applyAntigravity(BuildAntigravityModels(rowsOf20261005()))
 
 	coder, background := PreferredAntigravityModels()
-	if coder != "antigravity.claude-sonnet-5-5-high" {
-		t.Errorf("coder = %s, want the best Claude Sonnet on offer", coder)
+	if coder != "antigravity.claude-sonnet-5-5-low" {
+		t.Errorf("coder = %s, want the best Claude Sonnet at LOW effort (sessions start low)", coder)
 	}
-	if background != "antigravity.gemini-3.6-flash-medium" {
-		t.Errorf("background = %s, want a mid-effort Gemini Flash (the separate weekly allowance)", background)
+	if !strings.Contains(string(background), "lite") {
+		t.Errorf("background = %s, want a Gemini Flash Lite (cheapest in the shared Gemini pool)", background)
 	}
 	for _, id := range []ModelID{coder, background} {
 		if _, ok := SupportedModels[id]; !ok {
