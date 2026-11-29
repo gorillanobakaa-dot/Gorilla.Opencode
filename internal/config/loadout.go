@@ -606,7 +606,7 @@ func LoadoutEnabled(id string) bool {
 	}
 	// GORILLA (P22): a local model gets deferred tool loading while the row is
 	// still at its default. See localtrim.go.
-	if id == ToolSearchComponentID && !v && !loadoutState[localTrimOffKey] && LocalTrimActive() {
+	if id == ToolSearchComponentID && !v && !loadoutState[localTrimOffKey] && LocalTrimActive() && !toolSearchShippedOn() {
 		return true
 	}
 	return v
