@@ -132,7 +132,7 @@ func BuildAntigravityModels(rows []AntigravityRow) map[ModelID]Model {
 			CostPer1MOut: 0,
 		}
 	}
-	// Inject user-configured extra models (e.g. newly announced models in ~/.config/gorilla-opencode/env).
+	// Inject user-configured extra models (e.g. newly announced models in ~/.gorilla-opencode/env).
 	injectExtraAntigravityModels(out)
 	// Order and unique names: see antigravity_order.go.
 	finishAntigravity(out)
@@ -227,7 +227,7 @@ func LoadRefreshedAntigravity(configDir string) (int, error) {
 }
 
 // injectExtraAntigravityModels injects models configured via the ANTIGRAVITY_EXTRA_MODELS
-// environment variable (e.g. from ~/.config/gorilla-opencode/env).
+// environment variable (e.g. from ~/.gorilla-opencode/env).
 // This allows newly released models (like Gemini 4 Hydrogen) to appear and be selectable
 // immediately, without waiting for Google's staged rollout flag to reach this account/region.
 func injectExtraAntigravityModels(models map[ModelID]Model) {

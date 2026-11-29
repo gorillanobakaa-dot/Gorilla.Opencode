@@ -10,6 +10,8 @@ import (
 	"runtime/debug"
 	"sync"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 func getCaller() string {
@@ -23,13 +25,7 @@ func getCaller() string {
 	return caller
 }
 
-func stateBase() string {
-	if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" {
-		return filepath.Join(xdg, "gorilla-opencode")
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "state", "gorilla-opencode")
-}
+func stateBase() string { return dataroot.State() }
 func Info(msg string, args ...any) {
 	source := getCaller()
 	slog.Info(msg, append([]any{"source", source}, args...)...)

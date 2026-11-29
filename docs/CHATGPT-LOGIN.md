@@ -112,7 +112,7 @@ release to notice.
 Signing in saves a token from OpenAI at:
 
 ```
-~/.config/gorilla-opencode/chatgpt-oauth.json
+~/.gorilla-opencode/chatgpt-oauth.json
 ```
 
 Readable only by you (mode `0600`). It is a **separate file** from the two Google
@@ -131,7 +131,7 @@ Every request asks the server **not** to keep a copy of your conversation.
 To sign out, delete the file:
 
 ```sh
-rm ~/.config/gorilla-opencode/chatgpt-oauth.json
+rm ~/.gorilla-opencode/chatgpt-oauth.json
 ```
 
 To sign in again as a different account:

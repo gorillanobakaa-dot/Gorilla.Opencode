@@ -1,6 +1,6 @@
 // GORILLA OVERRIDE: this file did not exist upstream.
 //
-// ~/.config/gorilla-opencode/env is the key file created for desktop
+// ~/.gorilla-opencode/env is the key file created for desktop
 // launches (apps started from the application grid inherit no shell
 // environment). It used to be parsed ONLY by `gorilla-opencode launch`,
 // the hidden subcommand the .desktop entry runs. That meant a terminal
@@ -17,7 +17,7 @@ import (
 	"strings"
 )
 
-// EnvFilePath returns ~/.config/gorilla-opencode/env (or the equivalent
+// EnvFilePath returns ~/.gorilla-opencode/env (or the equivalent
 // under $XDG_CONFIG_HOME). It sits beside config.json and loadout.json in
 // the one clearly-named folder — see GorillaConfigFile.
 func EnvFilePath() string {

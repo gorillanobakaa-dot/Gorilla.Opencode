@@ -6,7 +6,7 @@
 // which looks exactly like a crash.
 //
 // `gorilla-opencode launch` (used by the desktop entry) fixes both:
-//  1. it creates the key file (~/.config/gorilla-opencode/env) on
+//  1. it creates the key file (~/.gorilla-opencode/env) on
 //     first run and shows a held-open welcome if no keys are set yet;
 //  2. it loads KEY=VALUE lines from that file and execve-replaces
 //     itself with the real program — replace, not spawn, so exactly
@@ -26,7 +26,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// envFilePath returns ~/.config/gorilla-opencode/env.
+// envFilePath returns ~/.gorilla-opencode/env.
 //
 // The parsing and the path both live in internal/config now: config.Load
 // reads the same file so that a plain terminal run sees the keys too, and

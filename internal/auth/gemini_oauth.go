@@ -34,6 +34,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 const (
@@ -78,7 +80,7 @@ var geminiOAuthScopes = []string{
 }
 
 // GeminiCreds is the on-disk credential + onboarding state. Stored at
-// ~/.config/gorilla-opencode/gemini-oauth.json with 0600 perms.
+// ~/.gorilla-opencode/gemini-oauth.json with 0600 perms.
 type GeminiCreds struct {
 	AccessToken  string    `json:"access_token"`
 	RefreshToken string    `json:"refresh_token"`
@@ -99,14 +101,9 @@ func Logout() error {
 	return nil
 }
 
-// CredsPath returns ~/.config/gorilla-opencode/gemini-oauth.json.
+// CredsPath returns ~/.gorilla-opencode/gemini-oauth.json.
 func CredsPath() string {
-	base := os.Getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		home, _ := os.UserHomeDir()
-		base = filepath.Join(home, ".config")
-	}
-	return filepath.Join(base, "gorilla-opencode", "gemini-oauth.json")
+	return filepath.Join(dataroot.Config(), "gemini-oauth.json")
 }
 
 // LoadGeminiCreds reads stored credentials, or returns (nil, nil) if none.

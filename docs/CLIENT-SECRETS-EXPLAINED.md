@@ -169,7 +169,7 @@ allowlist paths, but a one-off human ack is cleaner and auditable.
 
 - `internal/auth/gemini_oauth.go` holds the public Gemini-CLI client id +
   secret **with a comment** stating they're public installed-app values.
-- The **user's** tokens go to `~/.config/gorilla-opencode/gemini-oauth.json`
+- The **user's** tokens go to `~/.gorilla-opencode/gemini-oauth.json`
   at `0600` and are **git-ignored by living outside the repo entirely**.
 - We allowed the two scanner hits via GitHub's unblock URLs rather than
   obfuscating, so the code stays auditable.

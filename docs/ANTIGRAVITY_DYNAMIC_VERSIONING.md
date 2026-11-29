@@ -23,10 +23,10 @@ Requests now resolve their client identity dynamically at runtime on every reque
 
 ## How to Configure
 
-Add any desired overrides to `~/.config/gorilla-opencode/env` (loaded automatically at startup):
+Add any desired overrides to `~/.gorilla-opencode/env` (loaded automatically at startup):
 
 ```bash
-# Example ~/.config/gorilla-opencode/env additions:
+# Example ~/.gorilla-opencode/env additions:
 ANTIGRAVITY_VERSION=2.31.2
 ANTIGRAVITY_EXTRA_MODELS=gemini-4-hydrogen-high,gemini-4-hydrogen-medium,gemini-4-hydrogen-low,gemini-4-hydrogen-xhigh
 ```

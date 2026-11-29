@@ -11,6 +11,8 @@ import (
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/tui/util"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // Command prefix constants
@@ -42,6 +44,10 @@ func LoadCustomCommands() ([]Command, error) {
 
 	// Load project commands from the durable data directory.
 	projectCommandsDir := filepath.Join(cfg.Data.Directory, "commands")
+	// Row 28: with one data root both are the same folder; list it once.
+	if dataroot.SamePath(projectCommandsDir, userCommandsDir) {
+		return commands, nil
+	}
 	projectCommands, err := loadCommandsFromDir(projectCommandsDir, ProjectCommandPrefix)
 	if err != nil {
 		logging.Warn("failed to load project commands", "error", err)
