@@ -114,7 +114,7 @@ var unsafeFlags = []string{
 // programs it is dangerous for.
 var unsafeFlagsFor = map[string][]string{
 	"git": {"-d", "-D", "--delete", "-m", "-M", "--move", "-f", "--force", "-c", "-C",
-		"add", "remove", "rename", "set-url", "prune", "-o"},
+		"add", "remove", "rename", "set-url", "prune", "-o", "--textconv", "--filters"},
 	"go":         {"-o", "-f", "-w"},
 	"sort":       {"-o"},
 	"sysctl":     {"-w"},
