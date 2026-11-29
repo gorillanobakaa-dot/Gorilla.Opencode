@@ -818,9 +818,12 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		parts = append(parts, advice...)
 		parts = append(parts, "")
 	}
+	parts = append(parts, dialHeader, rows[rowPace], rows[rowLeash], rows[rowSize])
+	// The blank line under the dials is spacing: a short terminal spends it on a dial.
+	if !compact {
+		parts = append(parts, "")
+	}
 	parts = append(parts,
-		dialHeader,
-		rows[rowPace], rows[rowLeash], rows[rowSize], "",
 		featHeader,
 		lipgloss.JoinVertical(lipgloss.Left, shown...),
 	)
