@@ -75,7 +75,7 @@ func pdfPageImages(ctx context.Context, path, dir string) ([]string, error) {
 // ocrPDF reads the words off the first pages of a PDF.
 func ocrPDF(ctx context.Context, path string) (OCRResult, error) {
 	if !OCRAvailable() {
-		return OCRResult{}, errors.New("this machine has no OCR (run /doctor for what to install)")
+		return OCRResult{}, errors.New("this machine has no OCR: install tesseract, or on Windows add an OCR language in Settings > Time & language > Language & region")
 	}
 	dir, err := os.MkdirTemp("", "gorilla-pdf-ocr-")
 	if err != nil {
