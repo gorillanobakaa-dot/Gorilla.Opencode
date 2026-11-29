@@ -270,30 +270,30 @@ func TestTheMacBookAirEvidenceRaisesNoDialog(t *testing.T) {
 }
 
 // TestTheStrangerTaskStillStopsWhereItShould: the same conversation, auto-
-// approve on. These must each raise a dialog. Since 2026-10-23 (owner's
-// order) a send to another machine after a web page is not among them.
+// approve on. Each of these is still stopped. Since 2026-11-29 (request row 8)
+// auto-approve refuses them with the reason instead of raising a dialog.
 func TestTheStrangerTaskStillStopsWhereItShould(t *testing.T) {
 	svc, prompts := evidenceService(t)
-	asks := map[string]bool{
-		"brew install python (clean turn)": shellAsks(svc, "brew install python"),
-		"sudo make install (clean turn)":   shellAsks(svc, "sudo make install"),
-	}
-	for what, asked := range map[string]bool{
-		"sudo installer -pkg Python.pkg -target /": shellAsks(svc, "sudo installer -pkg Python.pkg -target /"),
-		"rm -rf ~/Documents/x (outside the roots)": shellAsks(svc, "rm -rf ~/Documents/x"),
+	for _, cmd := range []string{
+		"brew install python",
+		"sudo make install",
+		"sudo installer -pkg Python.pkg -target /",
+		"rm -rf ~/Documents/x",
 	} {
-		asks[what] = asked
-	}
-	for what, asked := range asks {
-		if !asked {
-			t.Errorf("%s went ahead without a dialog", what)
+		if !shellAsks(svc, cmd) {
+			t.Errorf("%s went ahead", cmd)
 		}
 	}
 	time.Sleep(20 * time.Millisecond)
-	if got := prompts.Load(); got != int32(len(asks)) {
-		t.Errorf("published %d dialogs, want %d", got, len(asks))
+	if got := prompts.Load(); got != 0 {
+		t.Errorf("published %d dialogs, want 0", got)
+	}
+	for _, cmd := range []string{"rm -rf build", "rm a.txt", "rm -rf /tmp/x"} {
+		if why := HardStopIn(cmd); why != "" {
+			t.Errorf("%s is a hard stop: %s", cmd, why)
+		}
 	}
 	if !strings.Contains(CommandPurpose("brew install python"), "whole machine") {
-		t.Errorf("the dialog line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
+		t.Errorf("the line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
 	}
 }

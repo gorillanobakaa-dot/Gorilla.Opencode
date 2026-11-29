@@ -125,7 +125,7 @@ func viewPDF(ctx context.Context, path string) (ToolResponse, bool) {
 		return NewTextResponse(fmt.Sprintf("No text layer was found in %s (it may be a scan) and OCR could not read it: %v",
 			path, err)), true
 	case err != nil:
-		return NewTextErrorResponse(fmt.Sprintf("Could not read text out of %s (PDF): %v", path, err)), true
+		return ToolResponse{}, false
 	case res.Empty:
 		return NewTextResponse(fmt.Sprintf("No text found in %s (PDF). It has no readable text layer and OCR of its pages found no words.", path)), true
 	}
