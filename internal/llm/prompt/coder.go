@@ -53,7 +53,7 @@ func BaseCoderPrompt(provider models.ModelProvider) string {
 	// GORILLA OVERRIDE: assembled from the sections the /context loadout leaves
 	// enabled, over the ACTIVE prompt text (user override if present, else the
 	// embedded factory copy). Was a flat return of the embedded constant.
-	return assembleCoderPrompt()
+	return assembleCoderPrompt(config.CoderModelID())
 }
 
 // EnvironmentInfoBlock / LSPInfoBlock expose the switchable prompt blocks
@@ -96,7 +96,8 @@ func CoderPromptFor(model models.Model) string {
 		envInfo = getEnvironmentInfo(model)
 	}
 	lspInfo := ""
-	if config.LoadoutEnabled("prompt.lsp") {
+	modelID := string(model.ID)
+	if config.LoadoutEnabled("prompt.lsp") && config.ProfileKeeps(modelID, "lsp") {
 		lspInfo = lspInformation()
 	}
 
@@ -116,11 +117,11 @@ func CoderPromptFor(model models.Model) string {
 	// machine-and-tools half of the same orientation. Set by the agent from the
 	// tool set it built (SetToolTable), like the deferred catalogue.
 	table := ""
-	if config.LoadoutEnabled("prompt.env") {
+	if config.LoadoutEnabled("prompt.env") && config.ProfileKeeps(modelID, "tooltable") {
 		table = ToolTable()
 	}
 
-	return fmt.Sprintf("%s\n\n%s\n%s%s\n%s", BaseCoderPrompt(model.Provider), envInfo, table, lspInfo, deferred)
+	return fmt.Sprintf("%s\n\n%s\n%s%s\n%s", assembleCoderPrompt(modelID), envInfo, table, lspInfo, deferred)
 }
 
 // GORILLA OVERRIDE: two 2023-era prompt constants (baseOpenAICoderPrompt at

@@ -1476,6 +1476,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if err != nil {
 			return a, util.ReportError(err)
 		}
+		// The prompt profile and local trim are per model: rebuild for the new one.
+		a.app.ReloadCoderTools()
 		if choosing {
 			if _, ferr := config.FollowCoderModel(prevCoder, msg.Model.ID); ferr != nil {
 				return a, util.ReportError(fmt.Errorf("%s chosen, but the background agents could not be moved, so nothing will be sent yet: %w", model.Name, ferr))
