@@ -92,6 +92,13 @@ type editorCmp struct {
 	// frame is the last View; frameKnown says nothing has changed since.
 	frame      string
 	frameKnown bool
+
+	// Redrawing a long paste takes far longer than pasteBurstGap, so keys
+	// queued behind it looked typed: each then redrew the whole buffer, the
+	// screen flashed and Esc waited behind thousands of them. drawnAt is when
+	// the last redraw of pasted text ended.
+	pasteUndrawn bool
+	drawnAt      time.Time
 	// rows is measureRows' answer for rowsValue at rowsWidth.
 	rows        int
 	rowsKnown   bool
@@ -120,7 +127,10 @@ type measureMsg struct{}
 // noteKey records a key's arrival and reports whether it belongs to a paste.
 func (m *editorCmp) noteKey() bool {
 	now := m.clock()
-	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap
+	// A key handled right after pasted text was drawn was queued behind that
+	// redraw, however long it took: it is still the paste.
+	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap ||
+		!m.drawnAt.IsZero() && now.Sub(m.drawnAt) < pasteBurstGap
 	m.lastKeyAt = now
 	if m.pendingEnter != 0 {
 		// Another key before the waiting Enter settled: the Enter was a line
@@ -159,6 +169,7 @@ func (m *editorCmp) flushPaste() {
 	}
 	m.textarea.InsertString(string(m.pasteBuf))
 	m.pasteBuf = m.pasteBuf[:0]
+	m.pasteUndrawn = true
 }
 
 func (m *editorCmp) scheduleMeasure() tea.Cmd {
@@ -685,7 +696,9 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// the one help key every terminal can send: ctrl+? cannot be typed in
 		// macOS Terminal.app (MacBook Air, 2026-10-23). A question that merely
 		// ENDS in "?" is unaffected; only a "?" as the very first keystroke is.
-		if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
+		// While the agent works the box is for steering, and "?" is text there.
+		busy := m.app.CoderAgent != nil && m.app.CoderAgent.IsSessionBusy(m.session.ID)
+		if !busy && msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
 			m.textarea.Value() == "" && len(m.attachments) == 0 {
 			return m, util.CmdHandler(ToggleHelpMsg{})
 		}
@@ -820,6 +833,10 @@ func (m *editorCmp) View() string {
 	if !m.frameKnown {
 		m.frame = m.render()
 		m.frameKnown = true
+		if m.pasteUndrawn {
+			m.pasteUndrawn = false
+			m.drawnAt = m.clock()
+		}
 	}
 	return m.frame
 }
