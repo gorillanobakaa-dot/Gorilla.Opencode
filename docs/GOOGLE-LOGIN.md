@@ -47,7 +47,7 @@ If a model says it's out of capacity, that's Google's per-model free limit,
 not a bug — switch to a lighter model or come back later. Your logged-in cost
 shows as **$0.00** because the free tier isn't billed.
 
-Sign out by deleting `~/.config/gorilla-opencode/gemini-oauth.json`.
+Sign out by deleting `~/.gorilla-opencode/gemini-oauth.json`.
 
 ---
 
@@ -62,7 +62,7 @@ Two pieces: an OAuth package and a provider.
   + `prompt=consent` (to always get a refresh token), validates `state`, and
   exchanges the code at `oauth2.googleapis.com/token`.
 - Credentials (access + refresh token, expiry, email, project, tier) are
-  stored `0600` at `~/.config/gorilla-opencode/gemini-oauth.json` and the
+  stored `0600` at `~/.gorilla-opencode/gemini-oauth.json` and the
   access token is refreshed automatically ~60s before expiry.
 - **Onboarding** (`SetupCodeAssist`): POSTs `:loadCodeAssist` to discover the
   tier + any project, then polls `:onboardUser` (a long-running op) until it

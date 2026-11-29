@@ -186,3 +186,27 @@ func TestTheProgramsOwnConfigIsRefusedEvenInsideTheWorkspace(t *testing.T) {
 		t.Errorf("ALLOWED reading the program's own sign-in file inside the workspace: %s", p)
 	}
 }
+
+// Row 28: with one data root the keys, tokens and conversations share a folder
+// with saved tool output. Only the saved output may be read back.
+func TestTheDataRootIsRefusedExceptSavedToolOutput(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	for _, k := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(k, "")
+	}
+	root := filepath.Join(home, ".gorilla-opencode")
+	for _, p := range []string{"config.json", "env", "chatgpt-oauth.json", "gorilla-opencode.db",
+		"state/gorilla-opencode.log", "state/tool-output"} {
+		if why := RefuseSensitiveRead(filepath.Join(root, filepath.FromSlash(p))); why == "" {
+			t.Errorf("ALLOWED a read inside the data root: %s", p)
+		}
+	}
+	if why := RefuseSensitiveRead(filepath.Join(root, "state", "tool-output", "result.txt")); why != "" {
+		t.Errorf("REGRESSION: saved tool output cannot be read back: %s", why)
+	}
+	if why := refuseSensitiveGlob(".gorilla-opencode/**", home); why == "" {
+		t.Error("ALLOWED a search pattern reaching into the data root from outside the project")
+	}
+}

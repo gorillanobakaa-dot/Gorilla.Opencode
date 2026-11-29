@@ -75,8 +75,8 @@ jobs:
 
       - name: point the program at it, as a user would
         run: |
-          mkdir -p "$HOME/.config/gorilla-opencode" ws
-          cat > "$HOME/.config/gorilla-opencode/config.json" <<EOF
+          mkdir -p "$HOME/.gorilla-opencode" ws
+          cat > "$HOME/.gorilla-opencode/config.json" <<EOF
           {
             "localEndpoints": [{"name": "Ollama", "baseURL": "http://localhost:11434/v1"}],
             "agents": {

@@ -35,6 +35,10 @@ func TestMain(m *testing.M) {
 		panic("cannot create temp config dir: " + err.Error())
 	}
 	os.Setenv("XDG_CONFIG_HOME", tmp)
+	// The other kinds too, so no test reaches the developer's data root.
+	os.Setenv("XDG_DATA_HOME", filepath.Join(tmp, "data"))
+	os.Setenv("XDG_CACHE_HOME", filepath.Join(tmp, "cache"))
+	os.Setenv("XDG_STATE_HOME", filepath.Join(tmp, "state"))
 
 	if got := config.GorillaConfigFile(); !strings.HasPrefix(got, tmp+string(filepath.Separator)) {
 		panic("config isolation failed — tests would write the real config at " + got)
