@@ -32,7 +32,9 @@ func (a *agent) overflowAfterTools(sessionID string, msgs []message.Message, too
 	est := 0
 	if s, ok := LastSpeed(sessionID); ok {
 		if n, ok := MeasuredNextRequest(speedUsage(s), toolMsg); ok {
-			est = n
+			sent, _ := a.sentSchemas.Load(sessionID)
+			before, _ := sent.(int)
+			est = n + addedSchemaTokens(before, schemaTokens(a.visibleTools(sessionID)))
 		}
 	}
 	if est == 0 {
