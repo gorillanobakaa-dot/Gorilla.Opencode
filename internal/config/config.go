@@ -908,20 +908,20 @@ func validateAgentMaxTokens(cfg *Config, name AgentName, agent Agent, model mode
 
 			// Update the agent with default reasoning effort
 			updatedAgent := cfg.Agents[name]
-			updatedAgent.ReasoningEffort = "medium"
+			updatedAgent.ReasoningEffort = "low" // GORILLA FIX (2026-11-29): start at LOW
 			cfg.Agents[name] = updatedAgent
 		} else {
 			// Check if reasoning effort is valid (low, medium, high)
 			effort := strings.ToLower(agent.ReasoningEffort)
 			if effort != "low" && effort != "medium" && effort != "high" {
-				logging.Warn("invalid reasoning effort, setting to medium",
+				logging.Warn("invalid reasoning effort, setting to low",
 					"agent", name,
 					"model", agent.Model,
 					"reasoning_effort", agent.ReasoningEffort)
 
 				// Update the agent with valid reasoning effort
 				updatedAgent := cfg.Agents[name]
-				updatedAgent.ReasoningEffort = "medium"
+				updatedAgent.ReasoningEffort = "low"
 				cfg.Agents[name] = updatedAgent
 			}
 		}

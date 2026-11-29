@@ -223,13 +223,37 @@ func PreferredAntigravityModels() (coder, background ModelID) {
 		}
 		return ""
 	}
-	coder = pick(func(k agKey) bool { return k.family == agFamilySonnet })
+	// GORILLA FIX (2026-11-29): sessions start at LOW effort. The coder is the
+	// best Sonnet at its lowest stated effort; /model or the effort bar raises it.
+	coder = pick(func(k agKey) bool { return k.family == agFamilySonnet && k.effort == 3 })
+	if coder == "" {
+		coder = pick(func(k agKey) bool { return k.family == agFamilySonnet })
+	}
 	if coder == "" {
 		coder = all[0].id
 	}
-	background = pick(func(k agKey) bool { return k.family == agFamilyGeminiFlash && k.effort == 1 })
+	// GORILLA FIX (2026-11-29): helpers (explore, title, summary) go on the
+	// CHEAPEST Gemini, not the best Flash. Since 2026-05-19 every Gemini model
+	// draws one shared pool charged by API price, so Flash Lite stretches the
+	// quota furthest. Lowest effort first; Flash only when no Lite is served.
+	// The backend labels several ids "Flash Lite" (gemini-2.5-flash among
+	// them, see agKey), so an id that itself says "lite" is preferred.
+	cheapest := func(fam int) ModelID {
+		for _, needLite := range []bool{true, false} {
+			for _, e := range []int{3, 2, 1, 0, -1, -2} {
+				for _, c := range all {
+					if c.key.family == fam && c.key.effort == e &&
+						(!needLite || strings.Contains(strings.ToLower(string(c.id)), "lite")) {
+						return c.id
+					}
+				}
+			}
+		}
+		return ""
+	}
+	background = cheapest(agFamilyLite)
 	if background == "" {
-		background = pick(func(k agKey) bool { return k.family == agFamilyGeminiFlash })
+		background = cheapest(agFamilyGeminiFlash)
 	}
 	if background == "" {
 		background = coder

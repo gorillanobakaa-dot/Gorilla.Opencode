@@ -566,6 +566,15 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		// GORILLA FIX: re-selecting the row must not undo a /model choice. The
 		// portal runs on every launch; if the coder is already on a model this
 		// provider still offers, it stands (same rule as applyLocalEndpoint).
+		// GORILLA FIX (2026-11-29): the helpers (explore/task, title, summary)
+		// move to the cheapest Gemini EVEN WHEN the coder is kept. The early
+		// return below used to skip them, leaving them on an old (often local,
+		// "unusable") model.
+		for _, a := range []config.AgentName{config.AgentSummarizer, config.AgentTask, config.AgentTitle} {
+			if err := config.UpdateAgentModel(a, background); err != nil {
+				return err
+			}
+		}
 		if cur := config.Get().Agents[config.AgentCoder].Model; cur != "" {
 			if m, known := models.SupportedModels[cur]; known && m.Provider == models.ProviderAntigravity {
 				fmt.Printf("\nKeeping your model: %s. /model to switch.\n", m.Name)
@@ -574,11 +583,6 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		}
 		if err := config.UpdateAgentModel(config.AgentCoder, coder); err != nil {
 			return err
-		}
-		for _, a := range []config.AgentName{config.AgentSummarizer, config.AgentTask, config.AgentTitle} {
-			if err := config.UpdateAgentModel(a, background); err != nil {
-				return err
-			}
 		}
 		fmt.Printf("\nStart chatting - %s is selected; /model to switch.\n", models.SupportedModels[coder].Name)
 		return nil

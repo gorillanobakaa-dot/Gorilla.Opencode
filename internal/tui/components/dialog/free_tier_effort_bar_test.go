@@ -32,11 +32,11 @@ func TestFreeTierGeminiCodeAssistShowsInteractiveEffortBar(t *testing.T) {
 	if !strings.HasPrefix(row1, "Effort") || !strings.Contains(row1, "◀") || !strings.Contains(row1, "▶") {
 		t.Fatalf("unexpected effort slider row: %q", row1)
 	}
-
-	// Arrow keys move effort from default medium -> high -> low.
+	// Arrow keys move effort from default low -> medium -> high, then back to low.
+	dlg.Update(tea.KeyMsg{Type: tea.KeyRight})
 	dlg.Update(tea.KeyMsg{Type: tea.KeyRight})
 	if got := dlg.chatGPTEffort(m); got != "high" {
-		t.Fatalf("after Right arrow got %q, want high", got)
+		t.Fatalf("after two Right arrows got %q, want high", got)
 	}
 	dlg.Update(tea.KeyMsg{Type: tea.KeyLeft})
 	dlg.Update(tea.KeyMsg{Type: tea.KeyLeft})

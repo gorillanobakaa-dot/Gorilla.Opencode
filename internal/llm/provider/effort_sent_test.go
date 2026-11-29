@@ -66,7 +66,7 @@ func TestChatGPTSendsChosenEffort(t *testing.T) {
 		}
 	}
 	c := &chatgptClient{providerOptions: providerClientOptions{model: model}}
-	if b, _ := json.Marshal(c.buildRequest(effortMsgs(), nil)); !strings.Contains(string(b), `"effort":"medium"`) {
+	if b, _ := json.Marshal(c.buildRequest(effortMsgs(), nil)); !strings.Contains(string(b), `"effort":"low"`) {
 		t.Fatalf("default: %s", b)
 	}
 	c.providerOptions.model.ReasoningEfforts = nil

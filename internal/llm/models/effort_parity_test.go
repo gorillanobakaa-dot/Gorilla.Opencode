@@ -20,8 +20,8 @@ func TestEveryHonouredReasoningModelHasEffortBar(t *testing.T) {
 
 func TestEffortOptionsDefaultsAndResolve(t *testing.T) {
 	m := Model{Provider: ProviderGemini, CanReason: true}
-	if got := m.ResolveReasoningEffort(""); got != "medium" {
-		t.Fatalf("default effort = %q, want medium", got)
+	if got := m.ResolveReasoningEffort(""); got != "low" {
+		t.Fatalf("default effort = %q, want low (sessions start low)", got)
 	}
 	if !m.SupportsReasoningEffort("high") {
 		t.Fatal("high should be offered")
