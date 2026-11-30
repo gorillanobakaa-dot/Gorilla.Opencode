@@ -73,6 +73,7 @@ var deferredByDefault = map[string]bool{
 	// GORILLA (2026-10-21): the forensics pair, used on demand.
 	BinaryInspectToolName: true,
 	ArchiveToolName:       true,
+	ConvertToolName:       true, // document to Markdown, used on demand
 	// GORILLA FIX (2026-11-29): only bash, edit, view, write, find, patch, files and tool_search
 	// ride every turn. Everything else is one catalogue line until searched:
 	// on a 4 tok/s local model or a satellite link each schema is minutes.

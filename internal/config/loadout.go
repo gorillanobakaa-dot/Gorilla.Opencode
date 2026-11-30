@@ -175,6 +175,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// to executables and archives. The figures are guesses; calibration
 	// measures both schemas at startup.
 	{BinaryInspectComponentID, "Binary inspection (ELF, PE, Mach-O)", "agent can't look inside programs and libraries: no architecture, linked libraries, minimum macOS, sections or strings unless some external tool happens to be installed (on Windows and macOS usually none is)", 150, true, false},
+	{ConvertComponentID, "Convert documents to Markdown", "agent can't turn a spreadsheet, slide deck, web page or other document into Markdown or save it as a file; view still reads PDF and Office files when ga is installed", 110, true, false},
 	{ArchiveComponentID, "Archives (zip, jar, omni.ja, tar, gz, bz2)", "agent can't list or search an archive or take one file out of it; on Windows it falls back to whatever unzip tool is installed, if any", 150, true, false},
 	// GORILLA OVERRIDE: env estimate was 150 when the block was a recursive
 	// 1000-file tree dump (real cost often 10k–30k). After the shallow
@@ -285,6 +286,8 @@ const (
 	// toolkit's two tools (internal/forensics).
 	BinaryInspectComponentID = "tool.binary_inspect"
 	ArchiveComponentID       = "tool.archive"
+	// ConvertComponentID gates the document-to-Markdown tool.
+	ConvertComponentID = "tool.convert"
 	// GORILLA FIX (2026-08-17): "EXPENSIVE" left the NAME. It sat beside the
 	// per-turn token column and read as a claim about that number — which is
 	// the smallest on the screen, because arming this only adds a paragraph to
@@ -460,6 +463,8 @@ var lowBandwidthOff = map[string]bool{
 	// their schemas ride every turn and neither is part of an edit/build loop.
 	BinaryInspectComponentID: true,
 	ArchiveComponentID:       true,
+	// GORILLA (2026-11-30): used on demand, not part of an edit/build loop.
+	ConvertComponentID: true,
 
 	// Components that ship OFF still belong here. The coverage test used to
 	// skip them, reasoning that something off by default costs nothing -- true

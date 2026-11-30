@@ -197,6 +197,7 @@ func coderToolSet(
 	// GORILLA (2026-10-21): binary and forensics toolkit, phase 1 (pure Go).
 	add(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	add(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
+	add(config.ConvertComponentID, tools.NewConvertTool(permissions))
 
 	return append(coderTools, otherTools...)
 }
@@ -226,6 +227,8 @@ func loadoutIDForTool(name string) (string, bool) {
 		return config.BinaryInspectComponentID, true
 	case tools.ArchiveToolName:
 		return config.ArchiveComponentID, true
+	case tools.ConvertToolName:
+		return config.ConvertComponentID, true
 	case tools.PeersToolName, tools.SendMessageToolName:
 		return "tool.peers", true
 	case tools.WindowsToolName:
@@ -314,6 +317,7 @@ func deferredToolNames() map[string]bool {
 		tools.ReviewToolName, tools.PatchPortToolName, tools.BioDataToolName,
 		tools.SparseToolName, tools.WebSearchToolName, tools.FetchToolName,
 		AgentToolName, tools.BinaryInspectToolName, tools.ArchiveToolName,
+		tools.ConvertToolName,
 	} {
 		if tools.IsDeferrable(name) {
 			out[name] = true
