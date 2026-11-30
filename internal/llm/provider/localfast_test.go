@@ -3,6 +3,7 @@ package provider
 import (
 	"os"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/opencode-ai/opencode/internal/llm/models"
@@ -52,5 +53,16 @@ func TestTuneRunsOncePerModelAndNeverForRemote(t *testing.T) {
 	ensureTuned(t.Context(), "local.p22-z2", "p22-z2")
 	if b2, _ := os.ReadFile(log); string(b2) != string(b) {
 		t.Error("GORILLA_LOCAL_TUNE=0 must stop the call")
+	}
+}
+
+func TestTuneAsksForAnAgentSizedContext(t *testing.T) {
+	t.Setenv("GORILLA_LOCAL_CONTEXT", "")
+	if got := strings.Join(tuneArgs("m"), " "); got != "models tune m --context 65536 --apply" {
+		t.Errorf("default: %q", got)
+	}
+	t.Setenv("GORILLA_LOCAL_CONTEXT", "131072")
+	if got := strings.Join(tuneArgs("m"), " "); got != "models tune m --context 131072 --apply" {
+		t.Errorf("override: %q", got)
 	}
 }
