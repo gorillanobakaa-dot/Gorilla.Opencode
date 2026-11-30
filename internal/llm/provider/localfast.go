@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -72,10 +73,24 @@ func (s *tuneState) end(applied bool) {
 	s.failures++
 }
 
+// tuneContext is the context asked of the tuner. Its own default (32k) is below
+// what an agent session reaches (46k to 50k measured on the L15), so the model
+// would overflow. The tuner still shrinks it to what this host's free RAM and the
+// model allow. GORILLA_LOCAL_CONTEXT asks for another size.
+const tuneContext = 65536
+
+func tuneArgs(apiModel string) []string {
+	size := tuneContext
+	if n, err := strconv.Atoi(os.Getenv("GORILLA_LOCAL_CONTEXT")); err == nil && n > 0 {
+		size = n
+	}
+	return []string{"models", "tune", apiModel, "--context", strconv.Itoa(size), "--apply"}
+}
+
 // tuneTimeout bounds the one call: loading a large model is slow, hanging is not allowed.
 const tuneTimeout = 15 * time.Minute
 
-// ensureTuned runs `fieldkit models tune MODEL --apply` before a request until it
+// ensureTuned runs `fieldkit models tune MODEL --context N --apply` before a request until it
 // has applied once for this model, when fieldkit is installed. The tuner reads
 // the host and the GGUF, picks the load settings, and loads the model through
 // LM Studio's lms only if it is not loaded already (it never loads a second
@@ -100,7 +115,7 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, tuneTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, "models", "tune", apiModel, "--apply").CombinedOutput()
+	out, err := exec.CommandContext(ctx, bin, tuneArgs(apiModel)...).CombinedOutput()
 	line := lastLines(string(out), 3)
 	if err != nil {
 		logging.Debug("local tune did not apply", "model", apiModel, "err", err.Error(), "output", line)

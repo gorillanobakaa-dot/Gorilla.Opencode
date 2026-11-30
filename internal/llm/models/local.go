@@ -49,6 +49,10 @@ var localRoute = map[ModelID]localRouteInfo{}
 // five seconds is not going to.
 var localHTTP = &http.Client{Timeout: 5 * time.Second}
 
+// localTurnHTTP is the same listing asked at the start of a turn, where a slow
+// server must not hold the user's message for long.
+var localTurnHTTP = &http.Client{Timeout: 2 * time.Second}
+
 // DefaultLocalRuntimes are the two local model servers common enough to be worth
 // looking for without being asked: Ollama and LM Studio, on their default ports.
 //

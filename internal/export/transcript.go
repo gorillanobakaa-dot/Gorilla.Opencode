@@ -224,10 +224,6 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 	case message.Tool:
 		fmt.Fprintf(b, "## [%s] Tool result\n\n", stamp)
 		for _, tr := range m.ToolResults() {
-			status := "ok"
-			if tr.IsError {
-				status = "ERROR"
-			}
 			// Borrow the call's name when the result has none, so no row reads
 			// "← (ERROR)" with nothing to say which tool failed.
 			name := tr.Name
@@ -237,7 +233,7 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 			if name == "" {
 				name = "unknown tool"
 			}
-			fmt.Fprintf(b, "**← %s** (%s)", name, status)
+			fmt.Fprintf(b, "**← %s** (%s)", name, tools.ResultStatus(name, tr.Content, tr.IsError))
 			if tr.ToolCallID != "" {
 				fmt.Fprintf(b, "  <sub>answers %s</sub>", tr.ToolCallID)
 			}
