@@ -479,6 +479,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// internal/llm/provider/uploadbudget.go for why it counts bytes and not
 	// attempts.
 	ctx = provider.WithUploadBudget(ctx, provider.NewUploadBudget(config.TurnUploadBudgetBytes()))
+	a.refreshLocalWindow()
 	// List existing messages; if none, start title generation asynchronously.
 	msgs, err := a.messages.List(ctx, sessionID)
 	msgs = answerOrphanedToolCalls(msgs)
