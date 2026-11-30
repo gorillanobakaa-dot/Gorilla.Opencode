@@ -10,7 +10,7 @@ import (
 func TestRefreshLoadedWindow(t *testing.T) {
 	loaded := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"data":[{"id":"window-test","loaded_context_length":%d}]}`, loaded)
+		fmt.Fprintf(w, `{"data":[{"id":"window-test","object":"model","type":"llm","loaded_context_length":%d}]}`, loaded)
 	}))
 	defer srv.Close()
 

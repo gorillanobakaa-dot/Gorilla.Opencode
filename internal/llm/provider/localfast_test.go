@@ -40,13 +40,14 @@ func TestTuneRunsOncePerModelAndNeverForRemote(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	t.Setenv("GORILLA_LOCAL_CONTEXT", "")
 	tunedOnce.Range(func(k, _ any) bool { tunedOnce.Delete(k); return true })
 
 	ensureTuned(t.Context(), "local.p22-z", "p22-z")
 	ensureTuned(t.Context(), "local.p22-z", "p22-z")
 	ensureTuned(t.Context(), "remote.p22-w", "p22-w")
 	b, _ := os.ReadFile(log)
-	if string(b) != "models tune p22-z --apply\n" {
+	if string(b) != "models tune p22-z --context 65536 --apply\n" {
 		t.Fatalf("fieldkit calls = %q, want exactly one tune --apply for the local model", b)
 	}
 	t.Setenv("GORILLA_LOCAL_TUNE", "0")

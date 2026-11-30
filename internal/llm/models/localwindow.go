@@ -3,9 +3,7 @@ package models
 import (
 	"cmp"
 	"net"
-	"net/http"
 	"net/url"
-	"time"
 )
 
 // GORILLA FIX: a local model's window was read only at launch and when the model
@@ -32,10 +30,8 @@ func RefreshLoadedWindow(id ModelID) (Model, bool) {
 		return model, false
 	}
 	u.Path = lmStudioBetaModelsPath
-	client := &http.Client{Timeout: 2 * time.Second, Transport: localHTTP.Transport}
-
 	var loaded int64
-	for _, m := range listLocalModelsWith(client, u.String(), route.APIKey) {
+	for _, m := range listLocalModelsWith(localTurnHTTP, u.String(), route.APIKey) {
 		if m.ID == model.APIModel {
 			loaded = cmp.Or(m.LoadedContextLength, loaded)
 		}
