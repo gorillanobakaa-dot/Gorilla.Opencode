@@ -38,6 +38,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/export"
 	"github.com/opencode-ai/opencode/internal/helppages"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/permission"
 	"github.com/opencode-ai/opencode/internal/pubsub"
@@ -389,10 +390,6 @@ func (s *Session) toolResults(m message.Message) {
 		}
 		s.printed[key] = 1
 		s.closeBlock()
-		status := "ok"
-		if tr.IsError {
-			status = "ERROR"
-		}
 		name := tr.Name
 		if name == "" {
 			name = s.toolNames[tr.ToolCallID]
@@ -400,7 +397,7 @@ func (s *Session) toolResults(m message.Message) {
 		if name == "" {
 			name = "unknown tool"
 		}
-		fmt.Fprintf(s.out, "\n%s<- %s (%s)\n", s.stamp(), name, status)
+		fmt.Fprintf(s.out, "\n%s<- %s (%s)\n", s.stamp(), name, tools.ResultStatus(name, tr.Content, tr.IsError))
 		if c := strings.TrimSpace(tr.Content); c != "" {
 			for _, l := range strings.Split(c, "\n") {
 				fmt.Fprintf(s.out, "   %s\n", l)
