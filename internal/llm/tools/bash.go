@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -120,6 +121,7 @@ var safeReadOnlyCommands = []string{
 	// by unsafeFlags in commandgate.go.
 	"git status", "git log", "git diff", "git show", "git branch", "git tag", "git remote", "git ls-files",
 	"git count-objects", "git worktree list", "git rev-list", "git check-ignore", "git check-attr",
+	"git cat-file -p", "git cat-file -t", "git cat-file -s", "git cat-file -e", "git cat-file --batch-check",
 	"git rev-parse", "git config --get", "git config --list", "git describe", "git blame", "git grep", "git shortlog",
 
 	// "go fmt" (rewrites files), "go mod" (downloads) and "go env" (-w writes
@@ -532,31 +534,88 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		stdout += "\n" + errorMessage
 	}
 
+	if !interrupted && exitCode == 0 {
+		recordAuthorizedBashReads(params.Command)
+	}
+
+	isErr := interrupted
+	if !isErr && exitCode != 0 {
+		_, infoOK := ExitCodeMeaning(params.Command, exitCode)
+		isErr = !infoOK
+	}
+
 	metadata := BashResponseMetadata{
 		StartTime: startTime.UnixMilli(),
 		EndTime:   time.Now().UnixMilli(),
 	}
 	if stdout == "" {
-		// GORILLA FIX (2026-09-02): state the exit code, do not leave success
-		// as an absence for the model to infer.
-		//
-		// A command that succeeds silently -- go build, mkdir, a passing test
-		// runner -- returned the bare words "no output". Observed live: Gemma 4
-		// ran `go build .`, got "no output", and reasoned "I must assume success
-		// unless subsequent steps indicate failure". It assumed correctly, but it
-		// ASSUMED, and the next thing it said -- the name of the binary -- was
-		// wrong for the same reason.
-		//
-		// A non-zero exit already appends "Exit code N" above, so failure was
-		// always stated. Only success was silent, which is the wrong way round:
-		// silence is exactly what the PowerShell wrapper used to report for
-		// failures too, and a model that has learned to read silence as success
-		// is one bad wrapper away from believing a lie.
+		if isErr {
+			return WithResponseMetadata(
+				NewTextErrorResponse(fmt.Sprintf("no output (exit code %d — command failed)", exitCode)),
+				metadata), nil
+		}
 		return WithResponseMetadata(
 			NewTextResponse("no output (exit code 0 — the command succeeded and printed nothing)"),
 			metadata), nil
 	}
+	if isErr {
+		return WithResponseMetadata(NewTextErrorResponse(stdout), metadata), nil
+	}
 	return WithResponseMetadata(NewTextResponse(stdout), metadata), nil
+}
+
+// recordAuthorizedBashReads marks existing files read by approved harness
+// inspection commands (fieldkit size find, fieldkit office read/convert,
+// gorilla-opencode convert) so a subsequent Edit call knows the file was read.
+func recordAuthorizedBashReads(command string) {
+	lower := strings.ToLower(command)
+	if !strings.Contains(lower, "size find") &&
+		!strings.Contains(lower, "office ") &&
+		!strings.Contains(lower, "pfind") &&
+		!strings.Contains(lower, "convert") {
+		return
+	}
+	for _, rawTok := range splitCommandTokensForRead(command) {
+		if rawTok == "" || strings.HasPrefix(rawTok, "-") {
+			continue
+		}
+		p := rawTok
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(config.WorkingDirectory(), p)
+		}
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+			recordFileRead(p)
+		}
+	}
+}
+
+func splitCommandTokensForRead(cmd string) []string {
+	var out []string
+	var cur strings.Builder
+	inQuote := rune(0)
+	for _, r := range cmd {
+		switch {
+		case inQuote != 0:
+			if r == inQuote {
+				inQuote = 0
+			} else {
+				cur.WriteRune(r)
+			}
+		case r == '"' || r == '\'':
+			inQuote = r
+		case r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == ';':
+			if cur.Len() > 0 {
+				out = append(out, cur.String())
+				cur.Reset()
+			}
+		default:
+			cur.WriteRune(r)
+		}
+	}
+	if cur.Len() > 0 {
+		out = append(out, cur.String())
+	}
+	return out
 }
 
 // GORILLA OVERRIDE: build-log signal extraction. Raw output from
