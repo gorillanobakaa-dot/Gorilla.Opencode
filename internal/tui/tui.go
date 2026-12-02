@@ -1395,7 +1395,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		info := msg.Info
 		if a.app.ReloadCoderTools() {
-			info += " — takes effect after the current turn finishes"
+			info += deferredNote
 		}
 		return a, util.ReportInfo(info)
 
@@ -1405,7 +1405,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.PromptsChangedMsg:
 		info := msg.Info
 		if a.app.ReloadCoderTools() {
-			info += " — takes effect after the current turn finishes"
+			info += deferredNote
 		}
 		return a, util.ReportInfo(info)
 
@@ -1415,7 +1415,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		prompt.InvalidateContextCache()
 		info := msg.Info
 		if a.app.ReloadCoderTools() {
-			info += " — takes effect after the current turn finishes"
+			info += deferredNote
 		}
 		return a, util.ReportInfo(info)
 
@@ -1435,7 +1435,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		info := msg.Info
 		if a.app.ReloadCoderTools() {
-			info += " — takes effect after the current turn finishes"
+			info += deferredNote
 		}
 		return a, util.ReportInfo(info)
 
@@ -1476,6 +1476,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if err != nil {
 			return a, util.ReportError(err)
 		}
+		// The prompt profile and local trim are per model: rebuild for the new one.
+		a.app.ReloadCoderTools()
 		if choosing {
 			if _, ferr := config.FollowCoderModel(prevCoder, msg.Model.ID); ferr != nil {
 				return a, util.ReportError(fmt.Errorf("%s chosen, but the background agents could not be moved, so nothing will be sent yet: %w", model.Name, ferr))
@@ -1894,7 +1896,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			shell.ResetPersistentShell(config.WorkingDirectory())
 			info := fmt.Sprintf("workspace is now %s", target)
 			if a.app.ReloadCoderTools() {
-				info += " — takes effect after the current turn finishes"
+				info += deferredNote
 			}
 			return a, util.ReportInfo(info)
 		// GORILLA OVERRIDE: /prompts — see exactly what the AI is told, edit it
@@ -2603,14 +2605,6 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			a.showHelp = !a.showHelp
 			return a, nil
-		case key.Matches(msg, helpEsc):
-			if a.app.CoderAgent.IsBusy() {
-				if a.showQuit {
-					return a, nil
-				}
-				a.showHelp = !a.showHelp
-				return a, nil
-			}
 		case key.Matches(msg, keys.Filepicker):
 			a.showFilepicker = !a.showFilepicker
 			a.filepicker.ToggleFilepicker(a.showFilepicker)
@@ -3606,6 +3600,10 @@ func (a *appModel) runLogout() tea.Cmd {
 	}
 }
 
+// deferredNote says what is and is not live during a turn: the tool list is read
+// for every model call, the system prompt only when the provider is rebuilt.
+const deferredNote = ". Tools: from the next model call. System prompt: QUEUED until this turn ends (esc ends it now)"
+
 // withDeferredNote appends an explanation when a change could not be applied
 // immediately because a turn is in flight.
 //
@@ -3617,7 +3615,7 @@ func withDeferredNote(info string, deferred bool) string {
 	if !deferred {
 		return info
 	}
-	return info + " — takes effect after the current turn finishes"
+	return info + deferredNote
 }
 
 // tryDismissLoginOverlay clears the sign-in overlay if msg is esc and the

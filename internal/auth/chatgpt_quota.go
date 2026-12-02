@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // GORILLA OVERRIDE (2026-08-23): the ChatGPT sign-in DOES publish a usage meter,
@@ -237,17 +239,12 @@ func chatGPTQuotaPath(c *ChatGPTCreds, accountSnapshot bool) string {
 	if c == nil || c.AccountID == "" {
 		return ""
 	}
-	base := os.Getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		home, _ := os.UserHomeDir()
-		base = filepath.Join(home, ".config")
-	}
 	scope := "response"
 	if accountSnapshot {
 		scope = "account"
 	}
 	name := fmt.Sprintf("chatgpt-quota-%x-%s.json", sha256.Sum256([]byte(c.AccountID)), scope)
-	return filepath.Join(base, "gorilla-opencode", name)
+	return filepath.Join(dataroot.Config(), name)
 }
 
 // LoadChatGPTQuota reads the last stored reading, or (nil, nil) if none.

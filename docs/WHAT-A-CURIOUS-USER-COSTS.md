@@ -143,7 +143,7 @@ directory `Documents/Debian.Kernel.Work`, which contains a full extracted Linux
 7.1.2 source tree plus project documentation. Session id `a8886f0b`.
 
 Observation was read-only, straight out of the session store at
-`~/.local/share/gorilla-opencode/gorilla-opencode.db`, polled every two seconds.
+`~/.gorilla-opencode/gorilla-opencode.db`, polled every two seconds.
 That store records messages and tool calls regardless of provider, which
 matters because `antigravity.go` and `gemini.go` carry no
 `WriteRequestMessageJson` instrumentation. A provider-level trace would have
@@ -372,7 +372,7 @@ Nothing in this session was waste. It still cost nine percent of a week.
 
 ```bash
 # watch a live session, read-only, provider-independent
-sqlite3 ~/.local/share/gorilla-opencode/gorilla-opencode.db \
+sqlite3 ~/.gorilla-opencode/gorilla-opencode.db \
   "select role, model, length(parts) from messages order by created_at desc limit 20;"
 
 # price the network cost of any single operation

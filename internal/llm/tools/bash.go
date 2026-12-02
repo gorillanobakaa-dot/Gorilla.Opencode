@@ -152,7 +152,7 @@ const powerShellGuidanceText = `
 # You are driving PowerShell, not bash
 This session's shell is PowerShell on Windows. Write PowerShell, not POSIX shell:
 {{chaining}}
-- Use PowerShell cmdlets rather than coreutils: Get-Content (not cat), Get-ChildItem (not ls), Select-String (not grep), Remove-Item (not rm), Copy-Item (not cp), New-Item (not touch/mkdir).
+- Read files with the view tool and search them with the find tool, never Get-Content, cat, Select-String or grep. Otherwise use PowerShell cmdlets rather than coreutils: Get-ChildItem (not ls), Remove-Item (not rm), Copy-Item (not cp), New-Item (not touch/mkdir).
 - Environment variables are $env:NAME, set with $env:NAME = 'value'. There is no 'export' and no inline 'VAR=x cmd' prefix.
 - Paths use backslashes; quote any path containing spaces. Forward slashes usually work too.
 - '2>/dev/null' does not exist; use '2>$null'. There is no /dev/null, /tmp, or ~ — use $env:TEMP and $env:USERPROFILE.
@@ -429,6 +429,10 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	verdict := bashGateVerdict(params.Command)
 	if verdict.Banned != "" {
 		return NewTextErrorResponse(fmt.Sprintf("command '%s' is not allowed", verdict.Banned)), nil
+	}
+
+	if msg := bashReadRedirect(params.Command); msg != "" {
+		return NewTextErrorResponse(msg), nil
 	}
 
 	sessionID, messageID := GetContextValues(ctx)

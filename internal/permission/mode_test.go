@@ -129,8 +129,8 @@ func TestAutoModeIsYoloForEverySessionWithTheSameCarveOuts(t *testing.T) {
 	}
 	outside := editReq()
 	outside.Path = t.TempDir()
-	if s.Request(outside) {
-		t.Error("auto approved a path outside every root")
+	if !s.Request(outside) {
+		t.Error("auto asked for a path outside every root")
 	}
 	if !s.IsAutoApproved("any-session") || EffectiveMode("any-session") != config.PermissionAuto {
 		t.Error("auto mode is not reported as auto-approved for display")
@@ -171,5 +171,42 @@ func TestPlanDocumentWritesAreAllowedSourceIsNot(t *testing.T) {
 		if isPlanDocument(p) != want {
 			t.Errorf("isPlanDocument(%q) = %v, want %v", p, !want, want)
 		}
+	}
+}
+
+// Approval-flood contract (2026-11-29): with nothing set the mode is auto, red
+// lines are refused without a prompt, and a typo falls back to asking.
+func TestTheDefaultModeIsAutoAndNeverPrompts(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("config.Load: %v", err)
+	}
+	config.Get().Permissions.Mode = ""
+	if got := config.PermissionMode(); got != config.PermissionAuto || config.PermissionModeChosen() {
+		t.Fatalf("unset mode = %q, chosen = %v", got, config.PermissionModeChosen())
+	}
+	s := NewPermissionService().(*permissionService)
+	prompts := countPrompts(t, s)
+	if !s.Request(bashReq()) {
+		t.Error("the default mode asked for an ordinary command")
+	}
+	irreversible, sudo := bashReq(), bashReq()
+	irreversible.Irreversible = "it deletes everything"
+	sudo.HardStop = "it runs as the administrator (sudo)"
+	if s.Request(irreversible) || s.Request(sudo) {
+		t.Error("the default mode approved a red line")
+	}
+	if *prompts != 0 {
+		t.Errorf("%d prompts under the default mode", *prompts)
+	}
+	config.Get().Permissions.Mode = "yollo"
+	if got := config.PermissionMode(); got != config.PermissionAsk {
+		t.Errorf("an unreadable mode = %q, want ask", got)
+	}
+}
+
+func TestSessionScopeNamesTheFieldkitTool(t *testing.T) {
+	got := SessionScope(PermissionRequest{ToolName: "fieldkit_run", GrantKey: "fieldkit run image-ocr"})
+	if got != "every offline run of the Fieldkit tool image-ocr in this session" {
+		t.Errorf("SessionScope = %q", got)
 	}
 }

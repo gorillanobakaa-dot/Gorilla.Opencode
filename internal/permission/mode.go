@@ -86,10 +86,9 @@ func isPlanDocument(path string) bool {
 //   - plan refuses file changes outright (except the plan document), without a
 //     prompt. Egress (a web read) and shell commands still go to the prompt:
 //     research is part of planning, and the person decides it.
-//   - accept-edits approves an edit tool inside the roots, unless a carve-out
-//     applies (mustAskAnyway), in which case the normal path asks.
-//   - auto joins the auto-approve path in Request, carve-outs included; ask
-//     changes nothing.
+//   - accept-edits approves an edit tool inside the roots; outside them, or on
+//     a red line, the normal path asks.
+//   - auto joins the auto-approve path in Request; ask changes nothing.
 func (s *permissionService) modeDecision(opts CreatePermissionRequest, root string) (decided bool, answer bool) {
 	switch config.PermissionMode() {
 	case config.PermissionPlan:
@@ -103,7 +102,7 @@ func (s *permissionService) modeDecision(opts CreatePermissionRequest, root stri
 		// refused: /plan could not write its own plan. Test the file.
 		if (opts.ToolName == "write" || opts.ToolName == "edit") &&
 			(isPlanDocument(opts.GrantKey) || isPlanDocument(opts.Path)) {
-			if s.mustAskAnyway(opts, root) == "" {
+			if redLine(opts) == "" && outsideRoots(opts) == "" {
 				return true, true
 			}
 			// Outside the workspace (e.g. an Improvements folder on the
@@ -120,7 +119,7 @@ func (s *permissionService) modeDecision(opts CreatePermissionRequest, root stri
 		s.markPolicyRefusal(root, PlanModeRefusal(opts.ToolName))
 		return true, false
 	case config.PermissionAcceptEdits:
-		if editTools[opts.ToolName] && s.mustAskAnyway(opts, root) == "" {
+		if editTools[opts.ToolName] && redLine(opts) == "" && outsideRoots(opts) == "" {
 			return true, true
 		}
 	}

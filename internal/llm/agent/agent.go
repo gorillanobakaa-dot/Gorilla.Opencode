@@ -112,6 +112,9 @@ type agent struct {
 	summarizeProvider provider.Provider
 
 	activeRequests sync.Map
+	// sentSchemas holds, per session, the estimate of the tool definitions the
+	// last request carried; see addedSchemaTokens.
+	sentSchemas sync.Map
 
 	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
 	// is recorded here and applied when the turn ends, instead of being dropped.
@@ -476,6 +479,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// internal/llm/provider/uploadbudget.go for why it counts bytes and not
 	// attempts.
 	ctx = provider.WithUploadBudget(ctx, provider.NewUploadBudget(config.TurnUploadBudgetBytes()))
+	a.refreshLocalWindow()
 	// List existing messages; if none, start title generation asynchronously.
 	msgs, err := a.messages.List(ctx, sessionID)
 	msgs = answerOrphanedToolCalls(msgs)
@@ -650,7 +654,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				// on them; this turn's own results stay whole.
 				trimmed, dropped := elideOldToolResults(msgHistory, turnStart)
 				if dropped == 0 || ContextOverflowMessage(a.estimateRequest(sessionID, trimmed), a.prov().Model()) != "" {
-					agentMessage.AddFinish(message.FinishReasonError)
+					agentMessage.AddFinish(message.FinishReasonError, over)
 					a.messages.Update(context.Background(), agentMessage)
 					return a.err(errors.New(over))
 				}
@@ -764,7 +768,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	ctx = context.WithValue(ctx, tools.SessionIDContextKey, sessionID)
 	clock := newStreamClock()
 	wireHistory := withPlanDirective(a.agentName, msgHistory)
-	eventChan := a.prov().StreamResponse(ctx, wireHistory, a.visibleTools(sessionID))
+	sentTools := a.visibleTools(sessionID)
+	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
+	eventChan := a.prov().StreamResponse(ctx, wireHistory, sentTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -1536,6 +1542,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		summary += readCoverage(msgs)
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
 			Progress: "Saving summary...",

@@ -279,3 +279,25 @@ func TestRemoteEndpointsAreNeededOnlyForARemoteModel(t *testing.T) {
 		t.Fatal("a remote. id in preferredLocalModels did not make remote endpoints needed")
 	}
 }
+
+// Fix 4 (owner, 2026-11-29): a helper on an unusable model is not held and
+// does not borrow the coder's model; it moves to the cheapest other usable
+// model of the coder's provider, and never to a remote endpoint.
+func TestUnusableHelperMovesToCheapestModelOfActiveProvider(t *testing.T) {
+	c := choiceFixture(t)
+	serve(t, nvidiaCloud, nvidiaURL, "NVIDIA NIM")
+	serve(t, gemmaLocal, lmStudioURL, "lmstudio")
+	serve(t, qwenLocal, lmStudioURL, "lmstudio")
+	holdCoder(t, c, gemmaLocal)
+
+	c.Agents[AgentTask] = Agent{Model: deletedLocal, MaxTokens: 5000}
+	if err := validateAgent(c, AgentTask, c.Agents[AgentTask]); err != nil {
+		t.Fatalf("validateAgent: %v", err)
+	}
+	if _, held := pendingChoiceFor(AgentTask); held {
+		t.Fatal("an unusable helper was held instead of moved")
+	}
+	if got := c.Agents[AgentTask].Model; got != qwenLocal {
+		t.Fatalf("helper moved to %s, want %s (the coder's provider, not the coder's model, not remote)", got, qwenLocal)
+	}
+}

@@ -39,6 +39,8 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/pathutil"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // sensitiveBasenames are refused wherever they are found — these names do not
@@ -105,9 +107,18 @@ func RefuseSensitiveRead(path string) string {
 	}
 	// Canonical like abs: XDG_CONFIG_HOME may be spelled short (8.3) or reach
 	// the folder through a link, and abs never is.
-	if base := strings.ToLower(pathutil.Canonical(config.ConfigBase())); len(base) > 3 &&
-		(lowAbs == base || strings.HasPrefix(lowAbs, base+string(filepath.Separator))) {
-		return reason(abs, "it holds this program's own provider API keys and sign-in tokens")
+	//
+	// Row 28: the single data root is checked too, whether or not it is in use,
+	// and the older places above stay refused because the move leaves them on
+	// disk. The one exception is saved tool output inside the root, which the
+	// model is told to read back and which used to live outside these folders.
+	root := strings.ToLower(pathutil.Canonical(dataroot.Root()))
+	spilled := filepath.Join(root, "state", "tool-output") + string(filepath.Separator)
+	for _, own := range []string{strings.ToLower(pathutil.Canonical(config.ConfigBase())), root} {
+		if len(own) > 3 && (lowAbs == own || strings.HasPrefix(lowAbs, own+string(filepath.Separator))) &&
+			!strings.HasPrefix(lowAbs, spilled) {
+			return reason(abs, "it holds this program's own provider API keys, sign-in tokens and conversations")
+		}
 	}
 
 	if inWorkspace(lexical, abs) {
@@ -253,7 +264,7 @@ func refuseSensitiveGlob(glob, searchRoot string) string {
 		if name == "" {
 			continue
 		}
-		hit := isDotEnv(name)
+		hit := isDotEnv(name) || name == ".gorilla-opencode"
 		for _, d := range sensitiveDirSegments {
 			hit = hit || name == d
 		}

@@ -1,11 +1,16 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/opencode-ai/opencode/cmd"
 	"github.com/opencode-ai/opencode/internal/bootstrap"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/spf13/cobra"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 func main() {
@@ -21,6 +26,22 @@ func main() {
 	// otherwise reads "C:\Windows\System32\conhost.exe". That is the host's
 	// path, not the program's name, and it is the first thing anyone sees.
 	osutil.SetWindowTitle("Gorilla OpenCode")
+	// Row 28: move an older installation into ~/.gorilla-opencode before
+	// anything reads a path. Only here: never from a library or a test.
+	moveToSingleRoot()
 	bootstrap.EnsureWindowsDependencies()
 	cmd.Execute()
+}
+
+// moveToSingleRoot reports on stderr, so output on stdout stays clean. A failed
+// move is not fatal: the old folders stay in use and the next start tries again.
+func moveToSingleRoot() {
+	switch outcome, err := dataroot.Migrate(); {
+	case err != nil:
+		fmt.Fprintf(os.Stderr, "note: could not move your settings and conversations to %s (%v).\n"+
+			"They are still used where they are.\n", dataroot.Root(), err)
+	case outcome == dataroot.Moved:
+		fmt.Fprintf(os.Stderr, "note: your settings, sign-ins and conversations were copied to %s.\n"+
+			"The old folders were left as they were.\n", dataroot.Root())
+	}
 }

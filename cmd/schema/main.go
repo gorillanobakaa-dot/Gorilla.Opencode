@@ -53,7 +53,7 @@ func generateSchema() map[string]any {
 			"directory": map[string]any{
 				"type":        "string",
 				"description": "Directory where application data is stored",
-				"default":     "~/.local/share/gorilla-opencode",
+				"default":     "~/.gorilla-opencode",
 			},
 		},
 		"required": []string{"directory"},

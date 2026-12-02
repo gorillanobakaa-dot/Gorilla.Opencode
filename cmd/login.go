@@ -2,7 +2,7 @@
 // authenticates with ANY supported provider, not just Google. The original
 // version offered two options and called auth.Login (Google OAuth) for both, so
 // a user with a Groq / Anthropic / Cerebras key had no CLI path and had to
-// hand-edit ~/.config/gorilla-opencode/config.json.
+// hand-edit ~/.gorilla-opencode/config.json.
 package cmd
 
 import (
@@ -57,11 +57,11 @@ var loginCmd = &cobra.Command{
 
 Google OAuth:  personal Gmail, Google's free Code Assist tier — no key needed.
                A browser window opens for consent; tokens are stored (0o600) at
-               ~/.config/gorilla-opencode/gemini-oauth.json and auto-refreshed.
+               ~/.gorilla-opencode/gemini-oauth.json and auto-refreshed.
 
 API-key path:  paste a key for Anthropic, OpenAI, Groq, Cerebras, xAI,
                OpenRouter, or Gemini. Saved to
-               ~/.config/gorilla-opencode/config.json (mode 0o600).
+               ~/.gorilla-opencode/config.json (mode 0o600).
 
 Tip: export the provider's env var (ANTHROPIC_API_KEY, GROQ_API_KEY, …) and skip
 this command — the app picks env-var keys up automatically and /model shows them
@@ -258,7 +258,7 @@ func persistProviderKey(chosen loginOption, key string) error {
 	// `login` runs before the app starts, so config.Load has not run and cfg is
 	// nil — UpsertProviderKey would fail with "config not loaded". Load lazily.
 	// The working directory is irrelevant to a config write; updateCfgFile always
-	// resolves to ~/.config/gorilla-opencode/config.json.
+	// resolves to ~/.gorilla-opencode/config.json.
 	if config.Get() == nil {
 		cwd, err := os.Getwd()
 		if err != nil {
@@ -271,7 +271,7 @@ func persistProviderKey(chosen loginOption, key string) error {
 	if err := config.UpsertProviderKey(chosen.provider, key); err != nil {
 		return fmt.Errorf("saving key: %w", err)
 	}
-	fmt.Printf("\n\u2713 Saved %s key to ~/.config/gorilla-opencode/config.json (mode 0600).\n", chosen.label)
+	fmt.Printf("\n\u2713 Saved %s key to ~/.gorilla-opencode/config.json (mode 0600).\n", chosen.label)
 	if chosen.envHint != "" {
 		fmt.Printf("  (You can also export %s=… next time and skip this command.)\n", chosen.envHint)
 	}

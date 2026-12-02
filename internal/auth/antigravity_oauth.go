@@ -33,6 +33,8 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/quota"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 const (
@@ -78,7 +80,7 @@ var DefaultAntigravityUserAgent = FormatAntigravityUserAgent(DefaultAntigravityV
 var AntigravityUserAgent = DefaultAntigravityUserAgent
 
 // EffectiveAntigravityUserAgent returns the effective HTTP User-Agent header for Antigravity requests.
-// Resolution order (allows zero-recompile version bumps via environment or ~/.config/gorilla-opencode/env):
+// Resolution order (allows zero-recompile version bumps via environment or ~/.gorilla-opencode/env):
 //  1. ANTIGRAVITY_USER_AGENT env var (full exact header string override)
 //  2. ANTIGRAVITY_VERSION env var (e.g. "2.31.2", formatted via FormatAntigravityUserAgent)
 //  3. DefaultAntigravityUserAgent ("antigravity/2.31.2 (...)")
@@ -113,7 +115,7 @@ var antigravityScopes = []string{
 }
 
 // AntigravityCreds is the on-disk credential + project state. Stored at
-// ~/.config/gorilla-opencode/antigravity-oauth.json with 0600 perms — a separate
+// ~/.gorilla-opencode/antigravity-oauth.json with 0600 perms — a separate
 // file from gemini-oauth.json so the two logins never clobber each other.
 type AntigravityCreds struct {
 	AccessToken  string    `json:"access_token"`
@@ -189,14 +191,9 @@ func (c *AntigravityCreds) applyPlan(load loadCodeAssistResp, now time.Time) {
 	c.PlanChecked = now
 }
 
-// AntigravityCredsPath returns ~/.config/gorilla-opencode/antigravity-oauth.json.
+// AntigravityCredsPath returns ~/.gorilla-opencode/antigravity-oauth.json.
 func AntigravityCredsPath() string {
-	base := os.Getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		home, _ := os.UserHomeDir()
-		base = filepath.Join(home, ".config")
-	}
-	return filepath.Join(base, "gorilla-opencode", "antigravity-oauth.json")
+	return filepath.Join(dataroot.Config(), "antigravity-oauth.json")
 }
 
 // LoadAntigravityCreds reads stored credentials, or returns (nil, nil) if none.

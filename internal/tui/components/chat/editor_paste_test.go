@@ -151,3 +151,22 @@ func TestATypedEnterStillSends(t *testing.T) {
 		t.Fatalf("typed Enter did not send: history %q, box %q", m.history, m.textarea.Value())
 	}
 }
+
+// Owner's report (screenshots, "281 more lines" flashing): a redraw slower than
+// pasteBurstGap ended the burst, and every key after it redrew the buffer.
+func TestASlowRedrawDoesNotEndThePaste(t *testing.T) {
+	m, clock, _ := pasteEditor()
+	for _, k := range consoleKeys("ab") {
+		m.Update(k)
+	}
+	*clock = clock.Add(40 * time.Millisecond)
+	m.Update(measureMsg{})                     // the settle fires and the paste so far is inserted
+	*clock = clock.Add(200 * time.Millisecond) // a slow redraw
+	m.View()
+	for _, k := range consoleKeys("cd") {
+		m.Update(k)
+	}
+	if got := string(m.pasteBuf); got != "cd" {
+		t.Fatalf("keys queued behind a slow redraw left the paste: buffered %q, want \"cd\"", got)
+	}
+}

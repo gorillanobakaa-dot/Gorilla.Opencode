@@ -43,6 +43,9 @@ var readOnlyAdditions = []string{
 	"sort", "cut", "tr", "column", "od", "hexdump", "xxd", "strings", "tac", "nl", "zcat",
 	"jq", "readelf", "objdump", "nm",
 	"git count-objects", "git worktree list",
+	// One object by name or its size and type. --textconv and --filters run a
+	// configured program and are in unsafeFlagsFor.
+	"git cat-file -p", "git cat-file -t", "git cat-file -s", "git cat-file -e", "git cat-file --batch-check",
 	// Linux hardware and kernel diagnosis (owner 2026-11-14): all read; the
 	// words that make one write (iw set, ip link set, rfkill block ...) are in
 	// unsafeFlagsFor.
@@ -360,6 +363,26 @@ func HardStopIn(cmd string) string {
 			if !excused {
 				return h.why
 			}
+		}
+	}
+	return outsideRootsDelete(cmd)
+}
+
+// outsideRootsDelete stops a permanent delete aimed outside every workspace
+// root. Auto-approve no longer asks about outside paths, so without this
+// `rm -rf ~/Documents/x` would run with nobody having seen it. Temp and build
+// output stay excused.
+func outsideRootsDelete(cmd string) string {
+	for _, seg := range splitShellCommands(cmd) {
+		if PermanentDeleteIn(seg) == "" || OnlyScratchTargets(seg) {
+			continue
+		}
+		p := bashRequestPath(seg)
+		if p == config.WorkingDirectory() {
+			continue
+		}
+		if _, inside := config.RootFor(p); !inside {
+			return "it deletes for good outside every workspace root"
 		}
 	}
 	return ""

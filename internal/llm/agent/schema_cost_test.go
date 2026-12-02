@@ -103,7 +103,7 @@ const (
 	measuredDefaultToolSchemaTokens = 11614
 	// Linux CI run 40535301006 on 07e7e88: 10,947 without the windows tool (not ~11,163 as guessed above).
 	measuredDefaultToolSchemaTokensElsewhere = 10947 // +~160 expected from v0.1.156 files; inside the band, re-read from CI
-	measuredBasePromptTokens                 = 2250
+	measuredBasePromptTokens                 = 933
 	// The band is generous on purpose. It is a tripwire for "somebody added a
 	// tool with a 900-token description and nobody noticed", not a lock.
 	schemaDriftAllowance = 500
