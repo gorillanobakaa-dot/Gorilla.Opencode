@@ -1,5 +1,5 @@
 // GORILLA OVERRIDE: this file did not exist upstream. It is the single owner of
-// ~/.config/gorilla-opencode/ — where the path comes from, what mode files are
+// the configuration folder — where the path comes from, what mode files are
 // written with, and how user override files are read and written.
 //
 // Two problems it exists to fix:
@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 
 	"github.com/opencode-ai/opencode/internal/logging"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // File modes for everything under ConfigBase().
@@ -31,44 +33,20 @@ const (
 	configDirMode  os.FileMode = 0o755
 )
 
-// ConfigBase is ~/.config/gorilla-opencode, or $XDG_CONFIG_HOME/gorilla-opencode
-// when that is set. Every path under this directory resolves through here, which
-// is also what makes the TestMain isolation in main_test.go total.
-func ConfigBase() string {
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, gorillaConfigDir)
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", gorillaConfigDir)
-}
+// ConfigBase holds settings, keys and sign-in files: ~/.gorilla-opencode (see
+// package dataroot for the older layout and the XDG redirects). Every path
+// under this directory resolves through here, which is also what makes the
+// TestMain isolation in main_test.go total.
+func ConfigBase() string { return dataroot.Config() }
 
-// DataBase is the XDG data root for durable application data such as sessions
-// and the SQLite database.
-func DataBase() string {
-	if xdg := os.Getenv("XDG_DATA_HOME"); xdg != "" {
-		return filepath.Join(xdg, gorillaConfigDir)
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "share", gorillaConfigDir)
-}
+// DataBase is where durable application data such as the SQLite database lives.
+func DataBase() string { return dataroot.Data() }
 
-// CacheBase is the XDG cache root for rebuildable catalogues and other caches.
-func CacheBase() string {
-	if xdg := os.Getenv("XDG_CACHE_HOME"); xdg != "" {
-		return filepath.Join(xdg, gorillaConfigDir)
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".cache", gorillaConfigDir)
-}
+// CacheBase is for rebuildable catalogues and other caches.
+func CacheBase() string { return dataroot.Cache() }
 
-// StateBase is the XDG state root for logs and other non-cache history.
-func StateBase() string {
-	if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" {
-		return filepath.Join(xdg, gorillaConfigDir)
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "state", gorillaConfigDir)
-}
+// StateBase is for logs and other non-cache history.
+func StateBase() string { return dataroot.State() }
 
 // PromptsDir is ConfigBase()/prompts, holding user overrides of the system
 // prompts. A prompt is not a credential, but it lives under the same roof and is

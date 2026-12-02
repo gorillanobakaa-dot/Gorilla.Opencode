@@ -68,6 +68,12 @@ type loadoutDialogCmp struct {
 	// featureTop is the first feature row shown, so a long list scrolls instead of
 	// running off the screen.
 	featureTop int
+	// GORILLA OVERRIDE (2026-11-21): explicit visual confirmation inside the
+	// dialog whenever the user changes a dial with left/right arrows (so they
+	// can see the new agent count / Nuclear setting is committed and saved).
+	lastAppliedRow  int
+	lastAppliedNote string
+	lastAppliedRev  uint64
 }
 
 // width returns the dialog inner width — as wide as the terminal allows,
@@ -108,7 +114,7 @@ func (m *loadoutDialogCmp) width() int {
 }
 
 type loadoutKeyMap struct {
-	Up, Down, Left, Right, Toggle, Reset, LowBW, RateDown, RateUp, LeashDown, LeashUp, Escape key.Binding
+	Up, Down, Left, Right, Toggle, Confirm, Reset, LowBW, RateDown, RateUp, LeashDown, LeashUp, Escape key.Binding
 	// AllLSP is the bulk language-server switch. GORILLA OVERRIDE.
 	AllLSP key.Binding
 	// UndoLowBW puts back exactly what the low-bandwidth preset switched
@@ -123,10 +129,11 @@ var loadoutKeys = loadoutKeyMap{
 	// GORILLA OVERRIDE: <-/-> adjust the selected dial (speed / helpers). Arrow
 	// keys work on every keyboard layout — unlike -/+/[/], which are awkward
 	// or hidden on non-US keyboards (this was a real pain on a JP keyboard).
-	Left:   key.NewBinding(key.WithKeys("left"), key.WithHelp("<-", "less")),
-	Right:  key.NewBinding(key.WithKeys("right"), key.WithHelp("->", "more")),
-	Toggle: key.NewBinding(key.WithKeys(" ", "enter"), key.WithHelp("space", "toggle/change")),
-	Reset:  key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "reset defaults")),
+	Left:    key.NewBinding(key.WithKeys("left"), key.WithHelp("<-", "less")),
+	Right:   key.NewBinding(key.WithKeys("right"), key.WithHelp("->", "more")),
+	Toggle:  key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "toggle/select")),
+	Confirm: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm & close")),
+	Reset:   key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "reset defaults")),
 	// GORILLA OVERRIDE: one-key low-bandwidth profile (optional tools off).
 	LowBW: key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "low-bandwidth preset")),
 	// GORILLA OVERRIDE: bulk switch for the language servers. Nine configured
@@ -147,7 +154,8 @@ var loadoutKeys = loadoutKeyMap{
 const (
 	rowPace  = 0 // "AI request speed" dial
 	rowLeash = 1 // "Extra AI helpers" dial
-	numDials = 2
+	rowSize  = 2 // prompt size for the current model
+	numDials = 3
 )
 
 func loadoutRowCount() int {
@@ -244,10 +252,40 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.adjustSelected(-1)
 		case key.Matches(msg, loadoutKeys.Right):
 			return m, m.adjustSelected(+1)
+		case key.Matches(msg, loadoutKeys.Confirm):
+			// GORILLA FIX (2026-11-22): Enter confirms and closes /context,
+			// cementing every active dial (including Nuclear Option) and toggle
+			// in place. Previously Enter shared Toggle with Space and bumped a
+			// dial right (+1), silently undoing Nuclear Option when a user
+			// pressed Enter to save and exit.
+			summary := "Context loadout saved: " + subAgentLabel()
+			if config.MaxSubAgents() == config.SubAgentsNuclear {
+				summary = "Saved: SOLO MODE (0 helpers), main agent works alone"
+			} else if m.lastAppliedNote != "" {
+				summary = m.lastAppliedNote
+			}
+			return m, tea.Batch(
+				util.CmdHandler(LoadoutChangedMsg{}),
+				util.ReportInfo(summary),
+				util.CmdHandler(CloseLoadoutDialogMsg{}),
+			)
 		case key.Matches(msg, loadoutKeys.Toggle):
-			// On a dial, "change" nudges it up; on a tool row, it toggles.
-			if m.selectedIdx < numDials {
-				return m, m.adjustSelected(+1)
+			// Space selects/locks a dial in place (without bumping it away from
+			// Nuclear Option) and flips ON/OFF on feature and display rows.
+			if m.selectedIdx == rowPace {
+				m.recordApplied(rowPace, "SAVED: AI server pace = "+rateLimitLabel())
+				return m, util.ReportInfo("Selected: AI SERVER requests = " + rateLimitLabel())
+			}
+			if m.selectedIdx == rowLeash {
+				m.recordApplied(rowLeash, "SAVED: "+subAgentLabel())
+				return m, tea.Batch(
+					util.CmdHandler(LoadoutChangedMsg{}),
+					util.ReportInfo("Selected: "+subAgentLabel()),
+				)
+			}
+			if m.selectedIdx == rowSize {
+				m.recordApplied(rowSize, "SAVED: prompt size = "+config.PromptProfile(config.CoderModelID()))
+				return m, nil
 			}
 			if e, ok := extraAtRow(m.selectedIdx); ok {
 				now := !config.ExtraEnabled(e.ID)
@@ -302,15 +340,19 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Legacy direct shortcuts (work regardless of selection).
 		case key.Matches(msg, loadoutKeys.RateDown):
 			config.StepRateLimitRPM(-1)
+			m.recordApplied(rowPace, "SAVED: AI server pace = "+rateLimitLabel())
 			return m, util.ReportInfo("AI SERVER requests: " + rateLimitLabel())
 		case key.Matches(msg, loadoutKeys.RateUp):
 			config.StepRateLimitRPM(+1)
+			m.recordApplied(rowPace, "SAVED: AI server pace = "+rateLimitLabel())
 			return m, util.ReportInfo("AI SERVER requests: " + rateLimitLabel())
 		case key.Matches(msg, loadoutKeys.LeashDown):
 			config.StepMaxSubAgents(-1)
+			m.recordApplied(rowLeash, "SAVED: "+subAgentLabel())
 			return m, tea.Batch(util.CmdHandler(LoadoutChangedMsg{}), util.ReportInfo("GORILLA AGENTS/SUBAGENTS: "+subAgentLabel()))
 		case key.Matches(msg, loadoutKeys.LeashUp):
 			config.StepMaxSubAgents(+1)
+			m.recordApplied(rowLeash, "SAVED: "+subAgentLabel())
 			return m, tea.Batch(util.CmdHandler(LoadoutChangedMsg{}), util.ReportInfo("GORILLA AGENTS/SUBAGENTS: "+subAgentLabel()))
 		case key.Matches(msg, loadoutKeys.Escape):
 			return m, util.CmdHandler(CloseLoadoutDialogMsg{})
@@ -319,15 +361,41 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// promptSizeDesc names the current model's profile and what it costs.
+func promptSizeDesc() string {
+	switch config.PromptProfile(config.CoderModelID()) {
+	case config.ProfileCompact:
+		return "compact: fewer instructions (figures here show full)"
+	case config.ProfileMinimal:
+		return "minimal: core rules only (figures here show full)"
+	}
+	return "full: every instruction you left on"
+}
+
+func (m *loadoutDialogCmp) recordApplied(row int, note string) {
+	m.lastAppliedRow = row + 1 // 1-based so zero value means "none yet"
+	m.lastAppliedNote = note
+	m.lastAppliedRev++
+}
+
 // adjustSelected applies a −1/+1 step to whichever dial is highlighted. On a
 // tool row it does nothing (those toggle with space). dir<0 = less, dir>0 = more.
 func (m *loadoutDialogCmp) adjustSelected(dir int) tea.Cmd {
 	switch m.selectedIdx {
+	case rowSize:
+		p, err := config.StepPromptProfile(config.CoderModelID(), dir)
+		if err != nil {
+			return util.ReportError(err)
+		}
+		m.recordApplied(rowSize, "SAVED: prompt size = "+p)
+		return tea.Batch(util.CmdHandler(LoadoutChangedMsg{}), util.ReportInfo("Prompt size for this model: "+p))
 	case rowPace:
 		config.StepRateLimitRPM(dir)
+		m.recordApplied(rowPace, "SAVED: AI server pace = "+rateLimitLabel())
 		return util.ReportInfo("AI SERVER requests: " + rateLimitLabel())
 	case rowLeash:
 		config.StepMaxSubAgents(dir)
+		m.recordApplied(rowLeash, "SAVED: "+subAgentLabel())
 		// Nuclear toggles the helper tool's schema tokens in/out of the loadout.
 		return tea.Batch(util.CmdHandler(LoadoutChangedMsg{}), util.ReportInfo("GORILLA AGENTS/SUBAGENTS: "+subAgentLabel()))
 	}
@@ -376,8 +444,11 @@ func (m *loadoutDialogCmp) View() string {
 	// dialog, so explanatory prose gives way before any row does. Same approach as
 	// /help and the sign-in overlay.
 	for i, compact := range []bool{false, true} {
-		// The scroll note appears and disappears with the selection, so it counts.
-		key := uint64(m.selectedIdx)*1315423911 + uint64(i)
+		// The scroll note and dial confirmation appear and disappear with state.
+		key := uint64(m.selectedIdx)*1315423911 + m.lastAppliedRev*2654435761 + uint64(i)
+		if config.MaxSubAgents() == config.SubAgentsNuclear {
+			key ^= 0x9e3779b97f4a7c15
+		}
 		view := m.fitter.Fit(m.budgetHeight(), total, 1, key, func(rows int) string {
 			return m.renderAt(rows, compact)
 		})
@@ -385,7 +456,7 @@ func (m *loadoutDialogCmp) View() string {
 			return view
 		}
 	}
-	return m.fitter.Fit(m.budgetHeight(), total, 1, uint64(m.selectedIdx)*1315423911+99,
+	return m.fitter.Fit(m.budgetHeight(), total, 1, uint64(m.selectedIdx)*1315423911+m.lastAppliedRev*2654435761+99,
 		func(rows int) string { return m.renderAt(rows, true) })
 }
 
@@ -596,17 +667,22 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		Render(fitLine("🦍 GORILLA CONTROLS — tune for your connection / free tier  (up/down pick a line | left/right change it):"))
 	// Dial rows carry the same "> " selection pointer as the toggle rows, so
 	// "where am I" reads the same way everywhere in the dialog.
-	dialRow := func(selected bool, label, desc string) string {
+	dialRow := func(rowIdx int, selected bool, label, desc string) string {
 		mark := "  "
 		if selected {
 			mark = "> "
 		}
-		return rowStyle(selected, false).Render(fitLine(fmt.Sprintf("%s%-32s ‹ <-/-> ›  %s", mark, label, desc)))
+		tag := ""
+		if m.lastAppliedRow == rowIdx+1 {
+			tag = " [SET]"
+		}
+		return rowStyle(selected, false).Render(fitLine(fmt.Sprintf("%s%-32s ‹ <-/-> ›%s  %s", mark, label, tag, desc)))
 	}
 
 	var rows []string
-	rows = append(rows, dialRow(m.selectedIdx == rowPace, "AI SERVER requests — pace-setter", paceDesc()))
-	rows = append(rows, dialRow(m.selectedIdx == rowLeash, "GORILLA AGENTS/SUBAGENTS — leash", leashDesc()))
+	rows = append(rows, dialRow(rowPace, m.selectedIdx == rowPace, "AI SERVER requests — pace-setter", paceDesc()))
+	rows = append(rows, dialRow(rowLeash, m.selectedIdx == rowLeash, "GORILLA AGENTS/SUBAGENTS — leash", leashDesc()))
+	rows = append(rows, dialRow(rowSize, m.selectedIdx == rowSize, "PROMPT SIZE for this model", promptSizeDesc()))
 
 	// --- Section 2: switch features on/off ---
 	featHeader := base.Foreground(t.Primary()).Bold(true).Width(w).
@@ -662,7 +738,7 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		Render(fitLine("  \"free\" = already generated and paid for; hiding it saves nothing. \"COSTS EXTRA\" = the model writes more."))
 
 	help := base.Foreground(t.TextMuted()).Width(w).
-		Render(fitLine("up/down pick | left/right dial | space flips ON/OFF | L all LSPs | l low-bw | r reset | esc close   ⚠ = disabling cripples the agent"))
+		Render(fitLine("up/down pick | left/right dial | space toggle/select | enter confirm & close | L all LSPs | l low-bw | r reset | esc close   ⚠ = disabling cripples the agent"))
 
 	// Window the feature rows rather than rendering all of them. featureRows is
 	// decided by measurement in View(), not by a guess at how much chrome the rest
@@ -717,6 +793,18 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 			Render(fitLine(fmt.Sprintf(
 				"LOW-BANDWIDTH MODE: %d %s switched off. Press u to put them back.", n, word))))
 	}
+	// GORILLA OVERRIDE (2026-11-21): persistent confirmation when Gorilla
+	// Nuclear Option is active, outside `if !compact`, matching LOW-BANDWIDTH.
+	if config.MaxSubAgents() == config.SubAgentsNuclear {
+		parts = append(parts, base.Foreground(t.Error()).Bold(true).Width(w).
+			Render(fitLine("SOLO MODE (default): sub-agents are off. Nuclear = 0 helpers. Press Enter to confirm & close, or -> on Agents to re-enable.")))
+	}
+	// GORILLA OVERRIDE (2026-11-21): explicit inline confirmation when a
+	// dial (agent count / nuclear / rate limit) has been committed via <-/->.
+	if m.lastAppliedNote != "" {
+		parts = append(parts, base.Foreground(t.Success()).Bold(true).Width(w).
+			Render(fitLine("[APPLIED] "+m.lastAppliedNote)))
+	}
 
 	if !compact {
 		// The subtitle and the context-size line explain; they are not state you
@@ -730,9 +818,12 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		parts = append(parts, advice...)
 		parts = append(parts, "")
 	}
+	parts = append(parts, dialHeader, rows[rowPace], rows[rowLeash], rows[rowSize])
+	// The blank line under the dials is spacing: a short terminal spends it on a dial.
+	if !compact {
+		parts = append(parts, "")
+	}
 	parts = append(parts,
-		dialHeader,
-		rows[rowPace], rows[rowLeash], "",
 		featHeader,
 		lipgloss.JoinVertical(lipgloss.Left, shown...),
 	)

@@ -166,7 +166,10 @@ var All = []Command{
 		Summary: "Start a fresh conversation.",
 		Detail: "The AI forgets everything said so far. Use this when you move to a " +
 			"different task — a long conversation costs more on every message, " +
-			"because the whole history is sent each time.",
+			"because the whole history is sent each time.\n\n" +
+			"It works while the agent is running: the running turn is stopped, " +
+			"anything you queued for it is dropped, and the screen is cleared. " +
+			"The old conversation stays in your history.",
 	},
 	{
 		Name:    "plain",
@@ -433,9 +436,9 @@ var All = []Command{
 		Aliases: []string{"models"},
 		Group:   GroupModels,
 		Summary: "Choose which AI answers you.",
-		Detail: "Bigger models are better at hard problems and cost more; small " +
-			"ones are cheap and fast. Models running on your own machine cost " +
-			"nothing to use. Each is listed with the connection it comes from.",
+		Detail: "Use Up and Down to browse models and Left and Right to choose their reasoning effort " +
+			"when available. Press Enter to apply or Esc to close. Use / to search enabled providers, " +
+			"Ctrl+Left or Ctrl+Right to change provider, and Tab for model and connection details.",
 	},
 	{
 		Name:    "connect",
@@ -508,16 +511,11 @@ var All = []Command{
 		Name:    "usage",
 		Group:   GroupModels,
 		Summary: "Show your quota and balances — how many bananas are left.",
-		Detail: "Shows what you have left to spend, in plain words. If you signed in " +
-			"with Antigravity: which plan Google reports (free tier, or e.g. " +
-			"Google AI Pro), how much of your weekly allowance remains — Gemini " +
-			"has a separate pool from Claude and GPT-OSS — and when each resets. " +
-			"If you have a DeepSeek or OpenRouter key: your " +
-			"remaining balance there too. A one-line summary also appears on its " +
-			"own at the start of each session. Below it: what this conversation " +
-			"has cost so far, and how much of what was sent was the conversation " +
-			"sent again — the reason long sessions get expensive. The AI can read " +
-			"the same answer with its usage tool, so you can simply ask it.",
+		Detail: "Shows the current provider's quota and this conversation's cost. ChatGPT sign-in " +
+			"reads the current account's limits and credits on demand, including the 5-hour and weekly " +
+			"windows when supplied. Antigravity names the model families sharing each reported meter and " +
+			"lists routes whose group is unavailable. Configured DeepSeek and OpenRouter keys can also show " +
+			"balances. The session ledger shows cost and how much of your conversation was sent again.",
 	},
 
 	// ─── Cost, speed and behaviour ───────────────────────────────────
@@ -530,7 +528,11 @@ var All = []Command{
 			"message, and you pay for that description each time. Switching off " +
 			"what you are not using makes every message cheaper. This is also " +
 			"where you turn language servers off — press L for all of them at " +
-			"once, or pick them one by one.",
+			"once, or pick them one by one. By default only a one-line pointer " +
+			"for most tools (MCP server tools included) is sent; the AI loads a " +
+			"tool's full description with tool_search only when it needs it. " +
+			"New sessions start at low reasoning effort, and helpers run on the " +
+			"cheapest model of the provider.",
 	},
 	{
 		Name:    "settings",
@@ -585,11 +587,24 @@ var All = []Command{
 			"and answers get worse, then stop. This writes a summary of everything " +
 			"so far and continues from that instead, so the thread survives while " +
 			"the bulk goes.\n\n" +
-			"Use it when a long session starts to drift, or before starting a big " +
-			"job in an old conversation. It costs one model call to write the " +
-			"summary. Models with small windows need this often — the status bar " +
-			"shows how full you are. It also runs by itself at 95% full if you " +
-			"leave that setting on in /settings.",
+			"Works mid-session: if the agent is mid-turn, /compact queues itself " +
+			"and runs as soon as the turn finishes. If the dedicated summarizer " +
+			"fails or is unset, it falls back to your active model automatically. " +
+			"Models with small windows need this often — the status bar shows how " +
+			"full you are. It also runs by itself at 85% of the usable window if " +
+			"you leave that setting on in /settings.",
+	},
+	{
+		Name:    "plan",
+		Group:   GroupSession,
+		Summary: "Plan first. /plan off leaves it, /plan go runs it.",
+		Detail: "Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the app always starts in ask. It tells the AI to inspect the " +
+			"codebase and output a concrete, numbered execution plan (goal, files, " +
+			"steps, verification, risks) before changing anything.\n\n" +
+			"  /plan          turn plan mode on (works mid-turn too)\n" +
+			"  /plan <task>   turn plan mode on and generate a plan for <task>\n" +
+			"  /plan go       approve the plan, restore your previous mode, and execute strictly\n" +
+			"  /plan off      EXIT plan mode and restore your previous permission mode (also /mode ask, or Shift+Tab)",
 	},
 	{
 		Name:    "init",
@@ -622,6 +637,17 @@ var All = []Command{
 			"The status bar shows the mode whenever it is not \"ask\".",
 	},
 	{
+		Name:    "work",
+		Group:   GroupHelpers,
+		Summary: "Pick Economy, Time-sensitive or Fast helper-agent limit.",
+		Detail: "Three modes, saved so every conversation starts in the one you chose:\n\n" +
+			"economy — solo, no helper agents. The default, and the cheapest.\n" +
+			"time-sensitive — up to 6 helper agents at once, for a deadline.\n" +
+			"fast — up to 1000 helper agents. Spends the most; use it on purpose.\n\n" +
+			"HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial " +
+			"as the helper limit in /context, which can also set any number in between.",
+	},
+	{
 		Name:    "yolo",
 		Aliases: []string{"auto", "autopilot", "goal"},
 		Group:   GroupHelpers,
@@ -636,8 +662,13 @@ var All = []Command{
 			"and you do not want to babysit it. Do not use it in a folder you " +
 			"cannot afford to have changed.\n\n" +
 			"It lasts only as long as this conversation and is never written to " +
-			"disk, so it cannot silently follow you into tomorrow. Type /yolo again " +
-			"to turn it off. /tasks still stops helpers at any time.",
+			"disk, so it cannot silently follow you into tomorrow.\n\n" +
+			"It works while the agent is running. Forgot to turn it on? Type " +
+			"/yolo now: the turn is not cancelled, and any question already " +
+			"waiting is approved. Typing /yolo again changes nothing; /yolo off " +
+			"turns it off, and the next tool call asks again. Things that can " +
+			"never be undone, and paths outside your project, are still asked. " +
+			"/tasks still stops helpers at any time.",
 	},
 	{
 		Name:    "tasks",

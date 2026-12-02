@@ -18,6 +18,8 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/spf13/viper"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // MCPType defines the type of MCP (Model Control Protocol) server.
@@ -319,7 +321,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 		LSP:        make(map[string]LSPConfig),
 	}
 
-	// GORILLA OVERRIDE: load ~/.config/gorilla-opencode/env before anything
+	// GORILLA OVERRIDE: load ~/.gorilla-opencode/env before anything
 	// reads the environment. It used to be parsed only by the hidden `launch`
 	// subcommand the desktop entry runs, so keys in that file were invisible
 	// to a terminal user and providers were silently disabled. Doing it here
@@ -357,6 +359,12 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	// Apply configuration to the struct
 	if err := viper.Unmarshal(cfg); err != nil {
 		return cfg, fmt.Errorf("failed to unmarshal config: %w", err)
+	}
+
+	// Row 28: a settings file written before the single data root may spell out
+	// the old default. After the move that would reopen the old database.
+	if dataroot.Migrated() && dataroot.SamePath(cfg.Data.Directory, dataroot.LegacyData()) {
+		cfg.Data.Directory = DataBase()
 	}
 
 	// GORILLA OVERRIDE: an empty apiKey in config.json must not shadow a key
@@ -405,6 +413,14 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	// the lower layer and must not import config.
 	fileutil.SetWorkspaceRootsFn(Roots)
 
+	// GORILLA FIX (2026-11-23): plan mode is a per-task state, never a standing
+	// one. /plan persisted it, so the next launch started read-only and the owner
+	// was refused on the first command. Start in "ask" instead (in memory; the
+	// file is rewritten on the next mode change).
+	if cfg.Permissions.Mode == PermissionPlan {
+		cfg.Permissions.Mode = PermissionAsk
+	}
+
 	// Validate configuration
 	if err := Validate(); err != nil {
 		return cfg, fmt.Errorf("config validation failed: %w", err)
@@ -423,7 +439,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 }
 
 // GorillaConfigFile is the single, clearly-labelled home for all of this
-// app's config: ~/.config/gorilla-opencode/config.json (or under
+// app's config: ~/.gorilla-opencode/config.json (or under
 // $XDG_CONFIG_HOME). GORILLA OVERRIDE: everything lives in ONE folder
 // named "gorilla-opencode" — keys (env), token loadout (loadout.json),
 // and the main config (config.json) — instead of scattered dotfiles
@@ -887,7 +903,11 @@ func validateAgentMaxTokens(cfg *Config, name AgentName, agent Agent, model mode
 	// GORILLA OVERRIDE: operator-precedence bug — the original condition
 	// parsed as (CanReason && OpenAI) || Local, forcing reasoning effort
 	// onto every local-provider model whether it can reason or not.
-	if model.CanReason && (model.Provider == models.ProviderOpenAI || model.Provider == models.ProviderLocal || model.Provider == models.ProviderChatGPT) {
+	if model.Provider == models.ProviderChatGPT {
+		updatedAgent := cfg.Agents[name]
+		updatedAgent.ReasoningEffort = model.ResolveReasoningEffort(agent.ReasoningEffort)
+		cfg.Agents[name] = updatedAgent
+	} else if model.CanReason && (model.Provider == models.ProviderOpenAI || model.Provider == models.ProviderLocal) {
 		if agent.ReasoningEffort == "" {
 			// Set default reasoning effort for models that support it
 			logging.Info("setting default reasoning effort for model that supports reasoning",
@@ -896,20 +916,20 @@ func validateAgentMaxTokens(cfg *Config, name AgentName, agent Agent, model mode
 
 			// Update the agent with default reasoning effort
 			updatedAgent := cfg.Agents[name]
-			updatedAgent.ReasoningEffort = "medium"
+			updatedAgent.ReasoningEffort = "low" // GORILLA FIX (2026-11-29): start at LOW
 			cfg.Agents[name] = updatedAgent
 		} else {
 			// Check if reasoning effort is valid (low, medium, high)
 			effort := strings.ToLower(agent.ReasoningEffort)
 			if effort != "low" && effort != "medium" && effort != "high" {
-				logging.Warn("invalid reasoning effort, setting to medium",
+				logging.Warn("invalid reasoning effort, setting to low",
 					"agent", name,
 					"model", agent.Model,
 					"reasoning_effort", agent.ReasoningEffort)
 
 				// Update the agent with valid reasoning effort
 				updatedAgent := cfg.Agents[name]
-				updatedAgent.ReasoningEffort = "medium"
+				updatedAgent.ReasoningEffort = "low"
 				cfg.Agents[name] = updatedAgent
 			}
 		}
@@ -1376,7 +1396,7 @@ func updateCfgFile(updateCfg func(config *Config)) error {
 	configFile := viper.ConfigFileUsed()
 	if configFile == "" {
 		// GORILLA OVERRIDE: create the config in the unified
-		// ~/.config/gorilla-opencode/config.json, not a home dotfile.
+		// ~/.gorilla-opencode/config.json, not a home dotfile.
 		configFile = GorillaConfigFile()
 		if err := ensureConfigDir(ConfigBase()); err != nil {
 			return err
@@ -1828,19 +1848,28 @@ func WorkingDirectory() string {
 }
 
 func UpdateAgentModel(agentName AgentName, modelID models.ModelID) error {
+	choice, err := PrepareAgentModel(agentName, modelID, "")
+	if err != nil {
+		return err
+	}
+	return SaveAgentModel(agentName, choice)
+}
+
+// PrepareAgentModel resolves a model choice before it is applied to the live agent.
+func PrepareAgentModel(agentName AgentName, modelID models.ModelID, effort string) (Agent, error) {
 	if cfg == nil {
-		panic("config not loaded")
+		return Agent{}, fmt.Errorf("config not loaded")
 	}
 
 	existingAgentCfg := cfg.Agents[agentName]
 
 	model, ok := models.SupportedModels[modelID]
 	if !ok {
-		return fmt.Errorf("model %s not supported", modelID)
+		return Agent{}, fmt.Errorf("model %s not supported", modelID)
 	}
 
 	maxTokens := existingAgentCfg.MaxTokens
-	if model.DefaultMaxTokens > 0 {
+	if model.DefaultMaxTokens > 0 && (modelID != existingAgentCfg.Model || effort == "") {
 		maxTokens = model.DefaultMaxTokens
 	}
 	// GORILLA OVERRIDE (2026-10-28): a title is a few words. Load() pins it to
@@ -1850,11 +1879,27 @@ func UpdateAgentModel(agentName AgentName, modelID models.ModelID) error {
 		maxTokens = 80
 	}
 
-	newAgentCfg := Agent{
+	choice := Agent{
 		Model:           modelID,
 		MaxTokens:       maxTokens,
 		ReasoningEffort: existingAgentCfg.ReasoningEffort,
 	}
+	if model.Provider == models.ProviderChatGPT {
+		if effort != "" && !model.SupportsReasoningEffort(effort) {
+			return Agent{}, fmt.Errorf("%s does not offer reasoning effort %q", model.Name, effort)
+		}
+		if effort == "" && existingAgentCfg.Model == modelID {
+			effort = existingAgentCfg.ReasoningEffort
+		}
+		choice.ReasoningEffort = model.ResolveReasoningEffort(effort)
+	}
+	return choice, nil
+}
+
+// SaveAgentModel commits a prepared choice, restoring the live settings on failure.
+func SaveAgentModel(agentName AgentName, newAgentCfg Agent) error {
+	existingAgentCfg := cfg.Agents[agentName]
+	modelID := newAgentCfg.Model
 	cfg.Agents[agentName] = newAgentCfg
 
 	prevHold, hadHold := pendingChoiceFor(agentName)
@@ -1873,16 +1918,19 @@ func UpdateAgentModel(agentName AgentName, modelID models.ModelID) error {
 		return fmt.Errorf("failed to update agent model: %s is unusable (%s)", modelID, held.Reason)
 	}
 	// A model the person picked ends any hold on this agent.
-	clearPendingChoice(agentName)
-	// Written to config.json below, so it is a choice now, not a derivation.
-	forgetDerivedRoleAgent(agentName)
-
-	return updateCfgFile(func(config *Config) {
+	if err := updateCfgFile(func(config *Config) {
 		if config.Agents == nil {
 			config.Agents = make(map[AgentName]Agent)
 		}
-		config.Agents[agentName] = newAgentCfg
-	})
+		config.Agents[agentName] = cfg.Agents[agentName]
+	}); err != nil {
+		cfg.Agents[agentName] = existingAgentCfg
+		restorePendingChoice(agentName, prevHold, hadHold)
+		return err
+	}
+	clearPendingChoice(agentName)
+	forgetDerivedRoleAgent(agentName)
+	return nil
 }
 
 // UpdateTheme updates the theme in the configuration and writes it to the config file.

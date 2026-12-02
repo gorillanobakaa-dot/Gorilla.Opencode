@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/tui/layout"
@@ -31,7 +32,8 @@ const (
 
 // ModelSelectedMsg is sent when a model is selected
 type ModelSelectedMsg struct {
-	Model models.Model
+	Model  models.Model
+	Effort string
 }
 
 // CloseModelDialogMsg is sent when a model is selected
@@ -132,8 +134,6 @@ type modelKeyMap struct {
 	// read at launch describes a machine that has moved on.
 	RefreshLocal key.Binding
 	// Effort level of the highlighted family (second level of the picker).
-	EffortDown key.Binding
-	EffortUp   key.Binding
 }
 
 var modelKeys = modelKeyMap{
@@ -146,12 +146,12 @@ var modelKeys = modelKeyMap{
 		key.WithHelp("down", "next model"),
 	),
 	Left: key.NewBinding(
-		key.WithKeys("left"),
-		key.WithHelp("<-", "scroll left"),
+		key.WithKeys("left", "["),
+		key.WithHelp("left", "lower effort"),
 	),
 	Right: key.NewBinding(
-		key.WithKeys("right"),
-		key.WithHelp("->", "scroll right"),
+		key.WithKeys("right", "]"),
+		key.WithHelp("right", "higher effort"),
 	),
 	Enter: key.NewBinding(
 		key.WithKeys("enter"),
@@ -170,12 +170,12 @@ var modelKeys = modelKeyMap{
 		key.WithHelp("k", "previous model"),
 	),
 	H: key.NewBinding(
-		key.WithKeys("h"),
-		key.WithHelp("h", "scroll left"),
+		key.WithKeys("h", "ctrl+left"),
+		key.WithHelp("ctrl+left", "previous provider"),
 	),
 	L: key.NewBinding(
-		key.WithKeys("l"),
-		key.WithHelp("l", "scroll right"),
+		key.WithKeys("l", "ctrl+right"),
+		key.WithHelp("ctrl+right", "next provider"),
 	),
 	// GORILLA OVERRIDE (2026-08-20): a picker needs a way to pick MANY. Until
 	// now the only multi-item mechanism was the bookmark list, toggled one model
@@ -199,14 +199,6 @@ var modelKeys = modelKeyMap{
 	ShowHidden: key.NewBinding(
 		key.WithKeys("H"),
 		key.WithHelp("H", "review hidden"),
-	),
-	EffortDown: key.NewBinding(
-		key.WithKeys("["),
-		key.WithHelp("[", "lower effort"),
-	),
-	EffortUp: key.NewBinding(
-		key.WithKeys("]"),
-		key.WithHelp("]", "higher effort"),
 	),
 	RefreshLocal: key.NewBinding(
 		key.WithKeys("ctrl+r"),
@@ -239,9 +231,9 @@ var modelKeys = modelKeyMap{
 // taller than the window — a frame taller than its window is the bug that makes
 // the footer march down the screen (see TestFooterMustStaySmallerThanTheWindow).
 func (m *modelDialogCmp) visibleRows() int {
-	// title + subtitle + connection line (or search query line) + scroll
-	// indicator + hint + padding + border + margin
-	const chrome = 13
+	// title + search line + spacer + scroll indicator + 3-row effort slider +
+	// 2-row keycap footer + padding + border
+	const chrome = 16
 	if m.height <= 0 {
 		return numVisibleModels // not sized yet
 	}
@@ -289,11 +281,11 @@ func (m *modelDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.moveSelectionUp()
 		case key.Matches(msg, modelKeys.Down) || key.Matches(msg, modelKeys.J):
 			m.moveSelectionDown()
-		case key.Matches(msg, modelKeys.Left) || key.Matches(msg, modelKeys.H):
+		case key.Matches(msg, modelKeys.H):
 			if m.hScrollPossible {
 				m.switchProvider(-1)
 			}
-		case key.Matches(msg, modelKeys.Right) || key.Matches(msg, modelKeys.L):
+		case key.Matches(msg, modelKeys.L):
 			if m.hScrollPossible {
 				m.switchProvider(1)
 			}
@@ -307,10 +299,10 @@ func (m *modelDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.hScrollOffset = idx
 			m.setupModelsForProvider(ProviderBookmarks)
 			return m, nil
-		case key.Matches(msg, modelKeys.EffortDown):
+		case key.Matches(msg, modelKeys.Left):
 			m.cycleEffort(-1)
 			return m, nil
-		case key.Matches(msg, modelKeys.EffortUp):
+		case key.Matches(msg, modelKeys.Right):
 			m.cycleEffort(1)
 			return m, nil
 		case key.Matches(msg, modelKeys.Mark):
@@ -376,6 +368,10 @@ func (m *modelDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
+		m.scrollOffset = max(0, min(m.scrollOffset, m.selectedIdx))
+		if m.selectedIdx >= m.scrollOffset+m.visibleRows() {
+			m.scrollOffset = m.selectedIdx - m.visibleRows() + 1
+		}
 	}
 
 	return m, nil
@@ -404,7 +400,10 @@ func (m *modelDialogCmp) selectCurrent() (tea.Model, tea.Cmd) {
 			"%s is no longer offered by its provider — press space to remove it from your bookmarks",
 			chosen.ID))
 	}
-	util.ReportInfo(fmt.Sprintf("selected model: %s", chosen.Name))
+	var effort string
+	if chosen.Provider == models.ProviderChatGPT || len(chosen.EffortOptions()) > 0 {
+		effort = m.chatGPTEffort(chosen)
+	}
 	// Leave the dialog the way the next open should find it: on a provider
 	// column, not inside a stale search or detail page — this object is
 	// reused between opens without a reset.
@@ -412,7 +411,7 @@ func (m *modelDialogCmp) selectCurrent() (tea.Model, tea.Cmd) {
 	if m.searchActive {
 		m.closeSearch()
 	}
-	return m, util.CmdHandler(ModelSelectedMsg{Model: chosen})
+	return m, util.CmdHandler(ModelSelectedMsg{Model: chosen, Effort: effort})
 }
 
 // toggleBookmarkCurrent flips the bookmark on the highlighted model and, when
@@ -520,6 +519,10 @@ func (m *modelDialogCmp) applyFilter() {
 		}
 	}
 	m.models = out
+	m.families = nil
+	if cfg := config.Get(); cfg != nil {
+		m.collapseFamilies(cfg.Agents[config.AgentCoder].Model)
+	}
 	m.selectedIdx, m.scrollOffset = 0, 0
 }
 
@@ -553,6 +556,10 @@ func (m *modelDialogCmp) openDetail() {
 // including space and the letters j/k/h/l/b that navigate the list — is text.
 func (m *modelDialogCmp) updateSearch(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch {
+	case msg.Type == tea.KeyLeft:
+		m.cycleEffort(-1)
+	case msg.Type == tea.KeyRight:
+		m.cycleEffort(1)
 	case key.Matches(msg, modelKeys.Up):
 		m.moveSelectionUp()
 	case key.Matches(msg, modelKeys.Down):
@@ -655,6 +662,7 @@ func (m *modelDialogCmp) switchProvider(offset int) {
 //
 // GORILLA OVERRIDE: added for the /connect u=use-for-session flow.
 func (m *modelDialogCmp) SwitchToProvider(p models.ModelProvider) {
+	m.effort = nil
 	cfg := config.Get()
 	m.availableProviders = getEnabledProviders(cfg)
 	m.hScrollPossible = len(m.availableProviders) > 1
@@ -711,12 +719,12 @@ func (m *modelDialogCmp) View() string {
 	// sentences, so the template stranded the word "Model" on the end:
 	//   "Select * HIDDEN - press d to restore, they return to their own provider Model"
 	// Caught by reading a screenshot, not by any test.
-	titleText := fmt.Sprintf("Select %s Model", providerDisplayName(m.provider))
+	titleText := "Models / " + pickerProviderName(m.provider)
 	if m.provider == ProviderHidden || m.provider == ProviderBookmarks {
 		titleText = providerDisplayName(m.provider)
 	}
 	if m.searchActive {
-		titleText = "Search Models — every provider at once"
+		titleText = "Models / All providers"
 	}
 	title := baseStyle.
 		Foreground(t.Primary()).
@@ -724,42 +732,13 @@ func (m *modelDialogCmp) View() string {
 		Width(w).
 		Render(titleText)
 
-	// The lines between the title and the list: what this column is (ranked
-	// or not), and WHICH credential serves it — then one blank spacer.
+	// The lines between the title and the list: an underlined Search: input box
+	// matching Agy CLI, optional empty-column connection status, then one blank spacer.
 	var infoLines []string
-	if m.searchActive {
-		// The query line doubles as the match counter, so narrowing the words
-		// visibly narrows the number.
-		qline := fmt.Sprintf("/ %s|  — %d of %d models match name or description",
-			m.query, len(m.models), len(m.searchDomain))
-		if r := []rune(qline); len(r) > w {
-			qline = string(r[:w-3]) + styles.Ellipsis
-		}
-		infoLines = append(infoLines, baseStyle.Foreground(t.Accent()).Width(w).Render(qline))
-	} else {
-		// GORILLA OVERRIDE: for a curated provider, tell the user the top of
-		// the list is the probe-verified coding ranking (1 = best), and that
-		// the rest of the provider's catalog follows below — nothing is hidden.
-		if len(m.models) > 0 && m.models[0].Rank > 0 {
-			ranked := 0
-			for _, mm := range m.models {
-				if mm.Rank > 0 {
-					ranked++
-				}
-			}
-			infoLines = append(infoLines, baseStyle.Foreground(t.TextMuted()).Width(w).
-				Render(fmt.Sprintf("%d ranked best-first (1=best); %d more below — full catalog, your call", ranked, len(m.models)-ranked)))
-		}
-		// GORILLA OVERRIDE: name the credential behind the column. A row
-		// reading "MoonshotAI: Kimi K2" LOOKS like it comes from Moonshot,
-		// but the request is billed to whichever key this provider column
-		// holds — and someone rotating free keys to spread quota cannot make
-		// an informed pick without knowing which key is live right now.
-		if cl := m.connectionLine(); cl != "" {
-			if r := []rune(cl); len(r) > w {
-				cl = string(r[:w-3]) + styles.Ellipsis
-			}
-			infoLines = append(infoLines, baseStyle.Foreground(t.TextMuted()).Width(w).Render(cl))
+	infoLines = append(infoLines, m.renderSearchBar(w))
+	if !m.searchActive && len(m.models) == 0 {
+		if status := m.connectionLine(); status != "" {
+			infoLines = append(infoLines, baseStyle.Foreground(t.TextMuted()).Render(pickerLine(status, w)))
 		}
 	}
 	// GORILLA OVERRIDE (2026-10-25): why the picker opened by itself, in one
@@ -777,19 +756,55 @@ func (m *modelDialogCmp) View() string {
 	endIdx := min(m.scrollOffset+m.visibleRows(), len(m.models))
 	modelItems := make([]string, 0, endIdx-m.scrollOffset)
 
+	var currentID models.ModelID
+	if cfg := config.Get(); cfg != nil {
+		currentID = cfg.Agents[config.AgentCoder].Model
+	}
+	currentFamily, _, _ := models.FamilyOf(models.SupportedModels[currentID])
+
+	// GORILLA OVERRIDE (2026-11-21): organize picker rows with "Newer models"
+	// and "Legacy models" headers, vendor dividers (Anthropic vs Gemini), launch
+	// year-month tags, distinct accent colors, and legacy tier descriptors.
+	useTierHeaders := m.shouldShowTierHeaders()
+	shownNewerHeader := false
+	shownLegacyHeader := false
+	lastVendor := ""
+
 	for i := m.scrollOffset; i < endIdx; i++ {
-		// GORILLA OVERRIDE: show "N. Name — description" for curated
-		// ranked models (N = quality rank, 1 = best), so the picker
-		// reads as a leaderboard; plain "Name — description" otherwise.
+		tier := models.ModelTierInfo(m.models[i])
+		if useTierHeaders {
+			if !tier.IsLegacy && !shownNewerHeader {
+				shownNewerHeader = true
+				lastVendor = ""
+				hdr := baseStyle.Foreground(t.Accent()).Bold(true).Render("  Newer models")
+				modelItems = append(modelItems, pickerLine(hdr, w))
+			}
+			if tier.IsLegacy && !shownLegacyHeader {
+				shownLegacyHeader = true
+				lastVendor = ""
+				if len(modelItems) > 0 {
+					modelItems = append(modelItems, baseStyle.Width(w).Render(""))
+				}
+				div := renderSectionDivider("Legacy models", w, t.TextMuted())
+				modelItems = append(modelItems, div)
+			}
+			if tier.Vendor != "" && tier.Vendor != "Other" && tier.Vendor != lastVendor {
+				if lastVendor != "" {
+					modelItems = append(modelItems, renderSectionDivider(tier.Vendor, w, t.TextMuted()))
+				}
+				lastVendor = tier.Vendor
+			}
+		}
+
 		label := m.models[i].Name
-		if d := m.models[i].Description; d != "" {
-			label = fmt.Sprintf("%s — %s", m.models[i].Name, d)
+		if useTierHeaders && !tier.IsLegacy && tier.LaunchYM != "" {
+			label += "  [" + tier.LaunchYM + "]"
 		}
-		if es := m.effortStrip(i); es != "" {
-			label += "  " + es
+		if useTierHeaders && tier.Descriptor != "" {
+			label += "  — " + tier.Descriptor
 		}
-		if n := m.noticeFor(i); n != "" {
-			label += "  !! " + n
+		if family, _, _ := models.FamilyOf(m.models[i]); currentID != "" && (m.models[i].ID == currentID || family == currentFamily) {
+			label += "  (current)"
 		}
 		// GORILLA OVERRIDE: every OpenAI-compatible endpoint lands under the one
 		// "local" provider, so name the connection each model comes from.
@@ -810,11 +825,6 @@ func (m *modelDialogCmp) View() string {
 			if home := models.SupportedModels[m.models[i].ID].Provider; home != "" {
 				label = fmt.Sprintf("[%s] %s", home, label)
 			}
-		}
-		// Ranks are per-provider judgements; in a cross-provider search they
-		// would collide ("1." three times) and imply an ordering nobody made.
-		if r := m.models[i].Rank; r > 0 && !m.searchActive {
-			label = fmt.Sprintf("%2d. %s", r, label)
 		}
 		// GORILLA OVERRIDE: mark what is already on the shortlist, everywhere it
 		// appears. Without it, someone browsing a provider has no way to tell
@@ -863,15 +873,19 @@ func (m *modelDialogCmp) View() string {
 		case "not-loaded":
 			label += "  (on disk)"
 		}
-		if r := []rune(label); len(r) > w-1 {
-			label = string(r[:w-4]) + styles.Ellipsis
-		}
-		itemStyle := baseStyle.Width(w)
+		prefix := "  "
+		itemStyle := baseStyle
 		if i == m.selectedIdx {
-			itemStyle = itemStyle.Background(t.Primary()).
-				Foreground(t.Background()).Bold(true)
+			prefix = "> "
+			itemStyle = itemStyle.Foreground(t.Primary()).Bold(true)
+		} else if useTierHeaders {
+			if tier.IsLegacy {
+				itemStyle = itemStyle.Foreground(t.TextMuted())
+			} else if accentCol, ok := tierAccentColor(tier.Accent); ok {
+				itemStyle = itemStyle.Foreground(accentCol)
+			}
 		}
-		modelItems = append(modelItems, itemStyle.Render(label))
+		modelItems = append(modelItems, itemStyle.Render(pickerLine(prefix+label, w)))
 	}
 	if m.searchActive && len(m.models) == 0 {
 		modelItems = append(modelItems, baseStyle.Foreground(t.TextMuted()).Width(w).
@@ -880,81 +894,79 @@ func (m *modelDialogCmp) View() string {
 
 	scrollIndicator := m.getScrollIndicators(w)
 
-	// GORILLA OVERRIDE: say what the keys do, on every provider column.
-	//
-	// Bookmarking was unfindable: nothing anywhere mentioned space, and the only
-	// label naming the shortlist appeared AFTER you had already used it —
-	// a feature you cannot discover without already knowing it. Reported from a
-	// live run: "there's no indication that YOU HAVE THE OPTION to even select
-	// your models and bookmark them".
-	//
-	// One line, on every column, in the frame the user is already reading.
-	var segs []hintSeg
+	// GORILLA OVERRIDE: say what the keys do, on every provider column, using
+	// clean highlighted keycaps + muted labels matching Agy CLI's footer.
+	var secondary []keyHint
 	switch {
 	case m.searchActive:
-		segs = []hintSeg{
-			{"type to filter   up/down move   ", false},
-			{"tab details", true},
-			{"   enter use   esc back to columns", false},
+		secondary = []keyHint{
+			{"type", "Filter"},
+			{"tab", "Details"},
+			{"enter", "Select"},
+			{"esc", "Back to columns"},
 		}
 	case m.provider == ProviderHidden:
 		// The review column: the only useful action here is getting them back.
-		segs = []hintSeg{
-			{"d RESTORE", true},
-			{"   x mark   a add to your list   ", false},
-			{"tab details", true},
+		secondary = []keyHint{
+			{"d", "Restore"},
+			{"x", "Mark"},
+			{"a", "Add"},
+			{"tab", "Details"},
 		}
 	case m.provider == ProviderBookmarks:
-		segs = []hintSeg{
-			{"space remove from bookmarks   ", false},
-			{"x mark   d hide   ", false},
-			{"/ search", true},
-			{"   ", false},
-			{"tab details", true},
+		secondary = []keyHint{
+			{"space", "Unbookmark"},
+			{"x", "Mark"},
+			{"d", "Hide"},
+			{"/", "Search"},
+			{"tab", "Details"},
 		}
 	default:
-		segs = []hintSeg{
-			{"space * bookmark   ", false},
-			{"x mark", true},
-			{"   a add marked   d hide   ", false},
-			{"b YOUR LIST", true},
-			{"   ", false},
-			{"/ search", true},
-			{"   ", false},
-			{"tab details", true},
+		secondary = []keyHint{
+			{"space", "Bookmark"},
+			{"x", "Mark"},
+			{"a", "Add"},
+			{"d", "Hide"},
+			{"b", "Your List"},
+			{"/", "Search"},
+			{"tab", "Details"},
 		}
 	}
 	// GORILLA OVERRIDE (2026-09-01): advertise the re-scan, but only on the
 	// column where it does anything.
-	//
-	// This is the one list in the program that can go stale while you are
-	// looking at it, because which models a runtime HOLDS is decided outside
-	// this program and changes on an idle timer. A key nobody knows about is
-	// worth as little as the config file this dialog exists to replace.
 	if m.provider == models.ProviderLocal && !m.searchActive {
-		segs = append(segs, hintSeg{"   ", false}, hintSeg{"ctrl+r re-scan", true})
+		secondary = append(secondary, keyHint{"ctrl+r", "Re-scan"})
 	}
 	// GORILLA OVERRIDE (2026-08-20): say how many are marked, and say it where
-	// the user is already looking. "a" acting on an invisible set is the failure
-	// this line prevents.
+	// the user is already looking.
+	secondaryPrefix := ""
 	if n := len(m.marked); n > 0 {
-		segs = append([]hintSeg{{fmt.Sprintf("%d marked   ", n), true}}, segs...)
+		secondaryPrefix = fmt.Sprintf("%d marked  ", n)
 	}
-	if !m.searchActive {
-		if m.hScrollPossible {
-			segs = append(segs, hintSeg{"   <-/-> other providers", false})
-		}
-		segs = append(segs, hintSeg{"   enter use   esc close", false})
+	hintLine := renderKeyHints(w, secondaryPrefix, secondary)
+	primaryKeys := []keyHint{
+		{"▴/▾", "Navigate"},
+		{"◂/▸", "Effort"},
+		{"enter", "Select"},
+		{"esc", "Go Back"},
 	}
-	hintLine := renderHint(w, segs)
+	if m.hScrollPossible && !m.searchActive {
+		primaryKeys = append(primaryKeys, keyHint{"ctrl+◂/▸", "Provider"})
+	}
 
 	parts := []string{title}
 	parts = append(parts, infoLines...)
 	parts = append(parts,
 		baseStyle.Width(w).Render(lipgloss.JoinVertical(lipgloss.Left, modelItems...)),
 		scrollIndicator,
-		hintLine,
 	)
+	if slider := m.effortSliderLines(m.selectedIdx, w); len(slider) > 0 {
+		parts = append(parts, slider...)
+	}
+	if notice := m.noticeFor(m.selectedIdx); notice != "" {
+		parts = append(parts, baseStyle.Foreground(t.Warning()).Render(pickerLine(notice, w)))
+	}
+	parts = append(parts, renderKeyHints(w, "Keyboard: ", primaryKeys), hintLine)
 	content := lipgloss.JoinVertical(lipgloss.Left, parts...)
 
 	return baseStyle.Padding(1, 2).
@@ -963,6 +975,100 @@ func (m *modelDialogCmp) View() string {
 		BorderForeground(t.TextMuted()).
 		Width(lipgloss.Width(content) + 4).
 		Render(content)
+}
+
+func (m *modelDialogCmp) renderSearchBar(w int) string {
+	t := theme.CurrentTheme()
+	base := styles.BaseStyle()
+	const label = "  Search: "
+	labelW := len(label)
+	fieldW := 22
+	if w-labelW < fieldW {
+		fieldW = max(6, w-labelW)
+	}
+
+	if m.searchActive {
+		txt := []rune(m.query + "|")
+		if len(txt) > fieldW {
+			txt = txt[len(txt)-fieldW:]
+		}
+		padded := string(txt) + strings.Repeat(" ", max(0, fieldW-len(txt)))
+		line := base.Foreground(t.Text()).Bold(true).Render(label) +
+			base.Foreground(t.Accent()).Underline(true).Render(padded)
+		if rem := w - labelW - fieldW; rem > 4 {
+			count := fmt.Sprintf("  — %d of %d models match", len(m.models), len(m.searchDomain))
+			line += base.Foreground(t.TextMuted()).Render(pickerLine(count, rem))
+		}
+		return line
+	}
+
+	placeholder := []rune("/ to search")
+	if len(placeholder) > fieldW {
+		placeholder = placeholder[:fieldW]
+	}
+	padded := string(placeholder) + strings.Repeat(" ", max(0, fieldW-len(placeholder)))
+	return base.Foreground(t.Text()).Render(label) +
+		base.Foreground(t.TextMuted()).Underline(true).Render(padded)
+}
+
+type keyHint struct {
+	key   string
+	label string
+}
+
+func renderKeyHints(w int, prefix string, items []keyHint) string {
+	t := theme.CurrentTheme()
+	base := styles.BaseStyle()
+	prefixStyle := base.Foreground(t.Text()).Bold(true)
+	keyStyle := base.Foreground(sliderArrowActive).Bold(true)
+	labelStyle := base.Foreground(t.TextMuted())
+
+	var parts []string
+	used := 0
+	if prefix != "" {
+		pw := lipgloss.Width(prefix)
+		if pw <= w {
+			parts = append(parts, prefixStyle.Render(prefix))
+			used = pw
+		}
+	}
+	for idx, it := range items {
+		sep := ""
+		if idx > 0 {
+			sep = "  "
+		}
+		itemW := len(sep) + lipgloss.Width(it.key)
+		if it.label != "" {
+			itemW += 1 + lipgloss.Width(it.label)
+		}
+		if used+itemW > w {
+			break
+		}
+		if sep != "" {
+			parts = append(parts, base.Render(sep))
+		}
+		parts = append(parts, keyStyle.Render(it.key))
+		if it.label != "" {
+			parts = append(parts, base.Render(" "), labelStyle.Render(it.label))
+		}
+		used += itemW
+	}
+	return base.Width(w).Render(strings.Join(parts, ""))
+}
+
+func pickerProviderName(p models.ModelProvider) string {
+	switch p {
+	case models.ProviderAntigravity:
+		return "Antigravity"
+	case models.ProviderChatGPT:
+		return "ChatGPT"
+	default:
+		return providerDisplayName(p)
+	}
+}
+
+func pickerLine(line string, width int) string {
+	return ansi.Truncate(line, width, styles.Ellipsis)
 }
 
 // connectionLine says which credential serves the CURRENT column, in the
@@ -1236,6 +1342,7 @@ func (m *modelDialogCmp) BindingKeys() []key.Binding {
 }
 
 func (m *modelDialogCmp) setupModels() {
+	m.effort = nil
 	cfg := config.Get()
 	modelInfo := GetSelectedModel(cfg)
 	m.availableProviders = getEnabledProviders(cfg)
@@ -1447,8 +1554,10 @@ func (m *modelDialogCmp) setupModelsForProvider(provider models.ModelProvider) {
 
 	// Try to select the current model if it belongs to this provider
 	if provider == models.SupportedModels[selectedModelId].Provider {
+		family, _, _ := models.FamilyOf(models.SupportedModels[selectedModelId])
 		for i, model := range m.models {
-			if model.ID == selectedModelId {
+			key, _, _ := models.FamilyOf(model)
+			if model.ID == selectedModelId || key == family {
 				m.selectedIdx = i
 				// Adjust scroll position to keep selected model visible
 				if m.selectedIdx >= m.visibleRows() {
@@ -1593,12 +1702,87 @@ func getModelsForProvider(provider models.ModelProvider) []models.Model {
 			rest = append(rest, m)
 		}
 	}
-	slices.SortFunc(ranked, func(a, b models.Model) int { return a.Rank - b.Rank })
-	slices.SortFunc(rest, byCoding)
+	// GORILLA OVERRIDE (2026-11-21): keep newer models strictly above legacy
+	// generations while preserving curated Rank / codingRank within each tier.
+	tierCmp := func(a, b models.Model) int {
+		ta, tb := models.ModelTierInfo(a), models.ModelTierInfo(b)
+		if ta.IsLegacy != tb.IsLegacy {
+			if !ta.IsLegacy {
+				return -1
+			}
+			return 1
+		}
+		return 0
+	}
+	slices.SortFunc(ranked, func(a, b models.Model) int {
+		if c := tierCmp(a, b); c != 0 {
+			return c
+		}
+		return a.Rank - b.Rank
+	})
+	slices.SortFunc(rest, func(a, b models.Model) int {
+		if c := tierCmp(a, b); c != 0 {
+			return c
+		}
+		return byCoding(a, b)
+	})
 	if len(ranked) > 0 {
-		return append(ranked, rest...)
+		out := append(ranked, rest...)
+		slices.SortStableFunc(out, tierCmp)
+		return out
 	}
 	return rest
+}
+
+func (m *modelDialogCmp) shouldShowTierHeaders() bool {
+	if m.searchActive || len(m.models) == 0 {
+		return false
+	}
+	switch m.provider {
+	case ProviderBookmarks, ProviderHidden, ProviderAvailableNow, models.ProviderLocal:
+		return false
+	}
+	hasNewer, hasLegacy := false, false
+	for _, mod := range m.models {
+		ti := models.ModelTierInfo(mod)
+		if ti.IsLegacy {
+			hasLegacy = true
+		} else if ti.LaunchYM != "" || ti.Descriptor != "" {
+			hasNewer = true
+		}
+	}
+	return hasNewer || hasLegacy
+}
+
+func tierAccentColor(a models.TierAccent) (lipgloss.AdaptiveColor, bool) {
+	switch a {
+	case models.AccentCyan:
+		return lipgloss.AdaptiveColor{Dark: "#56D4DD", Light: "#00707A"}, true
+	case models.AccentGreen:
+		return lipgloss.AdaptiveColor{Dark: "#56D364", Light: "#1A7F37"}, true
+	case models.AccentYellow:
+		return lipgloss.AdaptiveColor{Dark: "#E3B341", Light: "#9A6700"}, true
+	case models.AccentRed:
+		return lipgloss.AdaptiveColor{Dark: "#F85149", Light: "#CF222E"}, true
+	default:
+		return lipgloss.AdaptiveColor{}, false
+	}
+}
+
+func renderSectionDivider(label string, width int, fg lipgloss.AdaptiveColor) string {
+	base := styles.BaseStyle().Foreground(fg)
+	title := " " + label + " "
+	rem := width - 2 - lipgloss.Width(title)
+	if rem < 4 {
+		return base.Render(pickerLine("  -- "+label+" --", width))
+	}
+	left := 2
+	right := rem - left
+	if right < 2 {
+		right = 2
+	}
+	line := "  " + strings.Repeat("-", left) + title + strings.Repeat("-", right)
+	return base.Render(pickerLine(line, width))
 }
 
 // codingRank scores a model id by coding usefulness (lower = better).

@@ -60,7 +60,7 @@ type Service interface {
 	// has completed or the provider reports no cache figures -- see
 	// UsageReportsCache, which is not the same question.
 	LastUsage() provider.TokenUsage
-	Update(agentName config.AgentName, modelID models.ModelID) (models.Model, error)
+	Update(agentName config.AgentName, modelID models.ModelID, effort ...string) (models.Model, error)
 	Summarize(ctx context.Context, sessionID string) error
 	// GORILLA OVERRIDE: swap the active tool set at runtime so context
 	// loadout changes take effect without a restart.
@@ -112,6 +112,9 @@ type agent struct {
 	summarizeProvider provider.Provider
 
 	activeRequests sync.Map
+	// sentSchemas holds, per session, the estimate of the tool definitions the
+	// last request carried; see addedSchemaTokens.
+	sentSchemas sync.Map
 
 	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
 	// is recorded here and applied when the turn ends, instead of being dropped.
@@ -476,6 +479,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// internal/llm/provider/uploadbudget.go for why it counts bytes and not
 	// attempts.
 	ctx = provider.WithUploadBudget(ctx, provider.NewUploadBudget(config.TurnUploadBudgetBytes()))
+	a.refreshLocalWindow()
 	// List existing messages; if none, start title generation asynchronously.
 	msgs, err := a.messages.List(ctx, sessionID)
 	msgs = answerOrphanedToolCalls(msgs)
@@ -488,7 +492,12 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 			logging.WarnPersist(note, logging.PersistTimeArg, 45*time.Second)
 		}
 	}
-	if len(msgs) == 0 {
+	// GORILLA FIX (2026-11-21): skip the hidden background title generation
+	// call when Gorilla Nuclear Option (MaxSubAgents == 0) is active. Nuclear
+	// mode promises "main agent works solo, fewest calls"; previously it still
+	// fired a hidden AgentTitle request (often dragged onto Claude Opus 5.5
+	// High by FollowCoderModel), burning a full extra flagship turn immediately.
+	if len(msgs) == 0 && config.MaxSubAgents() != config.SubAgentsNuclear {
 		go func() {
 			defer logging.RecoverPanic("agent.Run", func() {
 				logging.ErrorPersist("panic while generating title")
@@ -538,17 +547,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 		return a.err(fmt.Errorf("failed to get session: %w", err))
 	}
 	if session.SummaryMessageID != "" {
-		summaryMsgInex := -1
-		for i, msg := range msgs {
-			if msg.ID == session.SummaryMessageID {
-				summaryMsgInex = i
-				break
-			}
-		}
-		if summaryMsgInex != -1 {
-			msgs = msgs[summaryMsgInex:]
-			msgs[0].Role = message.User
-		}
+		msgs = sliceFromSummary(msgs, session.SummaryMessageID)
 	}
 
 	// GORILLA (2026-10-10): messages from other sessions open the user's turn,
@@ -655,7 +654,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				// on them; this turn's own results stay whole.
 				trimmed, dropped := elideOldToolResults(msgHistory, turnStart)
 				if dropped == 0 || ContextOverflowMessage(a.estimateRequest(sessionID, trimmed), a.prov().Model()) != "" {
-					agentMessage.AddFinish(message.FinishReasonError)
+					agentMessage.AddFinish(message.FinishReasonError, over)
 					a.messages.Update(context.Background(), agentMessage)
 					return a.err(errors.New(over))
 				}
@@ -712,10 +711,66 @@ func (a *agent) createUserMessage(ctx context.Context, sessionID, content string
 	})
 }
 
+// sliceFromSummary keeps only messages from summaryID onward, relabelling the
+// summary itself as a User turn so every provider accepts it as the start of
+// the conversation. Shared by processGeneration and Summarize so a second
+// /compact does not re-send ancient already-compacted history.
+func sliceFromSummary(msgs []message.Message, summaryID string) []message.Message {
+	if summaryID == "" {
+		return msgs
+	}
+	for i, msg := range msgs {
+		if msg.ID == summaryID {
+			out := make([]message.Message, len(msgs)-i)
+			copy(out, msgs[i:])
+			out[0].Role = message.User
+			return out
+		}
+	}
+	return msgs
+}
+
+// planModeDirective is attached on the wire (never persisted to history) when
+// standing permission mode is "plan", so the model writes a concrete numbered
+// plan instead of wasting tokens trying mutating tools and getting refused.
+const planModeDirective = "[STRUCTURED PLAN MODE]\n" +
+	"You may read and inspect freely: view/read files, search, read screenshots (OCR), and run shell commands (the person is asked first). You may write or create the plan file (a plan/roadmap/todo/improvements document, e.g. PLAN.md or fix.me). You must not change anything else (no source edits, no patches) until the owner approves.\n" +
+	"1. Inspect what you need.\n" +
+	"2. Produce a concrete numbered execution plan covering: Goal, Files to change (exact paths), Numbered steps, Verification, and Risks. Save it to a plan file if asked.\n" +
+	"3. Stop after presenting the plan and wait for the owner to approve (/plan go or /plan off). Once approved, follow the numbered plan strictly without deviating."
+
+// withPlanDirective returns a wire copy of msgHistory with planModeDirective
+// appended to the final User message when structured plan mode is active.
+func withPlanDirective(agentName config.AgentName, msgHistory []message.Message) []message.Message {
+	if agentName != config.AgentCoder || config.PermissionMode() != config.PermissionPlan || len(msgHistory) == 0 {
+		return msgHistory
+	}
+	lastUser := -1
+	for i := len(msgHistory) - 1; i >= 0; i-- {
+		if msgHistory[i].Role == message.User {
+			lastUser = i
+			break
+		}
+	}
+	if lastUser < 0 {
+		return msgHistory
+	}
+	out := make([]message.Message, len(msgHistory))
+	copy(out, msgHistory)
+	parts := make([]message.ContentPart, len(out[lastUser].Parts)+1)
+	copy(parts, out[lastUser].Parts)
+	parts[len(parts)-1] = message.TextContent{Text: planModeDirective}
+	out[lastUser].Parts = parts
+	return out
+}
+
 func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msgHistory []message.Message) (message.Message, *message.Message, error) {
 	ctx = context.WithValue(ctx, tools.SessionIDContextKey, sessionID)
 	clock := newStreamClock()
-	eventChan := a.prov().StreamResponse(ctx, msgHistory, a.visibleTools(sessionID))
+	wireHistory := withPlanDirective(a.agentName, msgHistory)
+	sentTools := a.visibleTools(sessionID)
+	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
+	eventChan := a.prov().StreamResponse(ctx, wireHistory, sentTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -963,6 +1018,19 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 					goto out
 				}
 				if errors.Is(toolErr, permission.ErrorPermissionDenied) {
+					if why, ok := permission.TakePolicyRefusal(sessionID); ok {
+						// GORILLA FIX (2026-11-23): refused with nobody asked
+						// (mandate, unattended irreversible action). That is a
+						// per-call error: the model reads it, the other calls
+						// in the batch still run, the turn carries on.
+						ran[i] = false
+						toolResults[i] = message.ToolResult{
+							ToolCallID: toolCall.ID,
+							Content:    permission.PolicyRefusalResult(why),
+							IsError:    true,
+						}
+						continue
+					}
 					ran[i] = false // the person said no; the model did not loop
 					// The tool may have wrapped the sentinel with its reason
 					// ("permission denied: this command was NOT run, because
@@ -1303,7 +1371,7 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 	return nil
 }
 
-func (a *agent) Update(agentName config.AgentName, modelID models.ModelID) (models.Model, error) {
+func (a *agent) Update(agentName config.AgentName, modelID models.ModelID, effort ...string) (models.Model, error) {
 	if a.IsBusy() {
 		return models.Model{}, fmt.Errorf("cannot change model while processing requests")
 	}
@@ -1320,12 +1388,20 @@ func (a *agent) Update(agentName config.AgentName, modelID models.ModelID) (mode
 	//
 	// Building first makes the failure honest: if the provider cannot be made,
 	// the config is untouched and the interface keeps telling the truth.
-	provider, err := createAgentProviderFor(agentName, modelID)
+	var requestedEffort string
+	if len(effort) > 0 {
+		requestedEffort = effort[0]
+	}
+	choice, err := config.PrepareAgentModel(agentName, modelID, requestedEffort)
+	if err != nil {
+		return models.Model{}, err
+	}
+	provider, err := createAgentProviderWithConfig(agentName, choice)
 	if err != nil {
 		return models.Model{}, fmt.Errorf("failed to create provider for model %s: %w", modelID, err)
 	}
 
-	if err := config.UpdateAgentModel(agentName, modelID); err != nil {
+	if err := config.SaveAgentModel(agentName, choice); err != nil {
 		return models.Model{}, fmt.Errorf("failed to update config: %w", err)
 	}
 
@@ -1335,7 +1411,15 @@ func (a *agent) Update(agentName config.AgentName, modelID models.ModelID) (mode
 }
 
 func (a *agent) Summarize(ctx context.Context, sessionID string) error {
-	if a.summarizeProvider == nil {
+	// GORILLA FIX (2026-11-21): fall back to the active coder provider if no
+	// separate summarizer was configured, and if the configured summarizer
+	// fails mid-call (e.g. stale provider after /models switch), retry once on
+	// the active coder provider.
+	sumProv := a.summarizeProvider
+	if sumProv == nil {
+		sumProv = a.prov()
+	}
+	if sumProv == nil {
 		return fmt.Errorf("summarize provider not available")
 	}
 
@@ -1359,7 +1443,18 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		}
 
 		a.Publish(pubsub.CreatedEvent, event)
-		// Get all messages from the session
+		oldSession, err := a.sessions.Get(summarizeCtx, sessionID)
+		if err != nil {
+			event = AgentEvent{
+				Type:  AgentEventTypeError,
+				Error: fmt.Errorf("failed to get session: %w", err),
+				Done:  true,
+			}
+			a.Publish(pubsub.CreatedEvent, event)
+			return
+		}
+		// Get all messages from the session and slice from the last summary so
+		// repeated /compact calls do not re-send already-compacted history.
 		msgs, err := a.messages.List(summarizeCtx, sessionID)
 		msgs = answerOrphanedToolCalls(msgs)
 		if err != nil {
@@ -1371,6 +1466,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		msgs = sliceFromSummary(msgs, oldSession.SummaryMessageID)
 		summarizeCtx = context.WithValue(summarizeCtx, tools.SessionIDContextKey, sessionID)
 
 		if len(msgs) == 0 {
@@ -1408,12 +1504,24 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 
 		a.Publish(pubsub.CreatedEvent, event)
 
-		// Send the messages to the summarize provider
-		response, err := a.summarizeProvider.SendMessages(
+		usedProv := sumProv
+		response, err := usedProv.SendMessages(
 			summarizeCtx,
 			msgsWithPrompt,
 			make([]tools.BaseTool, 0),
 		)
+		if err != nil {
+			if fallback := a.prov(); fallback != nil && fallback != usedProv {
+				logging.Warn("summarize provider failed; retrying with active coder model",
+					"summarize_model", usedProv.Model().ID, "fallback_model", fallback.Model().ID, "error", err)
+				usedProv = fallback
+				response, err = usedProv.SendMessages(
+					summarizeCtx,
+					msgsWithPrompt,
+					make([]tools.BaseTool, 0),
+				)
+			}
+		}
 		if err != nil {
 			event = AgentEvent{
 				Type:  AgentEventTypeError,
@@ -1434,24 +1542,14 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		summary += readCoverage(msgs)
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
-			Progress: "Creating new session...",
+			Progress: "Saving summary...",
 		}
 
 		a.Publish(pubsub.CreatedEvent, event)
-		oldSession, err := a.sessions.Get(summarizeCtx, sessionID)
-		if err != nil {
-			event = AgentEvent{
-				Type:  AgentEventTypeError,
-				Error: fmt.Errorf("failed to get session: %w", err),
-				Done:  true,
-			}
-
-			a.Publish(pubsub.CreatedEvent, event)
-			return
-		}
-		// Create a message in the new session with the summary
+		// Create a message in the session with the summary
 		msg, err := a.messages.Create(summarizeCtx, oldSession.ID, message.CreateMessageParams{
 			Role: message.Assistant,
 			Parts: []message.ContentPart{
@@ -1461,7 +1559,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 					Time:   time.Now().Unix(),
 				},
 			},
-			Model: a.summarizeProvider.Model().ID,
+			Model: usedProv.Model().ID,
 		})
 		if err != nil {
 			event = AgentEvent{
@@ -1476,7 +1574,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		oldSession.SummaryMessageID = msg.ID
 		// Booked BEFORE the gauge is reset: addCall reads the previous prompt
 		// to count what the summary call sent again (all of it, usually).
-		addCall(&oldSession, callCost(a.summarizeProvider.Model(), response.Usage, time.Now()))
+		addCall(&oldSession, callCost(usedProv.Model(), response.Usage, time.Now()))
 		// The context has genuinely been emptied and refilled with a summary,
 		// so the gauge resets. The cumulative counters do not — summarising
 		// costs real tokens, and a ledger that forgets them at every
@@ -1495,6 +1593,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 				Done:  true,
 			}
 			a.Publish(pubsub.CreatedEvent, event)
+			return
 		}
 
 		event = AgentEvent{
@@ -1504,7 +1603,6 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			Done:      true,
 		}
 		a.Publish(pubsub.CreatedEvent, event)
-		// Send final success event with the new session ID
 	}()
 
 	return nil
@@ -1552,9 +1650,15 @@ func createAgentProviderFor(agentName config.AgentName, modelID models.ModelID) 
 	if !ok {
 		return nil, fmt.Errorf("agent %s not found", agentName)
 	}
-	model, ok := models.SupportedModels[modelID]
+	agentConfig.Model = modelID
+	return createAgentProviderWithConfig(agentName, agentConfig)
+}
+
+func createAgentProviderWithConfig(agentName config.AgentName, agentConfig config.Agent) (provider.Provider, error) {
+	cfg := config.Get()
+	model, ok := models.SupportedModels[agentConfig.Model]
 	if !ok {
-		return nil, fmt.Errorf("model %s not supported", modelID)
+		return nil, fmt.Errorf("model %s not supported", agentConfig.Model)
 	}
 
 	// GORILLA OVERRIDE: local models don't use a single providers.local key —
@@ -1587,7 +1691,18 @@ func createAgentProviderFor(agentName config.AgentName, modelID models.ModelID) 
 		provider.WithSystemMessage(prompt.GetAgentPromptFor(agentName, model)),
 		provider.WithMaxTokens(maxTokens),
 	}
-	if model.Provider == models.ProviderOpenAI || (model.Provider == models.ProviderLocal || model.Provider == models.ProviderChatGPT) && model.CanReason {
+	if model.Provider == models.ProviderChatGPT {
+		opts = append(opts, provider.WithOpenAIOptions(provider.WithChatGPTReasoningEffort(agentConfig.ReasoningEffort)))
+	} else if model.Provider == models.ProviderGeminiCA && model.CanReason {
+		opts = append(opts, provider.WithEffort(agentConfig.ReasoningEffort))
+	} else if model.CanReason && (model.Provider == models.ProviderGemini || model.Provider == models.ProviderAnthropic) {
+		// The effort bar's choice, resolved against this model's stops.
+		opts = append(opts, provider.WithEffort(agentConfig.ReasoningEffort))
+		if model.Provider == models.ProviderAnthropic && agentName == config.AgentCoder {
+			opts = append(opts, provider.WithAnthropicOptions(
+				provider.WithAnthropicShouldThinkFn(provider.DefaultShouldThinkFn)))
+		}
+	} else if model.Provider == models.ProviderOpenAI || model.Provider == models.ProviderOpenRouter && model.CanReason || model.Provider == models.ProviderLocal && model.CanReason {
 		opts = append(
 			opts,
 			provider.WithOpenAIOptions(

@@ -119,6 +119,7 @@ var safeReadOnlyCommands = []string{
 	// egress, not a read. Flags that write, delete or run a program are caught
 	// by unsafeFlags in commandgate.go.
 	"git status", "git log", "git diff", "git show", "git branch", "git tag", "git remote", "git ls-files",
+	"git count-objects", "git worktree list", "git rev-list", "git check-ignore", "git check-attr",
 	"git rev-parse", "git config --get", "git config --list", "git describe", "git blame", "git grep", "git shortlog",
 
 	// "go fmt" (rewrites files), "go mod" (downloads) and "go env" (-w writes
@@ -151,7 +152,7 @@ const powerShellGuidanceText = `
 # You are driving PowerShell, not bash
 This session's shell is PowerShell on Windows. Write PowerShell, not POSIX shell:
 {{chaining}}
-- Use PowerShell cmdlets rather than coreutils: Get-Content (not cat), Get-ChildItem (not ls), Select-String (not grep), Remove-Item (not rm), Copy-Item (not cp), New-Item (not touch/mkdir).
+- Read files with the view tool and search them with the find tool, never Get-Content, cat, Select-String or grep. Otherwise use PowerShell cmdlets rather than coreutils: Get-ChildItem (not ls), Remove-Item (not rm), Copy-Item (not cp), New-Item (not touch/mkdir).
 - Environment variables are $env:NAME, set with $env:NAME = 'value'. There is no 'export' and no inline 'VAR=x cmd' prefix.
 - Paths use backslashes; quote any path containing spaces. Forward slashes usually work too.
 - '2>/dev/null' does not exist; use '2>$null'. There is no /dev/null, /tmp, or ~ — use $env:TEMP and $env:USERPROFILE.
@@ -369,6 +370,13 @@ func (b *bashTool) bashPermissionRequest(sessionID, command string, v bashVerdic
 		// the one exact string. Same bounds as a family; see
 		// permission.GrantPersistant.
 		class = SuggestCommandFamily(command, nil)
+		// GORILLA FIX (2026-11-21): if the fallback found no class on its own
+		// but this session already asked for a sibling command with a shared
+		// prefix outside quotes, promote that family to SessionClass so
+		// "Allow for session" remembers it instead of asking again.
+		if class == "" && family != "" && BashFamilyNote(command, family) == "" {
+			class = family
+		}
 	}
 	return permission.CreatePermissionRequest{
 		SessionID: sessionID,
@@ -423,6 +431,10 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse(fmt.Sprintf("command '%s' is not allowed", verdict.Banned)), nil
 	}
 
+	if msg := bashReadRedirect(params.Command); msg != "" {
+		return NewTextErrorResponse(msg), nil
+	}
+
 	sessionID, messageID := GetContextValues(ctx)
 	if sessionID == "" || messageID == "" {
 		return ToolResponse{}, fmt.Errorf("session ID and message ID are required for creating a new file")
@@ -450,7 +462,7 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 					"Gorilla OpenCode interactively and approve it when asked",
 					permission.ErrorPermissionDenied, irreversible)
 			}
-			return ToolResponse{}, permission.ErrorPermissionDenied
+			return ToolResponse{}, permission.Refused("bash")
 		}
 	}
 	// Every embedded helper the command calls by name is hash-checked (and

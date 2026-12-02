@@ -195,7 +195,7 @@
       "description": "Storage configuration",
       "properties": {
         "directory": {
-          "default": "~/.local/share/gorilla-opencode",
+          "default": "~/.gorilla-opencode",
           "description": "Directory where application data is stored",
           "type": "string"
         }

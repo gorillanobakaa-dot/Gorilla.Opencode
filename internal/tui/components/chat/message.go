@@ -108,7 +108,40 @@ func renderMessageFlat(msg string, isUser bool, width int, info ...string) strin
 	return lipgloss.JoinVertical(lipgloss.Left, parts...)
 }
 
+// blockLabel is the one-word heading over each transcript block, each kind in
+// its own colour, so a user turn, the reasoning, a tool call and the answer
+// never read as one run of text (owner, 2026-11-29).
+func blockLabel(kind string) string {
+	t := theme.CurrentTheme()
+	var c lipgloss.TerminalColor
+	switch kind {
+	case "YOU":
+		c = t.Secondary()
+	case "REASONING":
+		c = t.TextMuted()
+	case "TOOL":
+		c = t.Accent()
+	case "STEERING":
+		c = t.Warning()
+	default:
+		c = t.Primary()
+	}
+	return lipgloss.NewStyle().Bold(true).Foreground(c).Render("-- " + kind)
+}
+
 func renderMessage(msg string, isUser bool, isFocused bool, width int, info ...string) string {
+	kind := "ANSWER"
+	if isUser {
+		kind = "YOU"
+	}
+	return renderMessageKind(msg, kind, isUser, isFocused, width, info...)
+}
+
+func renderMessageKind(msg string, kind string, isUser bool, isFocused bool, width int, info ...string) string {
+	return lipgloss.JoinVertical(lipgloss.Left, blockLabel(kind), renderMessageBody(msg, isUser, isFocused, width, info...))
+}
+
+func renderMessageBody(msg string, isUser bool, isFocused bool, width int, info ...string) string {
 	t := theme.CurrentTheme()
 
 	if !config.AlternateScreenEnabled() {
@@ -422,7 +455,7 @@ func renderAssistantMessage(
 		//      verbatim, line by line, by the printer.
 		// The reasoning is already in the terminal by this point. Rendering it
 		// again here can only disagree with what was printed.
-		content = renderMessage(thinkingContent, false, msg.ID == focusedUIMessageId, width)
+		content = renderMessageKind(thinkingContent, "REASONING", false, msg.ID == focusedUIMessageId, width)
 	}
 
 	// GORILLA OVERRIDE: tool calls can be hidden, but hiding them saves NOTHING —
@@ -781,7 +814,24 @@ func truncateHeight(content string, height int) string {
 	return content
 }
 
+// renderToolResponse shows a tool result collapsed to maxResultHeight lines and
+// says, dimmed, how many lines were folded away, so a cut result never passes
+// for the whole one (owner, 2026-11-29).
 func renderToolResponse(toolCall message.ToolCall, response message.ToolResult, width int) string {
+	out := renderToolResponseBody(toolCall, response, width)
+	if response.IsError {
+		return out
+	}
+	if hidden := strings.Count(response.Content, "\n") + 1 - maxResultHeight; hidden > 0 {
+		note := lipgloss.NewStyle().Faint(true).Italic(true).
+			Foreground(theme.CurrentTheme().TextMuted()).
+			Render(fmt.Sprintf("... %d more lines folded (the model received them all)", hidden))
+		out = lipgloss.JoinVertical(lipgloss.Left, out, note)
+	}
+	return out
+}
+
+func renderToolResponseBody(toolCall message.ToolCall, response message.ToolResult, width int) string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
@@ -868,6 +918,22 @@ func renderToolResponse(toolCall message.ToolCall, response message.ToolResult, 
 	}
 }
 
+// toolAccentColor distinguishes tool execution categories visually from plain
+// conversational prose: shell commands in warning, file writes in primary,
+// read/search tools in info, and other tools in secondary.
+func toolAccentColor(name string, t theme.Theme) lipgloss.AdaptiveColor {
+	switch name {
+	case tools.BashToolName:
+		return t.Warning()
+	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName, tools.FilesToolName:
+		return t.Primary()
+	case tools.ViewToolName, tools.FindToolName, tools.FetchToolName, tools.WebSearchToolName, "glob", "grep", "ls":
+		return t.Info()
+	default:
+		return t.Secondary()
+	}
+}
+
 func renderToolMessage(
 	toolCall message.ToolCall,
 	allMessages []message.Message,
@@ -880,27 +946,38 @@ func renderToolMessage(
 	if nested {
 		width = width - 3
 	}
+	if width < 12 {
+		width = 12
+	}
 
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
+	accent := toolAccentColor(toolCall.Name, t)
 
+	// GORILLA OVERRIDE (2026-11-21): give tool execution logs distinct visual
+	// block styling (category-coloured left rail + bold tool badge) so reads,
+	// edits, and commands do not blend into conversational prose as a wall of
+	// text. No background fill is added so scrollback stays transparent.
 	style := baseStyle.
 		Width(width - 1).
 		BorderLeft(true).
-		BorderStyle(lipgloss.ThickBorder()).
+		BorderStyle(lipgloss.NormalBorder()).
 		PaddingLeft(1).
-		BorderForeground(t.TextMuted())
+		BorderForeground(accent)
 
 	response := findToolResponse(toolCall.ID, allMessages)
-	toolNameText := baseStyle.Foreground(t.TextMuted()).
-		Render(fmt.Sprintf("%s: ", toolName(toolCall.Name)))
+	toolNameText := baseStyle.Foreground(accent).Bold(true).
+		Render(fmt.Sprintf("[%s] ", toolName(toolCall.Name)))
+
+	bodyWidth := max(8, width-3)
+	paramWidth := max(4, bodyWidth-lipgloss.Width(toolNameText))
 
 	if !toolCall.Finished {
 		// Get a brief description of what the tool is doing
 		toolAction := getToolAction(toolCall.Name)
 
 		progressText := baseStyle.
-			Width(width - 2 - lipgloss.Width(toolNameText)).
+			Width(paramWidth).
 			Foreground(t.TextMuted()).
 			Render(fmt.Sprintf("%s", toolAction))
 
@@ -914,15 +991,15 @@ func renderToolMessage(
 		return toolMsg
 	}
 
-	params := renderToolParams(width-2-lipgloss.Width(toolNameText), toolCall)
+	params := renderToolParams(paramWidth, toolCall)
 	responseContent := ""
 	if response != nil {
-		responseContent = renderToolResponse(toolCall, *response, width-2)
+		responseContent = renderToolResponse(toolCall, *response, bodyWidth)
 		responseContent = strings.TrimSuffix(responseContent, "\n")
 	} else {
 		responseContent = baseStyle.
 			Italic(true).
-			Width(width - 2).
+			Width(bodyWidth).
 			Foreground(t.TextMuted()).
 			Render("Waiting for response...")
 	}
@@ -930,8 +1007,8 @@ func renderToolMessage(
 	parts := []string{}
 	if !nested {
 		formattedParams := baseStyle.
-			Width(width - 2 - lipgloss.Width(toolNameText)).
-			Foreground(t.TextMuted()).
+			Width(paramWidth).
+			Foreground(t.Text()).
 			Render(params)
 
 		parts = append(parts, lipgloss.JoinHorizontal(lipgloss.Left, toolNameText, formattedParams))
@@ -939,9 +1016,10 @@ func renderToolMessage(
 		prefix := baseStyle.
 			Foreground(t.TextMuted()).
 			Render(" \\_ ")
+		nestedParamW := max(4, paramWidth-lipgloss.Width(prefix))
 		formattedParams := baseStyle.
-			Width(width - 2 - lipgloss.Width(toolNameText)).
-			Foreground(t.TextMuted()).
+			Width(nestedParamW).
+			Foreground(t.Text()).
 			Render(params)
 		parts = append(parts, lipgloss.JoinHorizontal(lipgloss.Left, prefix, toolNameText, formattedParams))
 	}
@@ -961,12 +1039,12 @@ func renderToolMessage(
 		parts = append(parts, responseContent)
 	}
 
-	content := style.Render(
+	content := lipgloss.JoinVertical(lipgloss.Left, blockLabel("TOOL"), style.Render(
 		lipgloss.JoinVertical(
 			lipgloss.Left,
 			parts...,
 		),
-	)
+	))
 	if nested {
 		content = lipgloss.JoinVertical(
 			lipgloss.Left,

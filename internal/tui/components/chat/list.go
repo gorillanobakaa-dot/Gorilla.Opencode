@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -41,6 +42,12 @@ type ccBlock struct {
 	at    time.Time
 	text  string
 }
+
+// blockGap is the number of blank lines between two transcript blocks
+// (owner, 2026-11-29: three, so each block stands apart).
+const blockGap = 3
+
+const nl = "\n"
 
 func renderCopyBlock(c ccBlock, width, pos int) uiMessage {
 	content := RenderPeerCopy(c.at, c.text, width)
@@ -104,7 +111,8 @@ type messagesCmp struct {
 	// printed records which message IDs have already been written out. Printing
 	// is irreversible, and every pubsub update carries the WHOLE message, so
 	// without this a streaming reply would be emitted again on every token.
-	printed map[string]bool
+	printed    map[string]bool
+	printedAny bool
 	// reasonedLines is the watermark of how many COMPLETE reasoning lines have
 	// already been printed for a message still in flight, and reasoningOpened
 	// whether its "thinking" marker has been emitted. Both are keyed by message
@@ -406,7 +414,7 @@ func (m *messagesCmp) renderView() {
 			if (!last && c.after == upto) || (last && c.after >= upto) {
 				b := renderCopyBlock(c, m.width, pos)
 				m.uiMessages = append(m.uiMessages, b)
-				pos += b.height + 1
+				pos += b.height + blockGap
 			}
 		}
 	}
@@ -429,7 +437,7 @@ func (m *messagesCmp) renderView() {
 				width:   m.width,
 				content: []uiMessage{userMsg},
 			}
-			pos += userMsg.height + 1 // + 1 for spacing
+			pos += userMsg.height + blockGap
 		case message.Assistant:
 			if cache, ok := m.cachedContent[msg.ID]; ok && cache.width == m.width {
 				m.uiMessages = append(m.uiMessages, cache.content...)
@@ -452,7 +460,7 @@ func (m *messagesCmp) renderView() {
 			)
 			for _, msg := range assistantMessages {
 				m.uiMessages = append(m.uiMessages, msg)
-				pos += msg.height + 1 // + 1 for spacing
+				pos += msg.height + blockGap
 			}
 			m.cachedContent[msg.ID] = cacheItem{
 				width:   m.width,
@@ -469,7 +477,7 @@ func (m *messagesCmp) renderView() {
 			baseStyle.
 				Width(m.width).
 				Render(
-					"",
+					strings.Repeat(nl, blockGap-1),
 				),
 		)
 	}

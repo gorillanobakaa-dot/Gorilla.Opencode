@@ -34,6 +34,7 @@ func TestReadOnlyCommandsNeverAsk(t *testing.T) {
 		"rg permission internal", "which python3 git", "command -v brew", "type python3",
 		"uname -a", "sw_vers", "sysctl -n hw.ncpu", "df -h", "du -sh .", "realpath ..",
 		"git status", "git log --oneline -5", "git diff HEAD~1", "ls -la ~/Documents",
+		"git cat-file -p HEAD:go.mod", "git cat-file -t HEAD", "git cat-file --batch-check",
 		"pip3 list", "brew list", "sort names.txt", "diff a.txt b.txt", "shasum -a 256 x.pkg",
 	}
 	for _, cmd := range rows {
@@ -91,6 +92,8 @@ func TestTheseStillAsk(t *testing.T) {
 		"sort -o names.txt names.txt":              "sort writes",
 		"./install.sh --version":                   "a program by path may be one the model just wrote",
 		"python3 install.py":                       "runs a script",
+		"git cat-file --batch-check --filters":     "runs the configured filter program",
+		"git cat-file -p --textconv HEAD:a":        "runs the configured textconv program",
 		"git push --version origin":                "not a version query: three words",
 	}
 	for cmd, why := range rows {
@@ -240,7 +243,7 @@ func shellAsks(svc permission.Service, cmd string) bool {
 // TestTheMacBookAirEvidenceRaisesNoDialog is the evidence table of
 // PERMISSIONS-REWORK-PLAN.md, measured 2026-10-23 with auto-approve on: four
 // dialogs for four harmless steps. Each row now raises none. To see it fail,
-// put back the old mustAskAnyway (every egress asks; taint makes every shell
+// put back the old permission.redLine (every egress asks; taint makes every shell
 // command ask) or remove stripBenignRedirects / isVersionQuery.
 func TestTheMacBookAirEvidenceRaisesNoDialog(t *testing.T) {
 	svc, prompts := evidenceService(t)
@@ -270,30 +273,30 @@ func TestTheMacBookAirEvidenceRaisesNoDialog(t *testing.T) {
 }
 
 // TestTheStrangerTaskStillStopsWhereItShould: the same conversation, auto-
-// approve on. These must each raise a dialog. Since 2026-10-23 (owner's
-// order) a send to another machine after a web page is not among them.
+// approve on. Each of these is still stopped. Since 2026-11-29 (request row 8)
+// auto-approve refuses them with the reason instead of raising a dialog.
 func TestTheStrangerTaskStillStopsWhereItShould(t *testing.T) {
 	svc, prompts := evidenceService(t)
-	asks := map[string]bool{
-		"brew install python (clean turn)": shellAsks(svc, "brew install python"),
-		"sudo make install (clean turn)":   shellAsks(svc, "sudo make install"),
-	}
-	for what, asked := range map[string]bool{
-		"sudo installer -pkg Python.pkg -target /": shellAsks(svc, "sudo installer -pkg Python.pkg -target /"),
-		"rm -rf ~/Documents/x (outside the roots)": shellAsks(svc, "rm -rf ~/Documents/x"),
+	for _, cmd := range []string{
+		"brew install python",
+		"sudo make install",
+		"sudo installer -pkg Python.pkg -target /",
+		"rm -rf ~/Documents/x",
 	} {
-		asks[what] = asked
-	}
-	for what, asked := range asks {
-		if !asked {
-			t.Errorf("%s went ahead without a dialog", what)
+		if !shellAsks(svc, cmd) {
+			t.Errorf("%s went ahead", cmd)
 		}
 	}
 	time.Sleep(20 * time.Millisecond)
-	if got := prompts.Load(); got != int32(len(asks)) {
-		t.Errorf("published %d dialogs, want %d", got, len(asks))
+	if got := prompts.Load(); got != 0 {
+		t.Errorf("published %d dialogs, want 0", got)
+	}
+	for _, cmd := range []string{"rm -rf build", "rm a.txt", "rm -rf /tmp/x"} {
+		if why := HardStopIn(cmd); why != "" {
+			t.Errorf("%s is a hard stop: %s", cmd, why)
+		}
 	}
 	if !strings.Contains(CommandPurpose("brew install python"), "whole machine") {
-		t.Errorf("the dialog line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
+		t.Errorf("the line for a brew install does not say what it does: %q", CommandPurpose("brew install python"))
 	}
 }

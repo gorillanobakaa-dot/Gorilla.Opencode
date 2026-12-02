@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -34,13 +35,63 @@ func localPromptCache(id models.ModelID) []option.RequestOption {
 	return []option.RequestOption{option.WithJSONSet("cache_prompt", true)}
 }
 
-var tunedOnce sync.Map // model name -> struct{}
+// tunedOnce holds, per model name, the state of its tuning. Only an applied
+// tune is final: a failed one is tried again on a later request, up to
+// tuneAttempts, so one failed start does not leave the model untuned for the
+// whole session.
+var tunedOnce sync.Map // model name -> *tuneState
+
+type tuneState struct {
+	mu       sync.Mutex
+	running  bool
+	applied  bool
+	failures int
+}
+
+const tuneAttempts = 3
+
+// begin claims a tuning attempt; false when one is running, one has applied, or
+// the attempts are used up.
+func (s *tuneState) begin() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running || s.applied || s.failures >= tuneAttempts {
+		return false
+	}
+	s.running = true
+	return true
+}
+
+func (s *tuneState) end(applied bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.running = false
+	if applied {
+		s.applied = true
+		return
+	}
+	s.failures++
+}
+
+// tuneContext is the context asked of the tuner. Its own default (32k) is below
+// what an agent session reaches (46k to 50k measured on the L15), so the model
+// would overflow. The tuner still shrinks it to what this host's free RAM and the
+// model allow. GORILLA_LOCAL_CONTEXT asks for another size.
+const tuneContext = 65536
+
+func tuneArgs(apiModel string) []string {
+	size := tuneContext
+	if n, err := strconv.Atoi(os.Getenv("GORILLA_LOCAL_CONTEXT")); err == nil && n > 0 {
+		size = n
+	}
+	return []string{"models", "tune", apiModel, "--context", strconv.Itoa(size), "--apply"}
+}
 
 // tuneTimeout bounds the one call: loading a large model is slow, hanging is not allowed.
 const tuneTimeout = 15 * time.Minute
 
-// ensureTuned runs `fieldkit models tune MODEL --apply` once per process and
-// model, before the first request, when fieldkit is installed. The tuner reads
+// ensureTuned runs `fieldkit models tune MODEL --context N --apply` before a request until it
+// has applied once for this model, when fieldkit is installed. The tuner reads
 // the host and the GGUF, picks the load settings, and loads the model through
 // LM Studio's lms only if it is not loaded already (it never loads a second
 // copy). Nothing is sent anywhere: both programs are local. Any failure is
@@ -50,9 +101,13 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 	if apiModel == "" || !models.IsOnMachine(id) || os.Getenv("GORILLA_LOCAL_TUNE") == "0" {
 		return
 	}
-	if _, dup := tunedOnce.LoadOrStore(apiModel, struct{}{}); dup {
+	v, _ := tunedOnce.LoadOrStore(apiModel, &tuneState{})
+	state := v.(*tuneState)
+	if !state.begin() {
 		return
 	}
+	applied := false
+	defer func() { state.end(applied) }()
 	bin, err := exec.LookPath("fieldkit")
 	if err != nil {
 		logging.Debug("local tune skipped: fieldkit is not installed")
@@ -60,12 +115,13 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, tuneTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, "models", "tune", apiModel, "--apply").CombinedOutput()
+	out, err := exec.CommandContext(ctx, bin, tuneArgs(apiModel)...).CombinedOutput()
 	line := lastLines(string(out), 3)
 	if err != nil {
 		logging.Debug("local tune did not apply", "model", apiModel, "err", err.Error(), "output", line)
 		return
 	}
+	applied = true
 	logging.Debug("local tune applied", "model", apiModel, "output", line)
 }
 

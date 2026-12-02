@@ -31,6 +31,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/logging"
 	"os"
 	"sort"
 	"strings"
@@ -171,6 +172,17 @@ func PendingChoiceSummary() string {
 // holdAgentForChoice is what validateAgent does with an unusable model.
 func holdAgentForChoice(name AgentName, agent Agent, reason string) error {
 	why := unusableReason(agent.Model, reason)
+	// A helper (task, title, summarizer...) is never held and never borrows the
+	// session's model: it moves to the cheapest usable model of the provider the
+	// coder runs on (owner, 2026-11-29, fix 4).
+	if name != AgentCoder {
+		if id := cheapestOfActiveProvider(agent.Model); id != "" {
+			assignAgentModel(name, id)
+			logging.Warn("helper model unusable, moved to the cheapest model of the active provider",
+				"agent", name, "configured_model", agent.Model, "reason", why, "model", id)
+			return nil
+		}
+	}
 	placeholder := placeholderModel()
 	if placeholder == "" {
 		if !setDefaultModelForAgent(name) {
@@ -192,6 +204,43 @@ func holdAgentForChoice(name AgentName, agent Agent, reason string) error {
 			name, agent.Model, why)
 	}
 	return nil
+}
+
+// cheapestOfActiveProvider is the cheapest usable model (input price, then id)
+// of the provider the coder runs on, never the coder's own model and never
+// exclude. "" when the coder is itself held, or that provider has nothing else.
+// Local models count only when this machine serves them, so a local helper is
+// never moved to a remote endpoint.
+func cheapestOfActiveProvider(exclude models.ModelID) models.ModelID {
+	coder, ok := cfg.Agents[AgentCoder]
+	if !ok {
+		return ""
+	}
+	if _, held := pendingChoiceFor(AgentCoder); held {
+		return ""
+	}
+	active, ok := models.SupportedModels[coder.Model]
+	if !ok {
+		return ""
+	}
+	var best models.ModelID
+	var bestCost float64
+	for id, m := range models.SupportedModels {
+		if m.Provider != active.Provider || id == coder.Model || id == exclude {
+			continue
+		}
+		if m.Provider == models.ProviderLocal {
+			if usable, _ := models.AvailableOnMachine(id); !usable {
+				continue
+			}
+		} else if !remoteUsable(id) {
+			continue
+		}
+		if best == "" || m.CostPer1MIn < bestCost || (m.CostPer1MIn == bestCost && id < best) {
+			best, bestCost = id, m.CostPer1MIn
+		}
+	}
+	return best
 }
 
 // placeholderModel is a model on this machine to hold an agent with: the

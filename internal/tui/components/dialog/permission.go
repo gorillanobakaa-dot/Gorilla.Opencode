@@ -29,6 +29,10 @@ const (
 	// tools/commandfamily.go for what a family may cover and what it never does.
 	PermissionAllowFamily PermissionAction = "allow_family"
 	PermissionDeny        PermissionAction = "deny"
+	// PermissionYolo is the Y key: turn YOLO on for the whole conversation from
+	// the very dialog that is in the way. Not a button, so Enter can never land
+	// on it by accident. The TUI decides what it answers: see the handler.
+	PermissionYolo PermissionAction = "yolo"
 )
 
 // PermissionResponseMsg represents the user's response to a permission request
@@ -59,6 +63,7 @@ type permissionsMapping struct {
 	Tab          key.Binding
 	FamilyLess   key.Binding
 	FamilyMore   key.Binding
+	Yolo         key.Binding
 }
 
 var permissionsKeys = permissionsMapping{
@@ -101,6 +106,12 @@ var permissionsKeys = permissionsMapping{
 	FamilyMore: key.NewBinding(
 		key.WithKeys("]"),
 		key.WithHelp("]", "longer family"),
+	),
+	// Capital Y on purpose: it hands over every later prompt in this
+	// conversation, so it is never a key you hit by typing "y" for yes.
+	Yolo: key.NewBinding(
+		key.WithKeys("Y"),
+		key.WithHelp("Shift+Y", "YOLO for this conversation"),
 	),
 }
 
@@ -216,6 +227,8 @@ func (p *permissionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				p.familyIdx++
 			}
 			return p, nil
+		case key.Matches(msg, permissionsKeys.Yolo):
+			return p, p.respond(PermissionYolo)
 		case key.Matches(msg, permissionsKeys.Deny):
 			return p, p.respond(PermissionDeny)
 		default:
@@ -280,20 +293,6 @@ func (p *permissionDialogCmp) renderHeader() string {
 		Render(fmt.Sprintf(": %s", p.permission.Path))
 
 	headerParts := []string{}
-
-	// GORILLA FIX (2026-08-19): a prompt that appears while auto-approve is ON
-	// must say why it appeared. Without this the user sees a dialog in the
-	// mode they switched on precisely to stop seeing dialogs, concludes the
-	// setting is broken, and stops reading them — which is the failure mode
-	// the whole carve-out was built to avoid. See permission.mustAskAnyway.
-	if reason := p.permission.AutoApproveOverridden; reason != "" {
-		headerParts = append(headerParts,
-			baseStyle.Foreground(t.Warning()).Bold(true).Width(p.width).
-				Render("Asking even though auto-approve is on:"),
-			baseStyle.Foreground(t.Warning()).Width(p.width).Render(reason),
-			baseStyle.Render(strings.Repeat(" ", p.width)),
-		)
-	}
 
 	headerParts = append(headerParts,
 		lipgloss.JoinHorizontal(
@@ -569,10 +568,7 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 		prio  int
 		lines []string
 	}
-	var reason, scope, fam, what, where part
-	if r := p.permission.AutoApproveOverridden; r != "" {
-		reason = part{1, text(t.Warning(), false, "Asks even with auto-approve on: "+r)}
-	}
+	var scope, fam, what, where part
 	scope = part{2, text(t.TextMuted(), false, "Allow for session (s) covers: "+permission.SessionScope(p.permission))}
 	if f := p.family(); f != "" {
 		pr, _ := p.permission.Params.(tools.BashPermissionsParams)
@@ -609,12 +605,12 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 		hidden := len(subjectLines) - keep
 		head = append(head[:1], subjectLines[:keep]...)
 		head = append(head, text(t.Warning(), false, fmt.Sprintf("... %d more line(s) not shown. Deny and ask the model to explain if you cannot judge it.", hidden))...)
-		reason, scope, fam, what, where = part{}, part{}, part{}, part{}, part{}
+		scope, fam, what, where = part{}, part{}, part{}, part{}
 		fixed = len(title) + 1 + len(head) + 1 + len(buttons)
 	}
 	room := budget - fixed - 1 // one blank row between the command and the rest
 	kept := map[int]bool{}
-	for _, c := range []part{reason, scope, fam, what, where} { // priority order
+	for _, c := range []part{scope, fam, what, where} { // priority order
 		if len(c.lines) > 0 && len(c.lines) <= room {
 			kept[c.prio] = true
 			room -= len(c.lines)
@@ -628,7 +624,7 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 	}
 	body := append(append(append([]string{}, title...), blank...), head...)
 	body = append(body, "")
-	for _, c := range []part{what, reason, where, fam, scope} { // display order
+	for _, c := range []part{what, where, fam, scope} { // display order
 		if kept[c.prio] {
 			body = append(body, c.lines...)
 		}

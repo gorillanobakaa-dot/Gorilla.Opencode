@@ -30,17 +30,19 @@ type Model struct {
 	Notice string `json:"notice,omitempty"`
 	// GORILLA OVERRIDE: curated rank (1 = best). 0 = not on the
 	// verified best-models list; the picker can hide these.
-	Rank                int           `json:"rank,omitempty"`
-	Provider            ModelProvider `json:"provider"`
-	APIModel            string        `json:"api_model"`
-	CostPer1MIn         float64       `json:"cost_per_1m_in"`
-	CostPer1MOut        float64       `json:"cost_per_1m_out"`
-	CostPer1MInCached   float64       `json:"cost_per_1m_in_cached"`
-	CostPer1MOutCached  float64       `json:"cost_per_1m_out_cached"`
-	ContextWindow       int64         `json:"context_window"`
-	DefaultMaxTokens    int64         `json:"default_max_tokens"`
-	CanReason           bool          `json:"can_reason"`
-	SupportsAttachments bool          `json:"supports_attachments"`
+	Rank                   int               `json:"rank,omitempty"`
+	Provider               ModelProvider     `json:"provider"`
+	APIModel               string            `json:"api_model"`
+	CostPer1MIn            float64           `json:"cost_per_1m_in"`
+	CostPer1MOut           float64           `json:"cost_per_1m_out"`
+	CostPer1MInCached      float64           `json:"cost_per_1m_in_cached"`
+	CostPer1MOutCached     float64           `json:"cost_per_1m_out_cached"`
+	ContextWindow          int64             `json:"context_window"`
+	DefaultMaxTokens       int64             `json:"default_max_tokens"`
+	CanReason              bool              `json:"can_reason"`
+	ReasoningEfforts       []ReasoningEffort `json:"reasoning_efforts,omitempty"`
+	DefaultReasoningEffort string            `json:"default_reasoning_effort,omitempty"`
+	SupportsAttachments    bool              `json:"supports_attachments"`
 	// GORILLA OVERRIDE (2026-09-01): whether a LOCAL runtime currently holds
 	// this model in memory. "loaded", "not-loaded", or empty when the
 	// endpoint does not say (plain /v1/models) or the model is not local.
@@ -59,6 +61,89 @@ type Model struct {
 	MaxContextWindow int64 `json:"max_context_window,omitempty"`
 }
 
+type ReasoningEffort struct {
+	Effort      string `json:"effort"`
+	Description string `json:"description,omitempty"`
+}
+
+// defaultEfforts is the low/medium/high bar given to a reasoning model whose
+// catalogue lists no stops. Only providers whose client turns the choice into a
+// real request parameter are listed: a bar that changes nothing is fake parity.
+func defaultEfforts() []ReasoningEffort {
+	return []ReasoningEffort{
+		{Effort: "low", Description: "Faster responses, lighter reasoning"},
+		{Effort: "medium", Description: "Balanced speed and reasoning quality"},
+		{Effort: "high", Description: "Deeper reasoning for complex problems"},
+	}
+}
+
+// EffortOptions returns the effort stops to show for this model: its own list,
+// or the default triple for a reasoning model on a provider that honours it
+// (Gemini API key, OpenRouter, Anthropic budget-thinking models). Free and paid
+// accounts of one model therefore get the same bar.
+func (m Model) EffortOptions() []ReasoningEffort {
+	if len(m.ReasoningEfforts) > 0 || !m.CanReason {
+		return m.ReasoningEfforts
+	}
+	switch m.Provider {
+	case ProviderGemini, ProviderOpenRouter:
+		return defaultEfforts()
+	case ProviderAnthropic:
+		if AnthropicBudgetThinking(m.APIModel) {
+			return defaultEfforts()
+		}
+	case ProviderAntigravity:
+		// GORILLA FIX (2026-11-23): a Gemini model the backend serves under ONE
+		// id with no effort word (gemini-4-hydrogen-sonar) had no meter, because
+		// the picker only builds one from per-effort ids. The client now sends
+		// thinkingConfig for it, so the bar is real. Ids that carry an effort
+		// suffix keep their family bar.
+		if _, _, e := FamilyOf(m); e == "" && strings.Contains(strings.ToLower(m.APIModel), "gemini") {
+			return defaultEfforts()
+		}
+	}
+	return nil
+}
+
+// AnthropicBudgetThinking reports whether a Claude model takes thinking as a
+// token budget (and so can honour an effort level). Newer models take
+// {"type":"adaptive"} and have no budget to scale.
+func AnthropicBudgetThinking(apiModel string) bool {
+	for _, p := range []string{"claude-3", "claude-haiku-4-5", "claude-sonnet-4-5", "claude-opus-4-5", "claude-opus-4-1", "claude-opus-4-0", "claude-sonnet-4-0", "claude-opus-4-2025", "claude-sonnet-4-2025"} {
+		if strings.HasPrefix(apiModel, p) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m Model) SupportsReasoningEffort(value string) bool {
+	for _, option := range m.EffortOptions() {
+		if option.Effort == value {
+			return true
+		}
+	}
+	return false
+}
+
+func (m Model) ResolveReasoningEffort(saved string) string {
+	if m.SupportsReasoningEffort(saved) {
+		return saved
+	}
+	// GORILLA FIX (2026-11-29): a session with no saved choice starts at LOW.
+	// A saved choice (the effort bar, /model) always wins above.
+	if m.SupportsReasoningEffort("low") {
+		return "low"
+	}
+	if m.SupportsReasoningEffort(m.DefaultReasoningEffort) {
+		return m.DefaultReasoningEffort
+	}
+	if m.SupportsReasoningEffort("medium") {
+		return "medium"
+	}
+	return ""
+}
+
 // GORILLA CULL (2026-08-21): Bedrock, Azure, Copilot and VertexAI were removed
 // — model lists, provider clients and picker rows. Every one of them requires an
 // enterprise account, a paid subscription or a billing-enabled cloud project, so
@@ -67,9 +152,7 @@ type Model struct {
 // credit card?"). Between them they contributed 30 entries to a picker whose whole
 // problem is that it is too long to read.
 //
-// They were not deleted: the files are in
-// /home/gorilla/Agents.Work.Trash/gorilla-opencode-provider-cull-26-08-21-11-58/
-// should anyone ever want them back.
+// The removed provider implementations remain in repository history.
 
 const (
 	// ForTests

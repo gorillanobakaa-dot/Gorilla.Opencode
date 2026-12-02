@@ -25,7 +25,14 @@ set -uo pipefail
 PREFIX="${SEARXNG_PREFIX:-$HOME/.local/share/searxng}"
 PORT="${SEARXNG_PORT:-8888}"
 REPO="https://github.com/searxng/searxng.git"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gorilla-opencode"
+# The single data root, unless XDG_CONFIG_HOME points elsewhere or an older
+# installation has not been moved yet (the program does that on its next start).
+CONFIG_DIR="$HOME/.gorilla-opencode"
+if [ -n "${XDG_CONFIG_HOME:-}" ] && [ "$XDG_CONFIG_HOME" != "$HOME/.config" ]; then
+  CONFIG_DIR="$XDG_CONFIG_HOME/gorilla-opencode"
+elif [ ! -e "$CONFIG_DIR/.migrated" ] && [ -d "$HOME/.config/gorilla-opencode" ]; then
+  CONFIG_DIR="$HOME/.config/gorilla-opencode"
+fi
 UNIT_DIR="$HOME/.config/systemd/user"
 URL="http://127.0.0.1:${PORT}"
 

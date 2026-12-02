@@ -401,7 +401,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 	eventChan := make(chan ProviderEvent)
 
 	go func() {
-		// GORILLA (P22): once per model, before the first request.
+		// GORILLA (P22): before a request, until it has applied once for this model.
 		ensureTuned(ctx, o.providerOptions.model.ID, modelID)
 		for {
 			attempts++
@@ -954,6 +954,13 @@ func WithOpenAIExtraHeaders(headers map[string]string) OpenAIOption {
 func WithOpenAIDisableCache() OpenAIOption {
 	return func(options *openaiOptions) {
 		options.disableCache = true
+	}
+}
+
+// WithChatGPTReasoningEffort leaves validation to the signed-in model catalogue.
+func WithChatGPTReasoningEffort(effort string) OpenAIOption {
+	return func(options *openaiOptions) {
+		options.reasoningEffort = effort
 	}
 }
 

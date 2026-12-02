@@ -38,7 +38,7 @@ func TestAntigravityReproMatrix(t *testing.T) {
 	// Read the REAL creds file directly — this package's TestMain overrides
 	// XDG_CONFIG_HOME to a temp dir, so auth.LoadAntigravityCreds would miss it.
 	home, _ := os.UserHomeDir()
-	data, rerr := os.ReadFile(filepath.Join(home, ".config", "gorilla-opencode", "antigravity-oauth.json"))
+	data, rerr := os.ReadFile(filepath.Join(home, ".gorilla-opencode", "antigravity-oauth.json"))
 	if rerr != nil {
 		t.Skip("no Antigravity creds on disk; sign in via the portal first")
 	}

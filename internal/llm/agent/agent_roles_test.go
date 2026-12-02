@@ -96,7 +96,10 @@ func TestAgentRolePlanIsReadOnlyAndAsksForAPlan(t *testing.T) {
 
 func TestAgentRoleCoderHasWriteToolsButCannotSpawnHelpers(t *testing.T) {
 	loadRoleConfig(t)
-	config.SetMaxSubAgents(config.DefaultMaxSubAgents)
+	// The check needs helpers on (Economy default is 0): it proves the coder
+	// still cannot spawn them even when the main agent can.
+	config.SetMaxSubAgents(config.SubAgentsUnlimited)
+	t.Cleanup(func() { config.SetMaxSubAgents(config.DefaultMaxSubAgents) })
 	got := toolNames((&agentTool{}).roleTools(AgentRoleCoder))
 	for _, w := range []string{tools.BashToolName, tools.EditToolName, tools.WriteToolName} {
 		if !got[w] {
@@ -348,7 +351,7 @@ func TestAgentRolesStayInsideTheLeash(t *testing.T) {
 
 	config.SetMaxSubAgents(config.SubAgentsNuclear)
 	resp = runAgentTool(t, tool, "parent-nuclear", "call-n1", AgentParams{Prompt: "x", Role: "coder"})
-	if !resp.IsError || !strings.Contains(resp.Content, "DISABLED") {
+	if !resp.IsError || !strings.Contains(resp.Content, "are OFF") {
 		t.Errorf("coder helper ran under the Nuclear Option: %q", resp.Content)
 	}
 	if rec.spawned != 1 {

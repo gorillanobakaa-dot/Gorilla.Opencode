@@ -22,4 +22,4 @@ import (
 // ("internal/config had a guard; four other packages did not"). This is the
 // fourth. The guard panics rather than falling back, because silent damage to
 // someone's configuration is worse than a failed test run.
-func TestMain(m *testing.M) { os.Exit(configtest.Isolate(m)) }
+func TestMain(m *testing.M) { os.Exit(configtest.IsolateWith(m, configtest.Ask)) }

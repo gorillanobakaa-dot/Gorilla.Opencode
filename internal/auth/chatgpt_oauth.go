@@ -51,6 +51,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 const (
@@ -77,7 +79,8 @@ const (
 	// ChatGPTBackend is where the token is actually spendable. A ChatGPT-plan
 	// token is NOT an API key: it does not authenticate against api.openai.com at
 	// all, only against this backend, which speaks the Responses API shape.
-	ChatGPTBackend = "https://chatgpt.com/backend-api/codex"
+	ChatGPTBackend     = "https://chatgpt.com/backend-api/codex"
+	chatGPTBackendBase = "https://chatgpt.com/backend-api"
 
 	// ChatGPTOriginator identifies this client on every request. See the file
 	// header before changing it.
@@ -130,7 +133,7 @@ var chatgptScopes = []string{
 }
 
 // ChatGPTCreds is the on-disk credential state, stored at
-// ~/.config/gorilla-opencode/chatgpt-oauth.json with 0600 perms — a separate
+// ~/.gorilla-opencode/chatgpt-oauth.json with 0600 perms — a separate
 // file from the Google logins so none of them can clobber another.
 type ChatGPTCreds struct {
 	AccessToken  string    `json:"access_token"`
@@ -147,14 +150,9 @@ type ChatGPTCreds struct {
 	PlanType string `json:"plan_type,omitempty"`
 }
 
-// ChatGPTCredsPath returns ~/.config/gorilla-opencode/chatgpt-oauth.json.
+// ChatGPTCredsPath returns ~/.gorilla-opencode/chatgpt-oauth.json.
 func ChatGPTCredsPath() string {
-	base := os.Getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		home, _ := os.UserHomeDir()
-		base = filepath.Join(home, ".config")
-	}
-	return filepath.Join(base, "gorilla-opencode", "chatgpt-oauth.json")
+	return filepath.Join(dataroot.Config(), "chatgpt-oauth.json")
 }
 
 // LoadChatGPTCreds reads stored credentials, or returns (nil, nil) if none.

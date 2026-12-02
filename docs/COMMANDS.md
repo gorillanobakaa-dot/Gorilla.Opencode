@@ -25,6 +25,7 @@ cost before they start. Everything else is local.
 | `/message NAME text` | Send a short message to another session. |
 | `/export` | Save this conversation to a file. |
 | `/compact` · `/summarize` `/summarise` | Squeeze the conversation down so it keeps working. |
+| `/plan` | Plan first. /plan off leaves it, /plan go runs it. |
 | `/mode` · `/permissions` | How much the AI may do before asking. Shift+Tab cycles. |
 | `/cd [folder]` | Switch to working in one folder. |
 | `/add-dir` · `/adddir` `/dirs` `/roots` | Work in more than one folder at once. |
@@ -48,6 +49,7 @@ cost before they start. Everything else is local.
 | `/osint <question>` · `/dossier` | The serious one. Professional dossier. Burns real money. |
 | `/review [--quick|--security|--full] [--diff REF] [folder]` · `/audit` `/codereview` | Run real analysers over your code and report honestly. |
 | `/port [operation] [--onto REF] [--series DIR] [--build CMD]` · `/patch` `/backport` `/forwardport` | Move patches to another version of the code. |
+| `/work` | Pick Economy, Time-sensitive or Fast helper-agent limit. |
 | `/yolo` · `/auto` `/autopilot` `/goal` | Approve everything for this conversation. No more prompts. |
 | `/tasks` · `/task` `/agents` `/kill` | See and stop background helpers. |
 | `/helpers` · `/roles` | The three kinds of helper and how to ask for each. |
@@ -63,6 +65,8 @@ cost before they start. Everything else is local.
 **Start a fresh conversation.**
 
 The AI forgets everything said so far. Use this when you move to a different task — a long conversation costs more on every message, because the whole history is sent each time.
+
+It works while the agent is running: the running turn is stopped, anything you queued for it is dropped, and the screen is cleared. The old conversation stays in your history.
 
 ### `/plain`
 
@@ -148,7 +152,18 @@ This one saves the conversation you are in, and lets you name the file. To save 
 
 Every message you send carries the whole conversation with it, and each model has a limit on how much it can hold. Approach that limit and answers get worse, then stop. This writes a summary of everything so far and continues from that instead, so the thread survives while the bulk goes.
 
-Use it when a long session starts to drift, or before starting a big job in an old conversation. It costs one model call to write the summary. Models with small windows need this often — the status bar shows how full you are. It also runs by itself at 95% full if you leave that setting on in /settings.
+Works mid-session: if the agent is mid-turn, /compact queues itself and runs as soon as the turn finishes. If the dedicated summarizer fails or is unset, it falls back to your active model automatically. Models with small windows need this often — the status bar shows how full you are. It also runs by itself at 85% of the usable window if you leave that setting on in /settings.
+
+### `/plan`
+
+**Plan first. /plan off leaves it, /plan go runs it.**
+
+Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the app always starts in ask. It tells the AI to inspect the codebase and output a concrete, numbered execution plan (goal, files, steps, verification, risks) before changing anything.
+
+/plan          turn plan mode on (works mid-turn too)
+  /plan <task>   turn plan mode on and generate a plan for <task>
+  /plan go       approve the plan, restore your previous mode, and execute strictly
+  /plan off      EXIT plan mode and restore your previous permission mode (also /mode ask, or Shift+Tab)
 
 ### `/mode`
 
@@ -195,7 +210,7 @@ Looks through the project and writes a short file describing how to build, test 
 
 **Choose which AI answers you.**
 
-Bigger models are better at hard problems and cost more; small ones are cheap and fast. Models running on your own machine cost nothing to use. Each is listed with the connection it comes from.
+Use Up and Down to browse models and Left and Right to choose their reasoning effort when available. Press Enter to apply or Esc to close. Use / to search enabled providers, Ctrl+Left or Ctrl+Right to change provider, and Tab for model and connection details.
 
 ### `/connect`
 
@@ -253,7 +268,7 @@ Removes the stored sign-in. Any API keys you typed are untouched.
 
 **Show your quota and balances — how many bananas are left.**
 
-Shows what you have left to spend, in plain words. If you signed in with Antigravity: which plan Google reports (free tier, or e.g. Google AI Pro), how much of your weekly allowance remains — Gemini has a separate pool from Claude and GPT-OSS — and when each resets. If you have a DeepSeek or OpenRouter key: your remaining balance there too. A one-line summary also appears on its own at the start of each session. Below it: what this conversation has cost so far, and how much of what was sent was the conversation sent again — the reason long sessions get expensive. The AI can read the same answer with its usage tool, so you can simply ask it.
+Shows the current provider's quota and this conversation's cost. ChatGPT sign-in reads the current account's limits and credits on demand, including the 5-hour and weekly windows when supplied. Antigravity names the model families sharing each reported meter and lists routes whose group is unavailable. Configured DeepSeek and OpenRouter keys can also show balances. The session ledger shows cost and how much of your conversation was sent again.
 
 ## Cost, speed and behaviour
 
@@ -279,7 +294,7 @@ It NEVER installs anything and never asks for your password. It shows the exact 
 
 **Turn features off to spend less.**
 
-Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one.
+Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
 
 ### `/settings`
 
@@ -391,6 +406,18 @@ Anything that changes your tree asks first. /port inspect never does, because it
 
 Type /port help to read this again at any time.
 
+### `/work`
+
+**Pick Economy, Time-sensitive or Fast helper-agent limit.**
+
+Three modes, saved so every conversation starts in the one you chose:
+
+economy — solo, no helper agents. The default, and the cheapest.
+time-sensitive — up to 6 helper agents at once, for a deadline.
+fast — up to 1000 helper agents. Spends the most; use it on purpose.
+
+HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial as the helper limit in /context, which can also set any number in between.
+
 ### `/yolo`
 
 *Also: `/auto`, `/autopilot`, `/goal`*
@@ -401,7 +428,9 @@ Normally the program stops and asks before it edits a file, runs a command, or r
 
 What you are handing over: file edits, shell commands and web access, unattended. Use it when you have told the agent to get on with a job and you do not want to babysit it. Do not use it in a folder you cannot afford to have changed.
 
-It lasts only as long as this conversation and is never written to disk, so it cannot silently follow you into tomorrow. Type /yolo again to turn it off. /tasks still stops helpers at any time.
+It lasts only as long as this conversation and is never written to disk, so it cannot silently follow you into tomorrow.
+
+It works while the agent is running. Forgot to turn it on? Type /yolo now: the turn is not cancelled, and any question already waiting is approved. Typing /yolo again changes nothing; /yolo off turns it off, and the next tool call asks again. Things that can never be undone, and paths outside your project, are still asked. /tasks still stops helpers at any time.
 
 ### `/tasks`
 

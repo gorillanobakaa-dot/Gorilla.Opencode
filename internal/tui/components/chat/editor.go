@@ -92,6 +92,13 @@ type editorCmp struct {
 	// frame is the last View; frameKnown says nothing has changed since.
 	frame      string
 	frameKnown bool
+
+	// Redrawing a long paste takes far longer than pasteBurstGap, so keys
+	// queued behind it looked typed: each then redrew the whole buffer, the
+	// screen flashed and Esc waited behind thousands of them. drawnAt is when
+	// the last redraw of pasted text ended.
+	pasteUndrawn bool
+	drawnAt      time.Time
 	// rows is measureRows' answer for rowsValue at rowsWidth.
 	rows        int
 	rowsKnown   bool
@@ -120,7 +127,10 @@ type measureMsg struct{}
 // noteKey records a key's arrival and reports whether it belongs to a paste.
 func (m *editorCmp) noteKey() bool {
 	now := m.clock()
-	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap
+	// A key handled right after pasted text was drawn was queued behind that
+	// redraw, however long it took: it is still the paste.
+	burst := !m.lastKeyAt.IsZero() && now.Sub(m.lastKeyAt) < pasteBurstGap ||
+		!m.drawnAt.IsZero() && now.Sub(m.drawnAt) < pasteBurstGap
 	m.lastKeyAt = now
 	if m.pendingEnter != 0 {
 		// Another key before the waiting Enter settled: the Enter was a line
@@ -159,6 +169,7 @@ func (m *editorCmp) flushPaste() {
 	}
 	m.textarea.InsertString(string(m.pasteBuf))
 	m.pasteBuf = m.pasteBuf[:0]
+	m.pasteUndrawn = true
 }
 
 func (m *editorCmp) scheduleMeasure() tea.Cmd {
@@ -506,6 +517,38 @@ var controlCommands = map[string]bool{
 	"context": true, "loadout": true, "tokens": true,
 }
 
+// yoloWords are the typed names of /yolo (see commands/registry.go).
+var yoloWords = map[string]bool{"yolo": true, "auto": true, "autopilot": true, "goal": true}
+
+// isLiveCommand reports whether a slash command must run even while the agent
+// is mid-turn.
+//
+// GORILLA OVERRIDE (2026-11-21): live commands that do not interleave a second
+// request with one already in flight:
+//
+//   - /yolo and /yolo off (and the aliases). Only the BARE form and "off" are
+//     live: "/yolo <task>" starts new work, so it still waits for an idle agent.
+//   - /plan and /plan off|stop|exit|cancel: flips standing mode without
+//     cancelling; "/plan <task>" and "/plan go" still wait for an idle agent.
+//   - /compact (bare, plus summarize/summarise): queues compaction to run as
+//     soon as the current turn finishes instead of refusing mid-session.
+//   - /clear and /new: cancels the abandoned turn and opens a fresh chat.
+func isLiveCommand(word, args string) bool {
+	a := strings.TrimSpace(args)
+	switch {
+	case yoloWords[word]:
+		return a == "" || strings.EqualFold(a, "off")
+	case word == "plan":
+		return a == "" || strings.EqualFold(a, "off") || strings.EqualFold(a, "stop") ||
+			strings.EqualFold(a, "exit") || strings.EqualFold(a, "cancel")
+	case word == "compact" || word == "summarize" || word == "summarise":
+		return a == ""
+	case word == "clear" || word == "new":
+		return true
+	}
+	return false
+}
+
 // pressEnter is what a pressed (not pasted) Enter does: a trailing backslash
 // becomes a line break, anything else is sent.
 func (m *editorCmp) pressEnter() tea.Cmd {
@@ -534,7 +577,7 @@ func (m *editorCmp) send() tea.Cmd {
 	if strings.HasPrefix(raw, "/") {
 		word, args, _ := strings.Cut(strings.TrimPrefix(raw, "/"), " ")
 		word = strings.ToLower(strings.TrimSpace(word))
-		if controlCommands[word] {
+		if controlCommands[word] || isLiveCommand(word, args) {
 			m.textarea.Reset()
 			m.rememberSent(raw)
 			return util.CmdHandler(SlashCommandMsg{Name: word, Args: strings.TrimSpace(args)})
@@ -550,7 +593,7 @@ func (m *editorCmp) send() tea.Cmd {
 			m.rememberSent(text)
 			return util.ReportInfo(fmt.Sprintf("Queued (%d): the agent gets it at its next step. esc cancels the turn.", agent.QueuedCount(m.session.ID)))
 		}
-		return util.ReportWarn("Agent is working. esc cancels it. /model, /context and /tasks still work.")
+		return util.ReportWarn("Agent is working. esc cancels it. /yolo, /yolo off, /clear, /model, /context and /tasks still work.")
 	}
 
 	value := m.textarea.Value()
@@ -620,6 +663,20 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.session = msg
 		}
 		return m, nil
+	case SessionClearedMsg:
+		// GORILLA FIX (2026-11-21): /clear reset the page and the message list
+		// but not this box, which kept the OLD session id. Idle, that was
+		// harmless; with /clear now allowed mid-turn it matters, because the
+		// busy check below would then ask whether the abandoned session was
+		// still winding down and refuse the first message of the new chat.
+		// Attachments and the history cursor belong to the old conversation too.
+		m.session = session.Session{}
+		m.attachments = nil
+		m.pendingEnter = 0
+		m.historyPos = len(m.history)
+		m.draft = ""
+		m.textarea.Reset()
+		return m, util.CmdHandler(EditorHeightMsg{Height: m.desiredHeight()})
 	case dialog.AttachmentAddedMsg:
 		if len(m.attachments) >= maxAttachments {
 			logging.ErrorPersist(fmt.Sprintf("cannot add more than %d images", maxAttachments))
@@ -639,7 +696,9 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// the one help key every terminal can send: ctrl+? cannot be typed in
 		// macOS Terminal.app (MacBook Air, 2026-10-23). A question that merely
 		// ENDS in "?" is unaffected; only a "?" as the very first keystroke is.
-		if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
+		// While the agent works the box is for steering, and "?" is text there.
+		busy := m.app.CoderAgent != nil && m.app.CoderAgent.IsSessionBusy(m.session.ID)
+		if !busy && msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" &&
 			m.textarea.Value() == "" && len(m.attachments) == 0 {
 			return m, util.CmdHandler(ToggleHelpMsg{})
 		}
@@ -774,6 +833,10 @@ func (m *editorCmp) View() string {
 	if !m.frameKnown {
 		m.frame = m.render()
 		m.frameKnown = true
+		if m.pasteUndrawn {
+			m.pasteUndrawn = false
+			m.drawnAt = m.clock()
+		}
 	}
 	return m.frame
 }

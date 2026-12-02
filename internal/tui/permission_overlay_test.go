@@ -26,7 +26,6 @@ func TestThePermissionDialogLeavesTheRowsAroundItAlone(t *testing.T) {
 		d := dialog.NewPermissionDialogCmp()
 		d.Update(tea.WindowSizeMsg{Width: w, Height: h})
 		d.SetPermissions(permission.PermissionRequest{ID: "x", ToolName: "bash", Path: "/Users/gorilla/Stranger-Test",
-			AutoApproveOverridden: "this turn has already read untrusted content (web page fetched from https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Fieldkit/feat/stranger-install/install.sh)",
 			Params:                tools.BashPermissionsParams{Command: "python3 --version"}})
 		overlay := d.View()
 		var bg []string

@@ -135,13 +135,24 @@ func thinkingRequestOptions(modelID string, local bool) []option.RequestOption {
 	// default nobody was shown — see config/extras.go and the first-run prompt.
 	if !config.ExtraEnabled("extras-reasoning-generate") {
 		if local {
-			return []option.RequestOption{option.WithJSONSet("reasoning_effort", "none")}
+			return []option.RequestOption{option.WithJSONSet("reasoning_effort", offEffort(modelID))}
 		}
 		return nil
 	}
 	return []option.RequestOption{
 		option.WithJSONSet("chat_template_kwargs", map[string]any{"thinking": true}),
 	}
+}
+
+// offEffort is the value that asks a local model to reason as little as it can.
+// "none" is right for most, but inkling-2-mini rejects it and falls back to
+// medium (reported from the L15), the opposite of what was asked, so that
+// family is sent "low".
+func offEffort(modelID string) string {
+	if strings.Contains(strings.ToLower(modelID), "inkling") {
+		return "low"
+	}
+	return "none"
 }
 
 // noteThinkingRejected stops us asking this model for reasoning again.

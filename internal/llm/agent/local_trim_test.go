@@ -40,12 +40,15 @@ func TestLocalTrimShrinksTheFirstRequest(t *testing.T) {
 		return tools, len(prompt.GetAgentPrompt(config.AgentCoder, models.ProviderLocal)) / 4
 	}
 
+	// Deferral ships on, so BEFORE switches the row off as the owner would.
 	t.Setenv(config.LocalTrimDisabledEnv, "0")
+	config.ToggleLoadout(config.ToolSearchComponentID)
 	beforeTools, beforePrompt := measure()
+	config.ToggleLoadout(config.ToolSearchComponentID)
 	t.Setenv(config.LocalTrimDisabledEnv, "")
 	afterTools, afterPrompt := measure()
 
-	t.Logf("BEFORE (GORILLA_LOCAL_TRIM=0): tool schemas %d + prompt %d = %d tokens on the first request",
+	t.Logf("BEFORE (deferral off):         tool schemas %d + prompt %d = %d tokens on the first request",
 		beforeTools, beforePrompt, beforeTools+beforePrompt)
 	t.Logf("AFTER  (local trim):           tool schemas %d + prompt %d = %d tokens on the first request",
 		afterTools, afterPrompt, afterTools+afterPrompt)
