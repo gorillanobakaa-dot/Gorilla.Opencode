@@ -41,6 +41,7 @@ func TestMain(m *testing.M) {
 	// throwaway directory for the whole binary.
 	spillDirOverride = dir + "/tool-output"
 	code := configtest.IsolateWith(m, func() {
+		configtest.Ask()
 		if _, err := config.Load(dir, false); err != nil {
 			os.RemoveAll(dir)
 			panic(err)

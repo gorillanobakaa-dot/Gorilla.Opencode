@@ -94,7 +94,7 @@ type CreatePermissionRequest struct {
 	// Egress marks a request that sends something OFF this machine — a fetch,
 	// a search, an MCP call to a remote server. Auto-approve does not cover
 	// egress unconditionally, because the sink is where a prompt injection
-	// gets paid. See mustAskAnyway.
+	// gets paid. See Request.
 	Egress bool `json:"egress"`
 	// Irreversible, when not empty, is the plain sentence saying why a wrong
 	// yes here cannot be taken back ("it deletes the whole disk ..."). The
@@ -103,7 +103,7 @@ type CreatePermissionRequest struct {
 	// GORILLA OVERRIDE (2026-10-04): auto-approve does not cover these. The
 	// policy is OpenHands' ConfirmRisky (openhands-sdk security/
 	// confirmation_policy.py, MIT) reduced to the one level that matters here:
-	// everything else may be waved through, this may not. See mustAskAnyway.
+	// everything else may be waved through, this may not. See Request.
 	Irreversible string `json:"irreversible,omitempty"`
 	// FamilySuggestion is the family the dialog proposes for "Allow family":
 	// a prefix of GrantKey, chosen by the caller from what this session has
@@ -121,7 +121,7 @@ type CreatePermissionRequest struct {
 	// with brew", "runs as the administrator (sudo)"). The caller sets it.
 	//
 	// GORILLA OVERRIDE (2026-10-23): one of the two things auto-approve still
-	// stops for (see mustAskAnyway). Unlike Irreversible, an unattended run
+	// stops for (see Request). Unlike Irreversible, an unattended run
 	// logs it and goes ahead: a script that installs its own dependencies is
 	// what -p is for.
 	HardStop string `json:"hard_stop,omitempty"`
@@ -152,11 +152,6 @@ type PermissionRequest struct {
 	// HardStop, SessionClass — see CreatePermissionRequest.
 	HardStop     string `json:"hard_stop,omitempty"`
 	SessionClass string `json:"session_class,omitempty"`
-	// AutoApproveOverridden records that this prompt is being shown DESPITE
-	// auto-approve being on, and why. The dialog says so: a prompt appearing
-	// in a mode the user believes is unattended is confusing unless it
-	// explains itself.
-	AutoApproveOverridden string `json:"auto_approve_overridden,omitempty"`
 }
 
 type Service interface {
@@ -173,7 +168,7 @@ type Service interface {
 	// RevokeAutoApprove turns YOLO mode back off for a session.
 	RevokeAutoApprove(sessionID string)
 	// SetUnattended declares that NOBODY IS WATCHING — a -p run, a cron job,
-	// a script. See the comment on mustAskAnyway.
+	// a script. See permissionService.SetUnattended.
 	SetUnattended(bool)
 	// IsAutoApproved reports whether a session (or its root) is running
 	// unattended, so the UI can keep saying so.
@@ -262,12 +257,7 @@ const maxAskedKeys = 64
 type permissionService struct {
 	*pubsub.Broker[PermissionRequest]
 
-	mu sync.RWMutex
-	// extraRoots: directories outside the workspace roots that a person
-	// approved once under auto mode, per root session. They count as inside
-	// the roots for the rest of the session, so auto asks ONCE per place, not
-	// once per path (owner 2026-11-13: dialogs kept coming after approval).
-	extraRoots          map[string][]string
+	mu                  sync.RWMutex
 	sessionPermissions  []PermissionRequest
 	pendingRequests     sync.Map
 	autoApproveSessions []string
@@ -393,7 +383,7 @@ func (s *permissionService) IsCovered(p PermissionRequest) bool {
 //
 // GORILLA OVERRIDE (2026-10-23, owner's order): a third refusal, "nothing
 // after the turn read untrusted content", is gone with the whole taint
-// mechanism. See mustAskAnyway.
+// mechanism. See Request.
 func (s *permissionService) familyCovers(root, toolName, action, path, grantKey, irreversible string, egress bool) bool {
 	if irreversible != "" || egress || grantKey == "" {
 		return false
@@ -646,6 +636,9 @@ func SessionScope(p PermissionRequest) string {
 	case strings.TrimSpace(p.SessionClass) != "":
 		return "every `" + strings.TrimSpace(p.SessionClass) + " ...` command run in " + grantScopeDir(place) +
 			" (one command each, no chaining)"
+	case strings.HasPrefix(p.GrantKey, "fieldkit run "):
+		// agent.mcpGrantKey: any arguments, one Fieldkit tool.
+		return "every offline run of the Fieldkit tool " + strings.TrimPrefix(p.GrantKey, "fieldkit run ") + " in this session"
 	case p.GrantKey == GrantWholeTool:
 		return "every call of " + p.ToolName + " in this session"
 	case p.Egress && strings.Contains(p.GrantKey, "://"):
@@ -654,31 +647,20 @@ func SessionScope(p PermissionRequest) string {
 	return "this exact request"
 }
 
-// grantPending answers a waiting request yes without blocking the caller, and
-// synchronously extends extraRoots when approving an outside-root auto-mode
-// carve-out so any queued sibling prompts in the same folder are drained right
-// away instead of racing the waking goroutine.
-func (s *permissionService) grantPending(id string) (root string, addedExtraRoot bool) {
+// grantPending answers a waiting request yes without blocking the caller.
+func (s *permissionService) grantPending(id string) {
 	if v, ok := s.pendingRequests.Load(id); ok {
 		if p, ok := v.(pendingRequest); ok {
-			root = p.sessionID
-			if p.override != "" && p.opts.Irreversible == "" && p.opts.HardStop == "" {
-				s.addExtraRoot(p.sessionID, p.opts.Path)
-				addedExtraRoot = true
-			}
 			select {
 			case p.ch <- true:
 			default:
 			}
 		}
 	}
-	return root, addedExtraRoot
 }
 
 func (s *permissionService) Grant(permission PermissionRequest) {
-	if root, added := s.grantPending(permission.ID); added {
-		s.releasePendingCovered(root)
-	}
+	s.grantPending(permission.ID)
 }
 
 func (s *permissionService) Deny(permission PermissionRequest) {
@@ -830,16 +812,17 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	s.mu.RUnlock()
 
 	// GORILLA OVERRIDE (2026-10-11): the standing mode (config/permissionmode.go).
-	// See modeDecision in mode.go for plan and accept-edits; "auto" takes the
-	// same path /yolo always took, carve-outs included.
-	if config.PermissionMode() == config.PermissionAuto {
+	// See modeDecision in mode.go for plan and accept-edits; "auto" (the
+	// default) takes the same path /yolo takes. A job mandate is narrower than
+	// the DEFAULT, so only an auto somebody chose overrides it.
+	mand := loadMandate()
+	if config.PermissionMode() == config.PermissionAuto && (mand == nil || config.PermissionModeChosen()) {
 		autoApproved = true
 	}
 	// GORILLA OVERRIDE (2026-11-23): GORILLA_UNATTENDED=1 is the long-horizon
 	// switch for the TUI. It was only reachable through `-p`, so a long job in
 	// the interactive app flooded the owner with questions (reads outside the
-	// root, OCR, screenshots) even in YOLO. Set, nobody is asked anything: the
-	// carve-outs log, irreversible actions are refused per call.
+	// root, OCR, screenshots) even in YOLO. Set, nobody is asked anything.
 	envUnattended := envUnattended()
 	if envUnattended {
 		autoApproved = true
@@ -853,55 +836,63 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	}
 
 	// GORILLA OVERRIDE (2026-11-22, F0.7): the job's mandate (mandate.go). A tool
-	// on its list with no carve-out is approved here; anything else that would
-	// reach a dialog is refused below, never asked.
-	mand := loadMandate()
-	if mand.covers(opts.ToolName) && s.mustAskAnyway(opts, root) == "" {
+	// on its list, inside the roots and not on a red line, is approved here;
+	// anything else that would reach a dialog is refused below, never asked.
+	if mand.covers(opts.ToolName) && redLine(opts) == "" && outsideRoots(opts) == "" {
 		return true
 	}
 
-	// GORILLA FIX (2026-08-19): this used to be an unconditional `return true`
-	// and it was the FIRST thing in the function — before grant matching,
-	// before anything. Auto-approve meant total, with zero carve-outs, so
-	// every "it's fine, the user gets asked" claim elsewhere in the codebase
-	// was false the moment YOLO was on.
-	//
-	// It now has carve-outs. Note the ordering: a carve-out does not deny, it
-	// falls THROUGH to the normal path, so a remembered grant still covers it
-	// and the user is asked once per thing rather than once per call.
-	override := ""
-	if autoApproved {
+	// GORILLA OVERRIDE (2026-11-29, approval flood, owner's contract): auto
+	// approve NEVER publishes a dialog. What it will not do is refused per call,
+	// with the reason handed to the model, and the rest of the batch runs.
+	//   - irreversible: always refused. A leak can be rotated, a deleted disk
+	//     cannot.
+	//   - hard stop (sudo, an install for the whole machine): refused while a
+	//     person is at the keyboard (they can run it or switch to ask mode); an
+	//     unattended run logs it and proceeds, as `-p` always has.
+	//   - everything else, outside the workspace included, is approved. Under a
+	//     job mandate a path outside the roots stays outside the pre-approval.
+	mandateStops := mand != nil && redLine(opts) == "" && outsideRoots(opts) != ""
+	if autoApproved && !mandateStops {
 		if opts.Irreversible != "" {
-			override = s.mustAskAnyway(opts, root)
-			logging.Warn("refusing irreversible action without blocking dialog",
-				"tool", opts.ToolName, "action", opts.Action, "reason", override,
+			logging.Warn("auto-approve: refused an irreversible action",
+				"tool", opts.ToolName, "action", opts.Action, "reason", opts.Irreversible,
 				"grant_key", opts.GrantKey, "session", root)
-			s.markPolicyRefusal(root, "this cannot be undone ("+opts.Irreversible+"); refused automatically without blocking the unattended run")
+			s.markPolicyRefusal(root, "this cannot be undone ("+opts.Irreversible+"), and auto-approve never does that. "+
+				"Do it another way, or leave it for the user")
 			return false
 		}
 		if opts.HardStop != "" {
-			logging.Warn("auto-approving hard-stop action in long-horizon mode",
-				"tool", opts.ToolName, "action", opts.Action, "reason", opts.HardStop,
-				"grant_key", opts.GrantKey, "session", root)
+			s.mu.RLock()
+			unattended := s.unattended || envUnattended
+			s.mu.RUnlock()
+			if !unattended {
+				logging.Warn("auto-approve: refused a hard stop", "tool", opts.ToolName,
+					"action", opts.Action, "reason", opts.HardStop, "grant_key", opts.GrantKey, "session", root)
+				s.markPolicyRefusal(root, opts.HardStop+": auto-approve does not do that. "+
+					"The user can run it, or switch with /mode ask to be asked")
+				return false
+			}
+			logging.Warn("auto-approving a hard stop because nobody is watching", "tool", opts.ToolName,
+				"action", opts.Action, "reason", opts.HardStop, "grant_key", opts.GrantKey, "session", root)
 		}
 		return true
 	}
 	dir := normalisePermissionPath(opts.Path)
 	permission := PermissionRequest{
-		ID:                    uuid.New().String(),
-		Path:                  dir,
-		SessionID:             root,
-		ToolName:              opts.ToolName,
-		Description:           opts.Description,
-		Action:                opts.Action,
-		Params:                opts.Params,
-		GrantKey:              opts.GrantKey,
-		Egress:                opts.Egress,
-		Irreversible:          opts.Irreversible,
-		FamilySuggestion:      opts.FamilySuggestion,
-		HardStop:              opts.HardStop,
-		SessionClass:          opts.SessionClass,
-		AutoApproveOverridden: override,
+		ID:               uuid.New().String(),
+		Path:             dir,
+		SessionID:        root,
+		ToolName:         opts.ToolName,
+		Description:      opts.Description,
+		Action:           opts.Action,
+		Params:           opts.Params,
+		GrantKey:         opts.GrantKey,
+		Egress:           opts.Egress,
+		Irreversible:     opts.Irreversible,
+		FamilySuggestion: opts.FamilySuggestion,
+		HardStop:         opts.HardStop,
+		SessionClass:     opts.SessionClass,
 	}
 
 	for _, p := range grants {
@@ -946,7 +937,7 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	// The session travels with the waiter: a sweep that cannot tell whose
 	// request it is would cancel other conversations' prompts too.
 	s.pendingRequests.Store(permission.ID, pendingRequest{
-		ch: respCh, sessionID: root, opts: opts, override: override, req: permission,
+		ch: respCh, sessionID: root, opts: opts, req: permission,
 	})
 	defer s.pendingRequests.Delete(permission.ID)
 	// GORILLA FIX (2026-10-23): say when the question is settled, however it
@@ -958,11 +949,10 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	// waiter is gone, as DeletedEvent, which no front end treats as a question.
 	defer s.Publish(pubsub.DeletedEvent, permission)
 
-	// GORILLA FIX (2026-11-21): /yolo, GrantPersistant, GrantFamily, or an
-	// outside-root extraRoot approval can land while a parallel tool call is
-	// mid-flight between the initial check above and waiter registration. Look
-	// again now that the waiter exists so a burst of parallel calls cannot slip
-	// past a grant that just landed.
+	// GORILLA FIX (2026-11-21): /yolo, GrantPersistant or GrantFamily can land
+	// while a parallel tool call is mid-flight between the initial check above
+	// and waiter registration. Look again now that the waiter exists so a burst
+	// of parallel calls cannot slip past a grant that just landed.
 	if s.IsCovered(permission) {
 		return true
 	}
@@ -977,11 +967,6 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	defer timer.Stop()
 	select {
 	case resp := <-respCh:
-		if resp && override != "" && opts.Irreversible == "" && opts.HardStop == "" {
-			// The only carve-out left is the outside-root path: one yes
-			// extends the roots for this session to that place.
-			s.addExtraRoot(root, opts.Path)
-		}
 		return resp
 	case <-timer.C:
 		logging.Warn("permission request timed out with no answer — denying so the tool fails instead of hanging",
@@ -1028,33 +1013,18 @@ type pendingRequest struct {
 	ch        chan bool
 	sessionID string
 	// opts is the request as it was raised. /yolo typed WHILE a question is
-	// waiting needs to judge that question against the same carve-outs
-	// (mustAskAnyway) that Request applies, so it has to remember it.
+	// waiting needs to judge that question the way Request would.
 	opts CreatePermissionRequest
-	// override is the auto-approve carve-out reason, if any, so grantPending
-	// can extend extraRoots synchronously before drainPermissionQueue runs.
-	override string
 	// req is the published request, so releasePendingCovered can re-check
-	// IsCovered after a session/family/extraRoot grant arrives.
+	// IsCovered after a session or family grant arrives.
 	req PermissionRequest
 }
 
 // SetUnattended records that there is no human at the keyboard.
 //
-// GORILLA FIX (2026-08-19): the auto-approve carve-outs added the same day
-// assume a prompt can be ANSWERED. In a -p run or a cron job there is no TUI
-// subscribed to the permission broker, so a carve-out would publish a question
-// into an empty room, wait the full ten-minute PermissionWait, and then deny —
-// turning a working headless script into one that hangs for ten minutes and
-// then fails. That is a worse outcome than the risk the carve-out addresses,
-// and it would have shipped invisibly, because every test in the suite answers
-// its own prompts.
-//
-// So in unattended mode the carve-outs LOG rather than prompt. The security
-// argument is unchanged and honest: `-p` is the user explicitly saying "run
-// without me". The value of the carve-out was always that a human sees the
-// question; with no human, the only thing left worth doing is leaving a record
-// of what was waved through.
+// `-p` is the user saying "run without me". It matters for one case: a hard
+// stop under auto-approve is logged and allowed here, and refused when a person
+// is at the keyboard. An irreversible action is refused either way.
 func (s *permissionService) SetUnattended(v bool) {
 	s.mu.Lock()
 	s.unattended = v
@@ -1069,9 +1039,9 @@ func (s *permissionService) SetUnattended(v bool) {
 // stored the id twice) and it only affected requests raised AFTER it. A tool
 // already parked on a permission prompt stayed parked, so "turn YOLO on" mid-run
 // did nothing until the person answered the very question YOLO was meant to
-// make go away. It now also answers every waiting question YOLO covers, using
-// the same carve-outs Request uses: an irreversible command, a hard stop, or a
-// path outside every workspace root is still asked.
+// make go away. It now also answers every waiting question YOLO covers. A
+// question about an irreversible command or a hard stop was raised in ask mode
+// and stays waiting for the person.
 func (s *permissionService) AutoApproveSession(sessionID string) {
 	s.mu.Lock()
 	if !slices.Contains(s.autoApproveSessions, sessionID) {
@@ -1095,12 +1065,12 @@ func (s *permissionService) autoApprovedNow(root, sessionID string) bool {
 
 // autoMayAnswer is the rest of Request's auto-approve test, in one place so a
 // waiting request is judged exactly as a new one is: plan mode decides first,
-// then the carve-outs. true means "YOLO answers yes without asking".
+// then the red lines. true means "YOLO answers yes without asking".
 func (s *permissionService) autoMayAnswer(opts CreatePermissionRequest, root string) bool {
 	if decided, _ := s.modeDecision(opts, root); decided {
 		return false
 	}
-	return s.mustAskAnyway(opts, root) == ""
+	return redLine(opts) == ""
 }
 
 // releasePendingAutoApproved answers yes to every waiting question under root
@@ -1110,24 +1080,13 @@ func (s *permissionService) releasePendingAutoApproved(root string) int {
 	released := 0
 	s.pendingRequests.Range(func(_, value any) bool {
 		p, ok := value.(pendingRequest)
-		if !ok || p.sessionID != root {
+		if !ok || p.sessionID != root || !s.autoMayAnswer(p.opts, root) {
 			return true
 		}
-		if s.autoMayAnswer(p.opts, root) {
-			select {
-			case p.ch <- true:
-				released++
-			default:
-			}
-			return true
-		}
-		if p.opts.Irreversible != "" && config.PermissionMode() != config.PermissionPlan {
-			s.markPolicyRefusal(root, "this cannot be undone ("+p.opts.Irreversible+"); refused automatically without blocking the unattended run")
-			select {
-			case p.ch <- false:
-				released++
-			default:
-			}
+		select {
+		case p.ch <- true:
+			released++
+		default:
 		}
 		return true
 	})
@@ -1135,9 +1094,9 @@ func (s *permissionService) releasePendingAutoApproved(root string) int {
 }
 
 // releasePendingCovered answers yes to every waiting question under root that
-// is now covered by a session grant, family grant, fleet grant, extra root, or
-// YOLO. Called after GrantPersistant, GrantFamily, or an outside-root Grant so
-// a burst of parallel tool calls settles in one click instead of flooding.
+// is now covered by a session grant, family grant, fleet grant, or YOLO. Called
+// after GrantPersistant or GrantFamily so a burst of parallel tool calls
+// settles in one click instead of flooding.
 func (s *permissionService) releasePendingCovered(root string) int {
 	released := 0
 	s.pendingRequests.Range(func(_, value any) bool {
@@ -1250,114 +1209,29 @@ func PermissionWaitForTest(d time.Duration) func() {
 	return func() { permissionWait = prev }
 }
 
-// mustAskAnyway returns the reason auto-approve does NOT cover this request,
-// or "" if it does.
-//
-// GORILLA OVERRIDE (2026-10-23, later the same day, owner's order): AUTO means
-// no dialog except for the three stops below. The taint rule is gone: "from
-// the source code GET RID OF THAT BULLSHIT. It does not make my project safer
-// ... every bloody 3 seconds there's a dialog." On v0.1.150 with auto on, the
-// Air still asked for `python3 -c "import urllib.request; print('urllib ok')"`
-// because a web page had been read earlier in the turn. What remains:
-//
-//  1. Irreversible (a wiped disk, a forced push).
-//  2. HardStop (sudo, an install for the whole machine).
-//  3. A path outside every workspace root.
-//
-// Egress no longer asks under auto at all, tainted or not. In ask mode it asks
-// as every request does; plan mode still sends web reads to a person.
-//
-// The rule as it stood earlier on 2026-10-23, kept so the change is readable:
-//
-// GORILLA OVERRIDE (2026-10-23): auto-approve now stops only for what is
-// destructive or can carry data away. Measured on the MacBook Air the same
-// day (v0.1.149-dev, Gemini 3.8 Flash High, auto-approve on): one stranger
-// install raised four dialogs, for a probe of /Library, a README fetch, a
-// second page on the same site and `python3 --version && git --version`. None
-// of the four could do harm. The owner: "asa nu se poate lucra cu un coding
-// agent". Each earlier fear, and what still answers it, is in
-// docs/PERMISSIONS.md; in short:
-//
-//  1. Irreversible (a wiped disk, a forced push): asks. Unchanged.
-//  2. HardStop (a system-wide install, sudo): asks. New: these ran unasked
-//     before whenever the turn was not tainted.
-//  3. Egress: was "every request off the machine asks". Now asks only for a
-//     destination this conversation has not used, and only after untrusted
-//     content was read: that is the exfiltration path the 2026-08-19 fear
-//     named (a poisoned page steering the model to its own server). The site
-//     the person named, and further pages on it, do not ask.
-//  4. Taint: was "every non-edit tool asks after untrusted content". For the
-//     shell it now asks only for a command that explicitly sends to another
-//     machine (MayReachNetwork; run 2 on the Air: 26 local Python commands
-//     each asked under the old rule). `python3 --version` and other read-only
-//     commands never reach this function at all (bash's read-only gate).
-//     Other non-edit tools keep the old rule.
-//  5. A path outside every root (a write, a delete, a non-read-only command
-//     naming that place): asks. Unchanged. Reads outside the roots are not
-//     requests: view never asks, and read-only shell commands skip the gate.
-//
-// The rule as it stood until 2026-10-23, kept so the change is readable:
-//
-//	Three carve-outs, and each one is a sink rather than a source:
-//	 1. Egress. Whatever a hostile page talked the model into, it has to leave
-//	    the machine to matter. This is the single control that turns "the model
-//	    was tricked" into "the model was tricked and could not act on it".
-//	 2. A path outside every configured root. Auto-approve is a statement about
-//	    the work in front of you; it is not consent to touch ~/.ssh.
-//	 3. A tainted turn. The conversation has read something a stranger wrote,
-//	    so the next action is not necessarily the user's idea.
-//
-// It does not deny anything. It only declines to skip the question.
-func (s *permissionService) mustAskAnyway(opts CreatePermissionRequest, root string) string {
-	// Long-Horizon Unattended architecture: outside-workspace paths (e.g.
-	// Desktop, sibling worktrees), Egress, and HardStop never raise modal
-	// dialogs under auto/YOLO. Only genuinely irreversible actions are flagged,
-	// and Request refuses those deterministically via markPolicyRefusal.
+// redLine is why auto-approve will not do this at all, or "".
+func redLine(opts CreatePermissionRequest) string {
 	if opts.Irreversible != "" {
 		return "this cannot be undone: " + opts.Irreversible
 	}
-	return ""
+	return opts.HardStop
 }
 
-// extraRootFor picks the directory one approval extends the roots to: the
-// path's own directory, or the path itself when it is one. Never "/" or the
-// home directory: those would make "outside the roots" mean nothing.
-func extraRootFor(path string) string {
-	abs := config.AbsFor(path)
-	dir := abs
-	if fi, err := os.Stat(abs); err != nil || !fi.IsDir() {
-		dir = filepath.Dir(abs)
+// outsideRoots is why this reaches beyond the workspace, or "". accept-edits,
+// plan mode and a job mandate stop there; auto does not.
+//
+// GORILLA OVERRIDE (2026-09-01): no filepath.IsAbs precondition. It made this
+// check unreachable on Windows for exactly the paths it exists to catch
+// (IsAbs("/etc/hosts") is false there). config.RootFor resolves rooted paths
+// against the volume; a relative path still resolves inside the primary root.
+func outsideRoots(opts CreatePermissionRequest) string {
+	if opts.Egress {
+		return ""
 	}
-	home, _ := os.UserHomeDir()
-	if dir == "/" || dir == "." || dir == filepath.VolumeName(dir)+string(filepath.Separator) || (home != "" && filepath.Clean(dir) == filepath.Clean(home)) {
-		return abs
-	}
-	return dir
-}
-
-func (s *permissionService) addExtraRoot(root, path string) {
-	if path == "" || path == "." {
-		return
-	}
-	dir := extraRootFor(path)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.extraRoots == nil {
-		s.extraRoots = make(map[string][]string)
-	}
-	if !slices.Contains(s.extraRoots[root], dir) {
-		s.extraRoots[root] = append(s.extraRoots[root], dir)
-	}
-}
-
-func (s *permissionService) inExtraRoot(root, path string) bool {
-	abs := config.AbsFor(path)
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for _, d := range s.extraRoots[root] {
-		if pathWithin(abs, d) {
-			return true
+	if p := opts.Path; p != "" && p != "." {
+		if _, inRoot := config.RootFor(p); !inRoot {
+			return "this targets " + p + ", which is outside every workspace root"
 		}
 	}
-	return false
+	return ""
 }

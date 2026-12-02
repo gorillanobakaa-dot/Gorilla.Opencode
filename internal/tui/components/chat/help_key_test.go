@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/llm/agent"
 )
 
 func typeRune(t *testing.T, m tea.Model, r rune) (tea.Model, tea.Msg) {
@@ -37,5 +38,23 @@ func TestQuestionMarkOnAnEmptyPromptAsksForHelp(t *testing.T) {
 	}
 	if v := ed.(*editorCmp).textarea.Value(); v != "w?" {
 		t.Errorf("prompt is %q, want \"w?\"", v)
+	}
+}
+
+type steeringAgent struct{ agent.Service }
+
+func (steeringAgent) IsSessionBusy(string) bool { return true }
+
+// Owner's report (screenshots): "?" typed while steering opened help. Shift+/
+// arrives as the same "?" rune.
+func TestQuestionMarkWhileSteeringIsTyped(t *testing.T) {
+	ed := NewEditorCmp(&app.App{CoderAgent: steeringAgent{}})
+	ed.(*editorCmp).textarea.Focus()
+	ed, msg := typeRune(t, ed, '?')
+	if _, ok := msg.(ToggleHelpMsg); ok {
+		t.Fatal("\"?\" while the agent works opened help")
+	}
+	if v := ed.(*editorCmp).textarea.Value(); v != "?" {
+		t.Errorf("prompt is %q, want \"?\"", v)
 	}
 }

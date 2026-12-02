@@ -7,9 +7,7 @@ package permission
 //   1. A parallel burst of writes in subdirectories settles in ONE click.
 //   2. A family grant on an outside-workspace file (e.g. shot1.png) scopes to
 //      its folder so sibling files (shot2.png..shot10.png) do not re-prompt.
-//   3. Approving an outside-root carve-out under YOLO extends extraRoots
-//      synchronously before the UI drains the queue, avoiding the goroutine race.
-//   4. An edit/write/patch session grant covers subdirectories inside the
+//   3. An edit/write/patch session grant covers subdirectories inside the
 //      approved folder, matching SessionScope's "every file change inside <dir>".
 
 import (
@@ -117,52 +115,6 @@ func TestFamilyGrantOnOutsideFileCoversSiblingFilesInSameFolder(t *testing.T) {
 		ToolName: familyTool, Path: shot1, SessionClass: "python -I -m fieldkit",
 	}); got != "every `python -I -m fieldkit ...` command run in "+shots+" (one command each, no chaining)" {
 		t.Errorf("SessionScope did not disclose the folder scope: %q", got)
-	}
-}
-
-func TestGrantOnOutsideRootExtendsExtraRootSynchronouslyForQueueDrain(t *testing.T) {
-	s := newLiveService(t, 5*time.Second)
-	s.AutoApproveSession("conversation")
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	events := s.Subscribe(ctx)
-
-	shots := filepath.Join(t.TempDir(), "shots")
-	if err := os.MkdirAll(shots, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	shot1 := filepath.Join(shots, "shot1.png")
-	shot2 := filepath.Join(shots, "shot2.png")
-
-	got1 := make(chan bool, 1)
-	go func() {
-		got1 <- s.Request(CreatePermissionRequest{
-			SessionID: "conversation", ToolName: "bash", Action: "execute",
-			Path: shot1, GrantKey: "ocr " + shot1,
-		})
-	}()
-	waitPending(t, s)
-
-	var first PermissionRequest
-	select {
-	case ev := <-events:
-		first = ev.Payload
-	case <-time.After(2 * time.Second):
-		t.Fatal("expected CreatedEvent")
-	}
-
-	// Grant #1, then IMMEDIATELY check IsCovered for queued #2 on the same
-	// goroutine (exactly as tui.go's drainPermissionQueue does).
-	s.Grant(first)
-	queued2 := PermissionRequest{
-		SessionID: "conversation", ToolName: "bash", Action: "execute",
-		Path: shot2, GrantKey: "ocr " + shot2,
-	}
-	if !s.IsCovered(queued2) {
-		t.Fatal("queued sibling in the same outside folder was not covered synchronously after Grant")
-	}
-	if ok := <-got1; !ok {
-		t.Fatal("first request was denied")
 	}
 }
 

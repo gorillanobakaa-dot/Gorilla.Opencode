@@ -113,6 +113,9 @@ type agent struct {
 	summarizeProvider provider.Provider
 
 	activeRequests sync.Map
+	// sentSchemas holds, per session, the estimate of the tool definitions the
+	// last request carried; see addedSchemaTokens.
+	sentSchemas sync.Map
 
 	pendingRebuild atomic.Bool
 	configRev      atomic.Uint64
@@ -511,6 +514,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// internal/llm/provider/uploadbudget.go for why it counts bytes and not
 	// attempts.
 	ctx = provider.WithUploadBudget(ctx, provider.NewUploadBudget(config.TurnUploadBudgetBytes()))
+	a.refreshLocalWindow()
 	// List existing messages; if none, start title generation asynchronously.
 	msgs, err := a.messages.List(ctx, sessionID)
 	msgs = answerOrphanedToolCalls(msgs)
@@ -689,7 +693,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				// on them; this turn's own results stay whole.
 				trimmed, dropped := elideOldToolResults(msgHistory, turnStart)
 				if dropped == 0 || ContextOverflowMessage(a.estimateRequest(sessionID, trimmed), a.prov().Model()) != "" {
-					agentMessage.AddFinish(message.FinishReasonError)
+					agentMessage.AddFinish(message.FinishReasonError, over)
 					a.messages.Update(context.Background(), agentMessage)
 					return a.err(errors.New(over))
 				}
@@ -814,10 +818,11 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		}
 	}
 	prov := a.prov()
-	visTools := a.visibleTools(sessionID)
 	clock := newStreamClock()
 	wireHistory := withPlanDirective(a.agentName, msgHistory)
-	eventChan := prov.StreamResponse(stepCtx, wireHistory, visTools)
+	sentTools := a.visibleTools(sessionID)
+	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
+	eventChan := prov.StreamResponse(stepCtx, wireHistory, sentTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -1603,6 +1608,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		summary += readCoverage(msgs)
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
 			Progress: "Saving summary...",

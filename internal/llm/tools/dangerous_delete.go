@@ -161,7 +161,7 @@ func isHugeTarget(t string) bool {
 		if len(parts) == 3 {
 			switch parts[2] {
 			case "documents", "desktop", "downloads", "pictures", "music", "videos", "onedrive",
-				"appdata", ".ssh", ".config", ".gnupg", ".local", "library":
+				"appdata", ".ssh", ".config", ".gorilla-opencode", ".gnupg", ".local", "library":
 				return true
 			}
 		}

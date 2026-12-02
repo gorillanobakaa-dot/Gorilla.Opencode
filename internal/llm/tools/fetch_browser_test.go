@@ -223,7 +223,7 @@ func TestBrowserFallbackFailureKeepsShortHTTPText(t *testing.T) {
 	if resp.IsError {
 		t.Fatalf("a short page must not become an error: %s", resp.Content)
 	}
-	for _, want := range []string{"Discord", "only 7 characters of text; the browser fallback", "exit code 3"} {
+	for _, want := range []string{"Discord", "only 7 characters of readable text; the browser fallback", "exit code 3"} {
 		if !strings.Contains(resp.Content, want) {
 			t.Errorf("missing %q in %s", want, resp.Content)
 		}

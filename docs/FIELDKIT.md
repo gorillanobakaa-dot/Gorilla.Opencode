@@ -16,8 +16,8 @@ pipx install git+https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit
 fieldkit doctor
 ```
 
-Add it to **your own** settings file, `~/.config/gorilla-opencode/config.json`. On Windows that is
-`%USERPROFILE%\.config\gorilla-opencode\config.json`. A project folder's `.gorilla-opencode.json` cannot
+Add it to **your own** settings file, `~/.gorilla-opencode/config.json`. On Windows that is
+`%USERPROFILE%\.gorilla-opencode\config.json`. A project folder's `.gorilla-opencode.json` cannot
 add MCP servers.
 
 ```json

@@ -135,7 +135,7 @@ func TestLiveGroundingProbeAntigravity(t *testing.T) {
 	// into that temp dir and returns (nil, nil). Same workaround, same reason,
 	// as TestAntigravityReproMatrix in antigravity_repro_test.go.
 	home, _ := os.UserHomeDir()
-	data, rerr := os.ReadFile(filepath.Join(home, ".config", "gorilla-opencode", "antigravity-oauth.json"))
+	data, rerr := os.ReadFile(filepath.Join(home, ".gorilla-opencode", "antigravity-oauth.json"))
 	if rerr != nil {
 		t.Skip("no Antigravity creds on disk; sign in via the portal first")
 	}

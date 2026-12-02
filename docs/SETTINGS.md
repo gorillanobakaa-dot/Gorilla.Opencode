@@ -244,7 +244,7 @@ Where this program keeps its database and logs. One folder for the whole machine
 - **Setting:** `data.directory`
 - **Type:** text
 - **Accepts:** text
-- **Default:** `~/.local/share/gorilla-opencode`
+- **Default:** `~/.gorilla-opencode`
 - **Takes effect:** next launch
 
 ## Appearance

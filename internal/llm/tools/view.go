@@ -54,7 +54,8 @@ FEATURES:
 - Automatically truncates very long lines for better display
 - Suggests similar file names when the requested file isn't found
 
-IMAGES AND SCREENSHOTS:
+IMAGES, SCREENSHOTS AND SCANNED PDFs:
+- A PDF with no text layer (a scan) is read with OCR too, first 10 pages.
 - Point this at a .png/.jpg/.webp screenshot or scan and it RETURNS THE TEXT IN IT, read
   locally with OCR. Never say you cannot read an image without trying: try it first.
 - What comes back is a TRANSCRIPTION, not the picture. It can misread similar shapes and
@@ -184,9 +185,14 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	}
 
 	// Check file size
-	if fileInfo.Size() > MaxReadSize {
+	isPDF := strings.EqualFold(filepath.Ext(filePath), ".pdf")
+	maxSize := int64(MaxReadSize)
+	if isPDF {
+		maxSize = maxPDFSize
+	}
+	if fileInfo.Size() > maxSize {
 		return NewTextErrorResponse(fmt.Sprintf("File is too large (%d bytes). Maximum size is %d bytes",
-			fileInfo.Size(), MaxReadSize)), nil
+			fileInfo.Size(), maxSize)), nil
 	}
 
 	// Set default limit if not provided
@@ -246,6 +252,13 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	//
 	// Images are handled above and are NOT binary as far as this tool is
 	// concerned — they are read with OCR.
+	if isPDF {
+		if resp, ok := viewPDF(ctx, filePath); ok {
+			return resp, nil
+		}
+	} else if md, ok := gaConvert(ctx, filePath); ok {
+		return convertedResponse(md), nil
+	}
 	if kind := binaryFileKind(filePath); kind != "" {
 		return NewTextErrorResponse(fmt.Sprintf(
 			"%s is a binary file (%s), so its contents are not text and were not read.\n\n"+
@@ -310,6 +323,15 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			Content:  content,
 		},
 	), nil
+}
+
+// convertedResponse is what `ga md` made of a document, capped.
+func convertedResponse(md string) ToolResponse {
+	const gaCap = 120000
+	if len(md) > gaCap {
+		md = md[:gaCap] + "\n\n[truncated: converted text exceeds 120000 characters; run `ga md FILE --out FILE.md` and view ranges of it]"
+	}
+	return NewTextResponse("<file kind=\"converted by ga md\">\n" + md + "\n</file>")
 }
 
 func addLineNumbers(content string, startLine int) string {

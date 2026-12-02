@@ -18,6 +18,8 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/spf13/viper"
+
+	"github.com/opencode-ai/opencode/internal/dataroot"
 )
 
 // MCPType defines the type of MCP (Model Control Protocol) server.
@@ -319,7 +321,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 		LSP:        make(map[string]LSPConfig),
 	}
 
-	// GORILLA OVERRIDE: load ~/.config/gorilla-opencode/env before anything
+	// GORILLA OVERRIDE: load ~/.gorilla-opencode/env before anything
 	// reads the environment. It used to be parsed only by the hidden `launch`
 	// subcommand the desktop entry runs, so keys in that file were invisible
 	// to a terminal user and providers were silently disabled. Doing it here
@@ -357,6 +359,12 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	// Apply configuration to the struct
 	if err := viper.Unmarshal(cfg); err != nil {
 		return cfg, fmt.Errorf("failed to unmarshal config: %w", err)
+	}
+
+	// Row 28: a settings file written before the single data root may spell out
+	// the old default. After the move that would reopen the old database.
+	if dataroot.Migrated() && dataroot.SamePath(cfg.Data.Directory, dataroot.LegacyData()) {
+		cfg.Data.Directory = DataBase()
 	}
 
 	// GORILLA OVERRIDE: an empty apiKey in config.json must not shadow a key
@@ -431,7 +439,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 }
 
 // GorillaConfigFile is the single, clearly-labelled home for all of this
-// app's config: ~/.config/gorilla-opencode/config.json (or under
+// app's config: ~/.gorilla-opencode/config.json (or under
 // $XDG_CONFIG_HOME). GORILLA OVERRIDE: everything lives in ONE folder
 // named "gorilla-opencode" — keys (env), token loadout (loadout.json),
 // and the main config (config.json) — instead of scattered dotfiles
@@ -908,20 +916,20 @@ func validateAgentMaxTokens(cfg *Config, name AgentName, agent Agent, model mode
 
 			// Update the agent with default reasoning effort
 			updatedAgent := cfg.Agents[name]
-			updatedAgent.ReasoningEffort = "medium"
+			updatedAgent.ReasoningEffort = "low" // GORILLA FIX (2026-11-29): start at LOW
 			cfg.Agents[name] = updatedAgent
 		} else {
 			// Check if reasoning effort is valid (low, medium, high)
 			effort := strings.ToLower(agent.ReasoningEffort)
 			if effort != "low" && effort != "medium" && effort != "high" {
-				logging.Warn("invalid reasoning effort, setting to medium",
+				logging.Warn("invalid reasoning effort, setting to low",
 					"agent", name,
 					"model", agent.Model,
 					"reasoning_effort", agent.ReasoningEffort)
 
 				// Update the agent with valid reasoning effort
 				updatedAgent := cfg.Agents[name]
-				updatedAgent.ReasoningEffort = "medium"
+				updatedAgent.ReasoningEffort = "low"
 				cfg.Agents[name] = updatedAgent
 			}
 		}
@@ -1388,7 +1396,7 @@ func updateCfgFile(updateCfg func(config *Config)) error {
 	configFile := viper.ConfigFileUsed()
 	if configFile == "" {
 		// GORILLA OVERRIDE: create the config in the unified
-		// ~/.config/gorilla-opencode/config.json, not a home dotfile.
+		// ~/.gorilla-opencode/config.json, not a home dotfile.
 		configFile = GorillaConfigFile()
 		if err := ensureConfigDir(ConfigBase()); err != nil {
 			return err

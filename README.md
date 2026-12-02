@@ -434,6 +434,14 @@ go build -ldflags "-X github.com/opencode-ai/opencode/internal/version.Version=v
 
 `gorilla-opencode uninstall` removes exactly what `install` created.
 
+### Where your files are
+
+Settings, keys, sign-ins and conversations live in `~/.gorilla-opencode` (on Windows,
+`%USERPROFILE%\.gorilla-opencode`). Older versions used `~/.config/gorilla-opencode` and
+`~/.local/share/gorilla-opencode`. The first start copies those into the new folder, checks the copy,
+and leaves the originals where they were. Close older running copies first: what they save afterwards
+stays in the old folders. `XDG_*_HOME` variables that point somewhere else are still honored.
+
 ## Use
 
 ```sh
@@ -640,7 +648,7 @@ More full-resolution screenshots and captions:
   the honest note on NIM.
 - **Desktop-native**: embedded icons, self-installer, `.deb`, one-line
   curl install; the app-grid icon reads keys from
-  `~/.config/gorilla-opencode/env`.
+  `~/.gorilla-opencode/env`.
 
 Full history: [CHANGELOG.md](CHANGELOG.md). Deep explanations, both
 plain-language and developer: [DOCUMENTATION.dual-track.md](Changelogs/DOCUMENTATION.dual-track.md).

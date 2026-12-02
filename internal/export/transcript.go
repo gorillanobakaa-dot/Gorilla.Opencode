@@ -211,6 +211,11 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 		}
 		if fr := m.FinishReason(); isAbnormal(fr) {
 			fmt.Fprintf(b, "> **Ended: %s**\n\n", fr)
+			if d := strings.TrimSpace(m.FinishPart().Details); d != "" {
+				fmt.Fprintf(b, "```\n%s\n```\n\n", d)
+			} else if fr == message.FinishReasonError {
+				b.WriteString("No error text was recorded.\n\n")
+			}
 		}
 
 	// GORILLA OVERRIDE: the case whose absence made the whole export useless for
@@ -219,10 +224,6 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 	case message.Tool:
 		fmt.Fprintf(b, "## [%s] Tool result\n\n", stamp)
 		for _, tr := range m.ToolResults() {
-			status := "ok"
-			if tr.IsError {
-				status = "ERROR"
-			}
 			// Borrow the call's name when the result has none, so no row reads
 			// "← (ERROR)" with nothing to say which tool failed.
 			name := tr.Name
@@ -232,7 +233,7 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 			if name == "" {
 				name = "unknown tool"
 			}
-			fmt.Fprintf(b, "**← %s** (%s)", name, status)
+			fmt.Fprintf(b, "**← %s** (%s)", name, tools.ResultStatus(name, tr.Content, tr.IsError))
 			if tr.ToolCallID != "" {
 				fmt.Fprintf(b, "  <sub>answers %s</sub>", tr.ToolCallID)
 			}

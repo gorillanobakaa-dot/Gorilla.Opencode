@@ -1,21 +1,16 @@
-name: release
+name: release-preview
 
 # GORILLA OVERRIDE (2026-10-05): started by hand only.
 #
-# This is the upstream project's goreleaser job. It ran on every tag and failed
-# on every tag ("missing GITHUB_TOKEN, GITLAB_TOKEN and GITEA_TOKEN"), because
-# Gorilla OpenCode is not released by goreleaser: the files are built, tested
-# against a real model and published by hand, and then installed on real Linux
-# by linux-install.yml. A check that is red on every release teaches everyone to
-# ignore red, which is how the Linux test run went unread for four releases.
+# Preview the upstream GoReleaser output. The Gorilla release uses the policy
+# in .github/fieldkit-release.yaml and Fieldkit's mandate-controlled publication.
 on:
   workflow_dispatch:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
   goreleaser:
@@ -24,6 +19,7 @@ jobs:
       - uses: actions/checkout@v3
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - run: git fetch --force --tags
 
@@ -39,7 +35,4 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean
-        env:
-          GITHUB_TOKEN: ${{ secrets.HOMEBREW_GITHUB_TOKEN }}
-          AUR_KEY: ${{ secrets.AUR_KEY }}
+          args: release --snapshot --clean

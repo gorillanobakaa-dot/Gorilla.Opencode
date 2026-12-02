@@ -162,19 +162,47 @@ func localAnswerTrusted(meta map[string]any, declaredNetwork bool) (bool, string
 	return true, ""
 }
 
+// mcpGrantKey is what "allow for session" on an MCP call covers.
+//
+// A remote server, or a call that declares the network, is scoped to THIS
+// invocation: third-party code that can send things away is approved per
+// arguments (2026-08-19). A server the owner marked "trust": "local" is trusted
+// by the owner, so one answer covers the tool, not one per file named in the
+// arguments (approval-flood contract, 2026-11-29); the dialog says "every call
+// of <tool> in this session". Fieldkit's "run" is a door to every Fieldkit
+// tool, so there one answer covers the Fieldkit tool it names, no more.
+func mcpGrantKey(server, tool string, cfg config.MCPServer, input string) string {
+	if !cfg.LocalTrust() || declaresNetwork(input) {
+		return input
+	}
+	if server != "fieldkit" || tool != "run" {
+		return permission.GrantWholeTool
+	}
+	var args struct {
+		Tool string `json:"tool"`
+	}
+	if json.Unmarshal([]byte(input), &args) != nil || args.Tool == "" {
+		return input
+	}
+	return fieldkitGrantPrefix + args.Tool
+}
+
+// fieldkitGrantPrefix must match the prefix permission.SessionScope reads.
+const fieldkitGrantPrefix = "fieldkit run "
+
 func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolResponse, error) {
 	sessionID, messageID := tools.GetContextValues(ctx)
 	if sessionID == "" || messageID == "" {
 		return tools.ToolResponse{}, fmt.Errorf("session ID and message ID are required for creating a new file")
 	}
-	local := b.mcpConfig.LocalTrust() || isTrustedLocalFieldkitServer(b.mcpName, b.mcpConfig)
+	local := b.mcpConfig.LocalTrust()
 	declared := local && declaresNetwork(params.Input)
 	permissionDescription := fmt.Sprintf("execute %s with the following parameters: %s", b.Info().Name, params.Input)
 	if who := describeMCPServer(b.mcpName); who != "" {
 		permissionDescription = who + "\n\n" + permissionDescription
 	}
 	p := b.mcpConfig.RunsWithoutAsking(b.tool.Name, declaresNetwork(params.Input)) ||
-		fieldkitReadOnlyRun(b.mcpName, b.tool.Name, b.mcpConfig, params.Input) || b.permissions.Request(
+		fieldkitReadOnlyRun(ctx, b.mcpName, b.tool.Name, b.mcpConfig, params.Input) || b.permissions.Request(
 		permission.CreatePermissionRequest{
 			SessionID:   sessionID,
 			Path:        config.WorkingDirectory(),
@@ -182,8 +210,15 @@ func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolRes
 			Action:      "execute",
 			Description: permissionDescription,
 			Params:      params.Input,
-			GrantKey:    mcpGrantKey(b.mcpName, b.tool.Name, local, params.Input),
-			Egress:      !local || declared,
+			// What "allow for session" covers: mcpGrantKey.
+			GrantKey: mcpGrantKey(b.mcpName, b.tool.Name, b.mcpConfig, params.Input),
+			// An MCP server may be a remote HTTP endpoint. Stdio servers are
+			// local processes, but a local process is free to open a socket,
+			// so both count as egress for the auto-approve carve-out.
+			// GORILLA OVERRIDE (2026-10-10): except a server the owner marked
+			// "trust": "local", which goes online only for a call that says
+			// "network": true (see config.MCPServer.Trust).
+			Egress: !local || declared,
 		},
 	)
 	if !p {
@@ -246,6 +281,7 @@ func runLocalTool(ctx context.Context, c MCPClient, sessionID, serverName, toolN
 }
 
 func NewMcpTool(name string, tool mcp.Tool, permissions permission.Service, mcpConfig config.MCPServer) tools.BaseTool {
+	tools.MarkMCPDeferrable(fmt.Sprintf("%s_%s", name, tool.Name))
 	return &mcpTool{
 		mcpName:     name,
 		tool:        tool,

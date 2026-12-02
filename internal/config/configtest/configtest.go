@@ -3,7 +3,7 @@
 // GORILLA OVERRIDE: this exists because it has now gone wrong three times. Any
 // test that calls config.Load and then any setter — SetExtra, SetWorkingDir,
 // UpsertProviderKey, AddDir — writes through updateCfgFile to
-// GorillaConfigFile(), which is the REAL ~/.config/gorilla-opencode/config.json
+// GorillaConfigFile(), which is the REAL ~/.gorilla-opencode/config.json
 // unless XDG_CONFIG_HOME says otherwise. internal/config had a TestMain guarding
 // this; four other packages that call config.Load did not, and a single new
 // writing test in internal/tui/components/chat duly wrote a stray key into the
@@ -56,6 +56,10 @@ func IsolateWith(m *testing.M, setup func()) int {
 	defer os.RemoveAll(tmp)
 
 	os.Setenv("XDG_CONFIG_HOME", tmp)
+	// The other kinds too, so no test reads or writes the developer's data root.
+	os.Setenv("XDG_DATA_HOME", filepath.Join(tmp, "data"))
+	os.Setenv("XDG_CACHE_HOME", filepath.Join(tmp, "cache"))
+	os.Setenv("XDG_STATE_HOME", filepath.Join(tmp, "state"))
 
 	if got := config.GorillaConfigFile(); !strings.HasPrefix(got, tmp+string(filepath.Separator)) {
 		panic("configtest: isolation failed — tests would write the real config at " + got)
@@ -64,4 +68,18 @@ func IsolateWith(m *testing.M, setup func()) int {
 		setup()
 	}
 	return m.Run()
+}
+
+// Ask seeds the throwaway config with permissions.mode "ask". Unset means
+// "auto", so a package whose tests are about the question has to say so. Call it
+// from IsolateWith's setup, before any config.Load. A test of the default sets
+// the mode to "" itself.
+func Ask() {
+	path := config.GorillaConfigFile()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		panic("configtest: " + err.Error())
+	}
+	if err := os.WriteFile(path, []byte(`{"permissions":{"mode":"ask"}}`), 0o600); err != nil {
+		panic("configtest: " + err.Error())
+	}
 }

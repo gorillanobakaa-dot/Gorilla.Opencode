@@ -17,12 +17,11 @@ package config
 //	plan          read-only: anything that would change a file or run a
 //	              command is refused at once, with no dialog, and the model
 //	              is told to describe the plan instead. Web reads still ask.
-//	auto          what /yolo did for one conversation, for every
-//	              conversation — with the same carve-outs /yolo always had
-//	              (permission.mustAskAnyway): an irreversible command, sudo
-//	              or an install for the whole machine, a path outside every
-//	              workspace root. (Until 2026-10-23 also a request leaving the
-//	              machine after the turn read untrusted content; removed.)
+//	auto          THE DEFAULT. Nothing is asked: what /yolo did for one
+//	              conversation, for every conversation. An irreversible command,
+//	              and sudo or a whole-machine install while somebody is at the
+//	              keyboard, are refused per call with no dialog
+//	              (permission.redLine). ask, accept-edits and plan are opt-in.
 //
 // The mode is shown in the status bar on every frame while it is not "ask",
 // for the same reason /yolo was. Who else can act through this: nobody new —
@@ -82,17 +81,26 @@ func SetWebPermission(v string) error {
 	return updateCfgFile(func(c *Config) { c.Permissions.Web = v })
 }
 
-// PermissionMode reports the standing mode; "auto" (long-horizon unattended)
-// unless the person explicitly picked ask, accept-edits, or plan.
+// PermissionMode reports the standing mode; "auto" until something is set
+// (approval-flood contract, 2026-11-29). A value that is set but unreadable is
+// "ask": a typo must not widen what runs unasked.
 func PermissionMode() string {
 	if cfg == nil {
-		return PermissionAuto
+		return PermissionAsk
 	}
 	switch cfg.Permissions.Mode {
-	case PermissionAsk, PermissionAcceptEdits, PermissionPlan, PermissionAuto:
+	case "":
+		return PermissionAuto
+	case PermissionAcceptEdits, PermissionPlan, PermissionAuto:
 		return cfg.Permissions.Mode
 	}
-	return PermissionAuto
+	return PermissionAsk
+}
+
+// PermissionModeChosen reports whether somebody set the mode, as opposed to
+// running on the default.
+func PermissionModeChosen() bool {
+	return cfg != nil && cfg.Permissions.Mode != ""
 }
 
 // NormalisePermissionMode accepts the spellings people type and returns the
@@ -143,7 +151,7 @@ func PermissionModeLayman(mode string) string {
 	case PermissionPlan:
 		return "read-only: nothing is changed or run; the AI describes what it would do"
 	case PermissionAuto:
-		return "autonomous long-horizon mode (default): runs without approval dialogs; irreversible destructive actions are refused automatically"
+		return "nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead (use /mode ask to be asked)"
 	}
 	return "every change asks once; answer \"allow for session\" or \"allow family\" to stop repeats"
 }
@@ -154,7 +162,7 @@ func init() {
 		Group: GroupConversation,
 		Name:  "Permission mode",
 		Layman: "How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. " +
-			"plan: read-only, the AI describes instead of doing. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. " +
+			"plan: read-only, the AI describes instead of doing. auto (the default): nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead. " +
 			"Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not \"ask\".",
 		Kind:    KindEnum,
 		Default: PermissionAuto,

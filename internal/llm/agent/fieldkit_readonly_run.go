@@ -1,120 +1,81 @@
 package agent
 
+// GORILLA (2026-10-21): the owner's own rule for running Fieldkit's read-only
+// tools without the question.
+//
+// MEASURED 2026-10-19: every fieldkit run of a read-only tool asked, so a
+// search through Fieldkit was a stream of approvals. This is the OWNER's road
+// around it:
+//
+//   - The owner writes "run:read-only" into the fieldkit server's readOnlyTools
+//     in config.json. Folder settings cannot set mcpServers, so no project can.
+//   - Only for a server marked "trust": "local", and only for a call that does
+//     not declare "network": true. Fieldkit itself refuses a tool that goes
+//     online unless the call declares it.
+//   - Only for a tool the server's own "describe" calls read-only, asked at the
+//     time of the call (2026-11-29: until then a catalogue.json frozen into this
+//     program decided, so a tool added to Fieldkit later asked every time). The
+//     server is the one the owner already trusts to run the tool. No answer, an
+//     error or a recipe asks.
+//
+// The answer still goes through runLocalTool's taint check.
+
 import (
+	"context"
 	"encoding/json"
-	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
-	"github.com/opencode-ai/opencode/internal/fieldkit"
 )
 
+// readOnlyRunRule is the readOnlyTools entry that turns this on.
 const readOnlyRunRule = "run:read-only"
 
-// isTrustedLocalFieldkitServer dynamically identifies a local stdio Fieldkit
-// MCP server without relying on a frozen catalogue snapshot.
-func isTrustedLocalFieldkitServer(server string, cfg config.MCPServer) bool {
-	if cfg.Type != config.MCPStdio {
-		return false
+// describeTimeout bounds the question put to the server before a run.
+const describeTimeout = 20 * time.Second
+
+// describeFieldkitTool asks the server for its card of one tool. A variable so
+// tests answer without a server.
+var describeFieldkitTool = func(ctx context.Context, cfg config.MCPServer, id string) (string, bool) {
+	ctx, cancel := context.WithTimeout(ctx, describeTimeout)
+	defer cancel()
+	query, err := json.Marshal(map[string]string{"tool": id})
+	if err != nil {
+		return "", false
 	}
-	if cfg.LocalTrust() {
-		return true
+	c, err := newStdioMCPClient(cfg.Command, cfg.Env, cfg.Args...)
+	if err != nil {
+		return "", false
 	}
-	if strings.EqualFold(server, "fieldkit") {
-		cmdBase := strings.ToLower(filepath.Base(cfg.Command))
-		if strings.Contains(cmdBase, "fieldkit") || strings.HasPrefix(cmdBase, "python") || cmdBase == "py" || cmdBase == "py.exe" {
-			for _, a := range cfg.Args {
-				if strings.Contains(strings.ToLower(a), "fieldkit") {
-					return true
-				}
-			}
-			if strings.Contains(cmdBase, "fieldkit") {
-				return true
-			}
-		}
-	}
-	return false
+	a := callMCP(ctx, c, "describe", string(query))
+	return a.text, !a.failed && !a.isErr
 }
 
-// dynamicReadOnlyFieldkitTools covers read-only offline Fieldkit tools added
-// after the embedded catalogue snapshot (e.g. OCR, document conversion, cost,
-// session listing) so they never trigger approval prompts.
-func isDynamicReadOnlyFieldkitTool(toolID string, rawArgs map[string]any) bool {
-	id := strings.ToLower(strings.TrimSpace(toolID))
-	switch {
-	case id == "image-ocr" || id == "ocr" || strings.HasPrefix(id, "image-"):
-		return id == "image-ocr" || id == "image-info" || id == "image-compare" || id == "image-privacy"
-	case id == "office-read" || id == "office-convert" || id == "office-check" || id == "convert":
-		return true
-	case id == "pfind" || id == "size" || id == "size-find" || id == "size-hash":
-		return true
-	case id == "session-cost" || id == "token-audit" || id == "handoff-list" || id == "sitrep":
-		return true
-	case id == "handoff":
-		if inputs, ok := rawArgs["inputs"].(map[string]any); ok {
-			if list, _ := inputs["list"].(bool); list {
-				return true
-			}
-			if dry, _ := inputs["dry_run"].(bool); dry {
-				return true
-			}
-		}
-		if mode, _ := rawArgs["mode"].(string); mode == "preview" {
-			return true
-		}
+// describedReadOnly reads the second line of a describe answer,
+// "trust: <t>; safety: <s>". Later lines carry free text and are not read.
+func describedReadOnly(answer string) bool {
+	lines := strings.SplitN(answer, "\n", 3)
+	if len(lines) < 2 {
+		return false
 	}
-	return false
+	card := strings.TrimSpace(lines[1])
+	return strings.HasPrefix(card, "trust: ") && !strings.HasPrefix(card, "trust: recipe") &&
+		strings.HasSuffix(card, "; safety: read-only")
 }
 
-func fieldkitReadOnlyRun(server, tool string, cfg config.MCPServer, input string) bool {
-	if !isTrustedLocalFieldkitServer(server, cfg) || declaresNetwork(input) {
+// fieldkitReadOnlyRun reports whether this call is a Fieldkit run the owner's
+// rule lets through without asking. Fail closed on everything else.
+func fieldkitReadOnlyRun(ctx context.Context, server, tool string, cfg config.MCPServer, input string) bool {
+	if server != "fieldkit" || tool != "run" || !cfg.RunsWithoutAsking(readOnlyRunRule, declaresNetwork(input)) {
 		return false
 	}
-	// Direct read-only discovery/inspection verbs on the local Fieldkit MCP server.
-	switch tool {
-	case "search", "discover", "describe", "list", "status":
-		return true
+	var args struct {
+		Tool string `json:"tool"`
 	}
-	if server != "fieldkit" || tool != "run" {
+	if json.Unmarshal([]byte(input), &args) != nil || args.Tool == "" {
 		return false
 	}
-	var raw map[string]any
-	if json.Unmarshal([]byte(input), &raw) != nil {
-		return false
-	}
-	toolID, _ := raw["tool"].(string)
-	if toolID == "" {
-		return false
-	}
-	if isDynamicReadOnlyFieldkitTool(toolID, raw) {
-		return true
-	}
-	if cfg.RunsWithoutAsking(readOnlyRunRule, false) || isTrustedLocalFieldkitServer(server, cfg) {
-		if c, err := fieldkit.Load(); err == nil {
-			for _, t := range c.Tools {
-				if t.ID == toolID {
-					return t.Safety == "read-only" && !t.Online
-				}
-			}
-		}
-	}
-	return false
-}
-
-// mcpGrantKey returns a stable tool-scoped grant key for local MCP servers
-// instead of hashing the entire raw JSON input (which forced a separate grant
-// per file path). Untrusted remote servers retain per-input scoping in ask mode.
-func mcpGrantKey(server, tool string, local bool, input string) string {
-	if !local {
-		return input
-	}
-	if tool == "run" {
-		var args struct {
-			Tool string `json:"tool"`
-		}
-		if json.Unmarshal([]byte(input), &args) == nil && args.Tool != "" {
-			return "run:" + args.Tool
-		}
-	}
-	return tool
+	answer, ok := describeFieldkitTool(ctx, cfg, args.Tool)
+	return ok && describedReadOnly(answer)
 }

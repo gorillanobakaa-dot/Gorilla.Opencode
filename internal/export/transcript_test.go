@@ -436,3 +436,18 @@ func TestExportShortPathIsInsideTheProfile(t *testing.T) {
 	}
 	assertNotWorldReadable(t, path, info)
 }
+
+// Owner's report: a bare "Ended: error" with nothing to say what failed.
+func TestAnErrorEndingCarriesTheErrorText(t *testing.T) {
+	sess, msgs := fixture()
+	msgs = append(msgs, message.Message{
+		ID: "m5", Role: message.Assistant, SessionID: sess.ID, CreatedAt: realStoredTimestamp + 30,
+		Parts: []message.ContentPart{
+			message.Finish{Reason: message.FinishReasonError, Details: "needs 46K tokens, 42K available"},
+		},
+	})
+	out := Render(sess, msgs, time.Unix(realStoredTimestamp+100, 0))
+	if !strings.Contains(out, "needs 46K tokens, 42K available") {
+		t.Errorf("the error text is missing:\n%s", out)
+	}
+}
