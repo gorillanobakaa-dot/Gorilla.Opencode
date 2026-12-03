@@ -17,6 +17,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/lsp/protocol"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/procjob"
 )
 
@@ -70,7 +71,7 @@ func debugLSPEnabled() bool {
 }
 
 func NewClient(ctx context.Context, command string, args ...string) (*Client, error) {
-	cmd := exec.CommandContext(ctx, command, args...)
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, command, args...))
 	// Copy env
 	cmd.Env = os.Environ()
 

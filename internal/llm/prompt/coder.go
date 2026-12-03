@@ -18,6 +18,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/hostprobe"
 	"github.com/opencode-ai/opencode/internal/howto"
 	"github.com/opencode-ai/opencode/internal/llm/models"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // GORILLA OVERRIDE: the modern base prompt. Replaces the two 2023-era
@@ -502,7 +503,7 @@ func collapseVersionFamilies(files []string) []string {
 func gitBranchBrief(dir string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	out, err := osutil.HideWindow(exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD")).Output()
 	if err != nil {
 		return ""
 	}
@@ -523,11 +524,11 @@ func gitStatusBrief(dir string, maxLines int) string {
 	defer cancel()
 
 	branch := ""
-	if out, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+	if out, err := osutil.HideWindow(exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD")).Output(); err == nil {
 		branch = strings.TrimSpace(string(out))
 	}
 
-	out, err := exec.CommandContext(ctx, "git", "-C", dir, "status", "--short").Output()
+	out, err := osutil.HideWindow(exec.CommandContext(ctx, "git", "-C", dir, "status", "--short")).Output()
 	if err != nil {
 		if branch != "" {
 			return "branch: " + branch

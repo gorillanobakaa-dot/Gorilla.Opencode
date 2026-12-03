@@ -99,7 +99,7 @@ func (s *secureConnectSource) getClientCertificate(info *tls.CertificateRequestI
 		s.metadata.Cmd[i] = os.ExpandEnv(s.metadata.Cmd[i])
 	}
 	command := s.metadata.Cmd
-	data, err := exec.Command(command[0], command[1:]...).Output()
+	data, err := hideWindow(exec.Command(command[0], command[1:]...)).Output()
 	if err != nil {
 		return nil, err
 	}

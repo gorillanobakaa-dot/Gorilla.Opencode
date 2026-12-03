@@ -14,6 +14,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 	"golang.org/x/sys/windows/svc/mgr"
@@ -312,8 +313,8 @@ ConvertTo-Json -InputObject $items -Depth 3 -Compress
 func runWinsysPS(ctx context.Context, script string, env ...string) ([]byte, error) {
 	runCtx, cancel := context.WithTimeout(ctx, winsysTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(runCtx, windowsPowerShell51(), "-NoProfile", "-NonInteractive",
-		"-ExecutionPolicy", "Bypass", "-EncodedCommand", encodePS(script))
+	cmd := osutil.HideWindow(exec.CommandContext(runCtx, windowsPowerShell51(), "-NoProfile", "-NonInteractive",
+		"-ExecutionPolicy", "Bypass", "-EncodedCommand", encodePS(script)))
 	cmd.Env = append(os.Environ(), env...)
 	var out, errBuf strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errBuf

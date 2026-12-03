@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // reviewRequest is what /review resolves to.
@@ -236,7 +237,7 @@ var reviewRefExists = func(ref string) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "-C", wd, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, "git", "-C", wd, "rev-parse", "--verify", "--quiet", ref+"^{commit}"))
 	return cmd.Run() == nil
 }
 

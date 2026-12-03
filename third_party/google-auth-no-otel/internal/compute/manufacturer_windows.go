@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"syscall"
 )
 
 const (
@@ -30,6 +31,7 @@ const (
 
 func manufacturer() ([]byte, error) {
 	cmd := exec.Command(windowsCheckCommand, windowsCheckCommandArgs)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, err

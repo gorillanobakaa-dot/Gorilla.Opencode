@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/politehttp"
 )
 
@@ -336,13 +337,13 @@ var lynxWait = func(host string) { (&politehttp.Limiter{CrossProcess: true}).Wai
 
 // runLynx renders one URL and returns the dump.
 func runLynx(ctx context.Context, bin, target string) (string, error) {
-	cmd := exec.CommandContext(ctx, bin,
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, bin,
 		"-dump",
 		"-connect_timeout=10",
 		"-read_timeout=20",
 		// No -useragent: see the header. Honest identification fails loudly,
 		// and a loud failure is the feature.
-		target)
+		target))
 	out, err := cmd.Output()
 	return string(out), err
 }

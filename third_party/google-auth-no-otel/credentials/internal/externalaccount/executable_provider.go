@@ -78,7 +78,7 @@ func (r runtimeEnvironment) now() time.Time {
 
 func (r runtimeEnvironment) run(ctx context.Context, command string, env []string) ([]byte, error) {
 	splitCommand := strings.Fields(command)
-	cmd := exec.CommandContext(ctx, splitCommand[0], splitCommand[1:]...)
+	cmd := hideWindow(exec.CommandContext(ctx, splitCommand[0], splitCommand[1:]...))
 	cmd.Env = env
 
 	var stdout, stderr bytes.Buffer

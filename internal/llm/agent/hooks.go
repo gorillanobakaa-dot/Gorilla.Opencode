@@ -48,6 +48,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/tools/shell"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/procjob"
 )
 
@@ -136,7 +137,7 @@ func runHook(ctx context.Context, h config.Hook, env []string, stdin string) hoo
 	defer cancel()
 
 	shell, args := hookShell(h.Command)
-	cmd := exec.CommandContext(ctx, shell, args...)
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, shell, args...))
 	if wd := hookWorkingDir(); wd != "" {
 		cmd.Dir = wd
 	}
@@ -319,7 +320,7 @@ func killHookTree(cmd *exec.Cmd) error {
 	}
 	if runtime.GOOS == "windows" {
 		// Same approach as the review tool's toolkit runner.
-		if exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprint(cmd.Process.Pid)).Run() == nil {
+		if osutil.HideWindow(exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprint(cmd.Process.Pid))).Run() == nil {
 			return nil
 		}
 		return cmd.Process.Kill()

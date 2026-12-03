@@ -1,0 +1,22 @@
+# Intentional process-starting calls allowed by `fieldkit no-console`.
+# Key: path/relative/to/repo.ext:function:callee. Every entry needs a non-empty reason;
+# stale keys fail the gate. Only interactive terminal commands or non-Windows-only
+# branches belong here; all Windows background spawns use osutil.HideWindow or
+# Windows SysProcAttr / creation_flags.
+allow:
+  "internal/arsenal/arsenal.go:measureAPT:exec.Command": >-
+    Linux-only (apt-get, reached only when pm == APT); Windows never executes this branch.
+  "internal/arsenal/arsenal.go:measurePacman:exec.Command": >-
+    Linux-only (pacman, reached only when pm == Pacman); Windows never executes this branch.
+  "internal/bootstrap/windows.go:EnsureWindowsDependencies:exec.Command": >-
+    Interactive Scoop package install reached only when interactive() is true and the user
+    explicitly types "y" at a terminal, with stdout/stderr attached to os.Stderr.
+  "internal/llm/tools/shell/shell.go:killChildren:exec.Command": >-
+    Unix-only pkill/pgrep fallback reached only after the runtime.GOOS == "windows" early
+    return; Windows uses Job Objects or hidden taskkill.
+  "internal/tui/components/chat/editor.go:openEditor:exec.Command": >-
+    Interactive terminal $EDITOR launched via tea.ExecProcess with os.Stdin/os.Stdout/os.Stderr
+    attached; must not hide window or detach console.
+  "internal/tui/components/dialog/prompts.go:startEdit:exec.Command": >-
+    Interactive terminal $EDITOR launched via tea.ExecProcess with os.Stdin/os.Stdout/os.Stderr
+    attached; must not hide window or detach console.
