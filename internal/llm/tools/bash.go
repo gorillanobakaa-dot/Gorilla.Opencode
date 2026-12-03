@@ -488,11 +488,22 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		}
 		stdout, exitCode, interrupted = res.Output, res.ExitCode, res.Interrupted
 	} else {
+		// Plan F8: run the Linux shapes a model types by habit, and say so.
+		// Permission was asked above on the command as typed; the translation
+		// keeps its programs, arguments and order.
+		run, note := params.Command, ""
+		if shell.IsWindowsPowerShell() {
+			if t, ok := translateForPowerShell(params.Command); ok {
+				run, note = t, "Note: this shell is Windows PowerShell; your command ran as: "+t+"
+"
+			}
+		}
 		var err error
-		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, params.Command, params.Timeout.Int())
+		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, run, params.Timeout.Int())
 		if err != nil {
 			return ToolResponse{}, fmt.Errorf("error executing command: %w", err)
 		}
+		stdout = note + stdout
 	}
 
 	// GORILLA OVERRIDE: filter noisy build logs to their signal (errors,
