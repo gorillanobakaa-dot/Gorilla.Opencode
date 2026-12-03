@@ -62,6 +62,7 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/tools/codereview"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/permission"
 )
 
@@ -368,7 +369,7 @@ type toolkitRunner struct {
 // status 1", and the model was told the review had failed with no reason.
 func (t toolkitRunner) run(ctx context.Context, args ...string) (stdout, stderr []byte, err error) {
 	full := append(append(append([]string{}, t.preArgs...), t.script), args...)
-	cmd := exec.CommandContext(ctx, t.python, full...)
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, t.python, full...))
 	cmd.Dir = filepath.Dir(t.script)
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
@@ -384,7 +385,7 @@ func (t toolkitRunner) run(ctx context.Context, args ...string) (stdout, stderr 
 			return nil
 		}
 		if runtime.GOOS == "windows" {
-			if exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprint(cmd.Process.Pid)).Run() == nil {
+			if osutil.HideWindow(exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprint(cmd.Process.Pid))).Run() == nil {
 				return nil
 			}
 		}

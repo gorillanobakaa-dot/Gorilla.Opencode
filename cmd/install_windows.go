@@ -29,6 +29,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 const (
@@ -181,7 +183,7 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 		"$s.Save()",
 	}, "; ")
 
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd := osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("creating shortcut %s: %v: %s", lnkPath, err, strings.TrimSpace(string(out)))
 	}
@@ -209,7 +211,7 @@ func addToUserPath(dir string) (added bool, err error) {
 		"Write-Output 'added'",
 	}, "; ")
 
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd := osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return false, fmt.Errorf("updating PATH: %v: %s", err, strings.TrimSpace(string(out)))
@@ -226,7 +228,7 @@ func removeFromUserPath(dir string) {
 		"$parts = $p -split ';' | Where-Object { $_ -ne '' -and $_ -ne $d }",
 		"[Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')",
 	}, "; ")
-	_ = exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script).Run()
+	_ = osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)).Run()
 }
 
 func platformInstall() error {

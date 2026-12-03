@@ -27,6 +27,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // AgentsFile is the open-standard project instructions filename.
@@ -92,7 +94,7 @@ func AutoLoadProjectInstructions(dir string) ProjectInstructionsVerdict {
 }
 
 func originRemote(dir string) (string, bool) {
-	cmd := exec.Command("git", "-C", dir, "remote", "get-url", "origin")
+	cmd := osutil.HideWindow(exec.Command("git", "-C", dir, "remote", "get-url", "origin"))
 	// A repository with no origin, or no git installed, is not an error worth
 	// reporting — it just means ownership cannot be established this way.
 	out, err := cmd.Output()
@@ -131,7 +133,7 @@ func ownerLooksLikeUs(dir, owner string) bool {
 		return false
 	}
 	for _, key := range []string{"user.name", "user.email"} {
-		out, err := exec.Command("git", "-C", dir, "config", "--get", key).Output()
+		out, err := osutil.HideWindow(exec.Command("git", "-C", dir, "config", "--get", key)).Output()
 		if err != nil {
 			continue
 		}

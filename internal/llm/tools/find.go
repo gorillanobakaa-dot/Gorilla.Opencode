@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/pathutil"
 	"github.com/opencode-ai/opencode/internal/toolbox"
 )
@@ -301,7 +302,7 @@ func findPythonExe() (string, []string, error) {
 // at a real path that fails only when executed.
 func isWorkingPython3(path string, preArgs []string) bool {
 	args := append(append([]string{}, preArgs...), "--version")
-	out, err := exec.Command(path, args...).CombinedOutput()
+	out, err := osutil.HideWindow(exec.Command(path, args...)).CombinedOutput()
 	if err != nil {
 		return false
 	}
@@ -632,7 +633,7 @@ func (f *findTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	defer cancel()
 
 	started := time.Now()
-	cmd := exec.CommandContext(runCtx, bin, args...)
+	cmd := osutil.HideWindow(exec.CommandContext(runCtx, bin, args...))
 	cmd.Dir = config.WorkingDirectory()
 	var stdout, stderrBuf strings.Builder
 	cmd.Stdout = &stdout
@@ -825,7 +826,7 @@ func knownTypes() map[string]bool {
 		if err == nil {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			out, err := exec.CommandContext(ctx, bin, append(append([]string{}, prefix...), "--type-list")...).Output()
+			out, err := osutil.HideWindow(exec.CommandContext(ctx, bin, append(append([]string{}, prefix...), "--type-list")...)).Output()
 			if err == nil {
 				for _, line := range strings.Split(string(out), "\n") {
 					f := strings.Fields(line)

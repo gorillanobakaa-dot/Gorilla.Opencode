@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // wwwPrefix marks a Files entry that goes to the folder the http service
@@ -198,7 +200,7 @@ func hide(path string) error {
 	if runtime.GOOS != "windows" {
 		return nil
 	}
-	if out, err := exec.Command("attrib", "+h", path).CombinedOutput(); err != nil {
+	if out, err := osutil.HideWindow(exec.Command("attrib", "+h", path)).CombinedOutput(); err != nil {
 		return fmt.Errorf("attrib +h %s: %v: %s", path, err, strings.TrimSpace(string(out)))
 	}
 	return nil

@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"testing"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/pathutil"
 	"golang.org/x/sys/windows"
 )
@@ -36,7 +37,7 @@ func longTemp(t *testing.T) string { return pathutil.Long(t.TempDir()) }
 // for an ordinary user and on the CI runner alike.
 func link(t *testing.T, target, alias string) Kind {
 	t.Helper()
-	if out, err := exec.Command("cmd", "/c", "mklink", "/J", alias, target).CombinedOutput(); err != nil {
+	if out, err := osutil.HideWindow(exec.Command("cmd", "/c", "mklink", "/J", alias, target)).CombinedOutput(); err != nil {
 		t.Fatalf("mklink /J %s %s: %v\n%s", alias, target, err, out)
 	}
 	return Junction

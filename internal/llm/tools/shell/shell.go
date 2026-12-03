@@ -720,7 +720,7 @@ func (s *PersistentShell) killChildren() {
 		// rather than shelled out to, because this runs on the interrupt
 		// path where a 300ms process launch is felt.
 		for _, pid := range childPIDs(s.cmd.Process.Pid) {
-			exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprintf("%d", pid)).Run()
+			osutil.HideWindow(exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprintf("%d", pid))).Run()
 		}
 		return
 	}

@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/permission"
 )
 
@@ -196,7 +197,7 @@ func (s *sparseTool) Run(ctx context.Context, call ToolCall) (ToolResponse, erro
 	runCtx, cancel := context.WithTimeout(ctx, sparseTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, binary, args...)
+	cmd := osutil.HideWindow(exec.CommandContext(runCtx, binary, args...))
 	// sparse writes its findings to stderr and nothing useful to stdout.
 	out, runErr := cmd.CombinedOutput()
 	text := strings.TrimSpace(string(out))

@@ -33,6 +33,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/dataroot"
@@ -467,11 +469,11 @@ func emailFromIDToken(idToken string) string {
 // because the URL is also printed for manual paste.
 func openBrowser(u string) error {
 	if runtime.GOOS == "windows" {
-		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
+		return osutil.HideWindow(exec.Command("rundll32", "url.dll,FileProtocolHandler", u)).Start()
 	}
 	for _, opener := range []string{"xdg-open", "open", "sensible-browser"} {
 		if path, err := exec.LookPath(opener); err == nil {
-			return exec.Command(path, u).Start()
+			return osutil.HideWindow(exec.Command(path, u)).Start()
 		}
 	}
 	return fmt.Errorf("no browser opener found")
