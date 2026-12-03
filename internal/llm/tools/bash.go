@@ -494,8 +494,7 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		run, note := params.Command, ""
 		if shell.IsWindowsPowerShell() {
 			if t, ok := translateForPowerShell(params.Command); ok {
-				run, note = t, "Note: this shell is Windows PowerShell; your command ran as: "+t+"
-"
+				run, note = t, "Note: this shell is Windows PowerShell; your command ran as: "+t+"\n"
 			}
 		}
 		var err error
