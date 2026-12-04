@@ -74,10 +74,12 @@ func TestToolResultsAppearInTheTranscript(t *testing.T) {
 // the header, so it is visible without reading the whole file.
 func TestToolErrorsAreFlaggedInlineAndSummarised(t *testing.T) {
 	sess, msgs := fixture()
+	msgs[1].Parts = append(msgs[1].Parts, message.ToolCall{ID: "call_shell", Name: "bash"})
 	msgs = append(msgs, message.Message{
 		ID: "m4", Role: message.Tool, SessionID: sess.ID, CreatedAt: realStoredTimestamp + 20,
 		Parts: []message.ContentPart{
 			message.ToolResult{ToolCallID: "call_02", Name: "bash", Content: "permission denied", IsError: true},
+			message.ToolResult{ToolCallID: "call_shell", Content: "Exit code 2"},
 		},
 	})
 	out := Render(sess, msgs, time.Unix(realStoredTimestamp+100, 0))
@@ -87,7 +89,7 @@ func TestToolErrorsAreFlaggedInlineAndSummarised(t *testing.T) {
 	}
 	// Match with markdown emphasis stripped, so a formatting tweak does not fail
 	// a test that is about the content.
-	if !strings.Contains(plain(header(out)), "Tool calls that failed: 1") {
+	if !strings.Contains(plain(header(out)), "Tool calls that failed: 2") {
 		t.Errorf("the header does not count tool failures:\n%s", header(out))
 	}
 }

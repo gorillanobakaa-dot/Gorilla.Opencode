@@ -31,8 +31,11 @@ func QueueUserMessage(a Service, sessionID, text string) bool {
 		return true
 	}
 	queueMu.Lock()
-	queued[sessionID] = append(queued[sessionID], text)
-	queueMu.Unlock()
+	defer queueMu.Unlock()
+	pending := queued[sessionID]
+	if len(pending) == 0 || pending[len(pending)-1] != text {
+		queued[sessionID] = append(pending, text)
+	}
 	return true
 }
 
@@ -63,8 +66,8 @@ func IsStopWord(text string) bool {
 
 // SteerPrefix marks a message typed while the agent worked. The model reads it
 // at the next tool boundary and must answer it before going on.
-const SteerPrefix = "[OWNER STEER, typed while you were working. Answer this FIRST: change your next action to follow it, " +
-	"and drop the old plan where it conflicts. Do not carry on as before without acknowledging it.]\n"
+const SteerPrefix = "[OWNER STEER] The user sent this while you worked. Follow it now. " +
+	"It changes your current steps only. The steering notice itself does not authorize deleting or rewriting files.\n"
 
 // toolSlot is the tool call a session is running right now, so Esc can stop
 // that one call and leave the run alive.
