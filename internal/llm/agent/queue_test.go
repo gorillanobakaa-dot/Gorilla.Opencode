@@ -2,6 +2,20 @@ package agent
 
 import "testing"
 
+func TestQueueMergesAdjacentDuplicatesOnly(t *testing.T) {
+	const session = "duplicate-steer"
+	defer DropQueued(session)
+	for _, text := range []string{"pause", "pause", "continue", "pause"} {
+		if !QueueUserMessage(busyStub{busy: true}, session, text) {
+			t.Fatal("a duplicate steer should still be acknowledged")
+		}
+	}
+	got := TakeQueued(session)
+	if len(got) != 3 || got[0] != "pause" || got[1] != "continue" || got[2] != "pause" {
+		t.Fatalf("lost the intended order of instructions: %v", got)
+	}
+}
+
 type busyStub struct {
 	Service
 	busy bool

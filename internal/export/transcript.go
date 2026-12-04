@@ -59,7 +59,8 @@ func Render(sess session.Session, msgs []message.Message, now time.Time) string 
 		return ordered[i].CreatedAt < ordered[j].CreatedAt
 	})
 
-	writeHeader(&b, sess, ordered, now)
+	names := toolNamesByCallID(ordered)
+	writeHeader(&b, sess, ordered, now, names)
 
 	var start time.Time
 	if len(ordered) > 0 {
@@ -71,8 +72,6 @@ func Render(sess session.Session, msgs []message.Message, now time.Time) string 
 	// which tool had failed, which is close to useless. Build the id → name map
 	// from the calls first, so a result can borrow the name of the call it
 	// answers.
-	names := toolNamesByCallID(ordered)
-
 	for _, m := range ordered {
 		writeMessage(&b, m, start, names)
 	}
@@ -113,7 +112,7 @@ func toolNamesByCallID(msgs []message.Message) map[string]string {
 	return names
 }
 
-func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Message, now time.Time) {
+func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Message, now time.Time, names map[string]string) {
 	title := strings.TrimSpace(sess.Title)
 	if title == "" {
 		title = "Untitled session"
@@ -161,7 +160,7 @@ func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Messag
 	if flags := abnormalEndings(msgs); len(flags) > 0 {
 		fmt.Fprintf(b, "- **Abnormal endings:** %s\n", strings.Join(flags, ", "))
 	}
-	if n := toolErrorCount(msgs); n > 0 {
+	if n := toolErrorCount(msgs, names); n > 0 {
 		fmt.Fprintf(b, "- **Tool calls that failed:** %d\n", n)
 	}
 
@@ -226,10 +225,7 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 		for _, tr := range m.ToolResults() {
 			// Borrow the call's name when the result has none, so no row reads
 			// "← (ERROR)" with nothing to say which tool failed.
-			name := tr.Name
-			if name == "" {
-				name = toolNames[tr.ToolCallID]
-			}
+			name := resultToolName(tr, toolNames)
 			if name == "" {
 				name = "unknown tool"
 			}
@@ -321,11 +317,18 @@ func reasoningChars(msgs []message.Message) int {
 	return n
 }
 
-func toolErrorCount(msgs []message.Message) int {
+func resultToolName(result message.ToolResult, names map[string]string) string {
+	if result.Name != "" {
+		return result.Name
+	}
+	return names[result.ToolCallID]
+}
+
+func toolErrorCount(msgs []message.Message, names map[string]string) int {
 	n := 0
 	for _, m := range msgs {
 		for _, tr := range m.ToolResults() {
-			if tr.IsError {
+			if tools.ResultStatus(resultToolName(tr, names), tr.Content, tr.IsError) != "ok" {
 				n++
 			}
 		}
