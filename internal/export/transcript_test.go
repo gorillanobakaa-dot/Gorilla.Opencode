@@ -401,8 +401,7 @@ func assertNotWorldReadable(t *testing.T, path string, info os.FileInfo) {
 	if err != nil {
 		t.Skip("cannot determine the user profile directory")
 	}
-	// pathutil.Within: the CI runner's TEMP is C:/Users/RUNNER~1 and its
-	// profile C:/Users/runneradmin, the same folder spelled two ways.
+	// The CI runner's TEMP can use an 8.3 alias for the profile directory.
 	if !pathutil.Within(home, path) {
 		t.Errorf("transcript written to %s (%s), outside the user profile %s - on Windows that "+
 			"location IS the access control, and a transcript holds whatever was discussed",
