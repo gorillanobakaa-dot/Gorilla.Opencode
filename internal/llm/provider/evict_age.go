@@ -97,10 +97,34 @@ var ageEvictableTools = map[string]bool{
 // live copy sits inside the protected zone.
 const evictAfterAssistantTurns = 8
 
+// evictBatchTurns is how often the set of evicted results may change, in
+// assistant turns.
+//
+// GORILLA FIX (2026-12-06): WHY A LOCAL MODEL WAITED MINUTES BEFORE EACH STEP.
+// A model server keeps what it has read and reads on from the first token that
+// differs. Two things here changed old text on every request:
+//
+//   - the stub said how many turns old the result was: 32, then 33, then 34. One
+//     digit near the start of the conversation, and everything after it was read
+//     again.
+//   - each step pushed one more result over the age limit, so a new stub appeared
+//     eight turns back.
+//
+// MEASURED in LM Studio's server log of 2026-12-03 and 2026-12-05 on the owner's
+// ThinkPad (requests compared with the one before): 117 requests differed only in
+// that number and re-sent about 1.1 million tokens after it; the requests that
+// only added to the end re-sent about 67,000. LM Studio reads 20 to 70 tokens per
+// second there, so the wait grew from 30 s to more than 600 s within one task. A
+// hosted provider bills the same re-read at the uncached price.
+//
+// The stub is now the same text for ever, and results are evicted in batches: the
+// conversation is cut once every evictBatchTurns turns and only grows in between.
+const evictBatchTurns = 8
+
 // evictAgeMinContent matches supersede.go: below this the stub saves nothing.
 const evictAgeMinContent = 400
 
-const agedStubFmt = "[dropped to save context: this %s result is %d turns old and " +
+const agedStubFmt = "[dropped to save context: this %s result is many turns old and " +
 	"was set aside for its age alone. The content is NOT lost, it is in the session store " +
 	"on disk. If you still need it, run %s again rather than recalling it from " +
 	"memory: the file may have changed since.]"
@@ -114,11 +138,12 @@ const agedStubFmt = "[dropped to save context: this %s result is %d turns old an
 func evictAgedReads(messages []message.Message) []message.Message {
 	// Which tool_call ids belong to an evictable tool. Unlike supersede.go this
 	// needs no argument keying: age alone decides, so the id set is enough.
-	callKey := make(map[string]bool)
+	// The name comes from the call: a stored result often has none.
+	callKey := make(map[string]string)
 	for mi := range messages {
 		for _, tc := range messages[mi].ToolCalls() {
 			if ageEvictableTools[tc.Name] {
-				callKey[tc.ID] = true
+				callKey[tc.ID] = tc.Name
 			}
 		}
 	}
@@ -137,10 +162,14 @@ func evictAgedReads(messages []message.Message) []message.Message {
 		}
 	}
 
+	// Turns since the last batch boundary do not count, so the answer is the
+	// same for every request until the next one.
+	sinceBatch := seen % evictBatchTurns
+
 	out := make([]message.Message, len(messages))
 	copy(out, messages)
 	for mi := range out {
-		age := assistantTurnsAfter[mi]
+		age := assistantTurnsAfter[mi] - sinceBatch
 		if age < evictAfterAssistantTurns {
 			continue // rule 2: recent working context is never touched
 		}
@@ -151,14 +180,15 @@ func evictAgedReads(messages []message.Message) []message.Message {
 				continue
 			}
 			// rule 1 (an evictable tool) and rule 3 (errors, small results).
-			if !callKey[tr.ToolCallID] || tr.IsError || len(tr.Content) < evictAgeMinContent {
+			name := callKey[tr.ToolCallID]
+			if name == "" || tr.IsError || len(tr.Content) < evictAgeMinContent {
 				continue
 			}
 			if cloned == nil {
 				cloned = make([]message.ContentPart, len(out[mi].Parts))
 				copy(cloned, out[mi].Parts)
 			}
-			tr.Content = fmt.Sprintf(agedStubFmt, tr.Name, age, tr.Name)
+			tr.Content = fmt.Sprintf(agedStubFmt, name, name)
 			cloned[pi] = tr
 		}
 		if cloned != nil {
