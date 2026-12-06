@@ -21,6 +21,9 @@ import (
 type BashParams struct {
 	Command string  `json:"command"`
 	Timeout FlexInt `json:"timeout"`
+	// Workdir runs the command from this folder (F8), so a model need not
+	// type `cd X; ...`. It must lie inside the workspace roots.
+	Workdir string `json:"workdir,omitempty"`
 	// Console and Input are the Windows console mode (gap #11): the command
 	// runs in a pseudoconsole and Input is typed into it.
 	Console bool   `json:"console,omitempty"`
@@ -284,6 +287,10 @@ func (b *bashTool) Info() ToolInfo {
 			"type":        "number",
 			"description": "Optional timeout in milliseconds (max 600000)",
 		},
+		"workdir": map[string]any{
+			"type":        "string",
+			"description": "Optional folder to run the command in, inside the project; use it instead of cd",
+		},
 	}
 	// Windows only (gap #11): the schema elsewhere does not pay for a mode
 	// that does not exist there.
@@ -432,6 +439,11 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse("missing command"), nil
 	}
 
+	workdir, werr := resolveWorkdir(params.Workdir)
+	if werr != "" {
+		return NewTextErrorResponse(werr), nil
+	}
+
 	// GORILLA OVERRIDE (2026-08-18): check the WHOLE command line, not its first
 	// word. Upstream tested `strings.Fields(cmd)[0]` against the ban list and a
 	// prefix against the safe list, while shell.go hands the entire string to
@@ -493,7 +505,11 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		// Console mode (gap #11): same permission gate as above, run in a
 		// pseudoconsole in the session's directory, its own Job Object.
 		timeout := time.Duration(params.Timeout.Int()) * time.Millisecond
-		res, cerr := shell.RunInConsole(ctx, "", params.Command, shellInstance.Cwd(), params.Input, timeout)
+		consoleDir := shellInstance.Cwd()
+		if workdir != "" {
+			consoleDir = workdir
+		}
+		res, cerr := shell.RunInConsole(ctx, "", params.Command, consoleDir, params.Input, timeout)
 		if cerr != nil {
 			return ToolResponse{}, fmt.Errorf("error executing command in a console: %w", cerr)
 		}
@@ -507,6 +523,10 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			if t, ok := translateForPowerShell(params.Command); ok {
 				run, note = t, "Note: this shell is Windows PowerShell; your command ran as: "+t+"\n"
 			}
+		}
+		if workdir != "" {
+			run = workdirPrefix(shell.IsWindowsPowerShell(), workdir) + run
+			note += "Note: ran in " + workdir + "\n"
 		}
 		var err error
 		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, run, params.Timeout.Int())
