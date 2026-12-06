@@ -399,6 +399,8 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 
 	attempts := 0
 	eventChan := make(chan ProviderEvent)
+	// See thinkbudget.go.
+	think := newThinkBudget(o.providerOptions.model.ID, modelID, local)
 
 	go func() {
 		// GORILLA (P22): before a request, until it has applied once for this model.
@@ -469,6 +471,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 							Type:    EventThinkingDelta,
 							Content: r,
 						}
+						think.add(r)
 					}
 					if choice.Delta.Content != "" {
 						eventChan <- ProviderEvent{
@@ -477,6 +480,12 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 						}
 						currentContent += choice.Delta.Content
 					}
+					if len(choice.Delta.ToolCalls) > 0 {
+						think.acted()
+					}
+				}
+				if currentContent == "" && think.spent() {
+					break
 				}
 			}
 
@@ -501,6 +510,21 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 			//   "ResourceExhausted: Worker local total request limit reached (N/...)".
 			// Closing here covers all three exits below: success, retry, error.
 			openaiStream.Close()
+			if ctx.Err() == nil && currentContent == "" && think.spent() {
+				// The same request, with the thinking closed for the model.
+				params.Messages = append(params.Messages, openai.AssistantMessage(think.close()))
+				logging.Info("thinking budget spent; the model continues without thinking", "model", modelID, "tokens", think.limit)
+				attempts--
+				continue
+			}
+			if think.closed && currentContent == "" && think.refused(err) {
+				// This server does not continue a started answer: ask as before,
+				// with no budget.
+				params.Messages = params.Messages[:len(params.Messages)-1]
+				logging.Warn("server refused a started answer; the thinking budget is off for this model", "model", modelID, "err", err)
+				attempts--
+				continue
+			}
 			if err == nil || errors.Is(err, io.EOF) {
 				// Stream completed successfully
 				//
