@@ -767,10 +767,10 @@ func withPlanDirective(agentName config.AgentName, msgHistory []message.Message)
 func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msgHistory []message.Message) (message.Message, *message.Message, error) {
 	ctx = context.WithValue(ctx, tools.SessionIDContextKey, sessionID)
 	clock := newStreamClock()
-	wireHistory := withPlanDirective(a.agentName, msgHistory)
+	wireHistory := withWireShellNames(withPlanDirective(a.agentName, msgHistory))
 	sentTools := a.visibleTools(sessionID)
 	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
-	eventChan := a.prov().StreamResponse(ctx, wireHistory, sentTools)
+	eventChan := a.prov().StreamResponse(ctx, wireHistory, withAdvertisedShell(sentTools))
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -1228,7 +1228,9 @@ func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg
 		assistantMsg.AppendContent(event.Content)
 		return a.messages.Update(ctx, *assistantMsg)
 	case provider.EventToolUseStart:
-		assistantMsg.AddToolCall(*event.ToolCall)
+		started := *event.ToolCall
+		started.Name = storedShellName(started.Name)
+		assistantMsg.AddToolCall(started)
 		return a.messages.Update(ctx, *assistantMsg)
 	// TODO: see how to handle this
 	// case provider.EventToolUseDelta:
@@ -1262,7 +1264,7 @@ func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg
 		}
 		return event.Error
 	case provider.EventComplete:
-		assistantMsg.SetToolCalls(event.Response.ToolCalls)
+		assistantMsg.SetToolCalls(storedToolCalls(event.Response.ToolCalls))
 		// GORILLA OVERRIDE (2026-08-18): if the model wrote a tool call as TEXT
 		// instead of making one, say so rather than printing the raw JSON as the
 		// answer. Labelled only, never dispatched — see leakedtoolcall.go.

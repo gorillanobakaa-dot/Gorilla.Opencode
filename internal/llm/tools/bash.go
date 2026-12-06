@@ -42,6 +42,9 @@ type bashTool struct {
 
 const (
 	BashToolName = "bash"
+	// PowerShellToolName is what the model is told the shell tool is called on
+	// Windows. Only the provider boundary uses it (agent/shellalias.go).
+	PowerShellToolName = "powershell"
 
 	DefaultTimeout  = 1 * 60 * 1000  // 1 minutes in milliseconds
 	MaxTimeout      = 10 * 60 * 1000 // 10 minutes in milliseconds
@@ -193,7 +196,15 @@ func bashDescription() string {
 		}
 	}
 
-	return fmt.Sprintf(`Executes a given %s command in a persistent shell session with optional timeout, ensuring proper handling and security measures.
+	// The Windows shell rules come FIRST: a small model reads the top of the
+	// description and skims the rest.
+	lead := ""
+	if trailer != "" {
+		lead = strings.TrimSpace(trailer) + "\n\n"
+		trailer = ""
+	}
+
+	return lead + fmt.Sprintf(`Executes a given %s command in a persistent shell session with optional timeout, ensuring proper handling and security measures.
 
 Before executing the command, please follow these steps:
 
@@ -225,7 +236,7 @@ pytest /foo/bar/tests
 </bad-example>
 
 # Git and GitHub
-When asked to commit or open a PR, use this bash tool with git and the gh CLI. Before committing, run git status/diff/log so the message matches the repo's style, then write a concise message about the "why". Stage only files relevant to the change. Never update git config, never use interactive flags (e.g. git rebase -i, git add -i), never create empty commits, and do not push to a remote unless the user asks. Return an empty response after git/gh commands — the user sees the output directly.
+When asked to commit or open a PR, use this shell tool with git and the gh CLI. Before committing, run git status/diff/log so the message matches the repo's style, then write a concise message about the "why". Stage only files relevant to the change. Never update git config, never use interactive flags (e.g. git rebase -i, git add -i), never create empty commits, and do not push to a remote unless the user asks. Return an empty response after git/gh commands — the user sees the output directly.
 %s`, shellName, bannedCommandsStr, MaxOutputLength, chainAdvice, trashGuidance(), badChain, trailer)
 }
 
