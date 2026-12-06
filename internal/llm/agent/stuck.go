@@ -134,7 +134,7 @@ func (s *stuckTracker) Record(sessionID, tool, input, result string, isError boo
 			"Sending it again will fail again. Read the error above and change the call: "+
 				"different arguments, a different tool, or tell the person what is blocking you.")
 	}
-	if n := trailingClass(h); n >= stuckWarnClass {
+	if n := trailingClass(h); n >= stuckWarnClass && trailingErrors(h) < 2 {
 		return verdictFor(n, stuckWarnClass, stuckStopClass, fmt.Sprintf(
 			"the last %d %s calls were different but all failed with the same error (%s)", n, tool, h[len(h)-1].errLine()),
 			"Changing the arguments is not fixing it. Read the error, change the approach "+
