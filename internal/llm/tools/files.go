@@ -198,6 +198,9 @@ func filesHowto(name string) ToolResponse {
 // filesAbs makes a path absolute against the working directory.
 func filesAbs(p string) string {
 	p = strings.TrimSpace(p)
+	if r, _, err := ResolvePath(p); err == nil {
+		return r
+	}
 	if !filepath.IsAbs(p) {
 		p = filepath.Join(config.WorkingDirectory(), p)
 	}

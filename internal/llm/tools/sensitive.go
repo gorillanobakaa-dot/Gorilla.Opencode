@@ -176,6 +176,11 @@ func resolveForGuard(path string) string {
 		return filepath.Clean(path)
 	}
 	if runtime.GOOS == "windows" && (strings.HasPrefix(path, "/") || strings.HasPrefix(path, `\`)) {
+		// A known Git Bash spelling (/tmp, /c/dir) is judged where the tools
+		// will really act (pathresolve.go).
+		if r, translated, err := ResolvePath(path); err == nil && translated {
+			return r
+		}
 		if vol := filepath.VolumeName(config.WorkingDirectory()); vol != "" {
 			return filepath.Clean(vol + filepath.FromSlash(path))
 		}
