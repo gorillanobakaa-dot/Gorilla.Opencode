@@ -680,6 +680,7 @@ func (s *permissionService) Deny(permission PermissionRequest) {
 				s.personDenied = make(map[string]bool)
 			}
 			s.personDenied[p.sessionID] = true
+			rememberDenial(s.rootSession(p.sessionID), permission.ToolName, permission.GrantKey, permission.SessionClass)
 			s.mu.Unlock()
 			select {
 			case p.ch <- false:
@@ -817,6 +818,20 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	autoApproved := slices.Contains(s.autoApproveSessions, root) || slices.Contains(s.autoApproveSessions, opts.SessionID)
 	fleet := s.hasFleetGrantLocked(root, opts.ToolName)
 	s.mu.RUnlock()
+
+	// F9: the person already said no to this, or to its class. Not asked again;
+	// the model reads it as the person's answer (TakePersonDenial).
+	if deniedBefore(root, opts) {
+		s.mu.Lock()
+		if s.personDenied == nil {
+			s.personDenied = make(map[string]bool)
+		}
+		s.personDenied[root] = true
+		s.mu.Unlock()
+		logging.Info("refused without asking: the person denied this before", "tool", opts.ToolName,
+			"grant_key", opts.GrantKey, "session", root)
+		return false
+	}
 
 	// GORILLA OVERRIDE (2026-10-11): the standing mode (config/permissionmode.go).
 	// See modeDecision in mode.go for plan and accept-edits; "auto" (the
