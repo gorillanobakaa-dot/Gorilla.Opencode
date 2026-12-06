@@ -72,6 +72,19 @@ func ByName(name string) (Page, bool) {
 	return Page{}, false
 }
 
+// SitrepPage is the /sitrep page: lines already built from the recorded tool
+// calls. Each line is plain text, wrapped by the page.
+func SitrepPage(lines []string) Page {
+	b := &builder{}
+	b.h("Where this conversation stands")
+	b.n("Read from the recorded tool calls and their results. No model wrote this.")
+	b.blank()
+	for _, l := range lines {
+		b.p(l)
+	}
+	return Page{Name: "sitrep", Title: "Session report", Lines: b.lines}
+}
+
 // builder collects lines.
 type builder struct{ lines []Line }
 

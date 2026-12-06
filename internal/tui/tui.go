@@ -1736,6 +1736,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// now. See infopage_route.go.
 		case "editor", "acp", "helpers", "roles", "hooks":
 			return a, a.openInfoPage(msg.Name)
+		case "sitrep":
+			return a, a.sitrepCommand()
 		// GORILLA (2026-10-10): session-to-session messaging. /peers opens a
 		// live page of the other sessions; /peers name NEW renames this one;
 		// /message NAME TEXT sends from the person. See peers.go.

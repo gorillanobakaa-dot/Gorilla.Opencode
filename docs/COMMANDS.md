@@ -55,6 +55,7 @@ cost before they start. Everything else is local.
 | `/helpers` · `/roles` | The three kinds of helper and how to ask for each. |
 | `/help` · `/commands` `/?` | This list. |
 | `/editor` · `/acp` | Use this program inside Zed or a JetBrains editor. |
+| `/sitrep` | A status report built from what was recorded, not from what the AI says. |
 
 ## Your conversation
 
@@ -467,6 +468,12 @@ Every command, what it does, and what it costs or changes.
 **Use this program inside Zed or a JetBrains editor.**
 
 Explains editor mode: Gorilla OpenCode working inside a code editor that speaks the Agent Client Protocol, such as Zed or a JetBrains editor, instead of in this window. The page has the exact lines to put in Zed's settings, says what the editor shows (each action, each permission question, the record of what ran) and what does not work there yet. Choose a provider here first; the editor uses it. Opening the page changes nothing.
+
+### `/sitrep`
+
+**A status report built from what was recorded, not from what the AI says.**
+
+Shows where this conversation stands: the last thing that worked, the last thing that failed and why, the files written, whether a build or test was attempted and how it ended, the folders and permission mode in force, and the next action. Every line is read from the recorded tool calls and their results, so it cannot claim work that was never run. Opening it changes nothing.
 
 ---
 

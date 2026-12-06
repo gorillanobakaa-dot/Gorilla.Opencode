@@ -721,6 +721,19 @@ var All = []Command{
 			"there yet. Choose a provider here first; the editor uses it. Opening " +
 			"the page changes nothing.",
 	},
+	// GORILLA (2026-12-06, F20/F24/F25): the report is built from the recorded
+	// tool calls, not from what the model says it did.
+	{
+		Name:    "sitrep",
+		Group:   GroupReference,
+		Summary: "A status report built from what was recorded, not from what the AI says.",
+		Detail: "Shows where this conversation stands: the last thing that worked, " +
+			"the last thing that failed and why, the files written, whether a build " +
+			"or test was attempted and how it ended, the folders and permission " +
+			"mode in force, and the next action. Every line is read from the " +
+			"recorded tool calls and their results, so it cannot claim work that " +
+			"was never run. Opening it changes nothing.",
+	},
 }
 
 // ByName returns the command reached by a name or alias, or nil.
