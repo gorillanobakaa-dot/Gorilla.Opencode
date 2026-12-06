@@ -726,7 +726,7 @@ var All = []Command{
 	{
 		Name:    "sitrep",
 		Group:   GroupReference,
-		Summary: "A status report built from what was recorded, not from what the AI says.",
+		Summary: "A status report read from what was recorded.",
 		Detail: "Shows where this conversation stands: the last thing that worked, " +
 			"the last thing that failed and why, the files written, whether a build " +
 			"or test was attempted and how it ended, the folders and permission " +

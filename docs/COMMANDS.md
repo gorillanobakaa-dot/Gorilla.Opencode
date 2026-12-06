@@ -55,7 +55,7 @@ cost before they start. Everything else is local.
 | `/helpers` · `/roles` | The three kinds of helper and how to ask for each. |
 | `/help` · `/commands` `/?` | This list. |
 | `/editor` · `/acp` | Use this program inside Zed or a JetBrains editor. |
-| `/sitrep` | A status report built from what was recorded, not from what the AI says. |
+| `/sitrep` | A status report read from what was recorded. |
 
 ## Your conversation
 
@@ -471,7 +471,7 @@ Explains editor mode: Gorilla OpenCode working inside a code editor that speaks 
 
 ### `/sitrep`
 
-**A status report built from what was recorded, not from what the AI says.**
+**A status report read from what was recorded.**
 
 Shows where this conversation stands: the last thing that worked, the last thing that failed and why, the files written, whether a build or test was attempted and how it ended, the folders and permission mode in force, and the next action. Every line is read from the recorded tool calls and their results, so it cannot claim work that was never run. Opening it changes nothing.
 
