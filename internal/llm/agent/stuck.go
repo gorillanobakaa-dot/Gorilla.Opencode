@@ -50,15 +50,24 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
+
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 )
 
 const (
-	stuckWarnRepeat   = 3  // identical call + identical result
-	stuckStopRepeat   = 5  //
-	stuckWarnError    = 3  // identical call, failing each time
-	stuckStopError    = 5  //
+	stuckWarnRepeat = 3 // identical call + identical result
+	stuckStopRepeat = 5 //
+	stuckWarnError  = 3 // identical call, failing each time
+	stuckStopError  = 5 //
+	// Different calls to one tool failing with the same error (F9): a small
+	// model that writes `a && b`, then `c && d`, then `e && f` never repeats a
+	// call, so the checks above never see it.
+	stuckWarnClass = 2
+	stuckStopClass = 4
+
 	stuckWarnPingPong = 6  // A B A B A B  (three full rounds)
 	stuckStopPingPong = 10 // five full rounds
 
@@ -72,6 +81,7 @@ type stuckCall struct {
 	key     string // tool + normalised arguments
 	result  string // hash of the result
 	isError bool
+	class   string // tool + error class when the call failed, "" otherwise
 }
 
 // StuckVerdict is what the tracker says about the call just recorded.
@@ -107,6 +117,7 @@ func (s *stuckTracker) Record(sessionID, tool, input, result string, isError boo
 		key:     tool + "\x00" + normaliseArguments(input),
 		result:  hashResult(result),
 		isError: isError,
+		class:   failureClass(tool, result, isError),
 	}
 
 	s.mu.Lock()
@@ -122,6 +133,12 @@ func (s *stuckTracker) Record(sessionID, tool, input, result string, isError boo
 			"the %s call has now failed %d times in a row with the same arguments", tool, n),
 			"Sending it again will fail again. Read the error above and change the call: "+
 				"different arguments, a different tool, or tell the person what is blocking you.")
+	}
+	if n := trailingClass(h); n >= stuckWarnClass && trailingErrors(h) < 2 {
+		return verdictFor(n, stuckWarnClass, stuckStopClass, fmt.Sprintf(
+			"the last %d %s calls were different but all failed with the same error (%s)", n, tool, h[len(h)-1].errLine()),
+			"Changing the arguments is not fixing it. Read the error, change the approach "+
+				"(a different tool, or a different command shape for this shell), or tell the person what is blocking you.")
 	}
 	if n := trailingRepeats(h); n >= stuckWarnRepeat {
 		return verdictFor(n, stuckWarnRepeat, stuckStopRepeat, fmt.Sprintf(
@@ -168,6 +185,58 @@ func trailingRepeats(h []stuckCall) int {
 		if h[i].key != last.key || h[i].result != last.result {
 			break
 		}
+		n++
+	}
+	return n
+}
+
+var classDigitsRe = regexp.MustCompile(`\d+`)
+
+// failureClass names the kind of failure: the tool plus the first line of the
+// result with digits folded, so "line 3" and "line 9" are one class. It is ""
+// for a call that worked, and for a failure with no text to compare (a bare
+// "no match" exit is not a loop).
+func failureClass(tool, result string, isError bool) string {
+	name := tool
+	if name == tools.PowerShellToolName {
+		name = tools.BashToolName
+	}
+	if tools.ResultStatus(name, result, isError) == "ok" {
+		return ""
+	}
+	line := ""
+	for _, l := range strings.Split(result, "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "Exit code") {
+			line = l
+			break
+		}
+	}
+	if line == "" {
+		return ""
+	}
+	line = strings.ToLower(classDigitsRe.ReplaceAllString(line, "#"))
+	if len(line) > 80 {
+		line = line[:80]
+	}
+	return tool + "\x00" + line
+}
+
+func (c stuckCall) errLine() string {
+	if i := strings.IndexByte(c.class, 0); i >= 0 {
+		return c.class[i+1:]
+	}
+	return ""
+}
+
+// trailingClass counts the most recent calls that failed with the same class.
+// A success in between ends the run, so an edit that fixes something resets it.
+func trailingClass(h []stuckCall) int {
+	if len(h) == 0 || h[len(h)-1].class == "" {
+		return 0
+	}
+	want := h[len(h)-1].class
+	n := 0
+	for i := len(h) - 1; i >= 0 && h[i].class == want; i-- {
 		n++
 	}
 	return n
