@@ -123,3 +123,13 @@ const InterruptedToolResult = "The owner pressed Esc: this tool call was STOPPED
 func DropQueued(sessionID string) int {
 	return len(TakeQueued(sessionID))
 }
+
+// NoteFolderAdded tells a model that is mid-turn about a folder the user just
+// added with /add-dir. The folder is already usable by the tools; the system
+// prompt, which also lists it, is rebuilt after the turn. It is delivered at
+// the next tool call like any steer, and it does not cancel or start a turn.
+// It returns false when the session is idle (nothing to tell: the next turn's
+// system prompt lists the folder).
+func NoteFolderAdded(a Service, sessionID, dir string) bool {
+	return QueueUserMessage(a, sessionID, "The folder "+dir+" was added to the workspace. You can read and write there from now on. Carry on with your current steps.")
+}

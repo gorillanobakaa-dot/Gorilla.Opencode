@@ -59,3 +59,18 @@ func TestSteerPrefixNeverTellsModelToDropAPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestNoteFolderAddedReachesABusyModelAndNeverAnIdleOne(t *testing.T) {
+	const session = "add-dir-note"
+	defer DropQueued(session)
+	if NoteFolderAdded(busyStub{busy: false}, session, `C:\other`) {
+		t.Fatal("an idle session needs no note")
+	}
+	if !NoteFolderAdded(busyStub{busy: true}, session, `C:\other`) {
+		t.Fatal("a busy session must be told")
+	}
+	got := TakeQueued(session)
+	if len(got) != 1 || !strings.Contains(got[0], `C:\other`) {
+		t.Fatalf("queued: %v", got)
+	}
+}

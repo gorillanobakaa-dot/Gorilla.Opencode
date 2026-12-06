@@ -43,6 +43,9 @@ type RootsChangedMsg struct {
 	// more teardown than adding an extra: the persistent bash shell holds its
 	// own cwd and must be respawned.
 	PrimaryChanged bool
+	// Added is the folder /add-dir just added. When the agent is mid-turn the
+	// model is told about it at its next tool call.
+	Added string
 }
 
 type AddDirDialog interface {
@@ -261,7 +264,8 @@ func (m *addDirDialogCmp) updateForm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.mode = addDirModeList
 		m.refresh()
 		return m, util.CmdHandler(RootsChangedMsg{
-			Info: fmt.Sprintf("added root %s", added),
+			Info:  fmt.Sprintf("added root %s", added),
+			Added: added,
 		})
 	}
 	var cmd tea.Cmd

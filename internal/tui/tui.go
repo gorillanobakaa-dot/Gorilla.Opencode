@@ -1437,6 +1437,14 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.app.ReloadCoderTools() {
 			info += deferredNote
 		}
+		// F21: a folder added while the agent works is announced to the model at
+		// its next tool call. The tools already see it; only the system prompt
+		// is rebuilt after the turn.
+		if msg.Added != "" && a.selectedSession.ID != "" {
+			if agent.NoteFolderAdded(a.app.CoderAgent, a.selectedSession.ID, msg.Added) {
+				info += ". The agent is told at its next step"
+			}
+		}
 		return a, util.ReportInfo(info)
 
 	case dialog.RunGoogleLoginMsg:
@@ -1869,6 +1877,17 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// permissions to it, tells the model it exists, and watches it for
 		// diagnostics.
 		case "add-dir", "adddir", "dirs", "roots":
+			// F21: "/add-dir <path>" adds the folder at once, even mid-turn.
+			if msg.Args != "" {
+				added, err := config.AddDir(msg.Args)
+				if err != nil {
+					return a, util.ReportError(err)
+				}
+				return a, util.CmdHandler(dialog.RootsChangedMsg{
+					Info:  fmt.Sprintf("added root %s", added),
+					Added: added,
+				})
+			}
 			a.addDirDialog.Init()
 			a.showAddDirDialog = true
 			return a, nil
