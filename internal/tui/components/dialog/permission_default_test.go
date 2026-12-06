@@ -30,7 +30,7 @@ func TestTheSelectionResetsForEachNewRequest(t *testing.T) {
 		ToolName: "bash", Action: "execute", Path: "/work", GrantKey: "rm -rf /",
 	})
 
-	if p.selectedOption != 2 {
+	if p.currentAction() != PermissionDeny {
 		t.Errorf("a new request inherited the previous answer (option %d); consent "+
 			"must be given per request", p.selectedOption)
 	}

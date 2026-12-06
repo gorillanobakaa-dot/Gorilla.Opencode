@@ -29,8 +29,8 @@ func keyPress(s string) tea.KeyMsg {
 func TestTheFamilyButtonAppearsOnlyWithASuggestionAndDenyStaysDefault(t *testing.T) {
 	p := NewPermissionDialogCmp().(*permissionDialogCmp)
 	p.SetPermissions(familyRequest())
-	if len(p.options) != 4 || p.options[2] != PermissionAllowFamily || p.options[3] != PermissionDeny {
-		t.Fatalf("options = %v, want allow, session, family, deny", p.options)
+	if len(p.options) != 5 || p.options[2] != PermissionAllowFamily || p.options[3] != PermissionTrustFolder || p.options[4] != PermissionDeny {
+		t.Fatalf("options = %v, want allow, session, family, trust folder, deny", p.options)
 	}
 	if p.currentAction() != PermissionDeny {
 		t.Fatalf("default is %v, must be Deny", p.currentAction())

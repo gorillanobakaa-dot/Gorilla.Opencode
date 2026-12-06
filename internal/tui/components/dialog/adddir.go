@@ -404,11 +404,7 @@ func (m *addDirDialogCmp) listView() string {
 	rows = append(rows,
 		base.Width(w).Render(""),
 		base.Foreground(t.TextMuted()).Width(w).
-			Render("a add / switch   d remove   c make primary   up/down move   esc close"),
-		base.Foreground(t.TextMuted()).Width(w).
-			Render("t: "+TrustFolderSentence),
-		base.Foreground(t.TextMuted()).Width(w).
-			Render("u: stop trusting the highlighted folder"),
+			Render("a add  d remove  c primary  t trust  u untrust  esc close"),
 	)
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
@@ -437,7 +433,7 @@ func (m *addDirDialogCmp) formView() string {
 	rows = append(rows,
 		base.Width(w).Render(""),
 		base.Foreground(t.TextMuted()).Width(w).
-			Render("enter: add alongside   p: make it the only root   ctrl+t: add and trust   esc: back"),
+			Render("enter: add alongside   p: make it the only root   ctrl+t: add+trust   esc: back"),
 	)
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
