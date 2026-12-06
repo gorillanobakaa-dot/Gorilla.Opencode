@@ -1,6 +1,9 @@
 package agent
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestQueueMergesAdjacentDuplicatesOnly(t *testing.T) {
 	const session = "duplicate-steer"
@@ -40,5 +43,19 @@ func TestQueueOnlyWhileBusyAndKeepsOrder(t *testing.T) {
 	}
 	if QueuedCount("s1") != 0 || len(TakeQueued("s1")) != 0 {
 		t.Fatal("a taken message must be delivered once")
+	}
+}
+
+func TestSteerPrefixNeverTellsModelToDropAPlan(t *testing.T) {
+	low := strings.ToLower(SteerPrefix)
+	for _, bad := range []string{"plan", "drop", "discard", "abandon", "ignore"} {
+		if strings.Contains(low, bad) {
+			t.Fatalf("steer prefix must not mention %q: %s", bad, SteerPrefix)
+		}
+	}
+	for _, want := range []string{"The user sent this while you worked.", "Do what it says now.", "do not delete or rewrite any file because of it"} {
+		if !strings.Contains(SteerPrefix, want) {
+			t.Fatalf("steer prefix lost %q", want)
+		}
 	}
 }
