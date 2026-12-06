@@ -70,7 +70,7 @@ func TestShellRenameOffLeavesEverythingAlone(t *testing.T) {
 
 func TestPowerShellNameDoesNotResolveWhenRenameOff(t *testing.T) {
 	withRename(t, false)
-	idx, _, _ := findTool([]toolNamer{nameOnlyTool{"bash"}}, "powershell")
+	idx, _, _ := findTool([]toolNamer{toolInfoNamer{nameOnlyTool{"bash"}}}, "powershell")
 	if idx >= 0 {
 		t.Fatal("findTool must stay exact")
 	}
