@@ -184,6 +184,9 @@ func (a *agent) getTools() []tools.BaseTool {
 // one map lookup.
 func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
 	all := a.getTools()
+	if smallProfileOn() {
+		return smallProfileTools(all)
+	}
 	if !config.LoadoutEnabled(config.ToolSearchComponentID) {
 		return all
 	}
