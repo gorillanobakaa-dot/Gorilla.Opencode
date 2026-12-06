@@ -48,6 +48,21 @@ type RootsChangedMsg struct {
 	Added string
 }
 
+// TrustFolderSentence is the whole of what the trust choice grants. The same
+// words are shown in the permission dialog and in /add-dir.
+const TrustFolderSentence = "Trust this folder: read, write, edit and run in it without asking, for this session"
+
+// TrustedFolders lists the folders trusted for the open conversation. The app
+// sets it; the dialog only shows it.
+var TrustedFolders = func() []string { return nil }
+
+// TrustFolderMsg asks the app to trust (or stop trusting) a folder. Only a key
+// press in this dialog sends it; nothing the model says can.
+type TrustFolderMsg struct {
+	Dir    string
+	Revoke bool
+}
+
 type AddDirDialog interface {
 	tea.Model
 	layout.Bindings
@@ -64,6 +79,7 @@ const addDirDialogWidth = 76
 
 type addDirKeyMap struct {
 	Up, Down, Add, Remove, Promote, Escape, Submit, Cancel, Narrow key.Binding
+	Trust, Untrust, TrustTyped key.Binding
 }
 
 // Arrow keys only for navigation — `-`/`+`/`[`/`]` are awkward or hidden on
@@ -75,6 +91,10 @@ var addDirKeys = addDirKeyMap{
 	Remove:  key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "remove")),
 	Promote: key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "make primary (/cd)")),
 	Escape:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "close")),
+	Trust:   key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "trust this folder")),
+	Untrust: key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "stop trusting")),
+	// ctrl+t in the add form adds the typed path and trusts it in one step.
+	TrustTyped: key.NewBinding(key.WithKeys("ctrl+t"), key.WithHelp("ctrl+t", "add and trust")),
 	Submit:  key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
 	Cancel:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
 	// GORILLA OVERRIDE: `p` in the add form makes the typed path the PRIMARY root
@@ -103,6 +123,10 @@ func (m *addDirDialogCmp) Init() tea.Cmd {
 	m.formErr = ""
 	m.refresh()
 	return nil
+}
+
+func pathEqualFold(a, b string) bool {
+	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
 }
 
 func (m *addDirDialogCmp) refresh() {
@@ -171,6 +195,18 @@ func (m *addDirDialogCmp) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case key.Matches(msg, addDirKeys.Add):
 		m.openForm()
+
+	case key.Matches(msg, addDirKeys.Trust):
+		if len(m.roots) == 0 {
+			return m, nil
+		}
+		return m, util.CmdHandler(TrustFolderMsg{Dir: m.roots[m.selectedIdx]})
+
+	case key.Matches(msg, addDirKeys.Untrust):
+		if len(m.roots) == 0 {
+			return m, nil
+		}
+		return m, util.CmdHandler(TrustFolderMsg{Dir: m.roots[m.selectedIdx], Revoke: true})
 
 	case key.Matches(msg, addDirKeys.Remove):
 		if len(m.roots) == 0 {
@@ -247,6 +283,28 @@ func (m *addDirDialogCmp) updateForm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		return m, m.narrowTo(dir)
+
+	case key.Matches(msg, addDirKeys.TrustTyped):
+		dir := strings.TrimSpace(m.input.Value())
+		if dir == "" {
+			m.formErr = "enter a path"
+			return m, nil
+		}
+		added, err := config.AddDir(dir)
+		if err != nil {
+			// Already a root is fine: trusting it is still what was asked.
+			if _, ok := config.RootFor(dir); !ok {
+				m.formErr = err.Error()
+				return m, nil
+			}
+			added = dir
+		}
+		m.mode = addDirModeList
+		m.refresh()
+		return m, tea.Batch(
+			util.CmdHandler(RootsChangedMsg{Info: fmt.Sprintf("added root %s", added), Added: added}),
+			util.CmdHandler(TrustFolderMsg{Dir: added}),
+		)
 
 	case key.Matches(msg, addDirKeys.Submit):
 		dir := strings.TrimSpace(m.input.Value())
@@ -328,6 +386,11 @@ func (m *addDirDialogCmp) listView() string {
 		if selected {
 			rowStyle = rowStyle.Background(t.Primary()).Foreground(t.Background()).Bold(true)
 		}
+		for _, tf := range TrustedFolders() {
+			if pathEqualFold(tf, root) {
+				label += " TRUSTED"
+			}
+		}
 		rows = append(rows, rowStyle.Render(fmt.Sprintf("  %-9s %s", label, truncatePath(root, w-14))))
 
 		detail := describeRoot(root)
@@ -342,6 +405,10 @@ func (m *addDirDialogCmp) listView() string {
 		base.Width(w).Render(""),
 		base.Foreground(t.TextMuted()).Width(w).
 			Render("a add / switch   d remove   c make primary   up/down move   esc close"),
+		base.Foreground(t.TextMuted()).Width(w).
+			Render("t: "+TrustFolderSentence),
+		base.Foreground(t.TextMuted()).Width(w).
+			Render("u: stop trusting the highlighted folder"),
 	)
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
@@ -370,7 +437,7 @@ func (m *addDirDialogCmp) formView() string {
 	rows = append(rows,
 		base.Width(w).Render(""),
 		base.Foreground(t.TextMuted()).Width(w).
-			Render("enter: add alongside   p: make it the only root   esc: back"),
+			Render("enter: add alongside   p: make it the only root   ctrl+t: add and trust   esc: back"),
 	)
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
