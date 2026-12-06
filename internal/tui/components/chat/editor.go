@@ -517,6 +517,9 @@ var controlCommands = map[string]bool{
 	"context": true, "loadout": true, "tokens": true,
 }
 
+// addDirWords are the typed names of /add-dir (see commands/registry.go).
+var addDirWords = map[string]bool{"add-dir": true, "adddir": true, "dirs": true, "roots": true}
+
 // yoloWords are the typed names of /yolo (see commands/registry.go).
 var yoloWords = map[string]bool{"yolo": true, "auto": true, "autopilot": true, "goal": true}
 
@@ -544,6 +547,11 @@ func isLiveCommand(word, args string) bool {
 	case word == "compact" || word == "summarize" || word == "summarise":
 		return a == ""
 	case word == "clear" || word == "new":
+		return true
+	// F21: /add-dir (with or without a path) only changes the folder list and
+	// sends nothing to the model, so it runs mid-turn. It takes effect at the
+	// next tool call; a provider rebuild is deferred like /context.
+	case addDirWords[word]:
 		return true
 	}
 	return false
@@ -593,7 +601,7 @@ func (m *editorCmp) send() tea.Cmd {
 			m.rememberSent(text)
 			return util.ReportInfo(fmt.Sprintf("Queued (%d): the agent gets it at its next step. esc cancels the turn.", agent.QueuedCount(m.session.ID)))
 		}
-		return util.ReportWarn("Agent is working. esc cancels it. /yolo, /yolo off, /clear, /model, /context and /tasks still work.")
+		return util.ReportWarn("Agent is working. esc cancels it. These work now: /yolo, /plan, /add-dir, /clear, /context and /tasks.")
 	}
 
 	value := m.textarea.Value()

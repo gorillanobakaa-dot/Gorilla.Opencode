@@ -48,3 +48,14 @@ func TestLiveCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestAddDirRunsMidTurnWithAndWithoutAPath(t *testing.T) {
+	for _, w := range []string{"add-dir", "adddir", "dirs", "roots"} {
+		if !isLiveCommand(w, "") || !isLiveCommand(w, `C:\other`) {
+			t.Errorf("/%s must run while the agent works", w)
+		}
+	}
+	if isLiveCommand("cd", `C:\other`) {
+		t.Error("/cd narrows the workspace; it still waits for an idle agent")
+	}
+}
