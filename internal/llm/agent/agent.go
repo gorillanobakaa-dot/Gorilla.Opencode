@@ -770,7 +770,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	wireHistory := withWireShellNames(withPlanDirective(a.agentName, msgHistory))
 	sentTools := a.visibleTools(sessionID)
 	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
-	eventChan := a.prov().StreamResponse(ctx, wireHistory, withAdvertisedShell(sentTools))
+	wireTools := withAdvertisedShell(sentTools)
+	captureRequest(a.agentName, a.prov().Model(), sessionID, wireHistory, wireTools)
+	eventChan := a.prov().StreamResponse(ctx, wireHistory, wireTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
