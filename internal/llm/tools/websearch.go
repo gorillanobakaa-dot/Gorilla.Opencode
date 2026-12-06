@@ -1044,7 +1044,7 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	}
 	source := strings.ToLower(strings.TrimSpace(params.Source))
 	if source == "" {
-		source = "scholar"
+		source = defaultSearchSource(params.Query, webRouteAvailable())
 	}
 	n := params.MaxResults
 	if n <= 0 {
