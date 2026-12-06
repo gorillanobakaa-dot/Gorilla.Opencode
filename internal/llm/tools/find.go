@@ -314,6 +314,23 @@ func isWorkingPython3(path string, preArgs []string) bool {
 	return strings.Contains(text, "Python 3")
 }
 
+var pathPfindCurrent sync.Map // path -> bool, so --help runs once per binary
+
+// pathPfindIsCurrent reports whether the pfind at path accepts the flags the
+// find tool passes. Running its --help is the test; the answer is cached.
+func pathPfindIsCurrent(path string) bool {
+	if v, ok := pathPfindCurrent.Load(path); ok {
+		return v.(bool)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := osutil.HideWindow(exec.CommandContext(ctx, path, "--help")).CombinedOutput()
+	ok := err == nil && strings.Contains(string(out), "--max-depth") &&
+		strings.Contains(string(out), "--max-columns")
+	pathPfindCurrent.Store(path, ok)
+	return ok
+}
+
 func findPfindPath() (string, []string, error) {
 	if env := os.Getenv("GORILLA_PFIND"); env != "" {
 		st, err := os.Stat(env)
@@ -329,7 +346,10 @@ func findPfindPath() (string, []string, error) {
 	if p, err := toolbox.Path("pfind"); err == nil {
 		return p, nil, nil
 	}
-	if p, err := exec.LookPath("pfind"); err == nil {
+	// A pfind on PATH may predate the flags this tool passes (--max-depth,
+	// --max-columns): then every search fails with "unrecognized arguments".
+	// Such a copy is skipped and the embedded engine, which matches this code, runs.
+	if p, err := exec.LookPath("pfind"); err == nil && pathPfindIsCurrent(p) {
 		return p, nil, nil
 	}
 	python, preArgs, err := findPythonExe()
