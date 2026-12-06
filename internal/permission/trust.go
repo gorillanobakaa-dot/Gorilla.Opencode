@@ -124,6 +124,7 @@ func ForgetTrust(sessionID string) {
 	trusted.mu.Lock()
 	delete(trusted.dirs, sessionID)
 	trusted.mu.Unlock()
+	forgetDenials(sessionID)
 }
 
 // CanOfferTrust is whether the permission dialog may show the trust choice for
