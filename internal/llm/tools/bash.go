@@ -526,8 +526,7 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		}
 		if workdir != "" {
 			run = workdirPrefix(shell.IsWindowsPowerShell(), workdir) + run
-			note += "Note: ran in " + workdir + "
-"
+			note += "Note: ran in " + workdir + "\n"
 		}
 		var err error
 		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, run, params.Timeout.Int())
