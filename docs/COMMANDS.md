@@ -196,6 +196,8 @@ This is the important one. The AI searches and reads inside your working folder,
 
 Adds a second (or third) folder alongside your main one — useful when a change spans two projects. Each folder you add is more for the AI to search, so add only what you need. To move to a single folder instead of adding one, use /cd.
 
+Type /add-dir followed by a path to add it at once. It works while the AI is busy: the folder is usable from its next tool call and the AI is told about it; the turn is not stopped or queued.
+
 ### `/init`
 
 **Write the project notes file the AI reads first.**
