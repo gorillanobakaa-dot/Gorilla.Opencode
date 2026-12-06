@@ -20,6 +20,9 @@ import (
 // thing: GORILLA_LOCAL_TRIM=0 (the program never reads or sends anything for
 // this; it is one environment variable).
 //
+// The same answer selects the short shell and find descriptions
+// (tools/brief.go, 2026-12-06).
+//
 // Deferral already refuses to cost more than it saves (agent.deferralStillPays),
 // keeps the stable tools first so a discovery does not break the cached prefix
 // (tools.VisibleTools), and is shown in /context, so nothing here is hidden.

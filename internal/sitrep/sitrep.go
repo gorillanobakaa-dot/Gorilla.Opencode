@@ -66,7 +66,7 @@ type Report struct {
 	Build       string
 }
 
-var buildWords = []string{"build", "cargo check", "cargo test", "go test", "go vet", "emerge", "pytest", "npm test", "make", "cmake", "tsc", "dotnet test"}
+var buildWords = []string{"build", "cargo check", "cargo test", "go test", "go vet", "project test", "emerge", "pytest", "npm test", "make", "cmake", "tsc", "dotnet test"}
 
 // Build reads the messages of one session.
 func Build(env Env, msgs []message.Message) Report {

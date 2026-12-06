@@ -6,6 +6,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 )
 
 // GORILLA (P22): what the local trim saves on the first request, counted the
@@ -31,13 +32,13 @@ func TestLocalTrimShrinksTheFirstRequest(t *testing.T) {
 		config.ResetLoadout()
 	})
 
-	measure := func() (tools, promptTokens int) {
+	measure := func() (schemas, promptTokens int) {
 		all := CoderAgentTools(nil, nil, nil, nil, nil)
 		ag := &agent{tools: all}
 		for _, tl := range ag.visibleTools("p22-session") {
-			tools += toolTokens(tl)
+			schemas += toolTokens(tl)
 		}
-		return tools, len(prompt.GetAgentPrompt(config.AgentCoder, models.ProviderLocal)) / 4
+		return schemas, len(prompt.GetAgentPrompt(config.AgentCoder, models.ProviderLocal)) / 4
 	}
 
 	// Deferral ships on, so BEFORE switches the row off as the owner would.
@@ -52,6 +53,15 @@ func TestLocalTrimShrinksTheFirstRequest(t *testing.T) {
 		beforeTools, beforePrompt, beforeTools+beforePrompt)
 	t.Logf("AFTER  (local trim):           tool schemas %d + prompt %d = %d tokens on the first request",
 		afterTools, afterPrompt, afterTools+afterPrompt)
+	for _, tl := range (&agent{tools: CoderAgentTools(nil, nil, nil, nil, nil)}).visibleTools("p22-session") {
+		i := tl.Info()
+		if n := len(i.Description); (i.Name == tools.BashToolName || i.Name == tools.FindToolName) && n > 2200 {
+			t.Errorf("%s is sent to a local model with %d characters of description", i.Name, n)
+		}
+		if i.Name == tools.BashToolName && (len(i.Required) != 1 || i.Parameters["command"] == nil) {
+			t.Errorf("the short description lost the parameters: %v", i.Parameters)
+		}
+	}
 	if afterTools+afterPrompt >= beforeTools+beforePrompt {
 		t.Fatalf("the trim must shrink the first request: %d -> %d", beforeTools+beforePrompt, afterTools+afterPrompt)
 	}
