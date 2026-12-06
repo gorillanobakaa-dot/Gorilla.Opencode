@@ -239,3 +239,13 @@ func TestListedCommandsAreRegisteredDispatchedAndExplained(t *testing.T) {
 		}
 	}
 }
+
+// F20/F24/F25: /sitrep is typed, dispatched and documented.
+func TestSitrepIsDispatchedAndDocumented(t *testing.T) {
+	if ByName("sitrep") == nil {
+		t.Fatal("/sitrep is not in the reference")
+	}
+	if !slices.Contains(dispatchedNames(t), "sitrep") {
+		t.Fatal("/sitrep is in the reference but the TUI does not dispatch it")
+	}
+}
