@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -1285,6 +1286,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if payload.Error != nil {
 			a.isCompacting = false
 			a.compactAfterTurn = false
+			// GORILLA OVERRIDE (2026-12-06): a turn stopped for going round in
+			// circles opens the /sitrep page by itself, unless the person is
+			// already reading something.
+			var stuck *agent.StuckError
+			if errors.As(payload.Error, &stuck) && !a.showInfoPage {
+				return a, tea.Batch(util.ReportError(payload.Error), a.sitrepCommand())
+			}
 			return a, util.ReportError(payload.Error)
 		}
 

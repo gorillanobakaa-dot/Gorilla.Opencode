@@ -423,6 +423,24 @@ func (b *bashTool) bashPermissionRequest(sessionID, command string, v bashVerdic
 	}
 }
 
+// RunsWithoutAsking reports whether Run would start this exact command now with
+// no question to the person: it only reads, or a grant already covers it.
+// Anything that cannot be undone, deletes for good or is a hard stop is false.
+func (b *bashTool) RunsWithoutAsking(sessionID, command string) bool {
+	v := bashGateVerdict(command)
+	if v.Banned != "" || v.Irreversible != "" || v.HardStop != "" || v.PermanentDelete != "" {
+		return false
+	}
+	if v.ReadOnly {
+		return true
+	}
+	q := b.bashPermissionRequest(sessionID, command, v)
+	return b.permissions.IsCovered(permission.PermissionRequest{
+		SessionID: q.SessionID, ToolName: q.ToolName, Action: q.Action, Path: q.Path,
+		GrantKey: q.GrantKey, Egress: q.Egress, Irreversible: q.Irreversible, HardStop: q.HardStop,
+	})
+}
+
 func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error) {
 	var params BashParams
 	if err := UnmarshalToolInput(call.Input, &params); err != nil {

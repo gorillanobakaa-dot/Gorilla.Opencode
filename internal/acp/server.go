@@ -485,7 +485,7 @@ func (st *turnState) finish(result agent.AgentEvent) map[string]any {
 			stop = "cancelled"
 		default:
 			st.update(map[string]any{"sessionUpdate": "agent_message_chunk",
-				"content": textBlock("\n\n" + result.Error.Error() + "\n")})
+				"content": textBlock("\n\n" + stopText(result.Error) + "\n")})
 		}
 	} else {
 		switch result.Message.FinishReason() {
@@ -673,4 +673,14 @@ func clipResult(s string) string {
 		return s
 	}
 	return string(r[:max]) + fmt.Sprintf("\n[... %d more characters not shown]", len(r)-max)
+}
+
+// stopText is the error for the editor. A turn stopped for repeating itself
+// carries the report of what was done so far.
+func stopText(err error) string {
+	var stuck *agent.StuckError
+	if errors.As(err, &stuck) && stuck.Report != "" {
+		return stuck.Reason + "\n\n" + stuck.Report
+	}
+	return err.Error()
 }

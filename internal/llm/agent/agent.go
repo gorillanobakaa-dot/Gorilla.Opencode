@@ -21,6 +21,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/permission"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/session"
+	"github.com/opencode-ai/opencode/internal/sitrep"
 )
 
 // Common errors
@@ -965,6 +966,18 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 			// refusal does not end the turn: the model is told and may adapt,
 			// and each later call is gated on its own. See hooks.go.
 			if refusal := a.runBeforeToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input); refusal != "" {
+				// The refusal may hold the right command; see corrected.go.
+				if res, ok := a.runCorrection(ctx, sessionID, tool, tools.ToolCall{
+					ID: toolCall.ID, Name: toolCall.Name, Input: toolCall.Input}, refusal); ok {
+					toolResults[i] = message.ToolResult{
+						ToolCallID: toolCall.ID,
+						Content:    res.Content,
+						Metadata:   res.Metadata,
+						IsError:    res.IsError,
+					}
+					ran[i] = true
+					continue
+				}
 				ran[i] = false // the user's gate said no; the model did not loop
 				toolResults[i] = message.ToolResult{
 					ToolCallID: toolCall.ID,
@@ -1143,7 +1156,7 @@ out:
 		// person can pick up from here. Only the next round trip is not made.
 		logging.Warn("turn stopped: the model was repeating itself",
 			"session", sessionID, "agent", string(a.agentName), "reason", stuckStop)
-		return assistantMsg, &msg, &StuckError{Reason: stuckStop}
+		return assistantMsg, &msg, &StuckError{Reason: stuckStop, Report: a.stopReport(sessionID)}
 	}
 
 	return assistantMsg, &msg, err
@@ -1151,7 +1164,22 @@ out:
 
 // StuckError ends a turn in which the model was going round in circles. Its
 // text is written for the person, not for a log.
-type StuckError struct{ Reason string }
+type StuckError struct {
+	Reason string
+	// Report is the /sitrep of the conversation at the stop, "" when the
+	// record could not be read. Front ends show it without being asked.
+	Report string
+}
+
+// stopReport builds the report from the recorded calls. No model is asked: the
+// one that was just stopped is the last to ask what happened.
+func (a *agent) stopReport(sessionID string) string {
+	msgs, err := a.messages.List(context.Background(), sessionID)
+	if err != nil || len(msgs) == 0 {
+		return ""
+	}
+	return strings.Join(sitrep.Build(sitrep.Env{}, msgs).Lines(), "\n")
+}
 
 func (e *StuckError) Error() string { return e.Reason }
 
