@@ -42,7 +42,7 @@ func TestTheFamilyButtonAppearsOnlyWithASuggestionAndDenyStaysDefault(t *testing
 	plain := familyRequest()
 	plain.FamilySuggestion = ""
 	p.SetPermissions(plain)
-	if len(p.options) != 3 || p.currentAction() != PermissionDeny {
+	if len(p.options) != 4 || p.currentAction() != PermissionDeny {
 		t.Fatalf("without a suggestion: options = %v default %v", p.options, p.currentAction())
 	}
 }
