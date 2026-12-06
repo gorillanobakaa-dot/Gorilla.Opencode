@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/diff"
 	"github.com/opencode-ai/opencode/internal/history"
 	"github.com/opencode-ai/opencode/internal/logging"
@@ -130,10 +129,11 @@ func (e *editTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse("file_path is required"), nil
 	}
 
-	if !filepath.IsAbs(params.FilePath) {
-		wd := config.WorkingDirectory()
-		params.FilePath = filepath.Join(wd, params.FilePath)
+	resolvedEdit, _, rerr := ResolvePath(params.FilePath)
+	if rerr != nil {
+		return NewTextErrorResponse(rerr.Error()), nil
 	}
+	params.FilePath = resolvedEdit
 
 	var response ToolResponse
 	var err error

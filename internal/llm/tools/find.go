@@ -425,8 +425,9 @@ func (f *findTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	if searchPath == "" {
 		searchPath = config.WorkingDirectory()
 	}
-	if !filepath.IsAbs(searchPath) {
-		searchPath = filepath.Join(config.WorkingDirectory(), searchPath)
+	searchPath, _, rerr := ResolvePath(searchPath)
+	if rerr != nil {
+		return NewTextErrorResponse(rerr.Error()), nil
 	}
 	if _, err := os.Stat(searchPath); err != nil {
 		return NewTextErrorResponse(fmt.Sprintf("path does not exist: %s", searchPath)), nil
