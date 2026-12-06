@@ -81,10 +81,10 @@ func TestTrustIsRevocableAndRefusesWideFolders(t *testing.T) {
 }
 
 func TestTrustChoiceIsNotOfferedForRedLines(t *testing.T) {
-	if CanOfferTrust(PermissionRequest{Path: "C:\\x", Irreversible: "gone"}) {
+	if (PermissionRequest{Path: "C:\\x", Irreversible: "gone"}).CanOfferTrust() {
 		t.Fatal("an irreversible request must not offer the choice")
 	}
-	if !CanOfferTrust(PermissionRequest{Path: "C:\\x\\y.go", GrantKey: "C:\\x\\y.go"}) {
+	if !(PermissionRequest{Path: "C:\\x\\y.go", GrantKey: "C:\\x\\y.go"}).CanOfferTrust() {
 		t.Fatal("an ordinary request may offer it")
 	}
 }
