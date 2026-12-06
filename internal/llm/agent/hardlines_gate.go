@@ -126,6 +126,19 @@ func hardlinesVerdict(out string) (deny bool, reason string) {
 	return false, ""
 }
 
+// hardlinesRefusal words a refusal. When the hook's reason already carries a
+// command ("Copy this:") or words ("Do this:"), only the fact that the tool
+// was not run is added: a second, longer instruction beside it contradicts it
+// and a small model cannot tell which to follow (F11). A reason with neither
+// keeps the general guidance.
+func hardlinesRefusal(tool, why string) string {
+	if strings.Contains(why, "Copy this:") || strings.Contains(why, "Do this:") {
+		return fmt.Sprintf("%s (Fieldkit hard lines): %s The %s tool was NOT run.", HookRefusedPrefix, why, tool)
+	}
+	return fmt.Sprintf("%s (Fieldkit hard lines): %s The %s tool was NOT run. Do not retry another way: use `fieldkit ship push` to push, `fieldkit size recycle PATH` to delete, and never read credential files.",
+		HookRefusedPrefix, why, tool)
+}
+
 // runHardlinesGate returns "" when the call may run, else the refusal text.
 func (a *agent) runHardlinesGate(ctx context.Context, sessionID, tool, input string) string {
 	claudeTool := hardlinesToolName(tool)
@@ -155,8 +168,7 @@ func (a *agent) runHardlinesGate(ctx context.Context, sessionID, tool, input str
 	o := runHook(ctx, h, env, string(payload))
 	if deny, why := hardlinesVerdict(o.output); deny {
 		logging.Warn("hard-lines gate refused the call", "tool", tool, "reason", why, "agent", string(a.agentName))
-		return fmt.Sprintf("%s (Fieldkit hard lines): %s The %s tool was NOT run. Do not retry another way: use `fieldkit ship push` to push, `fieldkit size recycle PATH` to delete, and never read credential files.",
-			HookRefusedPrefix, why, tool)
+		return hardlinesRefusal(tool, why)
 	}
 	if !o.passed() {
 		why := fmt.Sprintf("exit code %d", o.exitCode)
