@@ -503,7 +503,7 @@ func claimWarningLine(msg message.Message, msgIndex int, allMessages []message.M
 	}
 	turn := append([]message.Message{}, app.LastTurn(allMessages, msgIndex)...)
 	turn[len(turn)-1] = msg // the copy being rendered may be newer than the list's
-	return app.ClaimWarningLine(app.ClaimWarning(turn))
+	return app.ClaimWarningLine(app.ClaimWarningIn(allMessages[:msgIndex+1-len(turn)], turn))
 }
 
 func findToolResponse(toolCallID string, futureMessages []message.Message) *message.ToolResult {

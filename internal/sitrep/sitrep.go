@@ -148,7 +148,12 @@ func isBuild(s *Step) bool {
 	if s.Tool != tools.BashToolName && s.Tool != tools.PowerShellToolName {
 		return false
 	}
-	low := strings.ToLower(s.Summary)
+	return IsBuildCommand(s.Summary)
+}
+
+// IsBuildCommand reports whether a shell command builds or tests something.
+func IsBuildCommand(command string) bool {
+	low := strings.ToLower(command)
 	for _, w := range buildWords {
 		if strings.Contains(low, w) {
 			return true
