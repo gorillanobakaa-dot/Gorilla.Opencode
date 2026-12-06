@@ -373,7 +373,14 @@ func (s *permissionService) IsCovered(p PermissionRequest) bool {
 		}
 	}
 	s.mu.RUnlock()
-	return s.familyCovers(root, p.ToolName, p.Action, p.Path, p.GrantKey, p.Irreversible, p.Egress)
+	if s.familyCovers(root, p.ToolName, p.Action, p.Path, p.GrantKey, p.Irreversible, p.Egress) {
+		return true
+	}
+	// F22: a folder the person trusted for this conversation (trust.go).
+	return loadMandate() == nil && trustCovers(root, CreatePermissionRequest{
+		SessionID: p.SessionID, ToolName: p.ToolName, Action: p.Action, Path: p.Path,
+		GrantKey: p.GrantKey, Egress: p.Egress, Irreversible: p.Irreversible, HardStop: p.HardStop,
+	})
 }
 
 // familyCovers reports whether an "Allow family" answer covers this request.
@@ -921,6 +928,14 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 		logging.Info("covered by a fleet grant approved for this run",
 			"tool", permission.ToolName, "action", permission.Action,
 			"grant_key", permission.GrantKey, "session", root)
+		return true
+	}
+
+	// F22: a folder the person trusted for this conversation. Reached only after
+	// plan mode and the red lines above; never under a job mandate.
+	if mand == nil && trustCovers(root, opts) {
+		logging.Info("covered by a trusted folder", "tool", permission.ToolName,
+			"action", permission.Action, "path", permission.Path, "session", root)
 		return true
 	}
 

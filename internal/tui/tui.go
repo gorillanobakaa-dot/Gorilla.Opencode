@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -1160,6 +1161,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.app.Permissions.GrantPersistant(msg.Permission)
 		case dialog.PermissionAllowFamily:
 			a.app.Permissions.GrantFamily(msg.Permission, msg.Family)
+		case dialog.PermissionTrustFolder:
+			a.app.Permissions.Grant(msg.Permission)
+			cmd = a.trustFolder(msg.Permission.Path, false)
 		case dialog.PermissionDeny:
 			a.app.Permissions.Deny(msg.Permission)
 		case dialog.PermissionYolo:
@@ -1365,6 +1369,10 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.CloseAddDirDialogMsg:
 		a.showAddDirDialog = false
 		return a, nil
+
+	// F22: trust or stop trusting a folder. Only a key press can send this.
+	case dialog.TrustFolderMsg:
+		return a, a.trustFolder(msg.Dir, msg.Revoke)
 
 	case dialog.CloseExportDialogMsg:
 		a.showExportDialog = false
@@ -1877,6 +1885,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// permissions to it, tells the model it exists, and watches it for
 		// diagnostics.
 		case "add-dir", "adddir", "dirs", "roots":
+			// F22: "/add-dir trust <path>", "/add-dir untrust <path>" and
+			// "/add-dir trusted" (the visible list).
+			if sub, rest, _ := strings.Cut(msg.Args, " "); strings.EqualFold(sub, "trust") ||
+				strings.EqualFold(sub, "untrust") || strings.EqualFold(sub, "trusted") {
+				if strings.EqualFold(sub, "trusted") {
+					list := permission.TrustedFolders(a.selectedSession.ID)
+					if len(list) == 0 {
+						return a, util.ReportInfo("No folder is trusted in this conversation. /add-dir trust <path> trusts one.")
+					}
+					return a, util.ReportInfo("Trusted in this conversation: " + strings.Join(list, "; ") + ". /add-dir untrust <path> revokes one.")
+				}
+				return a, a.trustFolder(strings.TrimSpace(rest), strings.EqualFold(sub, "untrust"))
+			}
 			// F21: "/add-dir <path>" adds the folder at once, even mid-turn.
 			if msg.Args != "" {
 				added, err := config.AddDir(msg.Args)
@@ -1888,6 +1909,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					Added: added,
 				})
 			}
+			sid := a.selectedSession.ID
+			dialog.TrustedFolders = func() []string { return permission.TrustedFolders(sid) }
 			a.addDirDialog.Init()
 			a.showAddDirDialog = true
 			return a, nil
@@ -1969,6 +1992,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				a.app.CoderAgent.Cancel(old)
 				agent.DropQueued(old)
 				a.app.Permissions.RevokeAutoApprove(old)
+				permission.ForgetTrust(old)
 			}
 			a.selectedSession = session.Session{}
 			a.isCompacting = false
@@ -3617,6 +3641,29 @@ func (a *appModel) runLogout() tea.Cmd {
 		}
 		return logoutDoneMsg{}
 	}
+}
+
+// trustFolder trusts (or stops trusting) a folder for the open conversation and
+// says so. It works mid-turn: the next permission question sees the change.
+// Only the person's key press or typed command reaches it.
+func (a appModel) trustFolder(dir string, revoke bool) tea.Cmd {
+	sid := a.selectedSession.ID
+	if revoke {
+		clean := dir
+		if abs, err := filepath.Abs(dir); err == nil {
+			clean = abs
+		}
+		if permission.UntrustFolder(sid, clean) {
+			return util.ReportInfo("Stopped trusting " + clean + ". It asks again from the next tool call.")
+		}
+		return util.ReportWarn(clean + " was not trusted in this conversation.")
+	}
+	clean, err := permission.TrustFolder(sid, dir)
+	if err != nil {
+		return util.ReportWarn(err.Error())
+	}
+	return util.ReportInfo("Trusted " + clean + " for this session: read, write, edit and run in it without asking. " +
+		"Irreversible actions, credential files and plan mode still ask. /add-dir untrust " + clean + " revokes it.")
 }
 
 // deferredNote says what is and is not live during a turn: the tool list is read
