@@ -66,8 +66,8 @@ func IsStopWord(text string) bool {
 
 // SteerPrefix marks a message typed while the agent worked. The model reads it
 // at the next tool boundary and must answer it before going on.
-const SteerPrefix = "[OWNER STEER] The user sent this while you worked. Follow it now. " +
-	"It changes your current steps only. The steering notice itself does not authorize deleting or rewriting files.\n"
+const SteerPrefix = "[OWNER STEER] The user sent this while you worked. Do what it says now. " +
+	"It changes your current steps only; do not delete or rewrite any file because of it.\n"
 
 // toolSlot is the tool call a session is running right now, so Esc can stop
 // that one call and leave the run alive.
