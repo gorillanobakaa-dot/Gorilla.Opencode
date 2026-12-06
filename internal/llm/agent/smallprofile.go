@@ -17,7 +17,9 @@ package agent
 // Limits already enforced by the harness and shown in /sitrep: the retry
 // budget is the stuck detector (warn at 2, stop at 4 failures of one class);
 // the project root is the first workspace root and every write outside it
-// asks. A reasoning-token budget is NOT enforced here.
+// asks. The reasoning budget is enforced by the provider for every model on this
+// machine (provider/thinkbudget.go), and so are the short descriptions
+// (tools/brief.go): neither takes a tool away, so neither needs this switch.
 
 import (
 	"os"

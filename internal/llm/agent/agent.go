@@ -175,7 +175,17 @@ func (a *agent) getTools() []tools.BaseTool {
 	return a.tools
 }
 
-// visibleTools is what actually goes on the wire.
+// visibleTools is what actually goes on the wire. A model on this machine gets
+// the short descriptions (tools/brief.go) with the rest of the local trim.
+func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
+	sent := a.chosenTools(sessionID)
+	if smallProfileOn() || config.LocalTrimActive() {
+		return tools.WithBriefDescriptions(sent)
+	}
+	return sent
+}
+
+// chosenTools is which tools are sent.
 //
 // The filter sits here, above every provider, because deferral for a local
 // endpoint means NOT SENDING the schema -- there is no server to do it for us.
@@ -183,7 +193,7 @@ func (a *agent) getTools() []tools.BaseTool {
 //
 // Off by default, in which case this returns the full set unchanged and costs
 // one map lookup.
-func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
+func (a *agent) chosenTools(sessionID string) []tools.BaseTool {
 	all := a.getTools()
 	if smallProfileOn() {
 		return smallProfileTools(all)
@@ -960,6 +970,18 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 				logging.Warn("tool call carried parameters the tool does not declare",
 					"tool", toolCall.Name, "unknown", unknown, "agent", string(a.agentName))
 			}
+			// `project build` and the like become the real command here, before
+			// the hooks and the permission question. See tools/project.go.
+			projectRan := ""
+			if tool.Info().Name == tools.BashToolName {
+				var answer string
+				toolCall.Input, projectRan, answer = tools.ExpandProject(toolCall.Input)
+				if answer != "" {
+					toolResults[i] = message.ToolResult{ToolCallID: toolCall.ID, Content: answer,
+						IsError: strings.HasPrefix(answer, "Nothing was run")}
+					continue
+				}
+			}
 			// GORILLA OVERRIDE (2026-10-09): the user's before_tool hooks may
 			// refuse this call; a refused call is not run. Keyed on the
 			// RESOLVED name, so a repaired name cannot slip past a filter. A
@@ -1117,6 +1139,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 				Content:    toolResult.Content,
 				Metadata:   toolResult.Metadata,
 				IsError:    toolResult.IsError,
+			}
+			if projectRan != "" {
+				toolResults[i].Content += "\n\nnote: the command that ran is: " + projectRan
 			}
 			// The note travels with the RESULT, not to the log: a log line is not
 			// something the model can read, and the model is who needs to know.
