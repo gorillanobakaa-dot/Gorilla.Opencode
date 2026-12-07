@@ -1071,10 +1071,10 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	// trains them to approve without reading, and the answer would be the same
 	// whichever button they pressed. §3: prefer refusing over inventing state.
 	//
-	// Only refuse when BOTH routes are gone: a configured SearXNG, or lynx on
-	// PATH. lynx is a Recommends of the package, so in practice this fires only
-	// for someone who removed it.
-	if source == "web" && searxngEndpoint() == "" && lynxPath() == "" && !builtinReaderEnabled() {
+	// Only refuse when every route is gone (webRouteAvailable). lynx is a
+	// Recommends of the package, so in practice this fires only for someone who
+	// removed it.
+	if source == "web" && !webRouteAvailable() {
 		return NewTextErrorResponse(searxngSetup()), nil
 	}
 
@@ -1129,10 +1129,21 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 		// the same engines, and lynx is the one measured against them.
 		if searxngEndpoint() != "" {
 			chosen = []backend{{"SearXNG", t.searchSearxNG}}
-		} else if lynxPath() != "" {
+			break
+		}
+		if lynxPath() != "" {
 			chosen = []backend{{"lynx", t.searchLynx}}
-		} else {
+		} else if builtinReaderEnabled() {
 			chosen = []backend{{"built-in reader", t.searchBuiltin}}
+		}
+		// GORILLA (2026-12-07): never instead of a SearXNG. Someone who set one
+		// up chose that the public engines do not see their address.
+		if gorillaWebPath() != "" {
+			older := backend{}
+			if len(chosen) > 0 {
+				older = chosen[0]
+			}
+			chosen = []backend{{"Gorilla.Web", gorillaWebThen(older.name, older.fn)}}
 		}
 	case "scholar":
 		chosen = []backend{{"OpenAlex", t.searchOpenAlex}}
@@ -1285,6 +1296,9 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 func webSearchConsent(source, query string) string {
 	var b strings.Builder
 	b.WriteString("**Allowing web search for this session.** Worth ten seconds now, and then you are not asked again.\n\n")
+	if source == "web" && searxngEndpoint() == "" && gorillaWebPath() != "" {
+		source = "public search engines (" + gorillaWebEngines + ", and those of the older route when these refuse)"
+	}
 	fmt.Fprintf(&b, "**What happens.** Search terms go to %s and the results come back as text.\n\n", source)
 	b.WriteString("**What it can reach.** The open web, through that one search service. Nothing on this machine: no files, no commands, no keys, no history.\n\n")
 	b.WriteString("**What you cannot take back.** A term that has left the machine has left it, and terms are written by the model from what it is working on, so they can carry details of your conversation.\n\n")

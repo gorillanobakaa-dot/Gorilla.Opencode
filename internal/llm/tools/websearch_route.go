@@ -14,5 +14,5 @@ func defaultSearchSource(webOK bool) string {
 
 // webRouteAvailable reports whether source: web can be searched here at all.
 func webRouteAvailable() bool {
-	return searxngEndpoint() != "" || lynxPath() != "" || builtinReaderEnabled()
+	return searxngEndpoint() != "" || gorillaWebPath() != "" || lynxPath() != "" || builtinReaderEnabled()
 }

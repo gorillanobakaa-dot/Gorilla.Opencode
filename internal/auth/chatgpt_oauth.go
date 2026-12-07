@@ -344,7 +344,7 @@ func (c *ChatGPTCreds) Ensure(ctx context.Context) (string, error) {
 		return c.AccessToken, nil
 	}
 	if c.RefreshToken == "" {
-		return "", fmt.Errorf("ChatGPT sign-in has expired and there is no refresh token; run: gorilla-opencode login --chatgpt")
+		return "", fmt.Errorf("%w: ChatGPT sign-in has expired and there is no refresh token; run: gorilla-opencode login --chatgpt", ErrSignInRefused)
 	}
 
 	form := url.Values{}
@@ -466,6 +466,10 @@ func postChatGPTToken(ctx context.Context, form url.Values) (*tokenResponse, err
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return nil, err
+	}
+	if signInRefused(resp.StatusCode) {
+		return nil, fmt.Errorf("%w: token endpoint returned %d: %s",
+			ErrSignInRefused, resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("token endpoint returned %d: %s",

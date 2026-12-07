@@ -266,7 +266,7 @@ func (c *GeminiCreds) Ensure(ctx context.Context) (string, error) {
 		return c.AccessToken, nil
 	}
 	if c.RefreshToken == "" {
-		return "", fmt.Errorf("session expired and no refresh token; run 'gorilla-opencode login' again")
+		return "", fmt.Errorf("%w: session expired and no refresh token; run 'gorilla-opencode login' again", ErrSignInRefused)
 	}
 	form := url.Values{}
 	form.Set("client_id", geminiOAuthClientID)
@@ -298,6 +298,9 @@ func postToken(ctx context.Context, form url.Values) (*tokenResponse, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if signInRefused(resp.StatusCode) {
+		return nil, fmt.Errorf("%w: token endpoint returned HTTP %d", ErrSignInRefused, resp.StatusCode)
+	}
 	var tok tokenResponse
 	if err := json.NewDecoder(resp.Body).Decode(&tok); err != nil {
 		return nil, err

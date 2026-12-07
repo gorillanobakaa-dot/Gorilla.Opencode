@@ -6,6 +6,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -325,9 +326,9 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 			Secret:      true,
 			// Refuse a value that cannot be an NVIDIA key BEFORE it is saved.
 			// See checkNIMKey.
-			Check: checkNIMKey,
-			Configured:  nimReady,
-			Active:      curEndpoint == nimName,
+			Check:      checkNIMKey,
+			Configured: nimReady,
+			Active:     curEndpoint == nimName,
 		},
 		// Everything else that costs nothing: your own machine, then free keys.
 		//
@@ -526,6 +527,23 @@ func reopenProviderPortal() error {
 	return nil
 }
 
+// savedSignInRefused renews a saved sign-in when it is due, and reports whether
+// the provider refused it, so that Enter asks for a new one only then.
+func savedSignInRefused[C interface {
+	Ensure(context.Context) (string, error)
+}](ctx context.Context, load func() (C, error)) bool {
+	creds, err := load()
+	if err == nil {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		if _, err = creds.Ensure(ctx); !errors.Is(err, auth.ErrSignInRefused) {
+			return false // valid, or not known because the network is down
+		}
+	}
+	fmt.Println("\nThe saved sign-in is no longer accepted. Sign in again in the browser.")
+	return true
+}
+
 // applyPortalChoice turns a selection into saved credentials and agent models.
 func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 	if prov, ok := paidKeyProviders[c.ID]; ok && c.CostAccepted {
@@ -535,7 +553,7 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 	}
 	switch c.ID {
 	case "antigravity":
-		if c.SignIn {
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadAntigravityCreds) {
 			if err := runAntigravityLogin(ctx); err != nil {
 				return err
 			}
@@ -593,7 +611,7 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "chatgpt":
-		if c.SignIn {
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadChatGPTCreds) {
 			if err := runChatGPTPortalLogin(ctx); err != nil {
 				return err
 			}
@@ -634,7 +652,7 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "google-oauth":
-		if c.SignIn {
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadGeminiCreds) {
 			if err := runGoogleLogin(ctx, ""); err != nil {
 				return err
 			}

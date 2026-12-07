@@ -335,7 +335,7 @@ func (c *AntigravityCreds) Ensure(ctx context.Context) (string, error) {
 		return c.AccessToken, nil
 	}
 	if c.RefreshToken == "" {
-		return "", fmt.Errorf("Antigravity session expired and no refresh token; sign in again")
+		return "", fmt.Errorf("%w: Antigravity session expired and no refresh token; sign in again", ErrSignInRefused)
 	}
 	form := url.Values{}
 	form.Set("client_id", antigravityClientID)

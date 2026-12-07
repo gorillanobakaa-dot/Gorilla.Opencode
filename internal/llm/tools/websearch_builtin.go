@@ -83,6 +83,12 @@ func WebSearchStatus() []string {
 	} else {
 		lines = append(lines, "[i] web search: no SearXNG configured (\"searxngURL\" in config.json or "+searxngEnvVar+")")
 	}
+	if p := gorillaWebPath(); p != "" {
+		routes++
+		lines = append(lines, "[ok] web search and pages: Gorilla.Web at "+p+" (sends search terms to "+gorillaWebEngines+")")
+	} else {
+		lines = append(lines, "[i] web search and pages: Gorilla.Web not installed, or off ("+gorillaWebEnvVar+")")
+	}
 	if p := lynxPath(); p != "" {
 		routes++
 		lines = append(lines, "[ok] web search: lynx at "+p)
@@ -96,7 +102,7 @@ func WebSearchStatus() []string {
 		lines = append(lines, "[i] web search: built-in reader off (\"webSearchBuiltin\": true in config.json, or "+webReaderEnvVar+"=builtin)")
 	}
 	if routes == 0 {
-		lines = append(lines, "[!] web search: source=web is OFF (none of the three above); the scholarly sources still work")
+		lines = append(lines, "[!] web search: source=web is OFF (none of the routes above); the scholarly sources still work")
 	}
 	return lines
 }
