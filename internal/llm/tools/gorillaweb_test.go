@@ -149,8 +149,7 @@ func TestGorillaWebAsksBingBeforeItSettlesForMarginalia(t *testing.T) {
 					return []byte(`{"status":"RATE_LIMITED","detail":"d"}`), nil
 				}
 			}
-			return []byte(`{"status":"OK","url":"search:` + engine + `","blocks":[{"kind":"link","text":"1. ` + engine + `
-https://a.b/"}]}`), nil
+			return []byte(`{"status":"OK","url":"search:` + engine + `","blocks":[{"kind":"link","text":"1. ` + engine + `\nhttps://a.b/"}]}`), nil
 		}
 		want := "marginalia"
 		if bingWorks {
