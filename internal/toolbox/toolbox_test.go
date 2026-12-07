@@ -331,9 +331,9 @@ func TestGorillaWebIsPinnedOnAllSystems(t *testing.T) {
 		t.Fatal(err)
 	}
 	for key, want := range map[string]string{
-		"windows-amd64/gorilla-web.exe": "58ad5fc0e46f714dca3fe183f7dc7c78878f1647ae412799ac6e60a363953865",
-		"linux-amd64/gorilla-web":       "1c616a020ac3e9687fd9bece68821e0767e555383e1962281d5019bf36b6965a",
-		"darwin-amd64/gorilla-web":      "9e1c093bd02370882efc741e5e407556bff76b4b9ebb856c864349c7ce542fe5",
+		"windows-amd64/gorilla-web.exe": "146e80991a0321349929c7f7e8e42c1eb207220596062153760e7b3ced7d5084",
+		"linux-amd64/gorilla-web":       "f54076096f7516b9c263176dca2ac8555c1b698b20ed07c8ad2cb294b367cf14",
+		"darwin-amd64/gorilla-web":      "ecb03866e0ad82d4d7e8bf314511c1811607504d760d78bff8ff45b570218189",
 	} {
 		if pins[key] != want {
 			t.Errorf("%s: pinned %q, expected %q", key, pins[key], want)
