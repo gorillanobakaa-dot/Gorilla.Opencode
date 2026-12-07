@@ -87,10 +87,9 @@ hand-build search URLs for publisher sites; most block automated access and
 return 403.
 
 source:
-  web                the open web, via a self-hosted SearXNG. Only available if
-                     one is configured; if it is not, this tool SAYS SO and you
-                     must ask the user rather than guess a URL.
-  scholar (default)  OpenAlex — all disciplines, ~250M works
+  web (default)      the open web: pages, documentation, weather, prices, news.
+                     The last lines here say whether this machine has it.
+  scholar            OpenAlex — all disciplines, ~250M works
   medical            Europe PMC — indexes MEDLINE/PubMed
   preprints          bioRxiv, medRxiv and other preprints, via Europe PMC's
                      preprint index. NOT PEER REVIEWED — say so whenever you
@@ -118,8 +117,7 @@ Results tagged FREE LEGAL FULL TEXT cost nothing to read. Prefer them, and say
 when a paper is purchase-only — never leave someone assuming they must pay while
 an open copy exists.
 
-There is no built-in Google/Bing/DuckDuckGo and there never will be; source: web
-is the user's own private SearXNG.
+There is no built-in Google/Bing/DuckDuckGo and there never will be.
 
 If a search fails or returns nothing, SAY SO. A plausible citation that turns
 out to be a different paper is worse than an empty result.
@@ -344,12 +342,20 @@ func searxngEndpoint() string {
 // built at startup, so it can simply say which world it is in: when SearXNG
 // is configured, searching is free, private and encouraged; when it is not,
 // the honest refusal text stands.
+//
+// GORILLA FIX (2026-12-07): it asked about SearXNG only. With lynx installed and
+// working, every model was told that the web is NOT configured, and a live one
+// answered a weather question with papers about Bucharest.
 func webSearchDescription() string {
-	if searxngEndpoint() != "" {
+	if webRouteAvailable() {
+		route := "through public search engines, which see the query"
+		if searxngEndpoint() != "" {
+			route = "a private SearXNG"
+		}
 		return webSearchDescriptionBase + `
 
-source: web IS CONFIGURED on this machine (a private SearXNG). Searches are
-free, private, need no API key, and cost only their result tokens. USE THEM.
+source: web IS CONFIGURED on this machine (` + route + `). Searches are
+free, need no API key, and cost only their result tokens. USE THEM.
 Search instead of guessing whenever the answer could have changed since your
 training data or you are not certain: an unfamiliar error message, an exact
 CLI flag, a library or API you half-remember, version numbers, release notes,
@@ -374,7 +380,7 @@ func (t *webSearchTool) Info() ToolInfo {
 			},
 			"source": map[string]any{
 				"type":        "string",
-				"description": "Which index to search. Defaults to scholar. 'web' needs a self-hosted SearXNG.",
+				"description": "Which index to search. Defaults to web when this machine has it, else scholar.",
 				"enum":        webSearchSources,
 			},
 			"max_results": map[string]any{
@@ -1044,7 +1050,7 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	}
 	source := strings.ToLower(strings.TrimSpace(params.Source))
 	if source == "" {
-		source = defaultSearchSource(params.Query, webRouteAvailable())
+		source = defaultSearchSource(webRouteAvailable())
 	}
 	n := params.MaxResults
 	if n <= 0 {

@@ -384,8 +384,26 @@ func (t *webSearchTool) searchLynx(ctx context.Context, q string, n int) ([]sear
 		return nil, fmt.Errorf("lynx is not installed")
 	}
 	return t.searchTextEngines(ctx, q, n, "lynx", func(ctx context.Context, target string) (string, error) {
-		return runLynx(ctx, bin, target)
+		return t.lynxOrReader(ctx, bin, target)
 	})
+}
+
+// lynxOrReader renders one results page with lynx and, when lynx fails, with the
+// built-in reader. lynx 2.9.3 for Windows misreads the names in some valid
+// certificates ("host(www.ecosia.org)!=cert(>)") and refuses the site: on
+// 2026-12-07 Ecosia and Marginalia were unreachable that way. The reader checks
+// the certificate itself, so nothing is accepted that should not be. No new
+// channel opens: it is the same engine and the same query lynx was sending.
+func (t *webSearchTool) lynxOrReader(ctx context.Context, bin, target string) (string, error) {
+	dump, err := runLynx(ctx, bin, target)
+	if err == nil {
+		return dump, nil
+	}
+	text, rerr := t.fetchAsText(ctx, target)
+	if rerr != nil {
+		return text, fmt.Errorf("lynx: %v; built-in reader: %w", err, rerr)
+	}
+	return text, nil
 }
 
 // searchTextEngines runs the engine list through one renderer (lynx, or the
