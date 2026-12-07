@@ -401,6 +401,14 @@ func (t *webSearchTool) searchLynx(ctx context.Context, q string, n int) ([]sear
 	})
 }
 
+// isCaptchaPage reports whether an engine asked for a captcha instead of
+// answering. Such a page has links of its own: on 2026-12-07 Brave's link to the
+// Tor manual was returned as the one result, and no other engine was tried. A
+// page with several results is an answer, even when the search is about captchas.
+func isCaptchaPage(dump string, hits int) bool {
+	return hits < 3 && strings.Contains(strings.ToLower(dump), "captcha")
+}
+
 // lynxNeverConnected reports whether what lynx printed is a failed connection
 // and not a page.
 func lynxNeverConnected(dump string) bool {
@@ -452,14 +460,14 @@ func (t *webSearchTool) searchTextEngines(ctx context.Context, q string, n int, 
 			continue
 		}
 		hits := parseLynxDump(dump, e.ownHost, n)
+		if isCaptchaPage(dump, len(hits)) {
+			tried = append(tried, e.name+" (asked for a captcha: it is refusing automatic searches for now)")
+			continue
+		}
 		if len(hits) == 0 {
 			// The important case. A blocked engine can answer 200 with a
 			// plausible page - a CAPTCHA, a "no results" shell - so "it did not
 			// error" proves nothing. Zero extracted results IS the failure.
-			if strings.Contains(strings.ToLower(dump), "captcha") {
-				tried = append(tried, e.name+" (asked for a captcha: it is refusing automatic searches for now)")
-				continue
-			}
 			tried = append(tried, fmt.Sprintf("%s (answered %d bytes, no results found in it)",
 				e.name, len(dump)))
 			continue
