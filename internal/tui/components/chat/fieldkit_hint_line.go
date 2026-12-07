@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/opencode-ai/opencode/internal/message"
@@ -35,7 +36,10 @@ func fieldkitHintLine(msg message.Message) string {
 					if strings.Contains(l, "[RECIPE") {
 						id += " (recipe)"
 					}
-					ids = append(ids, id)
+					// a pipeline and a build recipe may share a name: shown once
+					if !slices.Contains(ids, id) {
+						ids = append(ids, id)
+					}
 				}
 			}
 		}

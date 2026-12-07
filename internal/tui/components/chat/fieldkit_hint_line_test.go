@@ -53,3 +53,13 @@ func TestTheFieldkitHintIsDrawnAsOneLine(t *testing.T) {
 		t.Errorf("the person's own text was drawn as a hint: %q", l)
 	}
 }
+
+func TestARepeatedNameIsShownOnce(t *testing.T) {
+	msg := message.Message{Role: message.User, Parts: []message.ContentPart{
+		message.TextContent{Text: "firfox bild windos"},
+		message.TextContent{Text: fieldkitHintPrefix + " that match]\n- firefox-windows [pipeline] x\n- firefox-windows [build] y\n"},
+	}}
+	if got, want := fieldkitHintLine(msg), "Fieldkit tools offered to the AI: firefox-windows"; got != want {
+		t.Fatalf("line %q, want %q", got, want)
+	}
+}

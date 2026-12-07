@@ -121,6 +121,16 @@ var All = []Command{
 			"again and no helpers are sent out.",
 	},
 	{
+		Name:    "find",
+		Group:   GroupTuning,
+		Args:    "[what you want]",
+		Summary: "Say what you want; see what this computer can do.",
+		Detail: "Opens Fieldkit's search in this terminal. Write what you want in everyday words, " +
+			"for example /find my computer is slow, or only /find to choose from a list. " +
+			"It uses no model and sends nothing anywhere. Nothing that changes your computer " +
+			"runs without asking you first. It needs Fieldkit on this computer.",
+	},
+	{
 		Name:    "arsenal",
 		Aliases: []string{"tools"},
 		Group:   GroupTuning,

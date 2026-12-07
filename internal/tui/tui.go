@@ -1750,6 +1750,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// /message NAME TEXT sends from the person. See peers.go.
 		case "peers":
 			return a, a.peersCommand(msg.Args)
+		case "find":
+			return a, findCommand(msg.Args)
 		case "message":
 			return a, a.messageCommand(msg.Args)
 		case "arsenal", "tools":
