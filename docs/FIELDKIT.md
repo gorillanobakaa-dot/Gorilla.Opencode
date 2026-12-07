@@ -95,7 +95,7 @@ The version flag is optional. A second run redoes only the stages whose inputs c
 
 ## Gorilla.Web, when it is installed
 
-`web_fetch` (markdown and text, without a selector) and `web_search` with `source: web` ask `gorilla-web` first. When it is missing, fails or finds nothing, the routes described below and in the search tool do the work, as before. A configured SearXNG is always used instead of it for searches. When only Marginalia answered, the older search route is asked too and its results are preferred.
+`web_fetch` (markdown and text, without a selector) and `web_search` with `source: web` ask `gorilla-web` first. When it is missing, fails or finds nothing, the routes described below and in the search tool do the work, as before. A configured SearXNG is always used instead of it for searches. When only Marginalia answered, the older search route is asked, then Bing, and their results are preferred.
 
 - **Who learns what:** the site of a page sees a normal request from this computer. The words of a search go to DuckDuckGo, Brave, Google, Marginalia or Bing, in that order, until one answers. Nothing else is sent.
 - **On this computer:** the program keeps the pages it read in its own cache folder. It runs the scripts of a page that has little text without them, inside its own process, which is not a sandbox. `"webFetchBrowserOff": true` turns the scripts off.

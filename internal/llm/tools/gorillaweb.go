@@ -151,11 +151,12 @@ func gorillaWebFetch(ctx context.Context, target string, links bool) (text strin
 	return text, append(notes, a.Notes...), a.Next != nil, nil
 }
 
-// searchGorillaWeb returns the results and the engine that gave them.
-func searchGorillaWeb(ctx context.Context, q string, n int) ([]searchHit, string, error) {
+// searchGorillaWeb returns the results and the engine that gave them. provider is
+// one of the program's own, or "auto" for each in turn.
+func searchGorillaWeb(ctx context.Context, q string, n int, provider string) ([]searchHit, string, error) {
 	// No leading dash, so that the words cannot be read as an option.
 	q = strings.TrimLeft(strings.Join(strings.Fields(q), " "), "- ")
-	a, err := askGorillaWeb(ctx, "search", q, "--limit", strconv.Itoa(min(n, 20)), "--max-tokens", "20000")
+	a, err := askGorillaWeb(ctx, "search", q, "--limit", strconv.Itoa(min(n, 20)), "--provider", provider, "--max-tokens", "20000")
 	if err != nil {
 		return nil, "", err
 	}
@@ -196,13 +197,17 @@ type webSearchFunc func(context.Context, string, int) ([]searchHit, error)
 //
 // Marginalia answers any words, also with pages that have nothing to do with
 // them: measured 2026-12-07, "vremea maine Cluj" gave a poet's biography. When it
-// is the only engine that answered, the older route is asked too, and its results
-// are the ones kept if it has any.
+// is the only engine that answered, the older route is asked, then Bing (which the
+// program asks last), and Marginalia's results are kept only when both have none.
 func gorillaWebThen(olderName string, older webSearchFunc) webSearchFunc {
 	return func(ctx context.Context, q string, n int) ([]searchHit, error) {
-		hits, engine, err := searchGorillaWeb(ctx, q, n)
-		if older == nil || (err == nil && engine != "marginalia") {
-			return hits, err
+		hits, engine, err := searchGorillaWeb(ctx, q, n, "auto")
+		if err == nil && engine != "marginalia" {
+			return hits, nil
+		}
+		if older == nil {
+			older = func(context.Context, string, int) ([]searchHit, error) { return nil, errors.New("not installed") }
+			olderName = "older route"
 		}
 		more, olderErr := older(ctx, q, n)
 		switch {
@@ -214,6 +219,10 @@ func gorillaWebThen(olderName string, older webSearchFunc) webSearchFunc {
 			}
 			return more, nil
 		case err == nil:
+			if bing, _, bingErr := searchGorillaWeb(ctx, q, n, "bing"); bingErr == nil {
+				addSearchWarning(ctx, "the results below are from bing")
+				return bing, nil
+			}
 			return hits, nil
 		case olderErr == nil:
 			olderErr = errors.New("no results")

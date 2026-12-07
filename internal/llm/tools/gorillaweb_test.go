@@ -39,10 +39,10 @@ const oldRoutePage = "<html><body><p>" + "The older route read this page. The ol
 
 func TestWebFetchReadsThroughGorillaWeb(t *testing.T) {
 	serveHTML(t, oldRoutePage)
-	calls := withGorillaWeb(t, `{"status":"PARTIAL","url":"https://example.com/b","title":"T","notes":["a note"],
+	calls := withGorillaWeb(t, `{"status":"PARTIAL","url":"http://example.com/b","title":"T","notes":["a note"],
 		"blocks":[{"kind":"text","text":"new words"},{"kind":"code","lang":"go","text":"x := 1"}],"next":"abc:1.0"}`, nil)
-	got := fetchWith(t, `{"url":"https://example.com/a"}`).Content
-	for _, want := range []string{"# T\n\nnew words", "```go\nx := 1\n```", "read by Gorilla.Web", "final address https://example.com/b", "a note", "rest was NOT read"} {
+	got := fetchWith(t, `{"url":"http://example.com/a"}`).Content
+	for _, want := range []string{"# T\n\nnew words", "```go\nx := 1\n```", "read by Gorilla.Web", "final address http://example.com/b", "a note", "rest was NOT read"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in:\n%s", want, got)
 		}
@@ -51,7 +51,7 @@ func TestWebFetchReadsThroughGorillaWeb(t *testing.T) {
 		t.Errorf("calls %v, answer:\n%s", *calls, got)
 	}
 	t.Setenv(browserFallbackEnvVar, "0")
-	fetchWith(t, `{"url":"https://example.com/a","format":"text"}`)
+	fetchWith(t, `{"url":"http://example.com/a","format":"text"}`)
 	if last := strings.Join((*calls)[1], " "); !strings.Contains(last, "--js off") || strings.Contains(last, "--links") {
 		t.Errorf("scripts switched off, text asked: %s", last)
 	}
@@ -65,14 +65,14 @@ func TestWebFetchFallsBackFromGorillaWeb(t *testing.T) {
 		"a refusal":            {`{"status":"HTTP_ERROR","detail":"503","retryable":true}`, "HTTP_ERROR 503", errors.New("exit status 1")},
 		"a crash":              {"", "exit status 3", errors.New("exit status 3")},
 		"not JSON":             {"hello", "unreadable output", nil},
-		"no text":              {`{"status":"OK","url":"https://example.com/a","blocks":[]}`, "no readable text", nil},
+		"no text":              {`{"status":"OK","url":"http://example.com/a","blocks":[]}`, "no readable text", nil},
 		"a private address":    {`{"status":"OK","url":"http://127.0.0.1/x","blocks":[{"kind":"text","text":"secret"}]}`, "refused address", nil},
 		"no address it was at": {`{"status":"OK","blocks":[{"kind":"text","text":"secret"}]}`, "refused address", nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			serveHTML(t, oldRoutePage)
 			withGorillaWeb(t, c.out, c.err)
-			got := fetchWith(t, `{"url":"https://example.com/a"}`)
+			got := fetchWith(t, `{"url":"http://example.com/a"}`)
 			if got.IsError || !strings.Contains(got.Content, "The older route read this page") ||
 				!strings.Contains(got.Content, c.says) || strings.Contains(got.Content, "secret") {
 				t.Errorf("answer:\n%s", got.Content)
@@ -83,8 +83,8 @@ func TestWebFetchFallsBackFromGorillaWeb(t *testing.T) {
 
 func TestWebFetchLeavesRawAndNarrowedPagesToTheOlderRoute(t *testing.T) {
 	serveHTML(t, oldRoutePage)
-	calls := withGorillaWeb(t, `{"status":"OK","url":"https://example.com/a","blocks":[{"kind":"text","text":"new"}]}`, nil)
-	for _, in := range []string{`{"url":"https://example.com/a","format":"html"}`, `{"url":"https://example.com/a","selector":"p"}`} {
+	calls := withGorillaWeb(t, `{"status":"OK","url":"http://example.com/a","blocks":[{"kind":"text","text":"new"}]}`, nil)
+	for _, in := range []string{`{"url":"http://example.com/a","format":"html"}`, `{"url":"http://example.com/a","selector":"p"}`} {
 		if got := fetchWith(t, in); !strings.Contains(got.Content, "older route") {
 			t.Errorf("%s:\n%s", in, got.Content)
 		}
@@ -134,6 +134,31 @@ func TestGorillaWebSearchThenTheOlderRoute(t *testing.T) {
 		}
 		if a := (*calls)[0]; a[1] != "provider bing go" || a[3] != "20" {
 			t.Errorf("%s: arguments %q", c.name, a)
+		}
+	}
+}
+
+// Marginalia answered, the older route is blocked or not there: Bing is asked.
+func TestGorillaWebAsksBingBeforeItSettlesForMarginalia(t *testing.T) {
+	for _, bingWorks := range []bool{true, false} {
+		withGorillaWeb(t, "", nil)
+		runGorillaWeb = func(_ context.Context, _ string, args ...string) ([]byte, error) {
+			engine := "marginalia"
+			if slices.Contains(args, "bing") {
+				if engine = "bing"; !bingWorks {
+					return []byte(`{"status":"RATE_LIMITED","detail":"d"}`), nil
+				}
+			}
+			return []byte(`{"status":"OK","url":"search:` + engine + `","blocks":[{"kind":"link","text":"1. ` + engine + `
+https://a.b/"}]}`), nil
+		}
+		want := "marginalia"
+		if bingWorks {
+			want = "bing"
+		}
+		hits, err := gorillaWebThen("", nil)(context.Background(), "vremea", 8)
+		if err != nil || len(hits) != 1 || hits[0].Title != want {
+			t.Errorf("bing works %v: %v %v", bingWorks, hits, err)
 		}
 	}
 }
