@@ -93,7 +93,7 @@ func TestTheHintSaysHowToUseWhatItNames(t *testing.T) {
 		t.Errorf("offered what the model cannot reach:\n%s", h)
 	}
 	if h := hint(t, firefox, true, true); !strings.Contains(h, "- firefox-windows [build-recipe] ") ||
-		!strings.Contains(h, "Read first: `fieldkit emerge plan firefox-windows`") {
+		!strings.Contains(h, "Read first: `fieldkit emerge plan firefox-windows`") || strings.Contains(h, "fieldkit_") {
 		t.Errorf("build recipe:\n%s", h)
 	}
 	if h := hint(t, tv, false, false); h != "" {

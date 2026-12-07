@@ -714,7 +714,7 @@ func (a *agent) createUserMessage(ctx context.Context, sessionID, content string
 	// GORILLA (2026-10-19): the main conversation gets the Fieldkit tools that
 	// fit the request beside it, as its own part (see fieldkit_hint.go).
 	if a.agentName == config.AgentCoder {
-		if hint := fieldkitHint(content); hint != "" {
+		if hint := fieldkitHint(sessionID, content); hint != "" {
 			parts = append(parts, message.TextContent{Text: hint})
 		}
 	}
