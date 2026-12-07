@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "fieldkit_commit": "b6dcc056",
+ "fieldkit_commit": "db61cb68",
  "tools": [
   {
    "id": "academic-accessed",
@@ -9767,7 +9767,7 @@
   },
   {
    "id": "web-search",
-   "title": "A web search through the engines Gorilla OpenCode uses (Brave, Ecosia, Mojeek, Marginalia): plain HTTP, an installed browser when blocked; results as title, url, snippet",
+   "title": "A web search: Gorilla.Web when installed (DuckDuckGo, Brave, Seznam and more), else Brave, Ecosia, Mojeek, Marginalia by plain HTTP or an installed browser; results as title, url, snippet",
    "trust": "carded",
    "safety": "reversible",
    "online": true,

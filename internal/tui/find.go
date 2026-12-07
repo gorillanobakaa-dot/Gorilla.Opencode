@@ -1,0 +1,58 @@
+package tui
+
+// GORILLA (2026-12-07): /find opens Fieldkit's own search in this terminal, so a
+// person has the same Find here as in a terminal: everyday sentences, their
+// language, one decision at a time. The model's hint (internal/fieldkit) is a
+// separate thing; the person never saw a search of their own.
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/opencode-ai/opencode/internal/tui/util"
+)
+
+// findArgs: the person's words stay words; "--" keeps one that starts with a
+// dash from being read as an option.
+func findArgs(typed string) []string {
+	words := strings.Fields(typed)
+	if len(words) == 0 {
+		return []string{"find"}
+	}
+	return append([]string{"find", "--"}, words...)
+}
+
+// findExec uses the process's own console, not the reader bubbletea offers:
+// Fieldkit asks questions only when it sees a real terminal.
+type findExec struct{ cmd *exec.Cmd }
+
+func (f findExec) Run() error {
+	f.cmd.Stdin, f.cmd.Stdout, f.cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	err := f.cmd.Run()
+	fmt.Fprint(os.Stdout, "\nPress Enter to go back to the chat. ")
+	_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
+	return err
+}
+
+func (findExec) SetStdin(io.Reader)  {}
+func (findExec) SetStdout(io.Writer) {}
+func (findExec) SetStderr(io.Writer) {}
+
+func findCommand(typed string) tea.Cmd {
+	path, err := exec.LookPath("fieldkit")
+	if err != nil {
+		return util.ReportWarn("/find needs Fieldkit, and it is not on this computer.")
+	}
+	return tea.Exec(findExec{cmd: exec.Command(path, findArgs(typed)...)}, func(err error) tea.Msg {
+		// 3 is Fieldkit's "something was found to fix", not a failure.
+		if exit, ok := err.(*exec.ExitError); err == nil || (ok && exit.ExitCode() == 3) {
+			return nil
+		}
+		return util.InfoMsg{Type: util.InfoTypeError, Msg: "Find stopped: " + err.Error()}
+	})
+}
