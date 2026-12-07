@@ -696,8 +696,8 @@ func researchMethod(steps int, doctrine string) string {
 %s
    - web_search: these sources work with no key:
      %s.
-     source web is the user's private search
-     engine; the tool says if it is missing. Start with one or two BROAD
+     source web is the open web; the tool
+     says if it is missing. Start with one or two BROAD
      queries to map the ground, then narrow. Short queries beat long ones.
    - web_fetch: read a page you already have the address of.
    If a term returns nothing, try its synonyms and neighbouring terms before
@@ -822,7 +822,7 @@ func (r *researchTool) infoBase() tools.ToolInfo {
 			"and cost; an open-ended investigation or one where being wrong is expensive = 7+ and consider " +
 			"mode=supervised. Over-spawning is the main way this tool wastes the user's money.\n\n" +
 			"Helpers carry the find tool (local search: ranked, with context lines) and web_search " +
-			fmt.Sprintf("(%d sources that need no key, plus the user's private SearXNG when configured), and follow a ",
+			fmt.Sprintf("(%d sources that need no key, plus the open web when this machine has a route to it), and follow a ",
 				len(tools.KeylessSearchSources())) +
 			"collection method: direction, broad-then-narrow collection, source vetting, an explicit stop " +
 			"condition, and a SOURCES TRIED log including queries that returned nothing.\n\n" +

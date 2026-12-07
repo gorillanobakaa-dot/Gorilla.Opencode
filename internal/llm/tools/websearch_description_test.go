@@ -29,6 +29,11 @@ func TestWebSearchDescriptionEncouragesWhenConfigured(t *testing.T) {
 
 func TestWebSearchDescriptionStaysHonestWhenNotConfigured(t *testing.T) {
 	t.Setenv("SEARXNG_URL", "")
+	t.Setenv(webReaderEnvVar, "")
+	t.Setenv("PATH", "")
+	if webRouteAvailable() {
+		t.Skip("lynx is installed outside PATH; this covers the machine without it")
+	}
 	d := webSearchDescription()
 
 	assert.Contains(t, d, "NOT configured")
