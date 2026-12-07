@@ -247,9 +247,9 @@ load command, but a missing system symbol would stop it: only a run on the Mac s
 
 | tool | source | version | commit | license |
 |---|---|---|---|---|
-| gorilla-web | https://github.com/gorillanobakaa-dot/Gorilla.Web | 0.1.2 | a357a21db3 | AGPL-3.0-or-later (third_party/gorilla-web; the libraries inside it: THIRD_PARTY_LICENSES.md there) |
+| gorilla-web | https://github.com/gorillanobakaa-dot/Gorilla.Web | 0.1.3 | b56ddf3df6 | AGPL-3.0-or-later (third_party/gorilla-web; the libraries inside it: THIRD_PARTY_LICENSES.md there) |
 
-Built by the `programs` job of https://github.com/gorillanobakaa-dot/Gorilla.Web/actions/runs/47764210956 (windows-msvc with a static C runtime, linux-musl, apple-darwin for macOS 10.13 or
+Built by the `programs` job of https://github.com/gorillanobakaa-dot/Gorilla.Web/actions/runs/47778312298 (windows-msvc with a static C runtime, linux-musl, apple-darwin for macOS 10.13 or
 later); the job ran each program on its own system. Hashes measured with `fieldkit size hash` after the download; the
 Windows file was also run here. GitHub keeps the files of a CI run for a limited time and Gorilla.Web has no release yet,
 so `scripts/fetch-toolbox-extras.sh` cannot fetch it: until then the file comes from the seed folder of the build recipe.

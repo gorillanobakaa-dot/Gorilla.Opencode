@@ -99,7 +99,7 @@ The Windows program carries it. On Linux and macOS it is used when it is install
 
 `web_fetch` (markdown and text, without a selector) and `web_search` with `source: web` ask `gorilla-web` first. When it is missing, fails or finds nothing, the routes described below and in the search tool do the work, as before. A configured SearXNG is always used instead of it for searches. When only Marginalia answered, the older search route is asked, then Bing, and their results are preferred.
 
-- **Who learns what:** the site of a page sees a normal request from this computer. The words of a search go to DuckDuckGo, Brave, Seznam (Czech), Marginalia, Wikipedia or Bing, in that order, until there are five results about the query. Nothing else is sent.
+- **Who learns what:** the site of a page sees a normal request from this computer. The words of a search go to DuckDuckGo, Brave, Bing and Seznam (Czech) at the same time, and to Wikipedia and Marginalia when those give fewer than five results about the query. For the weather of a place, only the name of the place goes to Open-Meteo, and when it knows the place nobody else is asked. A person who searches in `gorilla-web open` also asks Naver (South Korea); a model never does, because Naver forbids it. Nothing else is sent.
 - **On this computer:** the program keeps the pages it read in its own cache folder. It runs the scripts of a page that has little text without them, inside its own process, which is not a sandbox. `"webFetchBrowserOff": true` turns the scripts off.
 - **Lookup:** the copy inside the program, then `gorilla-web` on PATH, then `%LOCALAPPDATA%\Programs\Gorilla.Web\gorilla-web.exe`
 - **Environment:** `GORILLA_OPENCODE_GORILLA_WEB` is the path of the program, or `off`
