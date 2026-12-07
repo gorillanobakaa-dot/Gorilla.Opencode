@@ -90,10 +90,10 @@ command:capture adopted	command	capture adopted	run adopted in capture: tools th
 command:capture classify	command	capture classify	run classify in capture: P18 stage 8	capture classify|capture-classify	fieldkit capture classify --help	
 command:capture coverage	command	capture coverage	run coverage in capture: every agent's transcripts on this computer	capture coverage|capture-coverage	fieldkit capture coverage --help	
 command:capture distill	command	capture distill	run distill in capture: P18 stages 2-4	capture distill|capture-distill	fieldkit capture distill --help	
-command:capture distill intents	command	capture distill intents		capture distill intents	fieldkit capture distill intents --help	
-command:capture distill pairs	command	capture distill pairs		capture distill pairs	fieldkit capture distill pairs --help	
-command:capture distill recipes	command	capture distill recipes		capture distill recipes	fieldkit capture distill recipes --help	
-command:capture distill refusals	command	capture distill refusals		capture distill refusals	fieldkit capture distill refusals --help	
+command:capture distill intents	command	capture distill intents	Groups recorded work by what was being asked for.	capture distill intents	fieldkit capture distill intents --help	
+command:capture distill pairs	command	capture distill pairs	Finds failures and the fixes that followed them in recorded work.	capture distill pairs	fieldkit capture distill pairs --help	
+command:capture distill recipes	command	capture distill recipes	Builds a step by step recipe from one group of recorded work.	capture distill recipes	fieldkit capture distill recipes --help	
+command:capture distill refusals	command	capture distill refusals	Makes a table of what was refused in recorded work.	capture distill refusals	fieldkit capture distill refusals --help	
 command:capture episodes	command	capture episodes	run episodes in capture	capture episodes|capture-episodes	fieldkit capture episodes --help	
 command:capture find	command	capture find	find capture entries by words	capture find|capture-find	fieldkit capture find --help	
 command:capture hook	command	capture hook	run hook in capture: zero-loss capture of what agents make and run	capture hook|capture-hook	fieldkit capture hook --help	
@@ -110,9 +110,9 @@ command:capture status	command	capture status	show the current state of capture	
 command:capture verify	command	capture verify	check that capture really holds	capture verify|capture-verify	fieldkit capture verify --help	
 command:capture weaktest	command	capture weaktest	run weaktest in capture: P18 stage 6	capture weaktest|capture-weaktest	fieldkit capture weaktest --help	
 command:capture workflow	command	capture workflow	run workflow in capture: P18 stage 7	capture workflow|capture-workflow	fieldkit capture workflow --help	
-command:capture workflow list	command	capture workflow list		capture workflow list	fieldkit capture workflow list --help	
-command:capture workflow offer	command	capture workflow offer		capture workflow offer	fieldkit capture workflow offer --help	
-command:capture workflow show	command	capture workflow show		capture workflow show	fieldkit capture workflow show --help	
+command:capture workflow list	command	capture workflow list	Lists the saved recipes.	capture workflow list	fieldkit capture workflow list --help	
+command:capture workflow offer	command	capture workflow offer	Finds the saved recipe that fits your request.	capture workflow offer	fieldkit capture workflow offer --help	
+command:capture workflow show	command	capture workflow show	Shows one saved recipe.	capture workflow show	fieldkit capture workflow show --help	
 command:cards	command	cards	see fk man cards	cards|cards-cmd	fieldkit cards --help	
 command:cards check	command	cards check	do tool cards still match commands?	cards|cards check	fieldkit cards check --help	
 command:cards draft	command	cards draft	write a draft cards entry for review	cards draft|cards-draft	fieldkit cards draft --help	
@@ -120,8 +120,8 @@ command:cards export	command	cards export	export cards to a file	cards export|ca
 command:cards list	command	cards list	list the cards entries	cards list|cards-list	fieldkit cards list --help	
 command:cards show	command	cards show	show one cards entry or the current state	cards show|cards-show	fieldkit cards show --help	
 command:ci durations	command	ci durations	run durations in ci: per-test seconds, merged into F	ci durations|ci-durations	fieldkit ci durations --help	
-command:ci durations fetch	command	ci durations fetch		ci durations fetch	fieldkit ci durations fetch --help	
-command:ci durations merge	command	ci durations merge		ci durations merge	fieldkit ci durations merge --help	
+command:ci durations fetch	command	ci durations fetch	Downloads the latest test timings.	ci durations fetch	fieldkit ci durations fetch --help	
+command:ci durations merge	command	ci durations merge	Combines new test timings with the old ones.	ci durations merge	fieldkit ci durations merge --help	
 command:ci plan	command	ci plan	show what ci would do, without doing it	ci plan|ci-plan	fieldkit ci plan --help	
 command:ci-steps	command	ci-steps	the CI workflow's job for this OS, run in this tree	ci-steps	fieldkit ci-steps --help	
 command:cmd check	command	cmd check	check cmd and report problems	cmd check|cmd-check	fieldkit cmd check --help	
@@ -225,9 +225,9 @@ command:heal-round start	command	heal-round start	start heal round	heal-round st
 command:heal-round status	command	heal-round status	show the current state of heal round	heal-round status|heal-round-status	fieldkit heal-round status --help	
 command:hog act	command	hog act	run act in hog: one pass, then the safe actions	hog act|hog-act	fieldkit hog act --help	
 command:hog check	command	hog check	check hog and report problems	hog check|hog-check	fieldkit hog check --help	
-command:hog churn hooks	command	hog churn hooks		hog churn hooks	fieldkit hog churn hooks --help	
-command:hog churn scan	command	hog churn scan		hog churn scan	fieldkit hog churn scan --help	
-command:hog churn trace	command	hog churn trace		hog churn trace	fieldkit hog churn trace --help	
+command:hog churn hooks	command	hog churn hooks	Counts how many programs start behind each step of the AI assistant.	hog churn hooks	fieldkit hog churn hooks --help	
+command:hog churn scan	command	hog churn scan	Reads the code for places that start extra programs, without running them.	hog churn scan	fieldkit hog churn scan --help	
+command:hog churn trace	command	hog churn trace	Watches which new background programs start on this computer.	hog churn trace	fieldkit hog churn trace --help	
 command:hog doctor	command	hog doctor	run doctor in hog: psutil, lms, the schedule, the room hook, the state folder	hog doctor|hog-doctor	fieldkit hog doctor --help	
 command:hog install	command	hog install	install hog here	hog install|hog-install	fieldkit hog install --help	
 command:hog leaks	command	hog leaks	run leaks in hog	hog leaks|hog-leaks	fieldkit hog leaks --help	
@@ -389,15 +389,15 @@ command:network channel	command	network channel	run channel in network	network c
 command:network channels	command	network channels	run channels in network: which 2.4 / 5 GHz channel is clearest, and why	network channels|network-channels	fieldkit network channels --help	
 command:network cheatsheet	command	network cheatsheet	run cheatsheet in network	network cheatsheet|network-cheatsheet	fieldkit network cheatsheet --help	
 command:network check	command	network check	check network and report problems	network check|network-check	fieldkit network check --help	
-command:network check all	command	network check all		network check all	fieldkit network check all --help	
-command:network check devices	command	network check devices		network check devices	fieldkit network check devices --help	
-command:network check events	command	network check events		network check events	fieldkit network check events --help	
-command:network check networks	command	network check networks		network check networks	fieldkit network check networks --help	
-command:network check profiles	command	network check profiles		network check profiles	fieldkit network check profiles --help	
-command:network check radios	command	network check radios		network check radios	fieldkit network check radios --help	
-command:network check router	command	network check router		network check router	fieldkit network check router --help	
-command:network check routes	command	network check routes		network check routes	fieldkit network check routes --help	
-command:network check watchdog	command	network check watchdog		network check watchdog	fieldkit network check watchdog --help	
+command:network check all	command	network check all	Shows everything about your network.	network check all	fieldkit network check all --help	
+command:network check devices	command	network check devices	Shows the devices on your home network.	network check devices	fieldkit network check devices --help	
+command:network check events	command	network check events	Shows what happened to the network lately.	network check events	fieldkit network check events --help	
+command:network check networks	command	network check networks	Shows the Wi-Fi networks around you.	network check networks	fieldkit network check networks --help	
+command:network check profiles	command	network check profiles	Shows the Wi-Fi networks this computer remembers.	network check profiles	fieldkit network check profiles --help	
+command:network check radios	command	network check radios	Shows the Wi-Fi cards of this computer.	network check radios	fieldkit network check radios --help	
+command:network check router	command	network check router	Shows what your router says.	network check router	fieldkit network check router --help	
+command:network check routes	command	network check routes	Shows which connection your internet uses.	network check routes	fieldkit network check routes --help	
+command:network check watchdog	command	network check watchdog	Shows the state of the internet watcher.	network check watchdog	fieldkit network check watchdog --help	
 command:network compare	command	network compare	run compare in network	network compare|network-compare	fieldkit network compare --help	
 command:network connect	command	network connect	run connect in network	network connect|network-connect	fieldkit network connect --help	
 command:network demote	command	network demote	run demote in network	network demote|network-demote	fieldkit network demote --help	
@@ -415,14 +415,14 @@ command:network examples	command	network examples	run examples in network	networ
 command:network free-channel	command	network free-channel	run free channel in network	network free-channel|network-free-channel	fieldkit network free-channel --help	
 command:network gateway	command	network gateway	run gateway in network	network gateway|network-gateway	fieldkit network gateway --help	
 command:network guard	command	network guard	run guard in network	network guard|network-guard	fieldkit network guard --help	
-command:network guard install	command	network guard install		network guard install	fieldkit network guard install --help	
-command:network guard pause	command	network guard pause		network guard pause	fieldkit network guard pause --help	
-command:network guard resume	command	network guard resume		network guard resume	fieldkit network guard resume --help	
-command:network guard run	command	network guard run		network guard run	fieldkit network guard run --help	
-command:network guard status	command	network guard status		network guard status	fieldkit network guard status --help	
-command:network guard test	command	network guard test		network guard test	fieldkit network guard test --help	
-command:network guard uninstall	command	network guard uninstall		network guard uninstall	fieldkit network guard uninstall --help	
-command:network guard windows-task	command	network guard windows-task		network guard windows-task	fieldkit network guard windows-task --help	
+command:network guard install	command	network guard install	Shows how the internet watcher would start by itself, or sets it up.	network guard install	fieldkit network guard install --help	
+command:network guard pause	command	network guard pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	network guard pause	fieldkit network guard pause --help	
+command:network guard resume	command	network guard resume	Ends the pause of the internet watcher.	network guard resume	fieldkit network guard resume --help	
+command:network guard run	command	network guard run	Starts the internet watcher in this window.	network guard run	fieldkit network guard run --help	
+command:network guard status	command	network guard status	Says whether the internet watcher is running.	network guard status	fieldkit network guard status --help	
+command:network guard test	command	network guard test	Says a test warning aloud, to check that you hear it.	network guard test	fieldkit network guard test --help	
+command:network guard uninstall	command	network guard uninstall	Stops the internet watcher from starting by itself.	network guard uninstall	fieldkit network guard uninstall --help	
+command:network guard windows-task	command	network guard windows-task	Writes the scripts that start the watcher on Windows.	network guard windows-task	fieldkit network guard windows-task --help	
 command:network gui	command	network gui	run gui in network	network gui|network-gui	fieldkit network gui --help	
 command:network guide	command	network guide	run guide in network	network guide|network-guide	fieldkit network guide --help	
 command:network hardware	command	network hardware	run hardware in network	network hardware|network-hardware	fieldkit network hardware --help	
@@ -432,26 +432,26 @@ command:network hotspot-prefer	command	network hotspot-prefer	run hotspot prefer
 command:network hub	command	network hub	run hub in network	network hub|network-hub	fieldkit network hub --help	
 command:network ifaces	command	network ifaces	run ifaces in network	network ifaces|network-ifaces	fieldkit network ifaces --help	
 command:network info	command	network info	run info in network	network info|network-info	fieldkit network info --help	
-command:network info all	command	network info all		network info all	fieldkit network info all --help	
-command:network info devices	command	network info devices		network info devices	fieldkit network info devices --help	
-command:network info events	command	network info events		network info events	fieldkit network info events --help	
-command:network info networks	command	network info networks		network info networks	fieldkit network info networks --help	
-command:network info profiles	command	network info profiles		network info profiles	fieldkit network info profiles --help	
-command:network info radios	command	network info radios		network info radios	fieldkit network info radios --help	
-command:network info router	command	network info router		network info router	fieldkit network info router --help	
-command:network info routes	command	network info routes		network info routes	fieldkit network info routes --help	
-command:network info watchdog	command	network info watchdog		network info watchdog	fieldkit network info watchdog --help	
+command:network info all	command	network info all	Shows everything about your network.	network info all	fieldkit network info all --help	
+command:network info devices	command	network info devices	Shows the devices on your home network.	network info devices	fieldkit network info devices --help	
+command:network info events	command	network info events	Shows what happened to the network lately.	network info events	fieldkit network info events --help	
+command:network info networks	command	network info networks	Shows the Wi-Fi networks around you.	network info networks	fieldkit network info networks --help	
+command:network info profiles	command	network info profiles	Shows the Wi-Fi networks this computer remembers.	network info profiles	fieldkit network info profiles --help	
+command:network info radios	command	network info radios	Shows the Wi-Fi cards of this computer.	network info radios	fieldkit network info radios --help	
+command:network info router	command	network info router	Shows what your router says.	network info router	fieldkit network info router --help	
+command:network info routes	command	network info routes	Shows which connection your internet uses.	network info routes	fieldkit network info routes --help	
+command:network info watchdog	command	network info watchdog	Shows the state of the internet watcher.	network info watchdog	fieldkit network info watchdog --help	
 command:network interfaces	command	network interfaces	run interfaces in network	network interfaces|network-interfaces	fieldkit network interfaces --help	
 command:network join	command	network join	run join in network	network join|network-join	fieldkit network join --help	
 command:network keep-online	command	network keep-online	run keep online in network	network keep-online|network-keep-online	fieldkit network keep-online --help	
-command:network keep-online install	command	network keep-online install		network keep-online install	fieldkit network keep-online install --help	
-command:network keep-online pause	command	network keep-online pause		network keep-online pause	fieldkit network keep-online pause --help	
-command:network keep-online resume	command	network keep-online resume		network keep-online resume	fieldkit network keep-online resume --help	
-command:network keep-online run	command	network keep-online run		network keep-online run	fieldkit network keep-online run --help	
-command:network keep-online status	command	network keep-online status		network keep-online status	fieldkit network keep-online status --help	
-command:network keep-online test	command	network keep-online test		network keep-online test	fieldkit network keep-online test --help	
-command:network keep-online uninstall	command	network keep-online uninstall		network keep-online uninstall	fieldkit network keep-online uninstall --help	
-command:network keep-online windows-task	command	network keep-online windows-task		network keep-online windows-task	fieldkit network keep-online windows-task --help	
+command:network keep-online install	command	network keep-online install	Shows how the internet watcher would start by itself, or sets it up.	network keep-online install	fieldkit network keep-online install --help	
+command:network keep-online pause	command	network keep-online pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	network keep-online pause	fieldkit network keep-online pause --help	
+command:network keep-online resume	command	network keep-online resume	Ends the pause of the internet watcher.	network keep-online resume	fieldkit network keep-online resume --help	
+command:network keep-online run	command	network keep-online run	Starts the internet watcher in this window.	network keep-online run	fieldkit network keep-online run --help	
+command:network keep-online status	command	network keep-online status	Says whether the internet watcher is running.	network keep-online status	fieldkit network keep-online status --help	
+command:network keep-online test	command	network keep-online test	Says a test warning aloud, to check that you hear it.	network keep-online test	fieldkit network keep-online test --help	
+command:network keep-online uninstall	command	network keep-online uninstall	Stops the internet watcher from starting by itself.	network keep-online uninstall	fieldkit network keep-online uninstall --help	
+command:network keep-online windows-task	command	network keep-online windows-task	Writes the scripts that start the watcher on Windows.	network keep-online windows-task	fieldkit network keep-online windows-task --help	
 command:network kind	command	network kind	run kind in network	network kind|network-kind	fieldkit network kind --help	
 command:network known	command	network known	run known in network	network known|network-known	fieldkit network known --help	
 command:network lan	command	network lan	run lan in network	network lan|network-lan	fieldkit network lan --help	
@@ -466,15 +466,15 @@ command:network neighbours	command	network neighbours	run neighbours in network	
 command:network off	command	network off	switch a Wi-Fi radio off	network off|network-off	fieldkit network off --help	
 command:network on	command	network on	switch Wi-Fi radio(s) on	network on|network-on	fieldkit network on --help	
 command:network overview	command	network overview	run overview in network	network overview|network-overview	fieldkit network overview --help	
-command:network overview all	command	network overview all		network overview all	fieldkit network overview all --help	
-command:network overview devices	command	network overview devices		network overview devices	fieldkit network overview devices --help	
-command:network overview events	command	network overview events		network overview events	fieldkit network overview events --help	
-command:network overview networks	command	network overview networks		network overview networks	fieldkit network overview networks --help	
-command:network overview profiles	command	network overview profiles		network overview profiles	fieldkit network overview profiles --help	
-command:network overview radios	command	network overview radios		network overview radios	fieldkit network overview radios --help	
-command:network overview router	command	network overview router		network overview router	fieldkit network overview router --help	
-command:network overview routes	command	network overview routes		network overview routes	fieldkit network overview routes --help	
-command:network overview watchdog	command	network overview watchdog		network overview watchdog	fieldkit network overview watchdog --help	
+command:network overview all	command	network overview all	Shows everything about your network.	network overview all	fieldkit network overview all --help	
+command:network overview devices	command	network overview devices	Shows the devices on your home network.	network overview devices	fieldkit network overview devices --help	
+command:network overview events	command	network overview events	Shows what happened to the network lately.	network overview events	fieldkit network overview events --help	
+command:network overview networks	command	network overview networks	Shows the Wi-Fi networks around you.	network overview networks	fieldkit network overview networks --help	
+command:network overview profiles	command	network overview profiles	Shows the Wi-Fi networks this computer remembers.	network overview profiles	fieldkit network overview profiles --help	
+command:network overview radios	command	network overview radios	Shows the Wi-Fi cards of this computer.	network overview radios	fieldkit network overview radios --help	
+command:network overview router	command	network overview router	Shows what your router says.	network overview router	fieldkit network overview router --help	
+command:network overview routes	command	network overview routes	Shows which connection your internet uses.	network overview routes	fieldkit network overview routes --help	
+command:network overview watchdog	command	network overview watchdog	Shows the state of the internet watcher.	network overview watchdog	fieldkit network overview watchdog --help	
 command:network prefer-iface	command	network prefer-iface	run prefer iface in network	network prefer-iface|network-prefer-iface	fieldkit network prefer-iface --help	
 command:network prefer-radio	command	network prefer-radio	run prefer radio in network	network prefer-radio|network-prefer-radio	fieldkit network prefer-radio --help	
 command:network prefer-route	command	network prefer-route	make an interface win or yield the default route, reversibly	network prefer-route|network-prefer-route	fieldkit network prefer-route --help	
@@ -491,27 +491,27 @@ command:network routes	command	network routes	run routes in network: interfaces,
 command:network saved	command	network saved	run saved in network	network saved|network-saved	fieldkit network saved --help	
 command:network scan	command	network scan	scan for network findings	network scan|network-scan	fieldkit network scan --help	
 command:network show	command	network show	show all | radios | routes | networks | profiles | devices | router | events | watchdog	network show|network-show	fieldkit network show --help	
-command:network show all	command	network show all		network show all	fieldkit network show all --help	
-command:network show devices	command	network show devices		network show devices	fieldkit network show devices --help	
-command:network show events	command	network show events		network show events	fieldkit network show events --help	
-command:network show networks	command	network show networks		network show networks	fieldkit network show networks --help	
-command:network show profiles	command	network show profiles		network show profiles	fieldkit network show profiles --help	
-command:network show radios	command	network show radios		network show radios	fieldkit network show radios --help	
-command:network show router	command	network show router		network show router	fieldkit network show router --help	
-command:network show routes	command	network show routes		network show routes	fieldkit network show routes --help	
-command:network show watchdog	command	network show watchdog		network show watchdog	fieldkit network show watchdog --help	
+command:network show all	command	network show all	Shows everything about your network.	network show all	fieldkit network show all --help	
+command:network show devices	command	network show devices	Shows the devices on your home network.	network show devices	fieldkit network show devices --help	
+command:network show events	command	network show events	Shows what happened to the network lately.	network show events	fieldkit network show events --help	
+command:network show networks	command	network show networks	Shows the Wi-Fi networks around you.	network show networks	fieldkit network show networks --help	
+command:network show profiles	command	network show profiles	Shows the Wi-Fi networks this computer remembers.	network show profiles	fieldkit network show profiles --help	
+command:network show radios	command	network show radios	Shows the Wi-Fi cards of this computer.	network show radios	fieldkit network show radios --help	
+command:network show router	command	network show router	Shows what your router says.	network show router	fieldkit network show router --help	
+command:network show routes	command	network show routes	Shows which connection your internet uses.	network show routes	fieldkit network show routes --help	
+command:network show watchdog	command	network show watchdog	Shows the state of the internet watcher.	network show watchdog	fieldkit network show watchdog --help	
 command:network speed-code	command	network speed-code	run speed code in network	network speed-code|network-speed-code	fieldkit network speed-code --help	
 command:network speed-compare	command	network speed-compare	run speed compare in network	network speed-compare|network-speed-compare	fieldkit network speed-compare --help	
 command:network status	command	network status	show the current state of network	network status|network-status	fieldkit network status --help	
-command:network status all	command	network status all		network status all	fieldkit network status all --help	
-command:network status devices	command	network status devices		network status devices	fieldkit network status devices --help	
-command:network status events	command	network status events		network status events	fieldkit network status events --help	
-command:network status networks	command	network status networks		network status networks	fieldkit network status networks --help	
-command:network status profiles	command	network status profiles		network status profiles	fieldkit network status profiles --help	
-command:network status radios	command	network status radios		network status radios	fieldkit network status radios --help	
-command:network status router	command	network status router		network status router	fieldkit network status router --help	
-command:network status routes	command	network status routes		network status routes	fieldkit network status routes --help	
-command:network status watchdog	command	network status watchdog		network status watchdog	fieldkit network status watchdog --help	
+command:network status all	command	network status all	Shows everything about your network.	network status all	fieldkit network status all --help	
+command:network status devices	command	network status devices	Shows the devices on your home network.	network status devices	fieldkit network status devices --help	
+command:network status events	command	network status events	Shows what happened to the network lately.	network status events	fieldkit network status events --help	
+command:network status networks	command	network status networks	Shows the Wi-Fi networks around you.	network status networks	fieldkit network status networks --help	
+command:network status profiles	command	network status profiles	Shows the Wi-Fi networks this computer remembers.	network status profiles	fieldkit network status profiles --help	
+command:network status radios	command	network status radios	Shows the Wi-Fi cards of this computer.	network status radios	fieldkit network status radios --help	
+command:network status router	command	network status router	Shows what your router says.	network status router	fieldkit network status router --help	
+command:network status routes	command	network status routes	Shows which connection your internet uses.	network status routes	fieldkit network status routes --help	
+command:network status watchdog	command	network status watchdog	Shows the state of the internet watcher.	network status watchdog	fieldkit network status watchdog --help	
 command:network survey	command	network survey	run survey in network	network survey|network-survey	fieldkit network survey --help	
 command:network troubleshoot	command	network troubleshoot	run troubleshoot in network	network troubleshoot|network-troubleshoot	fieldkit network troubleshoot --help	
 command:network unprefer	command	network unprefer	run unprefer in network	network unprefer|network-unprefer	fieldkit network unprefer --help	
@@ -521,14 +521,14 @@ command:network use-interface	command	network use-interface	run use interface in
 command:network watch	command	network watch	watch network and print changes	network watch|network-watch	fieldkit network watch --help	
 command:network watch-signal	command	network watch-signal	run watch signal in network	network watch-signal|network-watch-signal	fieldkit network watch-signal --help	
 command:network watchdog	command	network watchdog	run watchdog in network: offline auto-reconnect and spoken alarm daemon	network watchdog|network-watchdog	fieldkit network watchdog --help	
-command:network watchdog install	command	network watchdog install		network watchdog install	fieldkit network watchdog install --help	
-command:network watchdog pause	command	network watchdog pause		network watchdog pause	fieldkit network watchdog pause --help	
-command:network watchdog resume	command	network watchdog resume		network watchdog resume	fieldkit network watchdog resume --help	
-command:network watchdog run	command	network watchdog run		network watchdog run	fieldkit network watchdog run --help	
-command:network watchdog status	command	network watchdog status		network watchdog status	fieldkit network watchdog status --help	
-command:network watchdog test	command	network watchdog test		network watchdog test	fieldkit network watchdog test --help	
-command:network watchdog uninstall	command	network watchdog uninstall		network watchdog uninstall	fieldkit network watchdog uninstall --help	
-command:network watchdog windows-task	command	network watchdog windows-task		network watchdog windows-task	fieldkit network watchdog windows-task --help	
+command:network watchdog install	command	network watchdog install	Shows how the internet watcher would start by itself, or sets it up.	network watchdog install	fieldkit network watchdog install --help	
+command:network watchdog pause	command	network watchdog pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	network watchdog pause	fieldkit network watchdog pause --help	
+command:network watchdog resume	command	network watchdog resume	Ends the pause of the internet watcher.	network watchdog resume	fieldkit network watchdog resume --help	
+command:network watchdog run	command	network watchdog run	Starts the internet watcher in this window.	network watchdog run	fieldkit network watchdog run --help	
+command:network watchdog status	command	network watchdog status	Says whether the internet watcher is running.	network watchdog status	fieldkit network watchdog status --help	
+command:network watchdog test	command	network watchdog test	Says a test warning aloud, to check that you hear it.	network watchdog test	fieldkit network watchdog test --help	
+command:network watchdog uninstall	command	network watchdog uninstall	Stops the internet watcher from starting by itself.	network watchdog uninstall	fieldkit network watchdog uninstall --help	
+command:network watchdog windows-task	command	network watchdog windows-task	Writes the scripts that start the watcher on Windows.	network watchdog windows-task	fieldkit network watchdog windows-task --help	
 command:network why	command	network why	run why in network	network why|network-why	fieldkit network why --help	
 command:network window	command	network window	run window in network	network window|network-window	fieldkit network window --help	
 command:observe conns	command	observe conns	run conns in observe: every TCP/UDP connection of PID	observe conns|observe-conns	fieldkit observe conns --help	
@@ -748,16 +748,16 @@ command:wifi rate	command	wifi rate	run rate in wifi	wifi rate|wifi-rate	fieldki
 command:wifi watch	command	wifi watch	watch wifi and print changes	wifi watch|wifi-watch	fieldkit wifi watch --help	
 command:win11	command	win11	the Windows 11 tweaks framework	win11	fieldkit win11 --help	
 command:win11 run	command	win11 run	run win11 now	win11 run|win11-run	fieldkit win11 run --help	
-command:win11 run app-debloat	command	win11 run app-debloat		win11 run app-debloat	fieldkit win11 run app-debloat --help	
-command:win11 run copilot	command	win11 run copilot		win11 run copilot	fieldkit win11 run copilot --help	
-command:win11 run onedrive	command	win11 run onedrive		win11 run onedrive	fieldkit win11 run onedrive --help	
-command:win11 run recommendations	command	win11 run recommendations		win11 run recommendations	fieldkit win11 run recommendations --help	
-command:win11 run services	command	win11 run services		win11 run services	fieldkit win11 run services --help	
-command:win11 run text-input-guard	command	win11 run text-input-guard		win11 run text-input-guard	fieldkit win11 run text-input-guard --help	
-command:win11 run update-deferral	command	win11 run update-deferral		win11 run update-deferral	fieldkit win11 run update-deferral --help	
-command:win11 run update-distribution	command	win11 run update-distribution		win11 run update-distribution	fieldkit win11 run update-distribution --help	
-command:win11 run visual-effects	command	win11 run visual-effects		win11 run visual-effects	fieldkit win11 run visual-effects --help	
-command:win11 run xbox-services	command	win11 run xbox-services		win11 run xbox-services	fieldkit win11 run xbox-services --help	
+command:win11 run app-debloat	command	win11 run app-debloat	Removes apps that came with Windows.	win11 run app-debloat	fieldkit win11 run app-debloat --help	
+command:win11 run copilot	command	win11 run copilot	Turns Copilot off.	win11 run copilot	fieldkit win11 run copilot --help	
+command:win11 run onedrive	command	win11 run onedrive	Blocks OneDrive on this computer.	win11 run onedrive	fieldkit win11 run onedrive --help	
+command:win11 run recommendations	command	win11 run recommendations	Turns off tips and suggestions in the Start menu.	win11 run recommendations	fieldkit win11 run recommendations --help	
+command:win11 run services	command	win11 run services	Turns off Windows background services you do not need.	win11 run services	fieldkit win11 run services --help	
+command:win11 run text-input-guard	command	win11 run text-input-guard	Adds a guard that ends the stuck on-screen keyboard program.	win11 run text-input-guard	fieldkit win11 run text-input-guard --help	
+command:win11 run update-deferral	command	win11 run update-deferral	Delays big Windows updates for some months, safety updates still come.	win11 run update-deferral	fieldkit win11 run update-deferral --help	
+command:win11 run update-distribution	command	win11 run update-distribution	Stops Windows Update sharing downloads with other computers.	win11 run update-distribution	fieldkit win11 run update-distribution --help	
+command:win11 run visual-effects	command	win11 run visual-effects	Turns off Windows animations and see-through effects.	win11 run visual-effects	fieldkit win11 run visual-effects --help	
+command:win11 run xbox-services	command	win11 run xbox-services	Turns off the Xbox programs that run in the background.	win11 run xbox-services	fieldkit win11 run xbox-services --help	
 command:wlan	command	wlan	human alias for `fieldkit network`	wlan	fieldkit wlan --help	
 command:wlan adapters	command	wlan adapters	run adapters in wlan	wlan adapters|wlan-adapters	fieldkit wlan adapters --help	
 command:wlan air	command	wlan air	run air in wlan	wlan air|wlan-air	fieldkit wlan air --help	
@@ -772,15 +772,15 @@ command:wlan channel	command	wlan channel	run channel in wlan	wlan channel|wlan-
 command:wlan channels	command	wlan channels	run channels in wlan	wlan channels|wlan-channels	fieldkit wlan channels --help	
 command:wlan cheatsheet	command	wlan cheatsheet	run cheatsheet in wlan	wlan cheatsheet|wlan-cheatsheet	fieldkit wlan cheatsheet --help	
 command:wlan check	command	wlan check	check wlan and report problems	wlan check|wlan-check	fieldkit wlan check --help	
-command:wlan check all	command	wlan check all		wlan check all	fieldkit wlan check all --help	
-command:wlan check devices	command	wlan check devices		wlan check devices	fieldkit wlan check devices --help	
-command:wlan check events	command	wlan check events		wlan check events	fieldkit wlan check events --help	
-command:wlan check networks	command	wlan check networks		wlan check networks	fieldkit wlan check networks --help	
-command:wlan check profiles	command	wlan check profiles		wlan check profiles	fieldkit wlan check profiles --help	
-command:wlan check radios	command	wlan check radios		wlan check radios	fieldkit wlan check radios --help	
-command:wlan check router	command	wlan check router		wlan check router	fieldkit wlan check router --help	
-command:wlan check routes	command	wlan check routes		wlan check routes	fieldkit wlan check routes --help	
-command:wlan check watchdog	command	wlan check watchdog		wlan check watchdog	fieldkit wlan check watchdog --help	
+command:wlan check all	command	wlan check all	Shows everything about your network.	wlan check all	fieldkit wlan check all --help	
+command:wlan check devices	command	wlan check devices	Shows the devices on your home network.	wlan check devices	fieldkit wlan check devices --help	
+command:wlan check events	command	wlan check events	Shows what happened to the network lately.	wlan check events	fieldkit wlan check events --help	
+command:wlan check networks	command	wlan check networks	Shows the Wi-Fi networks around you.	wlan check networks	fieldkit wlan check networks --help	
+command:wlan check profiles	command	wlan check profiles	Shows the Wi-Fi networks this computer remembers.	wlan check profiles	fieldkit wlan check profiles --help	
+command:wlan check radios	command	wlan check radios	Shows the Wi-Fi cards of this computer.	wlan check radios	fieldkit wlan check radios --help	
+command:wlan check router	command	wlan check router	Shows what your router says.	wlan check router	fieldkit wlan check router --help	
+command:wlan check routes	command	wlan check routes	Shows which connection your internet uses.	wlan check routes	fieldkit wlan check routes --help	
+command:wlan check watchdog	command	wlan check watchdog	Shows the state of the internet watcher.	wlan check watchdog	fieldkit wlan check watchdog --help	
 command:wlan compare	command	wlan compare	run compare in wlan	wlan compare|wlan-compare	fieldkit wlan compare --help	
 command:wlan connect	command	wlan connect	run connect in wlan	wlan connect|wlan-connect	fieldkit wlan connect --help	
 command:wlan demote	command	wlan demote	run demote in wlan	wlan demote|wlan-demote	fieldkit wlan demote --help	
@@ -798,14 +798,14 @@ command:wlan examples	command	wlan examples	run examples in wlan	wlan examples|w
 command:wlan free-channel	command	wlan free-channel	run free channel in wlan	wlan free-channel|wlan-free-channel	fieldkit wlan free-channel --help	
 command:wlan gateway	command	wlan gateway	run gateway in wlan	wlan gateway|wlan-gateway	fieldkit wlan gateway --help	
 command:wlan guard	command	wlan guard	run guard in wlan	wlan guard|wlan-guard	fieldkit wlan guard --help	
-command:wlan guard install	command	wlan guard install		wlan guard install	fieldkit wlan guard install --help	
-command:wlan guard pause	command	wlan guard pause		wlan guard pause	fieldkit wlan guard pause --help	
-command:wlan guard resume	command	wlan guard resume		wlan guard resume	fieldkit wlan guard resume --help	
-command:wlan guard run	command	wlan guard run		wlan guard run	fieldkit wlan guard run --help	
-command:wlan guard status	command	wlan guard status		wlan guard status	fieldkit wlan guard status --help	
-command:wlan guard test	command	wlan guard test		wlan guard test	fieldkit wlan guard test --help	
-command:wlan guard uninstall	command	wlan guard uninstall		wlan guard uninstall	fieldkit wlan guard uninstall --help	
-command:wlan guard windows-task	command	wlan guard windows-task		wlan guard windows-task	fieldkit wlan guard windows-task --help	
+command:wlan guard install	command	wlan guard install	Shows how the internet watcher would start by itself, or sets it up.	wlan guard install	fieldkit wlan guard install --help	
+command:wlan guard pause	command	wlan guard pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	wlan guard pause	fieldkit wlan guard pause --help	
+command:wlan guard resume	command	wlan guard resume	Ends the pause of the internet watcher.	wlan guard resume	fieldkit wlan guard resume --help	
+command:wlan guard run	command	wlan guard run	Starts the internet watcher in this window.	wlan guard run	fieldkit wlan guard run --help	
+command:wlan guard status	command	wlan guard status	Says whether the internet watcher is running.	wlan guard status	fieldkit wlan guard status --help	
+command:wlan guard test	command	wlan guard test	Says a test warning aloud, to check that you hear it.	wlan guard test	fieldkit wlan guard test --help	
+command:wlan guard uninstall	command	wlan guard uninstall	Stops the internet watcher from starting by itself.	wlan guard uninstall	fieldkit wlan guard uninstall --help	
+command:wlan guard windows-task	command	wlan guard windows-task	Writes the scripts that start the watcher on Windows.	wlan guard windows-task	fieldkit wlan guard windows-task --help	
 command:wlan gui	command	wlan gui	run gui in wlan	wlan gui|wlan-gui	fieldkit wlan gui --help	
 command:wlan guide	command	wlan guide	run guide in wlan	wlan guide|wlan-guide	fieldkit wlan guide --help	
 command:wlan hardware	command	wlan hardware	run hardware in wlan	wlan hardware|wlan-hardware	fieldkit wlan hardware --help	
@@ -815,26 +815,26 @@ command:wlan hotspot-prefer	command	wlan hotspot-prefer	run hotspot prefer in wl
 command:wlan hub	command	wlan hub	run hub in wlan	wlan hub|wlan-hub	fieldkit wlan hub --help	
 command:wlan ifaces	command	wlan ifaces	run ifaces in wlan	wlan ifaces|wlan-ifaces	fieldkit wlan ifaces --help	
 command:wlan info	command	wlan info	run info in wlan	wlan info|wlan-info	fieldkit wlan info --help	
-command:wlan info all	command	wlan info all		wlan info all	fieldkit wlan info all --help	
-command:wlan info devices	command	wlan info devices		wlan info devices	fieldkit wlan info devices --help	
-command:wlan info events	command	wlan info events		wlan info events	fieldkit wlan info events --help	
-command:wlan info networks	command	wlan info networks		wlan info networks	fieldkit wlan info networks --help	
-command:wlan info profiles	command	wlan info profiles		wlan info profiles	fieldkit wlan info profiles --help	
-command:wlan info radios	command	wlan info radios		wlan info radios	fieldkit wlan info radios --help	
-command:wlan info router	command	wlan info router		wlan info router	fieldkit wlan info router --help	
-command:wlan info routes	command	wlan info routes		wlan info routes	fieldkit wlan info routes --help	
-command:wlan info watchdog	command	wlan info watchdog		wlan info watchdog	fieldkit wlan info watchdog --help	
+command:wlan info all	command	wlan info all	Shows everything about your network.	wlan info all	fieldkit wlan info all --help	
+command:wlan info devices	command	wlan info devices	Shows the devices on your home network.	wlan info devices	fieldkit wlan info devices --help	
+command:wlan info events	command	wlan info events	Shows what happened to the network lately.	wlan info events	fieldkit wlan info events --help	
+command:wlan info networks	command	wlan info networks	Shows the Wi-Fi networks around you.	wlan info networks	fieldkit wlan info networks --help	
+command:wlan info profiles	command	wlan info profiles	Shows the Wi-Fi networks this computer remembers.	wlan info profiles	fieldkit wlan info profiles --help	
+command:wlan info radios	command	wlan info radios	Shows the Wi-Fi cards of this computer.	wlan info radios	fieldkit wlan info radios --help	
+command:wlan info router	command	wlan info router	Shows what your router says.	wlan info router	fieldkit wlan info router --help	
+command:wlan info routes	command	wlan info routes	Shows which connection your internet uses.	wlan info routes	fieldkit wlan info routes --help	
+command:wlan info watchdog	command	wlan info watchdog	Shows the state of the internet watcher.	wlan info watchdog	fieldkit wlan info watchdog --help	
 command:wlan interfaces	command	wlan interfaces	run interfaces in wlan	wlan interfaces|wlan-interfaces	fieldkit wlan interfaces --help	
 command:wlan join	command	wlan join	run join in wlan	wlan join|wlan-join	fieldkit wlan join --help	
 command:wlan keep-online	command	wlan keep-online	run keep online in wlan	wlan keep-online|wlan-keep-online	fieldkit wlan keep-online --help	
-command:wlan keep-online install	command	wlan keep-online install		wlan keep-online install	fieldkit wlan keep-online install --help	
-command:wlan keep-online pause	command	wlan keep-online pause		wlan keep-online pause	fieldkit wlan keep-online pause --help	
-command:wlan keep-online resume	command	wlan keep-online resume		wlan keep-online resume	fieldkit wlan keep-online resume --help	
-command:wlan keep-online run	command	wlan keep-online run		wlan keep-online run	fieldkit wlan keep-online run --help	
-command:wlan keep-online status	command	wlan keep-online status		wlan keep-online status	fieldkit wlan keep-online status --help	
-command:wlan keep-online test	command	wlan keep-online test		wlan keep-online test	fieldkit wlan keep-online test --help	
-command:wlan keep-online uninstall	command	wlan keep-online uninstall		wlan keep-online uninstall	fieldkit wlan keep-online uninstall --help	
-command:wlan keep-online windows-task	command	wlan keep-online windows-task		wlan keep-online windows-task	fieldkit wlan keep-online windows-task --help	
+command:wlan keep-online install	command	wlan keep-online install	Shows how the internet watcher would start by itself, or sets it up.	wlan keep-online install	fieldkit wlan keep-online install --help	
+command:wlan keep-online pause	command	wlan keep-online pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	wlan keep-online pause	fieldkit wlan keep-online pause --help	
+command:wlan keep-online resume	command	wlan keep-online resume	Ends the pause of the internet watcher.	wlan keep-online resume	fieldkit wlan keep-online resume --help	
+command:wlan keep-online run	command	wlan keep-online run	Starts the internet watcher in this window.	wlan keep-online run	fieldkit wlan keep-online run --help	
+command:wlan keep-online status	command	wlan keep-online status	Says whether the internet watcher is running.	wlan keep-online status	fieldkit wlan keep-online status --help	
+command:wlan keep-online test	command	wlan keep-online test	Says a test warning aloud, to check that you hear it.	wlan keep-online test	fieldkit wlan keep-online test --help	
+command:wlan keep-online uninstall	command	wlan keep-online uninstall	Stops the internet watcher from starting by itself.	wlan keep-online uninstall	fieldkit wlan keep-online uninstall --help	
+command:wlan keep-online windows-task	command	wlan keep-online windows-task	Writes the scripts that start the watcher on Windows.	wlan keep-online windows-task	fieldkit wlan keep-online windows-task --help	
 command:wlan kind	command	wlan kind	run kind in wlan	wlan kind|wlan-kind	fieldkit wlan kind --help	
 command:wlan known	command	wlan known	run known in wlan	wlan known|wlan-known	fieldkit wlan known --help	
 command:wlan lan	command	wlan lan	run lan in wlan	wlan lan|wlan-lan	fieldkit wlan lan --help	
@@ -849,15 +849,15 @@ command:wlan neighbours	command	wlan neighbours	run neighbours in wlan	wlan neig
 command:wlan off	command	wlan off	run off in wlan	wlan off|wlan-off	fieldkit wlan off --help	
 command:wlan on	command	wlan on	run on in wlan	wlan on|wlan-on	fieldkit wlan on --help	
 command:wlan overview	command	wlan overview	run overview in wlan	wlan overview|wlan-overview	fieldkit wlan overview --help	
-command:wlan overview all	command	wlan overview all		wlan overview all	fieldkit wlan overview all --help	
-command:wlan overview devices	command	wlan overview devices		wlan overview devices	fieldkit wlan overview devices --help	
-command:wlan overview events	command	wlan overview events		wlan overview events	fieldkit wlan overview events --help	
-command:wlan overview networks	command	wlan overview networks		wlan overview networks	fieldkit wlan overview networks --help	
-command:wlan overview profiles	command	wlan overview profiles		wlan overview profiles	fieldkit wlan overview profiles --help	
-command:wlan overview radios	command	wlan overview radios		wlan overview radios	fieldkit wlan overview radios --help	
-command:wlan overview router	command	wlan overview router		wlan overview router	fieldkit wlan overview router --help	
-command:wlan overview routes	command	wlan overview routes		wlan overview routes	fieldkit wlan overview routes --help	
-command:wlan overview watchdog	command	wlan overview watchdog		wlan overview watchdog	fieldkit wlan overview watchdog --help	
+command:wlan overview all	command	wlan overview all	Shows everything about your network.	wlan overview all	fieldkit wlan overview all --help	
+command:wlan overview devices	command	wlan overview devices	Shows the devices on your home network.	wlan overview devices	fieldkit wlan overview devices --help	
+command:wlan overview events	command	wlan overview events	Shows what happened to the network lately.	wlan overview events	fieldkit wlan overview events --help	
+command:wlan overview networks	command	wlan overview networks	Shows the Wi-Fi networks around you.	wlan overview networks	fieldkit wlan overview networks --help	
+command:wlan overview profiles	command	wlan overview profiles	Shows the Wi-Fi networks this computer remembers.	wlan overview profiles	fieldkit wlan overview profiles --help	
+command:wlan overview radios	command	wlan overview radios	Shows the Wi-Fi cards of this computer.	wlan overview radios	fieldkit wlan overview radios --help	
+command:wlan overview router	command	wlan overview router	Shows what your router says.	wlan overview router	fieldkit wlan overview router --help	
+command:wlan overview routes	command	wlan overview routes	Shows which connection your internet uses.	wlan overview routes	fieldkit wlan overview routes --help	
+command:wlan overview watchdog	command	wlan overview watchdog	Shows the state of the internet watcher.	wlan overview watchdog	fieldkit wlan overview watchdog --help	
 command:wlan prefer-iface	command	wlan prefer-iface	run prefer iface in wlan	wlan prefer-iface|wlan-prefer-iface	fieldkit wlan prefer-iface --help	
 command:wlan prefer-radio	command	wlan prefer-radio	run prefer radio in wlan	wlan prefer-radio|wlan-prefer-radio	fieldkit wlan prefer-radio --help	
 command:wlan prefer-route	command	wlan prefer-route	run prefer route in wlan	wlan prefer-route|wlan-prefer-route	fieldkit wlan prefer-route --help	
@@ -874,27 +874,27 @@ command:wlan routes	command	wlan routes	run routes in wlan	wlan routes|wlan-rout
 command:wlan saved	command	wlan saved	run saved in wlan	wlan saved|wlan-saved	fieldkit wlan saved --help	
 command:wlan scan	command	wlan scan	scan for wlan findings	wlan scan|wlan-scan	fieldkit wlan scan --help	
 command:wlan show	command	wlan show	show one wlan entry or the current state	wlan show|wlan-show	fieldkit wlan show --help	
-command:wlan show all	command	wlan show all		wlan show all	fieldkit wlan show all --help	
-command:wlan show devices	command	wlan show devices		wlan show devices	fieldkit wlan show devices --help	
-command:wlan show events	command	wlan show events		wlan show events	fieldkit wlan show events --help	
-command:wlan show networks	command	wlan show networks		wlan show networks	fieldkit wlan show networks --help	
-command:wlan show profiles	command	wlan show profiles		wlan show profiles	fieldkit wlan show profiles --help	
-command:wlan show radios	command	wlan show radios		wlan show radios	fieldkit wlan show radios --help	
-command:wlan show router	command	wlan show router		wlan show router	fieldkit wlan show router --help	
-command:wlan show routes	command	wlan show routes		wlan show routes	fieldkit wlan show routes --help	
-command:wlan show watchdog	command	wlan show watchdog		wlan show watchdog	fieldkit wlan show watchdog --help	
+command:wlan show all	command	wlan show all	Shows everything about your network.	wlan show all	fieldkit wlan show all --help	
+command:wlan show devices	command	wlan show devices	Shows the devices on your home network.	wlan show devices	fieldkit wlan show devices --help	
+command:wlan show events	command	wlan show events	Shows what happened to the network lately.	wlan show events	fieldkit wlan show events --help	
+command:wlan show networks	command	wlan show networks	Shows the Wi-Fi networks around you.	wlan show networks	fieldkit wlan show networks --help	
+command:wlan show profiles	command	wlan show profiles	Shows the Wi-Fi networks this computer remembers.	wlan show profiles	fieldkit wlan show profiles --help	
+command:wlan show radios	command	wlan show radios	Shows the Wi-Fi cards of this computer.	wlan show radios	fieldkit wlan show radios --help	
+command:wlan show router	command	wlan show router	Shows what your router says.	wlan show router	fieldkit wlan show router --help	
+command:wlan show routes	command	wlan show routes	Shows which connection your internet uses.	wlan show routes	fieldkit wlan show routes --help	
+command:wlan show watchdog	command	wlan show watchdog	Shows the state of the internet watcher.	wlan show watchdog	fieldkit wlan show watchdog --help	
 command:wlan speed-code	command	wlan speed-code	run speed code in wlan	wlan speed-code|wlan-speed-code	fieldkit wlan speed-code --help	
 command:wlan speed-compare	command	wlan speed-compare	run speed compare in wlan	wlan speed-compare|wlan-speed-compare	fieldkit wlan speed-compare --help	
 command:wlan status	command	wlan status	show the current state of wlan	wlan status|wlan-status	fieldkit wlan status --help	
-command:wlan status all	command	wlan status all		wlan status all	fieldkit wlan status all --help	
-command:wlan status devices	command	wlan status devices		wlan status devices	fieldkit wlan status devices --help	
-command:wlan status events	command	wlan status events		wlan status events	fieldkit wlan status events --help	
-command:wlan status networks	command	wlan status networks		wlan status networks	fieldkit wlan status networks --help	
-command:wlan status profiles	command	wlan status profiles		wlan status profiles	fieldkit wlan status profiles --help	
-command:wlan status radios	command	wlan status radios		wlan status radios	fieldkit wlan status radios --help	
-command:wlan status router	command	wlan status router		wlan status router	fieldkit wlan status router --help	
-command:wlan status routes	command	wlan status routes		wlan status routes	fieldkit wlan status routes --help	
-command:wlan status watchdog	command	wlan status watchdog		wlan status watchdog	fieldkit wlan status watchdog --help	
+command:wlan status all	command	wlan status all	Shows everything about your network.	wlan status all	fieldkit wlan status all --help	
+command:wlan status devices	command	wlan status devices	Shows the devices on your home network.	wlan status devices	fieldkit wlan status devices --help	
+command:wlan status events	command	wlan status events	Shows what happened to the network lately.	wlan status events	fieldkit wlan status events --help	
+command:wlan status networks	command	wlan status networks	Shows the Wi-Fi networks around you.	wlan status networks	fieldkit wlan status networks --help	
+command:wlan status profiles	command	wlan status profiles	Shows the Wi-Fi networks this computer remembers.	wlan status profiles	fieldkit wlan status profiles --help	
+command:wlan status radios	command	wlan status radios	Shows the Wi-Fi cards of this computer.	wlan status radios	fieldkit wlan status radios --help	
+command:wlan status router	command	wlan status router	Shows what your router says.	wlan status router	fieldkit wlan status router --help	
+command:wlan status routes	command	wlan status routes	Shows which connection your internet uses.	wlan status routes	fieldkit wlan status routes --help	
+command:wlan status watchdog	command	wlan status watchdog	Shows the state of the internet watcher.	wlan status watchdog	fieldkit wlan status watchdog --help	
 command:wlan survey	command	wlan survey	run survey in wlan	wlan survey|wlan-survey	fieldkit wlan survey --help	
 command:wlan troubleshoot	command	wlan troubleshoot	run troubleshoot in wlan	wlan troubleshoot|wlan-troubleshoot	fieldkit wlan troubleshoot --help	
 command:wlan unprefer	command	wlan unprefer	run unprefer in wlan	wlan unprefer|wlan-unprefer	fieldkit wlan unprefer --help	
@@ -904,14 +904,14 @@ command:wlan use-interface	command	wlan use-interface	run use interface in wlan	
 command:wlan watch	command	wlan watch	watch wlan and print changes	wlan watch|wlan-watch	fieldkit wlan watch --help	
 command:wlan watch-signal	command	wlan watch-signal	run watch signal in wlan	wlan watch-signal|wlan-watch-signal	fieldkit wlan watch-signal --help	
 command:wlan watchdog	command	wlan watchdog	run watchdog in wlan	wlan watchdog|wlan-watchdog	fieldkit wlan watchdog --help	
-command:wlan watchdog install	command	wlan watchdog install		wlan watchdog install	fieldkit wlan watchdog install --help	
-command:wlan watchdog pause	command	wlan watchdog pause		wlan watchdog pause	fieldkit wlan watchdog pause --help	
-command:wlan watchdog resume	command	wlan watchdog resume		wlan watchdog resume	fieldkit wlan watchdog resume --help	
-command:wlan watchdog run	command	wlan watchdog run		wlan watchdog run	fieldkit wlan watchdog run --help	
-command:wlan watchdog status	command	wlan watchdog status		wlan watchdog status	fieldkit wlan watchdog status --help	
-command:wlan watchdog test	command	wlan watchdog test		wlan watchdog test	fieldkit wlan watchdog test --help	
-command:wlan watchdog uninstall	command	wlan watchdog uninstall		wlan watchdog uninstall	fieldkit wlan watchdog uninstall --help	
-command:wlan watchdog windows-task	command	wlan watchdog windows-task		wlan watchdog windows-task	fieldkit wlan watchdog windows-task --help	
+command:wlan watchdog install	command	wlan watchdog install	Shows how the internet watcher would start by itself, or sets it up.	wlan watchdog install	fieldkit wlan watchdog install --help	
+command:wlan watchdog pause	command	wlan watchdog pause	Pauses the internet watcher: no warnings and no reconnecting for some minutes.	wlan watchdog pause	fieldkit wlan watchdog pause --help	
+command:wlan watchdog resume	command	wlan watchdog resume	Ends the pause of the internet watcher.	wlan watchdog resume	fieldkit wlan watchdog resume --help	
+command:wlan watchdog run	command	wlan watchdog run	Starts the internet watcher in this window.	wlan watchdog run	fieldkit wlan watchdog run --help	
+command:wlan watchdog status	command	wlan watchdog status	Says whether the internet watcher is running.	wlan watchdog status	fieldkit wlan watchdog status --help	
+command:wlan watchdog test	command	wlan watchdog test	Says a test warning aloud, to check that you hear it.	wlan watchdog test	fieldkit wlan watchdog test --help	
+command:wlan watchdog uninstall	command	wlan watchdog uninstall	Stops the internet watcher from starting by itself.	wlan watchdog uninstall	fieldkit wlan watchdog uninstall --help	
+command:wlan watchdog windows-task	command	wlan watchdog windows-task	Writes the scripts that start the watcher on Windows.	wlan watchdog windows-task	fieldkit wlan watchdog windows-task --help	
 command:wlan why	command	wlan why	run why in wlan	wlan why|wlan-why	fieldkit wlan why --help	
 command:wlan window	command	wlan window	run window in wlan	wlan window|wlan-window	fieldkit wlan window --help	
 command:zero ack	command	zero ack	run ack in zero: acknowledge a message	zero ack|zero-ack	fieldkit zero ack --help	
@@ -1453,7 +1453,7 @@ tool:web-search	tool	Search the internet	A web search: Gorilla.Web when installe
 tool:webtest	tool	webtest	Start local web servers, wait for their ports, run a test command (Playwright, pytest, anything), then stop every server's whole process tree - the adopted webapp-testing skill's with_server.py job, without its orphaned servers	webtest	fieldkit cards show webtest	
 tool:wifi-card	tool	What wifi card do I have	What this machine's radio can really tune, read from the card not guessed	card adapter chip wireless inside|ce placa wifi am|my wireless adapter|what wifi card do I have|wifi card|wifi-card	fieldkit cards show wifi-card	
 tool:wifi-channels	tool	Best wifi channel	Which 2.4 GHz channel is actually free, with the argument for the choice	best wifi channel|canal wifi liber|channel crowded neighbours interference|my wifi channel is crowded|wifi channels|wifi-channels	fieldkit cards show wifi-channels	
-tool:wifi-doctor	tool	My internet is slow	The link, the card's real limits, and which layer is the bottleneck	I cannot get online|my internet is slow|my network is slow|my wifi is broken|network is very slow|no internet|reteaua merge greu|the wifi does not work|the wifi keeps disconnecting|wifi doctor|wifi internet connection drops disconnects offline|wifi keeps dropping|wifi merge prost|wifi-doctor	fieldkit cards show wifi-doctor	
+tool:wifi-doctor	tool	My internet is slow	The link, the card's real limits, and which layer is the bottleneck	I cannot get online|my internet is slow|my network is slow|my wifi is broken|network is very slow|no internet|retea lenta|reteaua merge greu|the wifi does not work|the wifi keeps disconnecting|wifi doctor|wifi internet connection drops disconnects offline|wifi keeps dropping|wifi merge prost|wifi-doctor	fieldkit cards show wifi-doctor	
 tool:wifi-scan	tool	Show wifi networks nearby	Every network in range, with the band named honestly rather than from the SSID	list the networks around me|retele wifi din jur|show wifi networks nearby|wifi scan|wifi-scan|wireless networks near nearby around	fieldkit cards show wifi-scan	
 tool:wifi-upgrade	tool	wifi-upgrade	Can this machine's wifi card be replaced, and what cannot be known from software	wifi upgrade|wifi-upgrade	fieldkit cards show wifi-upgrade	
 tool:win11-app-debloat	tool	Remove preinstalled apps	Remove preinstalled apps by tier: light, moderate or super	bloatware junk useless apps preinstalled came with|remove preinstalled apps|sterg aplicatiile preinstalate|uninstall bloatware|win11 run app-debloat apply|win11-app-debloat	fieldkit cards show win11-app-debloat	
