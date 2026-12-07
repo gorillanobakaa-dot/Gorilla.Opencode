@@ -159,7 +159,7 @@ Works mid-session: if the agent is mid-turn, /compact queues itself and runs as 
 
 **Plan first. /plan off leaves it, /plan go runs it.**
 
-Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the app always starts in ask. It tells the AI to inspect the codebase and output a concrete, numbered execution plan (goal, files, steps, verification, risks) before changing anything.
+Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the next start has the mode you had before it. It tells the AI to inspect the codebase and output a concrete, numbered execution plan (goal, files, steps, verification, risks) before changing anything.
 
 /plan          turn plan mode on (works mid-turn too)
   /plan <task>   turn plan mode on and generate a plan for <task>

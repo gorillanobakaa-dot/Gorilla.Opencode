@@ -389,7 +389,6 @@ type appModel struct {
 	compactingMessage string
 	compactAfterTurn  bool
 	resentWarned      map[string]bool
-	planReturnMode    string
 }
 
 type compactStartErrMsg struct{ err error }
@@ -2940,6 +2939,10 @@ func (a appModel) setPermissionMode(mode string) tea.Cmd {
 	if err := config.SetPermissionMode(mode); err != nil {
 		return util.ReportError(err)
 	}
+	return reportPermissionMode(mode)
+}
+
+func reportPermissionMode(mode string) tea.Cmd {
 	text := fmt.Sprintf("Permission mode: %s — %s", mode, config.PermissionModeLayman(mode))
 	if mode == config.PermissionAuto {
 		// Info, not Warn: a warning is drawn untruncated and pushed the AUTO
@@ -2959,27 +2962,14 @@ func (a appModel) handlePlanCommand(rawArgs string) (tea.Model, tea.Cmd) {
 	busy := a.selectedSession.ID != "" && a.app.CoderAgent.IsSessionBusy(a.selectedSession.ID)
 	switch lower {
 	case "off", "stop", "exit", "cancel":
-		prev := a.planReturnMode
-		if prev == "" || prev == config.PermissionPlan {
-			prev = config.PermissionAsk
-		}
-		a.planReturnMode = ""
-		return a, a.setPermissionMode(prev)
+		return a, reportPermissionMode(config.LeavePlanMode())
 	case "go", "approve", "execute":
 		if busy {
 			return a, util.ReportWarn("Wait for the current turn to finish before executing the plan.")
 		}
-		prev := a.planReturnMode
-		if prev == "" || prev == config.PermissionPlan {
-			prev = config.PermissionAsk
-		}
-		a.planReturnMode = ""
-		modeCmd := a.setPermissionMode(prev)
+		modeCmd := reportPermissionMode(config.LeavePlanMode())
 		execPrompt := "Plan approved. Execute the numbered plan above strictly step by step, in order, without deviating or adding unrequested changes."
 		return a, tea.Batch(modeCmd, util.CmdHandler(chat.SendMsg{Text: execPrompt}))
-	}
-	if cur := config.PermissionMode(); cur != config.PermissionPlan {
-		a.planReturnMode = cur
 	}
 	modeCmd := a.setPermissionMode(config.PermissionPlan)
 	if arg == "" {

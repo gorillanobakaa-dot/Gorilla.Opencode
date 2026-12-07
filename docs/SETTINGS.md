@@ -71,7 +71,7 @@ How long the AI may think before answering. Only some models support this; on th
 
 ### Permission mode
 
-How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
+How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
 
 - **Setting:** `permissions.mode`
 - **Type:** choice
