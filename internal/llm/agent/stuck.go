@@ -204,6 +204,13 @@ func failureClass(tool, result string, isError bool) string {
 	if tools.ResultStatus(name, result, isError) == "ok" {
 		return ""
 	}
+	// Every hook refusal opens with the same words. The kind of failure is the
+	// reason after them, or refusals of two different rules would be one class.
+	if strings.HasPrefix(result, HookRefusedPrefix) {
+		if _, reason, ok := strings.Cut(result, "): "); ok {
+			result = reason
+		}
+	}
 	line := ""
 	for _, l := range strings.Split(result, "\n") {
 		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "Exit code") {

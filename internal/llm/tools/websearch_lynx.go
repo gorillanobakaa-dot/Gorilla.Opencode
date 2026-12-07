@@ -190,6 +190,14 @@ func plausibleTitle(s string) bool {
 	return letters*2 > len(s)
 }
 
+// isEngineProfile reports whether a link is the engine's own page on another
+// site (hackerone.com/brave, x.com/brave): the page footer, never a result. On
+// 2026-12-07 "Report a security issue" was the only answer to a weather question.
+func isEngineProfile(u *url.URL, ownHost string) bool {
+	name, _, _ := strings.Cut(ownHost, ".")
+	return strings.EqualFold(strings.Trim(u.Path, "/"), name)
+}
+
 // parseLynxDump turns `lynx -dump` output into hits.
 //
 // It keys off lynx's OWN formatting - a trailing "References" list of numbered
@@ -218,6 +226,7 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		order int
 	}
 	byURL := map[string]*entry{}
+	seenShown := map[string]bool{}
 	var order []string
 
 	lines := strings.Split(body, "\n")
@@ -236,8 +245,12 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 			continue
 		}
 		// Drop the engine's own chrome: nav, prefs, "next page", its own logo.
-		if host := strings.TrimPrefix(strings.ToLower(u.Host), "www."); host == ownHost ||
-			strings.HasSuffix(host, "."+ownHost) {
+		// Since December 2026 Brave links every result through its own redirect
+		// (search.brave.com/go/v1/...): those are the results, not chrome.
+		host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+		own := host == ownHost || strings.HasSuffix(host, "."+ownHost)
+		redirect := own && strings.HasPrefix(u.Path, "/go/")
+		if (own && !redirect) || isEngineProfile(u, ownHost) {
 			continue
 		}
 		inline := strings.TrimSpace(line[m[1]:])
@@ -254,7 +267,7 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		// past the block's furniture into the NEXT result's title. A plausible
 		// title on the wrong URL is the worst output this tool can produce -
 		// it survives a spot-check.
-		var title string
+		var title, shown string
 		snippetFrom := i + 1
 		if inline != "" {
 			if !plausibleTitle(inline) {
@@ -269,6 +282,9 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 				if lynxMarkRe.MatchString(lines[j]) {
 					break
 				}
+				if l := strings.TrimSpace(lines[j]); strings.HasPrefix(l, "http") {
+					shown = l
+				}
 				if plausibleTitle(lines[j]) {
 					title, snippetFrom = cleanTitle(lines[j]), j+1
 					break
@@ -277,6 +293,15 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 			if title == "" {
 				continue
 			}
+		}
+
+		// A redirect hides the site, and one result has several of them. Without
+		// the address the engine prints, nobody can tell where it leads.
+		if redirect {
+			if shown == "" || seenShown[shown+title] {
+				continue
+			}
+			seenShown[shown+title] = true
 		}
 
 		e, seen := byURL[target]
@@ -290,6 +315,9 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		if e.hit.Title == "" || (looksLikeURLText(e.hit.Title) && !looksLikeURLText(title)) {
 			e.hit.Title = title
 			e.hit.Abstract = lynxSnippet(lines, snippetFrom)
+			if redirect {
+				e.hit.Abstract = strings.TrimSpace("Site: " + shown + " (the url opens the search engine's page that names the exact address). " + e.hit.Abstract)
+			}
 		}
 	}
 

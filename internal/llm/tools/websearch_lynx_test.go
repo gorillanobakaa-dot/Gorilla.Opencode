@@ -133,6 +133,47 @@ References
 
 // A favicon glyph followed by a bare domain is not a title, though it has a
 // space and is long enough in BYTES to look like one.
+// From a Brave capture, 2026-12-07: every result link is a redirect on Brave's
+// own host, and the footer links to Brave's page on another site.
+const braveRedirects = `
+   [14]
+   AccuWeather
+   https://accuweather.com > en > ro > bucharest > 287430
+   Bucharest, Bucharest, Romania Weather Forecast | AccuWeather
+   Tonight: Partly cloudy and cold
+   [15]
+   AccuWeather
+   https://accuweather.com > en > ro > bucharest > 287430
+   Bucharest, Bucharest, Romania Weather Forecast | AccuWeather
+   [16]
+   Met Office
+   https://weather.metoffice.gov.uk > forecast > sxfsf0hxx
+   Bucharest (Romania) weather - Met Office
+   Max gust 17mph
+   [45]Brave Search Premium and more [48]Report a security issue
+   [48]Report a security issue [49]Status
+
+References
+
+  14. https://search.brave.com/go/v1/AAA
+  15. https://search.brave.com/go/v1/BBB
+  16. https://search.brave.com/go/v1/CCC
+  45. https://search.brave.com/premium
+  48. https://hackerone.com/brave
+  49. https://status.brave.app/
+`
+
+func TestParseLynxDumpReadsBraveRedirectsAndNotItsFooter(t *testing.T) {
+	hits := parseLynxDump(braveRedirects, "brave.com", 10)
+	if len(hits) != 2 {
+		t.Fatalf("want AccuWeather and Met Office once each, got %+v", hits)
+	}
+	if hits[0].URL != "https://search.brave.com/go/v1/AAA" || !strings.Contains(hits[0].Abstract, "accuweather.com") ||
+		!strings.Contains(hits[1].Abstract, "metoffice.gov.uk") || !strings.Contains(hits[1].Title, "Met Office") {
+		t.Fatalf("a result must keep its title and name its site: %+v", hits)
+	}
+}
+
 func TestParseLynxDumpRejectsFaviconAndBareDomain(t *testing.T) {
 	if plausibleTitle("🌐 youtube.com") {
 		t.Error(`"🌐 youtube.com" must not pass as a title`)
