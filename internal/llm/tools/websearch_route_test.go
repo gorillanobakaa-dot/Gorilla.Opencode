@@ -48,3 +48,34 @@ func TestAPageLynxCannotOpenIsReadByTheBuiltInReader(t *testing.T) {
 		t.Errorf("both failures must be named: %v", err)
 	}
 }
+
+// From a Brave page of 2026-12-07 as lynx prints it with lynxArgs.
+const braveWide = `
+   [14]
+   🌐
+   AccuWeather
+   https://accuweather.com › en › ro › bucharest › 287430 › current-weather › 287430
+   Bucharest, Bucharest, Romania Current Weather | AccuWeather
+   Bucharest is currently Cloudy with a temperature of 28°.
+
+References
+
+  14. https://search.brave.com/go/v1/AAA
+`
+
+func TestALongAddressIsNotTheTitleAndTheDegreeSignSurvives(t *testing.T) {
+	hits := parseLynxDump(braveWide, "brave.com", 5)
+	if len(hits) != 1 || !strings.HasPrefix(hits[0].Title, "Bucharest, Bucharest, Romania Current Weather") ||
+		!strings.Contains(hits[0].Abstract, "28°") || !strings.Contains(hits[0].Abstract, "current-weather › 287430") {
+		t.Fatalf("hits = %+v", hits)
+	}
+	args := strings.Join(lynxArgs("https://example.org/"), " ")
+	for _, want := range []string{"-width=1000", "-display_charset=utf-8", "-assume_charset=utf-8"} {
+		if !strings.Contains(args, want) {
+			t.Errorf("lynx is started without %s: %s", want, args)
+		}
+	}
+	if !strings.HasSuffix(args, " https://example.org/") {
+		t.Errorf("the address must come last: %s", args)
+	}
+}

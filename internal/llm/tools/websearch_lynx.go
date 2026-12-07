@@ -363,15 +363,28 @@ func lynxSnippet(lines []string, from int) string {
 // it is called.
 var lynxWait = func(host string) { (&politehttp.Limiter{CrossProcess: true}).Wait(host) }
 
-// runLynx renders one URL and returns the dump.
-func runLynx(ctx context.Context, bin, target string) (string, error) {
-	cmd := osutil.HideWindow(exec.CommandContext(ctx, bin,
+// lynxArgs is the command line for one page.
+func lynxArgs(target string) []string {
+	return []string{
 		"-dump",
 		"-connect_timeout=10",
 		"-read_timeout=20",
+		// At 80 columns a long address or title breaks over two lines, and the
+		// second half was taken for the title ("weather-forecast > 287430").
+		"-width=1000",
+		// Without these, on Windows, a degree sign arrives as a broken byte and
+		// the address separator as ">", which the title rules do not know.
+		"-assume_charset=utf-8",
+		"-display_charset=utf-8",
 		// No -useragent: see the header. Honest identification fails loudly,
 		// and a loud failure is the feature.
-		target))
+		target,
+	}
+}
+
+// runLynx renders one URL and returns the dump.
+func runLynx(ctx context.Context, bin, target string) (string, error) {
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, bin, lynxArgs(target)...))
 	out, err := cmd.Output()
 	return string(out), err
 }
