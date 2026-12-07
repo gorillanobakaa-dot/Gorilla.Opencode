@@ -867,8 +867,12 @@ func resolveShellPath() string {
 // it starts, and everything those start, is in the job, so an interrupt can
 // kill the whole tree but the shell, and closing the job (or this program
 // crashing) kills all of it. The job is nil where none could be made.
+//
+// The shell brings one hidden console, and everything it starts shares it. With
+// none (OpenCode itself started without a console) Windows opened a visible
+// window for it (2026-12-07).
 func startShell(shellPath string, shellArgs []string, cwd string) (*exec.Cmd, *procjob.Job, *os.File, error) {
-	cmd := exec.Command(shellPath, shellArgs...)
+	cmd := osutil.HideWindow(exec.Command(shellPath, shellArgs...))
 	cmd.Dir = cwd
 	cmd.Env = agentShellEnv(runtime.GOOS == "windows")
 
