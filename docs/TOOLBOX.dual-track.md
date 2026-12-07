@@ -28,7 +28,7 @@ Who can act through them: nobody on their own. The files come once, at build tim
 
 Done and tested on this laptop (Windows 11): a toolbox build with all seven helpers; every one unpacked and checked; pfind.exe answering the find tool; the AI's shell running `sd --version` by its plain name. The ordinary build (without the toolbox option) is unchanged and carries nothing extra.
 
-Not done yet: Linux and macOS builds carry no helpers except the three of the P5b update (below). The jq/yq "data" action and finding Visual Studio's build tools are separate pieces still to come. The six third-party helpers were built from source on the owner's second machine, not yet rebuilt on Windows.
+Since 2026-12-07 the Linux and Intel Mac builds carry their own helpers too, and each program holds only those of its own system. Not done yet: the jq/yq "data" action and finding Visual Studio's build tools are separate pieces still to come. The six third-party helpers were built from source on the owner's second machine, not yet rebuilt on Windows.
 
 ## Worst case if something is wrong
 
@@ -54,7 +54,7 @@ Ask the AI to restructure code with ast-grep, compare two versions with difftast
 
 ## What is still missing
 
-Linux and macOS toolbox builds, 7za, the jq/yq data action, Visual Studio build-environment discovery, a Windows rebuild of the six helpers from their saved sources.
+Helpers for Apple Silicon and for Linux on ARM, the jq/yq data action, Visual Studio build-environment discovery, a Windows rebuild of the six helpers from their saved sources.
 
 ## How to check it works on your computer
 

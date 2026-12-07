@@ -42,14 +42,14 @@ df8f3e79e6ef06d8515d4949d19d872ae4e82fe16bc1fe6ad1efe181e3a21780  linux-amd64/ox
 # x86_64-unknown-linux-musl, stripped; task T-20261027-012841-ee4400, re-sent by T-20261101-150300-db8f41, hashes
 # re-measured on Windows with `fieldkit size hash`: match the VAIO's list). ninja is a static glibc build, not musl.
 # pfind: tools/pfind-rs, `cargo build --release --offline --locked --target x86_64-unknown-linux-musl` (rust-lld) on
-# the Windows laptop. See third_party/PINS.md. Not run on a Linux machine by this job (ELF header checked only).
+# the Windows laptop, built again on 2026-12-07 (`fieldkit emerge run opencode-pfind-linux`). See third_party/PINS.md. Not run on a Linux machine by this job (ELF header checked only).
 b964b7c8b3bc1cb619a5643e6a38b3c4343e7c4b21ee7e9bb05e847cc3376832  linux-amd64/ast-grep
 a9e21a87fada7914630bc041f12e8381a5d9c2f1dd459022236255d513f82f8d  linux-amd64/coreutils
 8b00a80af3005fcd4700e0bb4a9e2f6aaae8fb1d41f4b6533c04b5ee9e9a70d7  linux-amd64/difft
 d1f1ddc82b2a53a8ad735f863d9f7ac055dab5b6ee3a5087ea87d0eed01d95c0  linux-amd64/hyperfine
 5eccb0fc2deeb2223e0554f1933bd451d79a9db27aef27b04da25f755010de4e  linux-amd64/ninja
 b7b7510af94e534cd6e3c4ac6d34a4884ee0230a84b01d4db7a864e866b9d37c  linux-amd64/sd
-169b3e9b99d39b4d8f78189acdaea99409b2cfdd30c3516625c986bbc42032d3  linux-amd64/pfind
+b38ed5bb18d0aa5397d1f01c92a61a86dbe023aaf1b2e2f2ef4c31159e7624e8  linux-amd64/pfind
 #
 # macOS twins (goal parity-everywhere, 2026-11-01), darwin-amd64 = Intel, deployment target 10.13 (High Sierra).
 # Taken or built on the Windows laptop; every Mach-O load command was read: x86_64 only, no @rpath/third-party dylib.
@@ -91,8 +91,8 @@ b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  linux-amd64/jq
 7ca13c0959482c381a4de9b85fe8bef4233ab7e5232761e958ed0df3583baa89  darwin-amd64/fd
 e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0  darwin-amd64/jq
 #
-# Gorilla.Web 0.1.3 (ours, AGPL-3.0-or-later), commit b56ddf3df6, built by that repository's CI on all three systems
+# Gorilla.Web 0.1.5 (ours, AGPL-3.0-or-later), commit f2287240c8, built by that repository's CI on all three systems
 # after its tests passed; see third_party/PINS.md ("Gorilla.Web").
-e9930efadcd79fea3691b00ce5bf516a3f67be608065dffbc6bb4cf03e6bb838  windows-amd64/gorilla-web.exe
-d34a89e5fa5319937ca8eb48c560edaed2987c5e0f0e7f9bc73f1ef4db3545dc  linux-amd64/gorilla-web
-6e78d7a3e0e169aa84652821fbb8203edc3477b947519e4021d6dc306ef8e83c  darwin-amd64/gorilla-web
+bb159af1f400b3eb5a8c46633ceb3d414e796f85e1c982481c86dabf981f3aed  windows-amd64/gorilla-web.exe
+216e8bc1661d2de7bc305aa1eb438ebd406093ea65f872684924fc2a559132d7  linux-amd64/gorilla-web
+ba998ce6b493efce9e9eb48aeceac0eec31d1922e01485faf8dfd54cd2d66a26  darwin-amd64/gorilla-web
