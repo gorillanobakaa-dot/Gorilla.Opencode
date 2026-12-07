@@ -94,9 +94,9 @@ func open(list string) (*engine, error) {
 	}
 	e := &engine{hits: map[string]Hit{}}
 	for _, line := range strings.Split(list, "\n") {
-		// ID, kind, the name shown to a person, summary, other names, command
+		// ID, kind, the name shown to a person, summary, other names, command, then what later formats add
 		f := strings.Split(line, "\t")
-		if len(f) != 6 {
+		if len(f) < 6 {
 			continue
 		}
 		_, name, _ := strings.Cut(f[0], ":")
