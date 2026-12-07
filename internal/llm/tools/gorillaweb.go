@@ -36,7 +36,7 @@ const (
 	// The most the program accepts. web_fetch applies its own budget after it.
 	gorillaWebMaxTokens = 100000
 	// Who receives the words of a search, for the person asked to allow it.
-	gorillaWebEngines = "DuckDuckGo, Brave, Seznam, Marginalia, Wikipedia, Bing"
+	gorillaWebEngines = "DuckDuckGo, Brave, Bing, Seznam, Wikipedia, Marginalia; for weather Open-Meteo"
 )
 
 type gorillaWebAnswer struct {

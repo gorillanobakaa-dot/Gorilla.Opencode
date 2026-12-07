@@ -170,7 +170,6 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `syn` | 3.0.10 | MIT OR Apache-2.0 |
 | `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `synstructure` | 0.14.0 | MIT |
-| `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `tendril` | 0.5.1 | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 |
 | `thiserror-impl` | 2.0.21 | MIT OR Apache-2.0 |
