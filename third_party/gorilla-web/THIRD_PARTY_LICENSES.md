@@ -36,16 +36,20 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 |
 | `core_detect` | 1.0.0 | MIT/Apache-2.0 |
 | `crc32fast` | 1.5.6 | MIT OR Apache-2.0 |
+| `crossterm` | 0.29.0 | MIT |
+| `crossterm_winapi` | 0.9.1 | MIT |
 | `cssparser` | 0.38.0 | MPL-2.0 |
 | `cssparser-macros` | 0.7.1 | MPL-2.0 |
 | `derive_more` | 2.1.1 | MIT |
 | `derive_more-impl` | 2.1.1 | MIT |
 | `displaydoc` | 0.2.7 | MIT OR Apache-2.0 |
+| `document-features` | 0.2.12 | MIT OR Apache-2.0 |
 | `dtoa` | 1.0.11 | MIT OR Apache-2.0 |
 | `dtoa-short` | 0.3.5 | MPL-2.0 |
 | `ego-tree` | 0.11.1 | ISC |
 | `encoding_rs` | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | `equivalent` | 1.0.3 | Apache-2.0 OR MIT |
+| `errno` | 0.3.15 | MIT OR Apache-2.0 |
 | `fastrand` | 2.5.0 | Apache-2.0 OR MIT |
 | `find-msvc-tools` | 0.1.17 | MIT OR Apache-2.0 |
 | `flate2` | 1.1.11 | MIT OR Apache-2.0 |
@@ -89,7 +93,9 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `jobserver` | 0.1.35 | MIT OR Apache-2.0 |
 | `js-sys` | 0.3.107 | MIT OR Apache-2.0 |
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
+| `linux-raw-sys` | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `litemap` | 0.8.3 | Unicode-3.0 |
+| `litrs` | 1.1.0 | MIT OR Apache-2.0 |
 | `lock_api` | 0.4.14 | MIT OR Apache-2.0 |
 | `log` | 0.4.35 | MIT OR Apache-2.0 |
 | `markup5ever` | 0.40.0 | MIT OR Apache-2.0 |
@@ -124,6 +130,7 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `rquickjs-sys` | 0.15.0 | MIT |
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustc_version` | 0.4.1 | MIT OR Apache-2.0 |
+| `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `rustls-native-certs` | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
@@ -145,6 +152,9 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `serde_json` | 1.0.156 | MIT OR Apache-2.0 |
 | `servo_arc` | 0.5.0 | MIT OR Apache-2.0 |
 | `shlex` | 2.0.1 | MIT OR Apache-2.0 |
+| `signal-hook` | 0.3.18 | Apache-2.0/MIT |
+| `signal-hook-mio` | 0.2.5 | MIT OR Apache-2.0 |
+| `signal-hook-registry` | 1.4.9 | MIT OR Apache-2.0 |
 | `simd-adler32` | 0.3.10 | MIT |
 | `simd_cesu8` | 1.2.0 | Apache-2.0 OR MIT |
 | `simdutf8` | 0.1.5 | MIT OR Apache-2.0 |
@@ -160,6 +170,7 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `syn` | 3.0.10 | MIT OR Apache-2.0 |
 | `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `synstructure` | 0.14.0 | MIT |
+| `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `tendril` | 0.5.1 | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 |
 | `thiserror-impl` | 2.0.21 | MIT OR Apache-2.0 |
@@ -192,7 +203,10 @@ This project itself is AGPL-3.0-or-later (`LICENSE`).
 | `web_atoms` | 0.3.0 | MIT OR Apache-2.0 |
 | `webpki-root-certs` | 1.0.12 | CDLA-Permissive-2.0 |
 | `webpki-roots` | 1.0.12 | CDLA-Permissive-2.0 |
+| `winapi` | 0.3.9 | MIT/Apache-2.0 |
+| `winapi-i686-pc-windows-gnu` | 0.4.0 | MIT/Apache-2.0 |
 | `winapi-util` | 0.1.11 | Unlicense OR MIT |
+| `winapi-x86_64-pc-windows-gnu` | 0.4.0 | MIT/Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |

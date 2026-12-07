@@ -91,8 +91,8 @@ b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  linux-amd64/jq
 7ca13c0959482c381a4de9b85fe8bef4233ab7e5232761e958ed0df3583baa89  darwin-amd64/fd
 e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0  darwin-amd64/jq
 #
-# Gorilla.Web 0.1.1 (ours, AGPL-3.0-or-later), commit fd8bccc425, built by that repository's CI on all three systems
+# Gorilla.Web 0.1.2 (ours, AGPL-3.0-or-later), commit a357a21db3, built by that repository's CI on all three systems
 # after its tests passed; see third_party/PINS.md ("Gorilla.Web").
-146e80991a0321349929c7f7e8e42c1eb207220596062153760e7b3ced7d5084  windows-amd64/gorilla-web.exe
-f54076096f7516b9c263176dca2ac8555c1b698b20ed07c8ad2cb294b367cf14  linux-amd64/gorilla-web
-ecb03866e0ad82d4d7e8bf314511c1811607504d760d78bff8ff45b570218189  darwin-amd64/gorilla-web
+6943a5667b4dcd9b64708833e51851f5979cd313e08b9c7c4de69b08b3bd86e1  windows-amd64/gorilla-web.exe
+1256b99890721a28d7c1c8847f8335327a8eb2d63941648994335f31fa96b004  linux-amd64/gorilla-web
+2128082622d856f311c742bd342f97a80f89c8bc8b96a19124dbe3150c5ace8d  darwin-amd64/gorilla-web
