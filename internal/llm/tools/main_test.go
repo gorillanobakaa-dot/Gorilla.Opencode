@@ -30,6 +30,8 @@ import (
 // configtest.IsolateWith redirects XDG_CONFIG_HOME first and runs the load after,
 // which is the ordering that matters: config.Load resolves the path when it runs.
 func TestMain(m *testing.M) {
+	// A browser installed on the developer's machine must not answer for the stubs.
+	os.Setenv(gorillaWebEnvVar, "off")
 	dir, err := os.MkdirTemp("", "opencode-tools-test")
 	if err != nil {
 		panic(err)

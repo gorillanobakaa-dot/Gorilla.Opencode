@@ -524,6 +524,28 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 		notes = append(notes, note)
 	}
 
+	// GORILLA (2026-12-07): Gorilla.Web first, for a page that is to be read. The
+	// raw body, one part of it, and an address rewritten to its source stay here.
+	if gorillaWebPath() != "" && note == "" && (format == "markdown" || format == "text") &&
+		strings.TrimSpace(params.Selector) == "" {
+		text, how, rest, err := gorillaWebFetch(reqCtx, target, format == "markdown")
+		if err == nil {
+			if rest {
+				text += "\n\n[CUT HERE: the page goes on, and the rest was NOT read.]"
+				how = append(how, "CUT: the page goes on")
+			}
+			return finishFetch(target, text, how, false, params.Summarise), nil
+		}
+		if ctx.Err() != nil {
+			return ToolResponse{}, ctx.Err()
+		}
+		notes = append(notes, "Gorilla.Web could not read it ("+err.Error()+")")
+		// The older route gets its whole time, whatever the first one used.
+		var again context.CancelFunc
+		reqCtx, again = context.WithTimeout(ctx, timeout)
+		defer again()
+	}
+
 	res, status, err := t.do(reqCtx, client, target)
 	if err != nil {
 		return NewTextErrorResponse("Failed to fetch URL: " + err.Error()), nil
@@ -677,6 +699,30 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 		notes = append(notes, "unchanged since the last fetch (304); served from this session's cache")
 	}
 
+	// GORILLA FIX (2026-08-19), audit: a page that produced no text must say
+	// so, and say why it is not the same as an empty page.
+	//
+	// Same shape as the find and view findings. lynx and the HTML extractor
+	// both return "" for a page whose content is built by JavaScript in the
+	// browser — which is most of the modern web. Returning an empty fence
+	// reads as "this page is blank", and a model reports that as a fact about
+	// the site rather than a limit of the tool.
+	if strings.TrimSpace(out) == "" && !res.truncated {
+		return NewTextErrorResponse(fmt.Sprintf(
+			"%s was fetched successfully (HTTP %d, %d bytes) but no readable text could be "+
+				"extracted from it.\n\n"+
+				"This is NOT the same as the page being empty. The usual cause is a page whose "+
+				"content is assembled by JavaScript in the browser, which nothing here executes. "+
+				"Try format=\"html\" to see the raw markup, look for an API or .md/.txt version of "+
+				"the same document, or ask the user to paste what they can see.%s",
+			target, status, len(res.body), browserNote)), nil
+	}
+
+	return finishFetch(target, out, notes, res.truncated, params.Summarise), nil
+}
+
+// finishFetch applies the token budget, says what was cut, and fences the page.
+func finishFetch(target, out string, notes []string, truncated, summarise bool) ToolResponse {
 	// Token budget. Estimated at 4 bytes/token - good to roughly +/-15%, and
 	// the decision it informs is coarse enough that precision does not matter.
 	if est := len(out) / 4; est > maxTokens {
@@ -700,7 +746,7 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 
 	// GORILLA OVERRIDE: truncation must SAY so. A model handed a silent
 	// fragment reasons about the fragment as if it were the whole document.
-	if res.truncated {
+	if truncated {
 		out += fmt.Sprintf("\n\n[TRUNCATED: the response exceeded the %d MB limit and was cut here. "+
 			"The remainder was NOT read.]", maxFetchBytes/(1024*1024))
 	}
@@ -709,7 +755,7 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 	// machine so the tokens are never sent, never billed. Summarise() refuses
 	// on short input and its Header() carries the compression ratio, so a model
 	// can never mistake an extract for the whole document.
-	if params.Summarise {
+	if summarise {
 		sum := Summarise(out, 12)
 		if sum.Summarised {
 			notes = append(notes, fmt.Sprintf("summarised locally: %d of %d sentences, %.0f%% of original",
@@ -718,25 +764,6 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 		} else {
 			notes = append(notes, "summarise requested but skipped: document too short to shorten safely")
 		}
-	}
-
-	// GORILLA FIX (2026-08-19), audit: a page that produced no text must say
-	// so, and say why it is not the same as an empty page.
-	//
-	// Same shape as the find and view findings. lynx and the HTML extractor
-	// both return "" for a page whose content is built by JavaScript in the
-	// browser — which is most of the modern web. Returning an empty fence
-	// reads as "this page is blank", and a model reports that as a fact about
-	// the site rather than a limit of the tool.
-	if strings.TrimSpace(out) == "" {
-		return NewTextErrorResponse(fmt.Sprintf(
-			"%s was fetched successfully (HTTP %d, %d bytes) but no readable text could be "+
-				"extracted from it.\n\n"+
-				"This is NOT the same as the page being empty. The usual cause is a page whose "+
-				"content is assembled by JavaScript in the browser, which nothing here executes. "+
-				"Try format=\"html\" to see the raw markup, look for an API or .md/.txt version of "+
-				"the same document, or ask the user to paste what they can see.%s",
-			target, status, len(res.body), browserNote)), nil
 	}
 
 	header := fmt.Sprintf("Fetched: %s", target)
@@ -748,7 +775,7 @@ func (t *fetchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 	// instruction, so it is fenced as untrusted text.
 	//
 	// GORILLA OVERRIDE (2026-10-23, owner's order): the taint mark that stood here is gone; it only ever raised permission dialogs. The fence stays: it labels the text for the model and asks nothing.
-	return NewUntrustedTextResponse("web page", target, header, out), nil
+	return NewUntrustedTextResponse("web page", target, header, out)
 }
 
 // ---------------------------------------------------------------------------
