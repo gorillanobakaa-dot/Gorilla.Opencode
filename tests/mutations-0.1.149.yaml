@@ -15,15 +15,6 @@
 - file: internal/app/scrub.go
   swap: ["if masked, n := mask(parts); n > 0 {", "if masked, n := mask(parts); n > 99 {"]
   why: stored rows are never rewritten
-- file: internal/fieldkit/match.go
-  swap: ["if s > 0 && rare {", "if s > 0 {"]
-  why: a hit needs no rare word
-- file: internal/fieldkit/match.go
-  swap: ["|| h.score < minShare*hits[0].score {", "{"]
-  why: weak hits beside a strong one are offered again
-- file: internal/fieldkit/match.go
-  swap: ["\"have\": true, ", ""]
-  why: an everyday word counts again
 - file: internal/llm/agent/callcost.go
   swap: ["if !r.Priced && usage.ModelVersion != \"\" {", "if false {"]
   why: an alias is never priced by the version that answered

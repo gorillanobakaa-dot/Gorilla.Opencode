@@ -6,6 +6,7 @@ package agent
 // an Office file and the cooling profile without ever calling discover.
 
 import (
+	"os/exec"
 	"strings"
 	"unicode"
 
@@ -14,29 +15,23 @@ import (
 	"github.com/opencode-ai/opencode/internal/logging"
 )
 
-// fieldkitHintLimit is how many tools the hint names: enough to cover a family
-// (hdmi-status, hdmi-diag...), few enough that a small model reads them all.
-const fieldkitHintLimit = 5
-
-// fieldkitHint returns the hint for a request, or "" when no Fieldkit MCP
-// server is configured (the model could not call the tools) or nothing fits.
+// fieldkitHint returns the hint for a request, or "" when nothing fits or this
+// computer has no Fieldkit: neither its MCP server nor its command.
 func fieldkitHint(request string) string {
 	cfg := config.Get()
 	if cfg == nil {
 		return ""
 	}
-	if _, ok := cfg.MCPServers["fieldkit"]; !ok {
-		return ""
-	}
 	if !hasSearchIntent(request) {
 		return ""
 	}
-	c, err := fieldkit.Load()
+	_, server := cfg.MCPServers["fieldkit"]
+	_, err := exec.LookPath("fieldkit")
+	hint, err := fieldkit.Hint(request, server, err == nil)
 	if err != nil {
-		logging.Warn("fieldkit catalogue unreadable; no hint", "error", err)
-		return ""
+		logging.Warn("the Fieldkit search failed; no hint", "error", err)
 	}
-	return fieldkit.Hint(c, request, fieldkitHintLimit)
+	return hint
 }
 
 // fillerWords are the words of an approval or a "keep going" (English and
