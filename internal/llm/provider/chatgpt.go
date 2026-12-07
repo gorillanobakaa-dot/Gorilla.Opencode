@@ -176,7 +176,7 @@ func cgConvertMessages(messages []message.Message) []cgItem {
 		switch msg.Role {
 		case message.User:
 			content := []cgContent{}
-			if txt := msg.Content().String(); txt != "" {
+			if txt := msg.AllText(); txt != "" {
 				content = append(content, cgContent{Type: "input_text", Text: txt})
 			}
 			for _, img := range msg.ImageURLContent() {
