@@ -70,6 +70,8 @@ type ProviderRow struct {
 	// Configured means a usable credential is already saved, so Enter selects
 	// without asking for anything. `r` replaces the stored credential.
 	Configured bool
+	// SignIn: the credential is a browser sign-in, not something typed here.
+	SignIn bool
 	// Active marks the provider the session would use if nothing changes.
 	// The cursor starts here.
 	Active bool
@@ -80,7 +82,13 @@ type ProviderChoice struct {
 	ID     string // selected row; empty when Keep or Quit
 	Input  string // typed credential, empty when none was asked for
 	Input2 string // second value, when the row asked for one
-	Keep   bool   // esc: continue with the current setup, change nothing
+	// SignIn: open the browser sign-in. False when a saved one is used.
+	//
+	// GORILLA FIX (2026-12-07): Enter on a provider that was already signed in
+	// opened the sign-in page again on every launch, although this screen says
+	// that Enter continues with it.
+	SignIn bool
+	Keep   bool // esc: continue with the current setup, change nothing
 	// CostAccepted: the person typed "I understand" on this row's CostWarning
 	// during this visit, so the caller records it and never asks again.
 	CostAccepted bool
@@ -161,6 +169,10 @@ func (m *providerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.entering = true
 				m.input, m.input2, m.stage = nil, nil, 0
 				m.hint = ""
+			} else if r.Configured && r.SignIn {
+				m.choice = ProviderChoice{ID: r.ID, SignIn: true}
+				m.done = true
+				return m, tea.Quit
 			}
 		case "enter":
 			r := m.rows[m.sel]
@@ -194,7 +206,7 @@ func (m *providerModel) afterEnter() (tea.Model, tea.Cmd) {
 		m.hint = ""
 		return m, nil
 	}
-	m.choice = ProviderChoice{ID: r.ID, CostAccepted: m.acceptedID == r.ID}
+	m.choice = ProviderChoice{ID: r.ID, CostAccepted: m.acceptedID == r.ID, SignIn: r.SignIn && !r.Configured}
 	m.done = true
 	return m, tea.Quit
 }
@@ -559,6 +571,8 @@ func dimKeys(m *providerModel) string {
 	switch {
 	case cur.Configured && cur.NeedsInput:
 		return "up/down move | enter select | r replace saved key | esc keep current | ctrl+c quit"
+	case cur.Configured && cur.SignIn:
+		return "up/down move | enter select | r sign in again | esc keep current | ctrl+c quit"
 	case !m.canKeep:
 		return "up/down move | enter select | esc/ctrl+c quit"
 	}

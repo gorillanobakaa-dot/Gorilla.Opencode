@@ -246,6 +246,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 			Warning: "Weekly quotas apply per model group (Gemini separate from " +
 				"Claude/GPT). Unofficial: it speaks the Antigravity app's protocol, so " +
 				"a Google-side change could break it without notice.",
+			SignIn:     true,
 			Configured: agReady,
 			Active:     curProv == models.ProviderAntigravity,
 		},
@@ -257,6 +258,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 				"tier. Gemini models only. No API key, no cost.",
 			Warning: "Free-tier daily quotas are real and can be small; heavy use can " +
 				"lock the account out for an extended period.",
+			SignIn:     true,
 			Configured: oauthReady,
 			Active:     curProv == models.ProviderGeminiCA,
 		},
@@ -301,6 +303,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 				"account is enough. " + portalModelSummary(models.ProviderChatGPT),
 			Warning: "Usage counts against your ChatGPT plan's limits, so a free plan " +
 				"will hit a cooldown rather than a bill.",
+			SignIn:     true,
 			Configured: cgReady,
 			Active:     curProv == models.ProviderChatGPT,
 		},
@@ -532,8 +535,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 	}
 	switch c.ID {
 	case "antigravity":
-		if err := runAntigravityLogin(ctx); err != nil {
-			return err
+		if c.SignIn {
+			if err := runAntigravityLogin(ctx); err != nil {
+				return err
+			}
 		}
 		// GORILLA OVERRIDE: register the provider in-memory BEFORE setting agent
 		// models. config.Load enables it from the creds file, but that ran before
@@ -588,8 +593,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "chatgpt":
-		if err := runChatGPTPortalLogin(ctx); err != nil {
-			return err
+		if c.SignIn {
+			if err := runChatGPTPortalLogin(ctx); err != nil {
+				return err
+			}
 		}
 		// Same in-session registration as antigravity above: config.Load read
 		// the creds file before this login existed, so without this the provider
@@ -627,8 +634,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "google-oauth":
-		if err := runGoogleLogin(ctx, ""); err != nil {
-			return err
+		if c.SignIn {
+			if err := runGoogleLogin(ctx, ""); err != nil {
+				return err
+			}
 		}
 		// Same in-session registration as antigravity above.
 		if err := config.UpsertProviderKey(models.ProviderGeminiCA, oauthLoginPlaceholder); err != nil {

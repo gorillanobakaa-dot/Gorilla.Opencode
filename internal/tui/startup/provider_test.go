@@ -117,6 +117,30 @@ func TestEnterOnUnconfiguredRowOpensInput(t *testing.T) {
 	}
 }
 
+// 2026-12-07: Enter on a provider already signed in opened the browser again.
+func TestEnterUsesASavedSignInAndRSignsInAgain(t *testing.T) {
+	for _, c := range []struct {
+		configured bool
+		key        tea.KeyMsg
+		done, want bool
+	}{
+		{true, tea.KeyMsg{Type: tea.KeyEnter}, true, false},
+		{true, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")}, true, true},
+		{false, tea.KeyMsg{Type: tea.KeyEnter}, true, true},
+		{false, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")}, false, false},
+	} {
+		m := &providerModel{rows: []ProviderRow{{ID: "g", Name: "Google", SignIn: true, Configured: c.configured}}, canKeep: true}
+		m = feed(m, tea.WindowSizeMsg{Width: 80, Height: 40})
+		if says := strings.Contains(dimKeys(m), "r sign in again"); says != c.configured {
+			t.Errorf("configured=%v: keys %q", c.configured, dimKeys(m))
+		}
+		m = feed(m, c.key)
+		if m.done != c.done || m.choice.SignIn != c.want || (c.done && m.choice.ID != "g") {
+			t.Errorf("configured=%v %v: done=%v choice %+v", c.configured, c.key, m.done, m.choice)
+		}
+	}
+}
+
 // r on a configured NeedsInput row re-opens input deliberately.
 func TestReplaceKeyOnConfiguredRow(t *testing.T) {
 	rows := []ProviderRow{{ID: "k", Name: "Keyed", NeedsInput: true, Configured: true, Secret: true, InputPrompt: "key?"}}
