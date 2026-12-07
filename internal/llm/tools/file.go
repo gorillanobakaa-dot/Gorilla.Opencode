@@ -21,7 +21,7 @@ var (
 )
 
 // fileRecordKey is one key per file: Windows paths differ only in letter case
-// when a model spells the same file twice (C:\Work.go, c:\work\A.go), and a
+// when a model spells the same file twice (C:/Work/a.go, c:/work/A.go), and a
 // file read under one spelling was refused as "not read" under the other.
 func fileRecordKey(path string) string {
 	key := filepath.Clean(path)
