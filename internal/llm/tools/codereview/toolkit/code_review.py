@@ -52,6 +52,7 @@ from tools_registry import (  # noqa: E402
     DEFAULT_IGNORE_DIRS, ESCALATION_KEYWORDS, QUICK_CATEGORIES, SECURITY_CATEGORIES,
     Tool, unparsed_tool_ids,
 )
+import batch  # noqa: E402
 import llm_client  # noqa: E402
 import findings as fnd  # noqa: E402
 import rules  # noqa: E402
@@ -462,6 +463,44 @@ def parse_job_findings(result: JobResult) -> List[fnd.Finding]:
     return fnd.finalize(out, cwd=cwd)
 
 
+def run_group(group: List[Job], timeout: int) -> List[JobResult]:
+    """One command for the files of a group; the result and the log of each file as if it had run alone."""
+    if len(group) == 1:
+        return [run_job(group[0], timeout)]
+    first = group[0]
+    prefix = list(first.argv[:-1])
+    paths = [j.argv[-1] for j in group]
+    t0 = time.time()
+    argv = resolve_argv(prefix + batch.EXTRA_ARGS.get(first.tool_id, []) + paths)
+    rc, text = 127, ""
+    if argv is not None:
+        try:
+            done = subprocess.run(argv, cwd=first.cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                                  timeout=timeout * min(len(group), 10), check=False)
+            rc, text = done.returncode, done.stdout or ""
+        except subprocess.TimeoutExpired:
+            rc = 124
+        except OSError:
+            rc = 1
+    parts = batch.split(first.tool_id, rc, text, paths, first.cwd)
+    if parts is None:
+        return [run_job(j, timeout) for j in group]
+    bodies, again = parts
+    share = (time.time() - t0) / len(group)
+    results = []
+    for n, job in enumerate(group):
+        if n in again:
+            results.append(run_job(job, timeout))
+            continue
+        body = bodies.get(n, "")
+        with open(job.log_path, "w", encoding="utf-8") as f:
+            f.write(f"$ cd {job.cwd} && {' '.join(job.argv)}\n\n{body}")
+        one = rc if body and first.tool_id not in batch.JSON_TOOLS else 0
+        results.append(JobResult(job=job, returncode=one, duration=share))
+    return results
+
+
 def execute_jobs(jobs: List[Job], max_workers: int, timeout: int) -> List[JobResult]:
     if not jobs:
         return []
@@ -469,10 +508,9 @@ def execute_jobs(jobs: List[Job], max_workers: int, timeout: int) -> List[JobRes
     total = len(jobs)
     done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as ex:
-        futures = {ex.submit(run_job, j, timeout): j for j in jobs}
-        for fut in concurrent.futures.as_completed(futures):
-            j = futures[fut]
-            r = fut.result()
+        futures = [ex.submit(run_group, g, timeout) for g in batch.plan(jobs)]
+        for r in (one for fut in concurrent.futures.as_completed(futures) for one in fut.result()):
+            j = r.job
             r.findings = parse_job_findings(r)
             r.issue_count = len(r.findings)
             done += 1
@@ -974,7 +1012,7 @@ def parse_args():
                      help="walk the whole tree instead of using `git ls-files` (includes untracked/build dirs)")
     ap.add_argument("--max-files", type=int, default=2000,
                      help="safety cap on files scanned in one run when not using --diff (default 2000)")
-    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4, help="parallel workers")
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 4), help="parallel workers")
     ap.add_argument("--timeout", type=int, default=JOB_TIMEOUT_DEFAULT, help="per-job timeout in seconds")
     ap.add_argument("--deep", action="store_true", help="force stage 3 deep-dive tools on everything")
     ap.add_argument("--no-stage3", action="store_true", help="never auto-escalate to stage 3")
@@ -1188,6 +1226,7 @@ def preflight(profile: str, files: List[str], skip_gate: bool, target_dir: str =
 
 
 def main():
+    batch.ensure_console()
     args = parse_args()
     agent_mode = args.audience == "agent"
 

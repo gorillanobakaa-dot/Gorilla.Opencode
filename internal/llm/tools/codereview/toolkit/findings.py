@@ -243,7 +243,7 @@ def finalize(findings: List[Finding], cwd: str = "") -> List[Finding]:
 # ---------------------------------------------------------------------------
 
 GCC_RE = re.compile(
-    r"^\s*(?P<file>[^\s:][^:]*?):(?P<line>\d+)(?::(?P<col>\d+))?:\s*"
+    r"^\s*(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*?):(?P<line>\d+)(?::(?P<col>\d+))?:\s*"
     r"(?:(?P<sev>error|warning|note|info|style|performance|portability|fatal error|convention|refactor)\s*:\s*)?"
     r"(?P<msg>.*)$",
     re.IGNORECASE,
@@ -302,7 +302,7 @@ def parse_gcc_style(text: str, ctx: dict) -> List[Finding]:
 # ---------------------------------------------------------------------------
 
 PYLINT_RE = re.compile(
-    r"^\s*(?P<file>[^\s:][^:]*?):(?P<line>\d+):\s*\[(?P<code>[A-Z]\d+)"
+    r"^\s*(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*?):(?P<line>\d+):\s*\[(?P<code>[A-Z]\d+)"
     r"(?:\((?P<slug>[^)]*)\))?(?:,\s*(?P<ctx>[^\]]*))?\]\s*(?P<msg>.*)$"
 )
 
@@ -330,7 +330,7 @@ def parse_pylint(text: str, ctx: dict) -> List[Finding]:
 # ---------------------------------------------------------------------------
 
 CPPLINT_RE = re.compile(
-    r"^\s*(?P<file>[^\s:][^:]*?):(?P<line>\d+):\s+(?P<msg>.*?)\s*"
+    r"^\s*(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*?):(?P<line>\d+):\s+(?P<msg>.*?)\s*"
     r"\[(?P<cat>[a-z0-9_/+-]+)\]\s*\[(?P<conf>\d)\]\s*$", re.IGNORECASE
 )
 
