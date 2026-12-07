@@ -183,6 +183,18 @@ jobs:
       - name: build (-tags toolbox)
         run: go build -tags toolbox ./...
 
+      - name: each system embeds only its own helpers
+        shell: bash
+        run: |
+          cd internal/toolbox
+          for os in windows linux darwin; do mkdir -p bin/$os-amd64; echo x > bin/$os-amd64/fake.gz; done
+          for os in windows linux darwin; do
+            GOOS=$os GOARCH=amd64 go vet -tags toolbox .
+            got=$(GOOS=$os GOARCH=amd64 go list -tags toolbox -f '{{join .EmbedFiles "\n"}}' . | grep fake)
+            test "$got" = "bin/$os-amd64/fake.gz" || { echo "::error::$os embeds: $got"; exit 1; }
+          done
+          rm -r bin/*-amd64
+
       - name: vet (-tags toolbox)
         run: go vet -tags toolbox ./internal/toolbox/... ./internal/llm/tools/...
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build Gorilla OpenCode for Intel Macs on macOS 10.13 High Sierra (and 10.14+).
 # Usage: VERSION=0.1.147 scripts/build-darwin-legacy.sh [output-path]
+#   TAGS=toolbox  carry the helpers in internal/toolbox/bin/darwin-amd64.
 #   MIRROR=1  fetch golang.org/x, google.golang.org, cloud.google.com,
 #             go.uber.org, gopkg.in deps from their GitHub mirrors (for sandboxes that
 #             block proxy.golang.org / golang.org). Never touches the repo's go.mod/go.sum.
@@ -81,7 +82,7 @@ fi
 
 mkdir -p "$(dirname "$OUT")"
 GOROOT="$GR" CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 \
-  "$GR/bin/go" build "${BUILD_ARGS[@]}" -trimpath -ldflags="-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v${VERSION:?set VERSION, e.g. VERSION=0.1.147}" -o "$OUT" .
+  "$GR/bin/go" build "${BUILD_ARGS[@]}" ${TAGS:+-tags "$TAGS"} -trimpath -ldflags="-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v${VERSION:?set VERSION, e.g. VERSION=0.1.147}" -o "$OUT" .
 
 # Verify: the 10.14+ import is gone and no macOS 12+ chained-fixups load command exists.
 # The import names are read from __LINKEDIT (symbol table and bind info) only: a grep
