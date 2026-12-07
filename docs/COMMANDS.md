@@ -39,6 +39,7 @@ cost before they start. Everything else is local.
 | `/login` | Sign in with your Google account. |
 | `/logout` | Sign out of your Google account. |
 | `/usage` | Show your quota and balances — how many bananas are left. |
+| `/find [what you want]` | Say what you want; see what this computer can do. |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
 | `/context` · `/loadout` `/tokens` | Turn features off to spend less. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
@@ -274,6 +275,12 @@ Removes the stored sign-in. Any API keys you typed are untouched.
 Shows the current provider's quota and this conversation's cost. ChatGPT sign-in reads the current account's limits and credits on demand, including the 5-hour and weekly windows when supplied. Antigravity names the model families sharing each reported meter and lists routes whose group is unavailable. Configured DeepSeek and OpenRouter keys can also show balances. The session ledger shows cost and how much of your conversation was sent again.
 
 ## Cost, speed and behaviour
+
+### `/find [what you want]`
+
+**Say what you want; see what this computer can do.**
+
+Opens Fieldkit's search in this terminal. Write what you want in everyday words, for example /find my computer is slow, or only /find to choose from a list. It uses no model and sends nothing anywhere. Nothing that changes your computer runs without asking you first. It needs Fieldkit on this computer.
 
 ### `/arsenal`
 
