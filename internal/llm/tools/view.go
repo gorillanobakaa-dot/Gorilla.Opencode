@@ -281,6 +281,9 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	// to be empty" whichever of the two it actually was.
 	if strings.TrimSpace(content) == "" {
 		if fileInfo.Size() == 0 {
+			// Read is read: without this, write refused the empty file for ever
+			// ("modified since it was last read ... read the file again").
+			recordFileRead(filePath)
 			return NewTextResponse(fmt.Sprintf(
 				"%s is empty (0 bytes). The read succeeded; there is nothing in the file.",
 				filePath)), nil
