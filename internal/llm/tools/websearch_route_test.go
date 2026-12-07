@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestASearchWithNoSourceGoesToTheWebWhenThereIsOne(t *testing.T) {
@@ -166,5 +167,35 @@ func TestACaptchaPageGivesNoResultAndTheNextEngineIsTried(t *testing.T) {
 	}
 	if isCaptchaPage("ten results about captcha", 8) {
 		t.Error("a search about captchas is not a refusal")
+	}
+}
+
+func TestABusyEngineIsGivenTheWaitItAskedForOnce(t *testing.T) {
+	const busy = "Error\nWait For A Moment\nThe search engine is currently barraged by queries from bots\nPlease wait for 1 seconds.\n"
+	oldEngines, oldWait, oldPause := lynxEngines, lynxWait, pauseFor
+	t.Cleanup(func() { lynxEngines, lynxWait, pauseFor = oldEngines, oldWait, oldPause })
+	lynxEngines, lynxWait = []lynxEngine{{"Marginalia", "https://m.invalid/search?q=%s", "m.invalid"}}, func(string) {}
+	var waited []time.Duration
+	pauseFor = func(_ context.Context, d time.Duration) bool { waited = append(waited, d); return true }
+
+	calls := 0
+	run := func(busyTimes int) ([]searchHit, error) {
+		calls, waited = 0, nil
+		return newTestTool().searchTextEngines(context.Background(), "x", 5, "lynx", func(context.Context, string) (string, error) {
+			calls++
+			if calls <= busyTimes {
+				return busy, nil
+			}
+			return braveWide, nil
+		})
+	}
+	if hits, err := run(1); err != nil || len(hits) == 0 || len(waited) != 1 || waited[0] != 2*time.Second {
+		t.Errorf("one wait, then the results: %v %+v, waited %v", err, hits, waited)
+	}
+	if _, err := run(9); err == nil || calls != 2 {
+		t.Errorf("an engine that stays busy is asked twice and no more: %d calls, %v", calls, err)
+	}
+	if askedToWait("Please wait for 600 seconds.") != 0 || askedToWait(braveWide) != 0 {
+		t.Error("a long wait or a page of results is not waited for")
 	}
 }

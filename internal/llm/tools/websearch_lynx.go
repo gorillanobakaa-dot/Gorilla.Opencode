@@ -9,7 +9,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/opencode-ai/opencode/internal/osutil"
@@ -401,6 +403,35 @@ func (t *webSearchTool) searchLynx(ctx context.Context, q string, n int) ([]sear
 	})
 }
 
+var askedToWaitRe = regexp.MustCompile(`(?i)please wait for (\d+) seconds?`)
+
+// askedToWait returns how long a busy engine asked to be left alone, or 0. On
+// 2026-12-07 Marginalia answered every second search with "Please wait for 1
+// seconds", a page a browser reloads by itself, and it was read as no results.
+// A longer wait than ten seconds is not worth the search's time limit.
+func askedToWait(dump string) time.Duration {
+	m := askedToWaitRe.FindStringSubmatch(dump)
+	if m == nil || strings.Count(dump, "\n") > 60 { // a long page is results, not a wait
+		return 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || n > 10 {
+		return 0
+	}
+	return time.Duration(n+1) * time.Second
+}
+
+// pauseFor waits, and reports false when the search was cancelled meanwhile. A
+// variable so a test does not have to wait.
+var pauseFor = func(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
+}
+
 // isCaptchaPage reports whether an engine asked for a captcha instead of
 // answering. Such a page has links of its own: on 2026-12-07 Brave's link to the
 // Tor manual was returned as the one result, and no other engine was tried. A
@@ -455,6 +486,10 @@ func (t *webSearchTool) searchTextEngines(ctx context.Context, q string, n int, 
 			lynxWait(u.Hostname())
 		}
 		dump, err := render(ctx, target)
+		// One wait, as long as the engine asked for, and one more try.
+		if d := askedToWait(dump); d > 0 && pauseFor(ctx, d) {
+			dump, err = render(ctx, target)
+		}
 		if err != nil && strings.TrimSpace(dump) == "" {
 			tried = append(tried, fmt.Sprintf("%s (no response: %v)", e.name, err))
 			continue
