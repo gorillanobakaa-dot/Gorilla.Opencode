@@ -401,16 +401,26 @@ func (t *webSearchTool) searchLynx(ctx context.Context, q string, n int) ([]sear
 	})
 }
 
+// lynxNeverConnected reports whether what lynx printed is a failed connection
+// and not a page.
+func lynxNeverConnected(dump string) bool {
+	return strings.TrimSpace(dump) == "" ||
+		(strings.Contains(dump, "Retrying connection without TLS.") && !strings.Contains(dump, "\nReferences\n"))
+}
+
 // lynxOrReader renders one results page with lynx and, when lynx fails, with the
 // built-in reader. lynx 2.9.3 for Windows misreads the names in some valid
 // certificates ("host(www.ecosia.org)!=cert(>)") and refuses the site: on
 // 2026-12-07 Ecosia and Marginalia were unreachable that way. The reader checks
 // the certificate itself, so nothing is accepted that should not be. No new
 // channel opens: it is the same engine and the same query lynx was sending.
+//
+// Only a page lynx never reached is read again. An engine that answered with a
+// refusal or a captcha has answered, and is not asked a second time.
 func (t *webSearchTool) lynxOrReader(ctx context.Context, bin, target string) (string, error) {
 	dump, err := runLynx(ctx, bin, target)
-	if err == nil {
-		return dump, nil
+	if err == nil || !lynxNeverConnected(dump) {
+		return dump, err
 	}
 	text, rerr := t.fetchAsText(ctx, target)
 	if rerr != nil {
@@ -446,6 +456,10 @@ func (t *webSearchTool) searchTextEngines(ctx context.Context, q string, n int, 
 			// The important case. A blocked engine can answer 200 with a
 			// plausible page - a CAPTCHA, a "no results" shell - so "it did not
 			// error" proves nothing. Zero extracted results IS the failure.
+			if strings.Contains(strings.ToLower(dump), "captcha") {
+				tried = append(tried, e.name+" (asked for a captcha: it is refusing automatic searches for now)")
+				continue
+			}
 			tried = append(tried, fmt.Sprintf("%s (answered %d bytes, no results found in it)",
 				e.name, len(dump)))
 			continue

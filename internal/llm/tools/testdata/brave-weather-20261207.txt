@@ -1,0 +1,342 @@
+
+   #[1]Brave Search [2]Ask Brave
+
+   [3]Brave logo Brave logo Brave logo
+   (BUTTON)
+   [4]Brave logo
+   weather in Bucharest
+   (BUTTON)
+   (BUTTON) (BUTTON)
+   (BUTTON)
+   (BUTTON)
+   
+   (BUTTON)
+
+     * [5]Ask
+     * [6]All
+     * [7]Images
+     * [8]News
+     * [9]Videos
+     * [10]Maps
+     * [11]Goggles
+
+   (BUTTON)
+
+   Showing results for Bucharest, RO
+   [12]Revert to global
+   
+   Bucharest, Romania
+   overcast clouds
+   Mon 7 Dec, 3:02
+   7:37 – 16:36Sunrise 7:37 · Sunset 16:36
+   Now
+   clouds
+   28
+   (BUTTON) °F
+   (BUTTON) °C
+   Overcast clouds
+   High 34°
+   Low 28°
+   Humidity 90%
+   Precipitation 21%
+   Wind 6 MpH
+   29° 05
+   31° 08
+   32° 11
+   33° 14
+   32° 17
+   31° 20
+   33° 23
+   33° 02
+   (BUTTON) Temperature (BUTTON) Precipitation (BUTTON) Wind (BUTTON) Humidity
+   29°31°32°33°32°31°33°33°Now08111417202302
+   (BUTTON) Temperature · 28° (BUTTON) Precipitation · 21% (BUTTON) Wind · 6 MpH (BUTTON) Humidity · 90%
+   (BUTTON)
+   Mon
+   clouds
+   34°/28°
+   (BUTTON)
+   Tue
+   clouds
+   35°/26°
+   (BUTTON)
+   Wed
+   clear
+   41°/27°
+   (BUTTON)
+   Thu
+   snow
+   39°/26°
+   (BUTTON)
+   Fri
+   clouds
+   43°/31°
+   (BUTTON)
+   Sat
+   rain
+   40°/34°
+   (BUTTON)
+   Sun
+   snow
+   38°/33°
+   (BUTTON)
+   Mon
+   snow
+   34°/31°
+
+   Data from [13]OpenWeatherMap
+   (BUTTON) Digest
+   (BUTTON)
+   [14]
+   🌐
+   The Weather Network
+   https://theweathernetwork.com › en › city › ro › bucuresti › bucharest › current
+   Bucharest, B, RO Current Weather - The Weather Network
+   Mostly cloudy · Feels -8 · H: 0° L: -4° · Partly cloudy for the next 6 hours, clouds thinning overnight.
+
+   People also ask
+   (BUTTON)
+     _________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+   What is the current temperature in Bucharest?
+   (BUTTON)
+   -1°C
+   [15]
+   🌐
+   theweathernetwork.com
+   theweathernetwork.com › en › city › ro › bucuresti › bucharest › current
+   Bucharest, B, RO Current Weather - The Weather Network
+   Are there any active weather alerts in Bucharest?
+   (BUTTON)
+   2 alerts
+   [16]
+   🌐
+   theweathernetwork.com
+   theweathernetwork.com › en › city › ro › bucuresti › bucharest › current
+   Bucharest, B, RO Current Weather - The Weather Network
+   What is the UV index right now in Bucharest?
+   (BUTTON)
+   Low
+   [17]
+   🌐
+   theweathernetwork.com
+   theweathernetwork.com › en › city › ro › bucuresti › bucharest › current
+   Bucharest, B, RO Current Weather - The Weather Network
+   
+   (BUTTON)
+   [18]
+   🌐
+   AccuWeather
+   https://accuweather.com › en › ro › bucharest › 287430 › weather-forecast › 287430
+   Bucharest, Bucharest, Romania Weather Forecast | AccuWeather
+   RealFeel® 44° Mostly cloudy More Details · RealFeel Shade™ 41° · Wind 0 mph · Wind Gusts 0 mph
+   [19]
+   🌐
+   Met Office
+   https://weather.metoffice.gov.uk › forecast › sxfsf0hxx
+   Bucharest (Romania) weather - Met Office
+   Friday: Feels like 4° · Rain 10% at 9pm · Max gust 17mph · Bucharest 7 day weather forecast including weather warnings, temperature, rain, wind…
+   [20]
+   🌐
+   AccuWeather
+   https://accuweather.com › en › ro › bucharest › 287430 › current-weather › 287430
+   Bucharest, Bucharest, Romania Current Weather | AccuWeather
+   Bucharest, Bucharest is currently Cloudy with a temperature of 28°. In shade, the RealFeel Shade™ is 31°.
+   [21]
+   🌐
+   The Weather Channel
+   https://weather.com › en-GB › ro › city › bucharest › today
+   Weather forecast and conditions for Bucharest, Romania - The Weather Channel | weather.com
+   Advertisement · · · As of 16:00 EET · Now33°32°31° · Cloudy · Feels Like · 28° · HHigh · 37° · LLow ·
+   Address: 010051, Bucharest, RO
+   [22]
+   🌐
+   TimeAndDate
+   https://timeanddate.com › weather › romania › bucharest
+   Weather for Bucharest, Romania
+   Light snow. Current weather in Bucharest and forecast for today, tomorrow, and next 14 days
+   [23]
+   🌐
+   AccuWeather
+   https://accuweather.com › en › ro › bucharest › 287430 › hourly-weather-forecast › 287430
+   Bucharest, Bucharest, Romania Hourly Weather | AccuWeather
+   The current hour shows 31° with a RealFeel® of 28°, mostly cloudy with a 34% chance of precipitation.
+   [24]
+   🌐
+   BBC
+   https://bbc.com › weather › 683506
+   Bucharest - BBC Weather
+   All times are Eastern European Standard Time (Europe/Bucharest, GMT+2) unless otherwise stated
+   
+   Find elsewhere
+   [25]Google [26]Bing [27]Mojeek
+   [28]
+   🌐
+   FreeMeteo
+   https://freemeteo.co.uk › weather › bucharest › daily-forecast › today
+   Bucharest The weather today | freemeteo.co.uk
+   Bucharest today. Bucharest, view today's weather. Detailed weather forecast. Severe weather alerts. freemeteo.co.uk
+   [29]
+   🌐
+   Weather Underground
+   https://wunderground.com › weather › ro › bucharest
+   Bucharest, RO Weather Conditions | Weather Underground
+   32°F · Bucharest Weather Forecasts. Weather Underground provides local & long-range weather forecasts, weather reports, maps & tropical weather conditions for the Bucharest area.
+   [30]
+   🌐
+   meteoblue
+   https://meteoblue.com › en › weather › today › bucharest_romania_683506
+   Weather Today Bucharest - meteoblue
+   What’s the weather in Bucharest? Get high resolution satellite, rain radar images and hourly forecasts.
+   [31]
+   🌐
+   Yahoo!
+   https://weather.yahoo.com › ro › bucharest › bucharest
+   Bucharest, RO Weather Forecast, Conditions, and Maps – Yahoo Weather
+   B ucharest: RealFeel® 41° · A bit of snow, up to 1"; cold
+   [32]
+   🌐
+   Yahoo!
+   https://uk.news.yahoo.com › weather › romania › bucharest › bucharest-868274
+   Bucharest, RO Weather forecast, Conditions and Maps - Yahoo Weather
+   Mostly sunny today with a high of 20°C and a low of 8°C. There is a 51% chance of precipitation.
+   [33]
+   🌐
+   MSN
+   https://msn.com › en-gb › weather › forecast › in-Bucharest,Romania
+   Bucharest, Romania Weather Forecast | MSN Weather
+   Mostly cloudy 8°C · Amount of moisture present in the air relative to the maximum amount of moisture the air can contain at its current temperature.
+   [34]
+   🌐
+   AccuWeather
+   https://accuweather.com › en › ro › bucharest › 1-287430_1_al › hourly-weather-forecast › 1-287430_1_al
+   Bucuresti, Bucharest, Romania Hourly Weather | AccuWeather
+   The current hour shows 29° with a RealFeel® of 28°, mostly clear with a 34% chance of precipitation.
+   [35]
+   🌐
+   Weather Underground
+   https://wunderground.com › forecast › ro › bucharest
+   Bucharest, RO 10-Day Weather Forecast | Weather Underground
+   Change station: Pressure 30.56 in · Visibility 1 miles · Clouds Mostly Cloudy · Dew Point 27°F · Humidity 82% · Rainfall 0.57 in · Snow Depth 5.7 in
+   [36]
+   🌐
+   Forecast7
+   https://forecast7.com › en › 44d4326d10 › bucharest
+   Bucharest, Romania - Weather Forecast
+   Next 7 days: 11°C / 9°C · moderate rain · sunrise: 06:45 sunset: 17:13 · humidity: 92% wind: 3m/s dew point: 10°C pressure: 1017mb
+   [37]
+   🌐
+   MSN
+   https://msn.com › en-gb › weather › hourlyforecast › in-Bucharest,Romania
+   Bucharest, Romania Hourly Forecast | MSN Weather
+   Bucharest, Romania · Live Weather on Mobile · Temperature · Precipitation · UV · Humidity · Wind · 19° Mostly cloudy · 13:03 · It's nice out now at 19°.
+
+   Related queries
+   [38]
+   bucharest weather 15 days
+   [39]
+   weather in bucharest 10 days
+   [40]
+   bucharest weather forecast 30 days
+   [41]
+   weather in bucharest tomorrow
+   [42]
+   weather in bucharest 14 days
+   [43]
+   weather in romania 10 days
+   [44]
+   weather in bucharest right now hourly
+   [45]
+   weather in bucharest right now in celsius
+   [46]Next
+
+Resources
+
+   [47]Brave Search Premium [48]Brave Search help [49]Transparency report [50]Report a security issue [51]Status
+
+Products
+
+   [52]Brave Browser [53]Brave Search [54]Brave Wallet [55]Brave Talk [56]Brave Firewall + VPN [57]Brave Playlist [58]Brave News [59]Brave Rewards [60]Brave Search API [61]Brave Ads
+
+Policies
+
+   [62]Privacy Policy [63]Terms of Use
+
+References
+
+   Visible links:
+   1. https://search.brave.com/opensearch.xml
+   2. https://search.brave.com/opensearch.ask.xml
+   3. https://search.brave.com/
+   4. https://search.brave.com/
+   5. https://search.brave.com/ask?q=weather+in+Bucharest+right+now&source=web
+   6. https://search.brave.com/search?q=weather+in+Bucharest+right+now&source=web
+   7. https://search.brave.com/images?q=weather+in+Bucharest+right+now&source=web
+   8. https://search.brave.com/news?q=weather+in+Bucharest+right+now&source=web
+   9. https://search.brave.com/videos?q=weather+in+Bucharest+right+now&source=web
+  10. https://search.brave.com/maps/search?q=weather+in+Bucharest+right+now&source=web
+  11. https://search.brave.com/goggles?q=weather+in+Bucharest+right+now&source=web
+  12. https://search.brave.com/search?q=weather+in+Bucharest+right+now&show_local=0&source=unlocalise
+  13. https://openweathermap.org/
+  14. https://search.brave.com/go/v1/R14
+  15. https://www.theweathernetwork.com/en/city/ro/bucuresti/bucharest/current
+  16. https://www.theweathernetwork.com/en/city/ro/bucuresti/bucharest/current
+  17. https://www.theweathernetwork.com/en/city/ro/bucuresti/bucharest/current
+  18. https://search.brave.com/go/v1/R18
+  19. https://search.brave.com/go/v1/R19
+  20. https://search.brave.com/go/v1/R20
+  21. https://search.brave.com/go/v1/R21
+  22. https://search.brave.com/go/v1/R22
+  23. https://search.brave.com/go/v1/R23
+  24. https://search.brave.com/go/v1/R24
+  25. https://search.brave.com/search?q=weather in Bucharest right now !g
+  26. https://search.brave.com/search?q=weather in Bucharest right now !b
+  27. https://search.brave.com/search?q=weather in Bucharest right now !mojeek
+  28. https://search.brave.com/go/v1/R28
+  29. https://search.brave.com/go/v1/R29
+  30. https://search.brave.com/go/v1/R30
+  31. https://search.brave.com/go/v1/R31
+  32. https://search.brave.com/go/v1/R32
+  33. https://search.brave.com/go/v1/R33
+  34. https://search.brave.com/go/v1/R34
+  35. https://search.brave.com/go/v1/R35
+  36. https://search.brave.com/go/v1/R36
+  37. https://search.brave.com/go/v1/R37
+  38. https://search.brave.com/search?q=bucharest weather 15 days&source=relatedQueries
+  39. https://search.brave.com/search?q=weather in bucharest 10 days&source=relatedQueries
+  40. https://search.brave.com/search?q=bucharest weather forecast 30 days&source=relatedQueries
+  41. https://search.brave.com/search?q=weather in bucharest tomorrow&source=relatedQueries
+  42. https://search.brave.com/search?q=weather in bucharest 14 days&source=relatedQueries
+  43. https://search.brave.com/search?q=weather in romania 10 days&source=relatedQueries
+  44. https://search.brave.com/search?q=weather in bucharest right now hourly&source=relatedQueries
+  45. https://search.brave.com/search?q=weather in bucharest right now in celsius&source=relatedQueries
+  46. https://search.brave.com/search?q=weather+in+Bucharest+right+now&offset=1&spellcheck=0
+  47. https://account.brave.com/?intent=checkout&product=search
+  48. https://search.brave.com/help
+  49. https://brave.com/transparency/
+  50. https://hackerone.com/brave
+  51. https://status.brave.app/
+  52. https://brave.com/download/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  53. https://search.brave.com/
+  54. https://brave.com/wallet/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  55. https://talk.brave.com/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  56. https://brave.com/firewall-vpn/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  57. https://brave.com/playlist/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  58. https://brave.com/brave-news/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  59. https://brave.com/brave-rewards/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  60. https://brave.com/search/api/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  61. https://brave.com/brave-ads/?mtm_source=brave-search&mtm_medium=searchfooter&mtm_campaign=brave-search&mtm_content=evergreen
+  62. https://search.brave.com/help/privacy-policy
+  63. https://brave.com/terms-of-use/
+
+   Hidden links:
+  65. https://search.brave.com/settings
+  66. https://search.brave.com/search?q=weather+in+Bucharest+right+now&show_local=0&source=unlocalise
+  67. https://search.brave.com/go/v1/R67
+  68. https://search.brave.com/go/v1/R68
+  69. https://search.brave.com/go/v1/R69
+  70. https://search.brave.com/go/v1/R70
+  71. https://search.brave.com/go/v1/R71
+  72. https://search.brave.com/go/v1/R72
+  73. https://search.brave.com/go/v1/R73
+  74. https://search.brave.com/go/v1/R74

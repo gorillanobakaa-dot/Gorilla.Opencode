@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -77,5 +78,42 @@ func TestALongAddressIsNotTheTitleAndTheDegreeSignSurvives(t *testing.T) {
 	}
 	if !strings.HasSuffix(args, " https://example.org/") {
 		t.Errorf("the address must come last: %s", args)
+	}
+}
+
+// A whole Brave page of 2026-12-07 as lynx prints it with lynxArgs.
+func TestAWholeBravePageGivesTitledResults(t *testing.T) {
+	page, err := os.ReadFile(filepath.Join("testdata", "brave-weather-20261207.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hits := parseLynxDump(strings.ReplaceAll(string(page), "\r\n", "\n"), "brave.com", 8)
+	if len(hits) != 8 {
+		t.Fatalf("want 8 results, got %d: %+v", len(hits), hits)
+	}
+	for _, h := range hits {
+		if strings.Contains(h.Title, "›") || !strings.Contains(strings.ToLower(h.Title), "weather") {
+			t.Errorf("not a title: %q (%s)", h.Title, h.URL)
+		}
+	}
+}
+
+func TestACaptchaIsAnAnswerAndIsNotAskedAgain(t *testing.T) {
+	failed := "\nLooking up www.ecosia.org\nMaking HTTPS connection to www.ecosia.org\nRetrying connection without TLS.\n"
+	captcha := "\n   This page needs JavaScript. Brave Search decided to schedule a captcha for you.\n\nReferences\n\n   1. https://search.brave.com/\n"
+	if !lynxNeverConnected(failed) || !lynxNeverConnected("") {
+		t.Error("a failed connection must go to the built-in reader")
+	}
+	if lynxNeverConnected(captcha) {
+		t.Error("a captcha page is a refusal, not a failed connection")
+	}
+
+	oldEngines, oldWait := lynxEngines, lynxWait
+	lynxEngines, lynxWait = []lynxEngine{{"Brave", "https://search.brave.com/search?q=%s", "brave.com"}}, func(string) {}
+	t.Cleanup(func() { lynxEngines, lynxWait = oldEngines, oldWait })
+	_, err := newTestTool().searchTextEngines(context.Background(), "x", 5, "lynx",
+		func(context.Context, string) (string, error) { return captcha, nil })
+	if err == nil || !strings.Contains(err.Error(), "asked for a captcha") {
+		t.Errorf("the refusal must be named: %v", err)
 	}
 }
