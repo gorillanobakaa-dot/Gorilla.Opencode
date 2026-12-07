@@ -332,6 +332,12 @@ func searxngEndpoint() string {
 	return strings.TrimRight(strings.TrimSpace(os.Getenv(searxngEnvVar)), "/")
 }
 
+// webSnippetNote goes above the results of a web search. On 2026-12-07 a model
+// read "a temperature of 28" in a snippet, which was Fahrenheit, and told the
+// user it was 28 C in Bucharest in December.
+const webSnippetNote = "Abstracts are the search engine's excerpts: they can be old, and a number may have lost its unit " +
+	"(US pages use Fahrenheit and mph). For a current value, web_fetch a page that states the unit and the time.\n"
+
 // webSearchDescription tells the model the truth about THIS machine.
 //
 // GORILLA OVERRIDE: the old static text spent two paragraphs warning that
@@ -1215,6 +1221,9 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	}
 	if len(*warnings) > 0 {
 		fmt.Fprintf(&sb, "PARTIAL: %s\n", strings.Join(*warnings, "\n  "))
+	}
+	if source == "web" {
+		sb.WriteString(webSnippetNote)
 	}
 	for i, h := range hits {
 		if i >= n && source != "all" {
