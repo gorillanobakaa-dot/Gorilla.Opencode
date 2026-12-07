@@ -15,5 +15,5 @@
   {"name": "rg", "version": "15.2.0", "purpose": "Searches the text inside many files very fast and skips what .gitignore skips (ripgrep)."},
   {"name": "fd", "version": "10.5.0", "purpose": "Finds files and folders by name, fast, with simple patterns (a friendlier find)."},
   {"name": "jq", "version": "1.8.2", "purpose": "Reads, filters and edits JSON files from the command line.", "mac_min": "14.0"},
-  {"name": "gorilla-web", "version": "0.1.1", "purpose": "Reads web pages and searches the web, for the AI's web tools or by hand, with no browser window."}
+  {"name": "gorilla-web", "version": "0.1.2", "purpose": "Reads web pages and searches the web, for the AI's web tools or by hand, with no browser window."}
 ]

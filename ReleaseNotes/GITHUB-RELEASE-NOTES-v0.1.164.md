@@ -117,7 +117,7 @@ Carried inside the program and checked by hash before every run. Nothing to inst
 | fd | v10.5.0 | yes | yes | yes |
 | ffmpeg | 7.0.2 | yes | yes | yes |
 | ffprobe | 7.0.2 | yes | yes | yes |
-| gorilla-web | 0.1.1 | yes | yes | yes |
+| gorilla-web | 0.1.2 | yes | yes | yes |
 | hyperfine | v2.0.0 | yes | yes | yes |
 | jq | jq-1.8.2 | yes | yes | yes |
 | ninja | v1.13.2 | yes | yes | yes |
