@@ -117,3 +117,54 @@ func TestACaptchaIsAnAnswerAndIsNotAskedAgain(t *testing.T) {
 		t.Errorf("the refusal must be named: %v", err)
 	}
 }
+
+// Brave's captcha page of 2026-12-07 as lynx prints it.
+const braveCaptcha = `
+   #[1]Brave Search [2]Ask Brave
+
+   [3]Brave logo Brave logo
+
+This page needs JavaScript to function.
+
+   Your request has been flagged as being suspicious and Brave Search decided to schedule a captcha for you. Unfortunately, your browser does not seem to have JavaScript enabled.
+   Here are a few things you can do:
+     * If you are using the Brave Browser with scripts blocked, you can enable scripts again for Brave Search then reload this page.
+     * If you are using the Tor browser with its [4]safest security level, you can selectively enable JavaScript on Brave Search via the noscript extension toggle then reload this page.
+     * If the above does not match your situation, make sure that your browser supports JavaScript and that no extension is currently disabling JavaScript on Brave Search.
+
+References
+
+   1. https://search.brave.com/opensearch.xml
+   2. https://search.brave.com/opensearch.ask.xml
+   3. https://search.brave.com/
+   4. https://tb-manual.torproject.org/security-settings/#safest
+`
+
+func TestACaptchaPageGivesNoResultAndTheNextEngineIsTried(t *testing.T) {
+	if len(parseLynxDump(braveCaptcha, "brave.com", 5)) == 0 {
+		t.Fatal("the page no longer yields its stray link, so this test proves nothing")
+	}
+	oldEngines, oldWait := lynxEngines, lynxWait
+	lynxEngines = []lynxEngine{
+		{"Brave", "https://search.brave.com/search?q=%s", "brave.com"},
+		{"Next", "https://next.invalid/search?q=%s", "next.invalid"},
+	}
+	lynxWait = func(string) {}
+	t.Cleanup(func() { lynxEngines, lynxWait = oldEngines, oldWait })
+	ctx, warns := withSearchWarnings(context.Background())
+	hits, err := newTestTool().searchTextEngines(ctx, "x", 5, "lynx", func(_ context.Context, target string) (string, error) {
+		if strings.Contains(target, "brave") {
+			return braveCaptcha, nil
+		}
+		return braveWide, nil
+	})
+	if err != nil || len(hits) == 0 || hits[0].Backend != "lynx/Next" {
+		t.Fatalf("the next engine must answer: %v %+v", err, hits)
+	}
+	if w := strings.Join(*warns, " "); !strings.Contains(w, "Brave (asked for a captcha") {
+		t.Errorf("the refusal must be named: %q", w)
+	}
+	if isCaptchaPage("ten results about captcha", 8) {
+		t.Error("a search about captchas is not a refusal")
+	}
+}
