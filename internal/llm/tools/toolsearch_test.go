@@ -253,6 +253,13 @@ func containsName(hay []string, needle string) bool {
 // twice, then told the user it could not search the web. web_search was listed
 // in both misses.
 func TestARepeatedFailingSearchRescuesRatherThanStrands(t *testing.T) {
+	// The miss this guards is web_search sitting just under the relevance floor. With a web route
+	// here its description names "release notes" and scores over the floor on the first try, so
+	// pin the description to the no-route form: no route, no lynx on PATH.
+	t.Setenv(searxngEnvVar, "")
+	t.Setenv(webReaderEnvVar, "")
+	t.Setenv(gorillaWebEnvVar, "off")
+	t.Setenv("PATH", t.TempDir())
 	const sid = "stuck-session"
 	ForgetSession(sid)
 	defer ForgetSession(sid)
