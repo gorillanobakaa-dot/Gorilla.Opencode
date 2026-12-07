@@ -415,10 +415,14 @@ func Load(workingDir string, debug bool) (*Config, error) {
 
 	// GORILLA FIX (2026-11-23): plan mode is a per-task state, never a standing
 	// one. /plan persisted it, so the next launch started read-only and the owner
-	// was refused on the first command. Start in "ask" instead (in memory; the
-	// file is rewritten on the next mode change).
+	// was refused on the first command. It is no longer written
+	// (SetPermissionMode), but files from before still hold it, and the mode the
+	// person had before it is gone from them. Such a file starts in the default,
+	// auto: starting in "ask" brought every approval question back into long jobs
+	// (owner, 2026-12-07).
+	modeBeforePlan = ""
 	if cfg.Permissions.Mode == PermissionPlan {
-		cfg.Permissions.Mode = PermissionAsk
+		cfg.Permissions.Mode = ""
 	}
 
 	// Validate configuration

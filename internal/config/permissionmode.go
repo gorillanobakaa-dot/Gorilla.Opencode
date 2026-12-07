@@ -17,6 +17,7 @@ package config
 //	plan          read-only: anything that would change a file or run a
 //	              command is refused at once, with no dialog, and the model
 //	              is told to describe the plan instead. Web reads still ask.
+//	              Never saved: it lasts until it is left or the program ends.
 //	auto          THE DEFAULT. Nothing is asked: what /yolo did for one
 //	              conversation, for every conversation. An irreversible command,
 //	              and sudo or a whole-machine install while somebody is at the
@@ -119,7 +120,23 @@ func NormalisePermissionMode(s string) string {
 	return ""
 }
 
-// SetPermissionMode records the mode and persists it.
+// modeBeforePlan is the mode plan mode replaced, as it was set ("" is the
+// default), so that leaving plan mode puts back exactly that.
+var modeBeforePlan string
+
+// LeavePlanMode puts back the mode from before plan mode and returns the mode
+// now in force. Outside plan mode it changes nothing. The file is not written:
+// entering plan mode did not change it.
+func LeavePlanMode() string {
+	if cfg != nil && cfg.Permissions.Mode == PermissionPlan {
+		cfg.Permissions.Mode = modeBeforePlan
+		modeBeforePlan = ""
+	}
+	return PermissionMode()
+}
+
+// SetPermissionMode records the mode and persists it. Plan mode is for one task
+// and is only recorded: the file keeps the mode the person chose before it.
 func SetPermissionMode(mode string) error {
 	if cfg == nil {
 		return fmt.Errorf("config not loaded")
@@ -127,6 +144,13 @@ func SetPermissionMode(mode string) error {
 	canon := NormalisePermissionMode(mode)
 	if canon == "" {
 		return fmt.Errorf("unknown permission mode %q — use one of %s", mode, strings.Join(PermissionModes, ", "))
+	}
+	if canon == PermissionPlan {
+		if cfg.Permissions.Mode != PermissionPlan {
+			modeBeforePlan = cfg.Permissions.Mode
+		}
+		cfg.Permissions.Mode = canon
+		return nil
 	}
 	cfg.Permissions.Mode = canon
 	return updateCfgFile(func(c *Config) { c.Permissions.Mode = canon })
@@ -162,7 +186,7 @@ func init() {
 		Group: GroupConversation,
 		Name:  "Permission mode",
 		Layman: "How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. " +
-			"plan: read-only, the AI describes instead of doing. auto (the default): nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead. " +
+			"plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto (the default): nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead. " +
 			"Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not \"ask\".",
 		Kind:    KindEnum,
 		Default: PermissionAuto,
