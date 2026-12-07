@@ -80,7 +80,7 @@ func buildCapture(session, agentName, model, system string, sent []tools.BaseToo
 		rec.LinuxCues = append(rec.LinuxCues, findCues("tool "+info.Name+" description", info.Description)...)
 	}
 	for _, m := range history {
-		rec.HistoryChars += len(m.Content().String())
+		rec.HistoryChars += len(m.AllText())
 		for _, tc := range m.ToolCalls() {
 			rec.HistoryChars += len(tc.Input)
 		}

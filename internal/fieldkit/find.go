@@ -182,11 +182,14 @@ func Hint(message string, server, shell bool) (string, error) {
 		return "", err
 	}
 	var rows strings.Builder
+	calls := false // a line that needs the server
 	for _, h := range hits {
 		switch {
 		case h.Kind == "procedure" && server:
+			calls = true
 			fmt.Fprintf(&rows, "- %s [RECIPE: read it with fieldkit_describe, never run it] %s\n", h.Name, h.Summary)
 		case h.Tool != nil && server:
+			calls = true
 			fmt.Fprintf(&rows, "- %s [%s] %s (inputs: %s)\n", h.Name, facts(h.Tool, ", goes online: run it with network=true"),
 				h.Summary, inputs(h.Tool))
 		case h.Tool != nil && shell:
@@ -199,7 +202,7 @@ func Hint(message string, server, shell bool) (string, error) {
 		return "", nil
 	}
 	head := "[Gorilla: Fieldkit tools that match this request. Prefer one of these to guessing or doing it by hand"
-	if server {
+	if calls {
 		head += ": call fieldkit_describe with the exact name, then fieldkit_run. A read-only tool changes nothing. " +
 			"A RECIPE is how this was done before on this computer: read it with fieldkit_describe and follow it; " +
 			"never run it"

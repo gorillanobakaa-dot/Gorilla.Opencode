@@ -91,7 +91,7 @@ func EstimateRequestTokens(systemPrompt string, msgs []message.Message, toolset 
 
 	for _, m := range msgs {
 		total += perMessageOverhead
-		total += estimateTokens(m.Content().String())
+		total += estimateTokens(m.AllText())
 		// GORILLA FIX (2026-10-24): reasoning is NOT counted. No provider in
 		// internal/llm/provider sends an earlier turn's reasoning back (none
 		// reads ReasoningContent), so counting it refused a request that fit:

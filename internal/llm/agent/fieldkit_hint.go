@@ -12,12 +12,13 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/fieldkit"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/logging"
 )
 
 // fieldkitHint returns the hint for a request, or "" when nothing fits or this
 // computer has no Fieldkit: neither its MCP server nor its command.
-func fieldkitHint(request string) string {
+func fieldkitHint(sessionID, request string) string {
 	cfg := config.Get()
 	if cfg == nil {
 		return ""
@@ -30,6 +31,11 @@ func fieldkitHint(request string) string {
 	hint, err := fieldkit.Hint(request, server, err == nil)
 	if err != nil {
 		logging.Warn("the Fieldkit search failed; no hint", "error", err)
+	}
+	// GORILLA (2026-12-07): MCP tools are not loaded until searched for. A model
+	// told to call fieldkit_describe did not have it, and did the work by hand.
+	if strings.Contains(hint, "fieldkit_describe") {
+		tools.MarkDiscovered(sessionID, "fieldkit_describe", "fieldkit_run")
 	}
 	return hint
 }
