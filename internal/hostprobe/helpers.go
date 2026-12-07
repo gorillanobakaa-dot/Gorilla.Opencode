@@ -142,6 +142,9 @@ func (f Facts) HelperBlock() string {
 	if px := f.first("cwebp", "avifenc", "oxipng"); px != "" {
 		add("shrink pictures", "cwebp in.png -o out.webp ; avifenc in.png out.avif ; oxipng f.png")
 	}
+	if f.has("gorilla-web") {
+		add("read or search the web", "web_fetch and web_search tools (they run gorilla-web)")
+	}
 	if f.has("exiftool") {
 		add("photo metadata", "exiftool -a f.jpg")
 	}

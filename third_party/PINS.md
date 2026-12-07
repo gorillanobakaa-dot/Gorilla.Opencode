@@ -242,3 +242,17 @@ libavif 6330f741b93bc3914..., zlib 044f6f2ec86d0436..., libpng d17b16c34544187d.
 **ffmpeg and ffprobe caveat.** evermeet.cx and ffmpeg.martin-riedl.de (the 9.0.2 mac builds) disallow crawlers in robots.txt,
 so they were not fetched. osxexperts.net has Intel 8.0 only, and its Mach-O says macOS 11. macOS 10.13's loader ignores that
 load command, but a missing system symbol would stop it: only a run on the Mac settles it.
+
+## Gorilla.Web (ours, internal/toolbox, 2026-12-07)
+
+| tool | source | version | commit | license |
+|---|---|---|---|---|
+| gorilla-web | https://github.com/gorillanobakaa-dot/Gorilla.Web | 0.1.0 | 07959242ee | AGPL-3.0-or-later (third_party/gorilla-web; the libraries inside it: THIRD_PARTY_LICENSES.md there) |
+
+Built by the `programs` job of https://github.com/gorillanobakaa-dot/Gorilla.Web/actions/runs/47753451519 (windows-msvc with a static C runtime, linux-musl, apple-darwin for macOS 10.13 or
+later); the job ran each program on its own system. Hashes measured with `fieldkit size hash` after the download; the
+Windows file was also run here. GitHub keeps the files of a CI run for a limited time and Gorilla.Web has no release yet,
+so `scripts/fetch-toolbox-extras.sh` cannot fetch it: until then the file comes from the seed folder of the build recipe.
+
+Threat model. Who can act: GitHub, whose machines built it, and the authors of the crates in its `Cargo.lock`. Who learns:
+the site of each page read, and the search engines asked (docs/FIELDKIT.md, "Gorilla.Web").
