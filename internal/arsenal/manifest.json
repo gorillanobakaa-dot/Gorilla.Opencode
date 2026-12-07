@@ -1616,6 +1616,34 @@
           "tier": "NICE",
           "caveats": "Carried by Gorilla OpenCode only: there is no system package, so the only way to get it is the program itself. Source is in tools/pfind-rs.",
           "carried": true
+        },
+        {
+          "id": "gorilla-web",
+          "title": "Read and search the web without a browser window",
+          "teaches": "Gorilla.Web is Gorilla's own small web reader. It turns a page into clean text, runs the page's scripts when there is little text without them, searches several engines directly and downloads files. It is what web_fetch and web_search use first.",
+          "unlocks": [
+            "read a page as text",
+            "search the web with no account and no key",
+            "download a file and see its SHA-256"
+          ],
+          "detect": {
+            "binaries": [
+              "gorilla-web"
+            ]
+          },
+          "packages": {
+            "source": [
+              "https://github.com/gorillanobakaa-dot/Gorilla.Web (cargo build --release --locked)"
+            ]
+          },
+          "needs": {
+            "account": false,
+            "card": false,
+            "network_at_runtime": true
+          },
+          "tier": "NICE",
+          "caveats": "Search engines often refuse automatic searches, so a search can come back thin or fail. The scripts of a page run inside the program, which is not a sandbox. There is no system package.",
+          "carried": true
         }
       ]
     }

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/osutil"
+	"github.com/opencode-ai/opencode/internal/toolbox"
 )
 
 // GORILLA (2026-12-07): Gorilla.Web, the owner's own small browser, is asked
@@ -73,6 +74,10 @@ func gorillaWebPath() string {
 		return ""
 	default:
 		return v
+	}
+	// The copy inside this program first: it is the one this code was tried with.
+	if p, err := toolbox.Path("gorilla-web"); err == nil {
+		return p
 	}
 	if p, err := exec.LookPath("gorilla-web"); err == nil {
 		return p
