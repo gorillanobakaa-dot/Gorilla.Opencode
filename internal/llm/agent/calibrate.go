@@ -88,6 +88,7 @@ func CalibrateLoadout(
 	set(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	set(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
 	set(config.ConvertComponentID, tools.NewConvertTool(permissions))
+	config.SetLoadoutTokens("prompt.global_rules", prompt.GlobalRulesTokens())
 	// The search tool's own schema is fixed, so an empty catalogue measures it
 	// correctly -- the catalogue affects what it FINDS, never what it costs to
 	// declare.

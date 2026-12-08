@@ -203,6 +203,10 @@ type Config struct {
 	// of the compact one-line step summary layout. OFF by default; /fullview toggles
 	// it and /expand prints any finished step in full on demand.
 	FullView bool `json:"fullView,omitempty"`
+	// SmallProfile limits the model to 6 core tools (view, write, edit, files,
+	// find, bash) and drops patch, tool_search, and all deferred/MCP tools.
+	// OFF by default; GORILLA_SMALL_PROFILE=1 also switches it on.
+	SmallProfile bool `json:"smallProfile,omitempty"`
 	// GORILLA OVERRIDE: which interface to start. "full" (default) or "plain".
 	//
 	// This is a persisted SETTING and not only a flag because the desktop entry

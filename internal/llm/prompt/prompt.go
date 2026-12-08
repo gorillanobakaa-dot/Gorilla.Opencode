@@ -107,6 +107,18 @@ func getContextFromPaths() string {
 	cfg := config.Get()
 	primary := config.WorkingDirectory()
 	var parts []string
+	// GORILLA (Order 17 Part 6.3): read the user's global rules file under
+	// ConfigBase() once before project files, gated by its own /context switch.
+	// If the file does not exist, nothing changes.
+	if config.LoadoutEnabled("prompt.global_rules") {
+		if globalPath := GlobalRulesPath(); globalPath != "" {
+			if raw, err := os.ReadFile(globalPath); err == nil {
+				if trimmed := strings.TrimSpace(string(raw)); trimmed != "" {
+					parts = append(parts, fmt.Sprintf("# From:%s\n%s", globalPath, trimmed))
+				}
+			}
+		}
+	}
 	for _, root := range config.Roots() {
 		paths := cfg.ContextPaths
 
@@ -141,6 +153,33 @@ func getContextFromPaths() string {
 	contextContent = strings.Join(parts, "\n")
 	contextLoaded = true
 	return contextContent
+}
+
+// GlobalRulesPath returns the path to the user's global rules file under ConfigBase.
+func GlobalRulesPath() string {
+	base := config.ConfigBase()
+	if base == "" {
+		return ""
+	}
+	return filepath.Join(base, config.AgentsFile)
+}
+
+// GlobalRulesTokens reports the measured token cost (bytes/4) of the user's
+// global rules file, or 0 when the file does not exist or is empty.
+func GlobalRulesTokens() int {
+	p := GlobalRulesPath()
+	if p == "" {
+		return 0
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return 0
+	}
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" {
+		return 0
+	}
+	return (len(trimmed) + 3) / 4
 }
 
 // processContextPaths reads every context file found under workDir for the given

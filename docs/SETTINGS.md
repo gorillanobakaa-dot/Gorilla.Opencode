@@ -166,6 +166,17 @@ Whether every finished tool call prints its full output and thinking streams in 
 - **Accepts:** on or off
 - **Default:** `OFF`
 
+### Small-model profile (6 core tools only)
+
+Sends only 6 core tools (view, write, edit, files, find, bash) and drops patch, tool_search, and all deferred/MCP tools to save context for small local models.
+
+- **ON:** only the 6 core tools are sent; patch, tool_search, web search, review, and MCP tools are unavailable
+- **OFF:** the full default tool set and deferred tool_search catalogue are available
+- **Setting:** `smallProfile`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
 ### Mouse wheel scrolling
 
 Only does anything when "Draw on a separate screen" is ON. With that off, your terminal already scrolls the conversation with the wheel, and asking for mouse events would take that away for nothing. When it does apply, the cost is easy to miss: the terminal hands the mouse to this program, so click-and-drag stops selecting text unless you hold Shift.
