@@ -156,10 +156,13 @@ func runChatGPTLogin(ctx context.Context) error {
 	// 8 KB of per-model feature flags. Print the list; fall back to the raw body
 	// if it does not parse, because an unexpected shape is exactly when the raw
 	// text matters most.
-	if models, ok := chatgptModelSlugs(body); ok {
-		fmt.Printf("\n  %d models available on this plan:\n", len(models))
-		for _, m := range models {
+	if visible, hidden, ok := chatgptModelSlugs(body); ok {
+		fmt.Printf("\n  %d models available on this plan:\n", len(visible))
+		for _, m := range visible {
 			fmt.Printf("    %s\n", m)
+		}
+		if len(hidden) > 0 {
+			fmt.Printf("  %d more are hidden by OpenAI: %s\n", len(hidden), strings.Join(hidden, ", "))
 		}
 	} else if body != "" {
 		if len(body) > 600 {
@@ -183,28 +186,33 @@ func runChatGPTLogin(ctx context.Context) error {
 	return nil
 }
 
-// chatgptModelSlugs pulls the model names out of the backend's reply. Returns
-// ok=false when the body is not the expected shape, so the caller can show the
-// raw text rather than silently reporting "0 models".
-func chatgptModelSlugs(body string) ([]string, bool) {
+// chatgptModelSlugs pulls the model names out of the backend's reply, using
+// the same visibility filter as the model picker (models marked
+// visibility:"hide" are returned separately so they are not counted as
+// selectable models).
+func chatgptModelSlugs(body string) (visible []string, hidden []string, ok bool) {
 	var payload struct {
 		Models []struct {
-			Slug     string `json:"slug"`
-			ToolMode string `json:"tool_mode"`
+			Slug       string `json:"slug"`
+			ToolMode   string `json:"tool_mode"`
+			Visibility string `json:"visibility"`
 		} `json:"models"`
 	}
 	if err := json.Unmarshal([]byte(body), &payload); err != nil || len(payload.Models) == 0 {
-		return nil, false
+		return nil, nil, false
 	}
-	out := make([]string, 0, len(payload.Models))
 	for _, m := range payload.Models {
-		if m.ToolMode != "" {
-			out = append(out, fmt.Sprintf("%-26s (tool mode: %s)", m.Slug, m.ToolMode))
+		if strings.EqualFold(m.Visibility, "hide") {
+			hidden = append(hidden, m.Slug)
 			continue
 		}
-		out = append(out, m.Slug)
+		if m.ToolMode != "" {
+			visible = append(visible, fmt.Sprintf("%-26s (tool mode: %s)", m.Slug, m.ToolMode))
+			continue
+		}
+		visible = append(visible, m.Slug)
 	}
-	return out, true
+	return visible, hidden, true
 }
 
 // runGoogleLogin runs OAuth + Code Assist onboarding. Empty project = free tier.

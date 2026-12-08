@@ -14,6 +14,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // AuthPromptFunc receives the URL the user has to visit.
@@ -42,10 +43,29 @@ func AuthPromptFrom(ctx context.Context) AuthPromptFunc {
 	return PrintAuthPrompt
 }
 
+// authServiceNameFromURL returns the human-readable service name for an OAuth URL.
+func authServiceNameFromURL(url string) string {
+	lower := strings.ToLower(url)
+	switch {
+	case strings.Contains(lower, "openai.com") || strings.Contains(lower, "chatgpt.com"):
+		return "ChatGPT"
+	case strings.Contains(lower, "anthropic.com") || strings.Contains(lower, "claude.ai"):
+		return "Claude"
+	case strings.Contains(lower, "google.com"):
+		return "Google"
+	default:
+		return ""
+	}
+}
+
 // PrintAuthPrompt writes the URL to stdout. Correct for a bare terminal
 // (`auth login`, first-run setup); never use it while the TUI is running.
 func PrintAuthPrompt(url string) {
-	fmt.Println("Opening your browser to sign in with Google.")
+	if svc := authServiceNameFromURL(url); svc != "" {
+		fmt.Printf("Opening your browser to sign in with %s.\n", svc)
+	} else {
+		fmt.Println("Opening your browser to sign in.")
+	}
 	fmt.Println("If it does not open, paste this URL into your browser:")
 	fmt.Println()
 	fmt.Println("  " + url)
