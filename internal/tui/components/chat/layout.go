@@ -405,13 +405,30 @@ func renderToolSteps(calls []message.ToolCall, allMessages []message.Message, wi
 	return maybeStripColor(strings.Join(lines, "\n"))
 }
 
+// toolResultFailed reports whether a tool result represents a failure: either
+// IsError is set, or a shell command wrote an unhandled PowerShell / shell
+// error (e.g. non-terminating PermissionDenied / UnauthorizedAccessException
+// where PowerShell still exited with code 0).
+func toolResultFailed(resp *message.ToolResult) bool {
+	if resp == nil {
+		return false
+	}
+	if resp.IsError {
+		return true
+	}
+	out := resp.Content
+	return strings.Contains(out, "FullyQualifiedErrorId :") ||
+		strings.Contains(out, "UnauthorizedAccessException") ||
+		strings.Contains(out, "PermissionDenied:")
+}
+
 func renderStepGroup(group []stepEntry, width int) []string {
 	t := theme.CurrentTheme()
 	muted := lipgloss.NewStyle().Foreground(t.TextMuted())
 	first := group[0]
 
 	// Failed step: never grouped, always shows last lines of error indented 4 cols.
-	if first.resp != nil && first.resp.IsError {
+	if toolResultFailed(first.resp) {
 		errStyle := lipgloss.NewStyle().Foreground(t.Error())
 		errBold := errStyle.Bold(true)
 		verbBold := lipgloss.NewStyle().Bold(true).Foreground(t.Warning())
