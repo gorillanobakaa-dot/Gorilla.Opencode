@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -179,6 +180,12 @@ func (a *agent) getTools() []tools.BaseTool {
 // the short descriptions (tools/brief.go) with the rest of the local trim.
 func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
 	sent := a.chosenTools(sessionID)
+	switch strings.ToUpper(strings.TrimSpace(os.Getenv("GORILLA_SCHEMA_VARIANT"))) {
+	case "C":
+		return tools.WithCompactSchemas(sent)
+	case "B":
+		return tools.WithBriefDescriptions(sent)
+	}
 	if smallProfileOn() || config.LocalTrimActive() {
 		return tools.WithBriefDescriptions(sent)
 	}
