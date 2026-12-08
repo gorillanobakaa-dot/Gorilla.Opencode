@@ -179,7 +179,7 @@ func (a *agent) getTools() []tools.BaseTool {
 // the short descriptions (tools/brief.go) with the rest of the local trim.
 func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
 	sent := a.chosenTools(sessionID)
-	if smallProfileOn() || config.LocalTrimActive() {
+	if smallProfileOn() || config.LocalTrimActive() || strings.EqualFold(strings.TrimSpace(os.Getenv("GORILLA_SCHEMA_VARIANT")), "B") {
 		return tools.WithBriefDescriptions(sent)
 	}
 	return sent

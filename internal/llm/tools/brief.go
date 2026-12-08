@@ -21,6 +21,38 @@ const findBrief = `Search text in files, find files by name, list a folder. Use 
 - List a folder: path="src"; as a tree: view="tree"
 Matches come with 2 lines of context. Build output, hidden and .gitignore files are skipped unless path names them. TRUNCATED or "more matches" means incomplete: narrow with path, type or glob. "No matches found" means the search ran; FAILED means it did not.`
 
+const editBrief = `Edit a file by replacing ONE exact occurrence of old_string with new_string.
+- Read the file with view first. Always use an absolute file_path.
+- old_string must match the file EXACTLY (whitespace and indentation) and be unique (include 3-5 lines of context); fails if 0 or >1 matches.
+- New file: leave old_string empty. Delete text: leave new_string empty.
+- For multiple edits in one file, send multiple edit calls; for full rewrites, use write.`
+
+const viewBrief = `Read a file with line numbers (default 2000 lines, 5MB max; lines >2000 chars truncated). Use offset and limit for sections.
+- Also reads text from .png/.jpg/.webp screenshots and scanned PDFs (first 10 pages) via local OCR: try before saying you cannot read an image, and report it as a transcription.`
+
+const writeBrief = `Create or completely overwrite a file (cannot append); creates parent directories automatically.
+- Read existing files with view before writing to avoid conflicts (checked for external edits).`
+
+const patchBrief = `Apply an atomic multi-file patch. Read files with view first; use absolute paths; whitespace and context must match uniquely and exactly.
+Format:
+*** Begin Patch
+*** Update File: /abs/path
+@@ unique context line
+ keep
+-remove
++add
+*** Add File: /abs/new/path
++line
+*** Delete File: /abs/del/path
+*** End Patch`
+
+const filesBrief = `Copy, mirror, move, rename, delete, archive (zip/7z/tar.xz, written outside folder), attributes, and list (incl. hidden).
+- info and list details=true cover owner, created, ACL, streams and Mark of the Web.
+- Windows uses robocopy (up to 128 threads). Changes preview and ask; delete uses Recycle Bin unless permanent=true; mirror/purge/move delete permanently.`
+
+const toolSearchBrief = `Load deferred tools by capability (query="search the web") or exact name (query="select:<name>"), up to max_results (default 5, max 25).
+- Use query="help:<name>" to read any tool's full documentation.`
+
 func bashBrief() string {
 	var b strings.Builder
 	if shell.IsWindowsPowerShell() {
@@ -60,8 +92,9 @@ func (t briefTool) Info() ToolInfo {
 	return i
 }
 
-// WithBriefDescriptions returns the tools with the short shell and find
-// descriptions, in the same order. The given slice is not changed.
+// WithBriefDescriptions returns the tools with short descriptions for all
+// always-sent tools, in the same order. Parameter names, types, required
+// fields and limits are unchanged. The given slice is not changed.
 func WithBriefDescriptions(all []BaseTool) []BaseTool {
 	out := make([]BaseTool, len(all))
 	for i, t := range all {
@@ -70,6 +103,18 @@ func WithBriefDescriptions(all []BaseTool) []BaseTool {
 			t = briefTool{t, bashBrief()}
 		case FindToolName:
 			t = briefTool{t, findBrief}
+		case EditToolName:
+			t = briefTool{t, editBrief}
+		case ViewToolName:
+			t = briefTool{t, viewBrief}
+		case WriteToolName:
+			t = briefTool{t, writeBrief}
+		case PatchToolName:
+			t = briefTool{t, patchBrief}
+		case FilesToolName:
+			t = briefTool{t, filesBrief}
+		case ToolSearchToolName:
+			t = briefTool{t, toolSearchBrief}
 		}
 		out[i] = t
 	}
