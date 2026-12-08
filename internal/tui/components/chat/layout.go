@@ -25,6 +25,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -34,6 +36,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 )
 
@@ -107,6 +110,18 @@ func wrapPlainLines(text string, contentWidth int) []string {
 
 // renderUserCompact renders a user prompt with `>` at col 0 and bold text
 // starting at col 2, with all wrapped lines aligned at col 2.
+func renderQuestionRule(width int) string {
+	ruleW := proseWidthFor(width)
+	if ruleW > 60 {
+		ruleW = 60
+	}
+	if ruleW <= 0 {
+		return ""
+	}
+	t := theme.CurrentTheme()
+	return maybeStripColor(lipgloss.NewStyle().Foreground(t.TextMuted()).Render(styles.Rule(ruleW)))
+}
+
 func renderUserCompact(msg string, width int, info ...string) string {
 	if width <= 0 {
 		return ""
@@ -604,12 +619,98 @@ func splitMarkdownSegments(md string) []mdSegment {
 //  1. A wrapped bullet/numbered list line that starts under the bullet instead
 //     of under the item's text.
 //  2. A loose ".." or "..." at column 0 where a long inline code span wrapped.
+// leadingMarkerAfterBullet inspects text immediately after a bullet prefix
+// (e.g. "- "). If it starts with a symbol/emoji marker (such as ✅, 🟢, ☐, ✓)
+// followed by at least one space, it returns the marker string, its display
+// width (1 or 2), and the byte length of marker+spaces in the stripped string.
+func leadingMarkerAfterBullet(rest string) (marker string, markerW int, consumeBytes int) {
+	if rest == "" {
+		return "", 0, 0
+	}
+	r, sz := utf8.DecodeRuneInString(rest)
+	if r == utf8.RuneError || !unicode.IsSymbol(r) {
+		return "", 0, 0
+	}
+	end := sz
+	// Consume optional variation selector (U+FE0F) so emoji stays intact.
+	if end < len(rest) {
+		nr, nsz := utf8.DecodeRuneInString(rest[end:])
+		if nr == '\uFE0F' {
+			end += nsz
+		}
+	}
+	if end >= len(rest) || rest[end] != ' ' {
+		return "", 0, 0
+	}
+	spEnd := end
+	for spEnd < len(rest) && rest[spEnd] == ' ' {
+		spEnd++
+	}
+	marker = rest[:end]
+	return marker, lipgloss.Width(marker), spEnd
+}
+
+// padSingleWidthMarker inserts one extra space right after a 1-column symbol
+// marker in a raw (possibly ANSI-styled) bullet line so its text aligns with
+// sibling 2-column emoji bullets (e.g. "☐  Paza" aligns with "✅ Micul").
+func padSingleWidthMarker(raw string, marker string) string {
+	idx := strings.Index(raw, marker+" ")
+	if idx < 0 {
+		return raw
+	}
+	cut := idx + len(marker)
+	return raw[:cut] + " " + raw[cut:]
+}
+
 func fixRenderedListAndOrphans(rendered string, maxW int) string {
 	lines := strings.Split(strings.TrimRight(rendered, "\n"), "\n")
+
+	// Pre-scan contiguous bullet blocks to see whether any sibling uses a
+	// 2-column symbol/emoji marker so 1-column markers (like ☐ or ✓) pad to
+	// match their text column.
+	needsPad := make([]bool, len(lines))
+	blockStart := -1
+	blockHasWide := false
+	blockHasNarrow := false
+	flushBlock := func(end int) {
+		if blockStart >= 0 && blockHasWide && blockHasNarrow {
+			for j := blockStart; j < end; j++ {
+				stripped := ansi.Strip(lines[j])
+				if m := reBulletItem.FindStringSubmatchIndex(stripped); m != nil {
+					if _, mw, _ := leadingMarkerAfterBullet(stripped[m[1]:]); mw == 1 {
+						needsPad[j] = true
+					}
+				}
+			}
+		}
+		blockStart = -1
+		blockHasWide = false
+		blockHasNarrow = false
+	}
+	for i, raw := range lines {
+		stripped := ansi.Strip(raw)
+		if strings.TrimSpace(stripped) == "" {
+			flushBlock(i)
+			continue
+		}
+		if m := reBulletItem.FindStringSubmatchIndex(stripped); m != nil {
+			if blockStart < 0 {
+				blockStart = i
+			}
+			_, mw, _ := leadingMarkerAfterBullet(stripped[m[1]:])
+			if mw == 2 {
+				blockHasWide = true
+			} else if mw == 1 {
+				blockHasNarrow = true
+			}
+		}
+	}
+	flushBlock(len(lines))
+
 	out := make([]string, 0, len(lines))
 	activeListIndent := 0
 	sawNestedBullet := false
-	for _, raw := range lines {
+	for i, raw := range lines {
 		stripped := ansi.Strip(raw)
 		trimmed := strings.TrimSpace(stripped)
 		if trimmed == "" {
@@ -633,8 +734,18 @@ func fixRenderedListAndOrphans(rendered string, maxW int) string {
 			sawNestedBullet = false
 		}
 		if m := reBulletItem.FindStringSubmatchIndex(stripped); m != nil {
-			// Text starts right after "<indent><marker><spaces>".
-			activeListIndent = m[1]
+			prefixW := lipgloss.Width(stripped[:m[1]])
+			marker, mw, consume := leadingMarkerAfterBullet(stripped[m[1]:])
+			if needsPad[i] && mw == 1 {
+				raw = padSingleWidthMarker(raw, marker)
+				stripped = ansi.Strip(raw)
+				_, mw, consume = leadingMarkerAfterBullet(stripped[m[1]:])
+			}
+			if mw > 0 && consume > 0 {
+				activeListIndent = prefixW + lipgloss.Width(stripped[m[1]:m[1]+consume])
+			} else {
+				activeListIndent = prefixW
+			}
 			if strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
 				sawNestedBullet = true
 			}

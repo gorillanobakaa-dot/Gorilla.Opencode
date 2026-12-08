@@ -50,10 +50,9 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			StylePrimitive: ansi.StylePrimitive{
 				Color:  stringPtr(adaptiveColorToString(t.MarkdownBlockQuote())),
 				Italic: boolPtr(true),
-				Prefix: "| ",
 			},
 			Indent:      uintPtr(1),
-			IndentToken: stringPtr(BaseStyle().Render(" ")),
+			IndentToken: stringPtr(lipgloss.NewStyle().Foreground(t.TextMuted()).Render(VLine + " ")),
 		},
 		List: ansi.StyleList{
 			LevelIndent: defaultMargin,

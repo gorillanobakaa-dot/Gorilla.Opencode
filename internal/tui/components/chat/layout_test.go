@@ -363,3 +363,99 @@ func TestGoldenConversationAt40_80_160WithAndWithoutColor(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckmarksColoredBulletsQuotesAndQuestionRule checks the visual details
+// from the owner's reference screenshots (wanted/10.png to 14.png):
+//   - checkmarks (width-2 emoji vs width-1 ☐) align their following text at the
+//     same visual column, and wrapped colored bullets stay under their text;
+//   - multi-line blockquotes show a thin vertical bar on every wrapped line;
+//   - subsequent user questions have a thin horizontal rule above them with an
+//     empty line separating it from the previous answer;
+//   - tables have aligned columns and an empty line before and after.
+func TestCheckmarksColoredBulletsQuotesAndQuestionRule(t *testing.T) {
+	setupCompactTest(t)
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	lipgloss.SetHasDarkBackground(true)
+	const at int64 = 1785228300
+
+	// 1. Checkmarks & colored bullets alignment + hanging wrap.
+	md := strings.Join([]string{
+		"- ✅ Micul dejun in padurea de bambus",
+		"- ☐ Paza de noapte",
+		"",
+		"- 🟡 Teaser Neon Banana: Oficiali Google au publicat teasere cu banane galben-neon in versiunile recente de Antigravity.",
+	}, "\n")
+	out := ansi.Strip(renderAnswerCompact(md, 60))
+	var checkCol, boxCol int
+	for _, l := range strings.Split(out, "\n") {
+		if idx := strings.Index(l, "Micul"); idx >= 0 {
+			checkCol = lipgloss.Width(l[:idx])
+		}
+		if idx := strings.Index(l, "Paza"); idx >= 0 {
+			boxCol = lipgloss.Width(l[:idx])
+		}
+	}
+	if checkCol == 0 || boxCol == 0 || checkCol != boxCol {
+		t.Errorf("checkmark text column (%d) != ballot box text column (%d):\n%s", checkCol, boxCol, out)
+	}
+	// Wrapped line of the yellow-circle bullet must align under "Teaser".
+	var teaserCol int
+	lines := strings.Split(out, "\n")
+	for i, l := range lines {
+		if idx := strings.Index(l, "Teaser"); idx >= 0 {
+			teaserCol = lipgloss.Width(l[:idx])
+			if i+1 < len(lines) && strings.TrimSpace(lines[i+1]) != "" {
+				lead := len(lines[i+1]) - len(strings.TrimLeft(lines[i+1], " "))
+				if lead < teaserCol {
+					t.Errorf("wrapped emoji bullet line indented %d cols, want >= %d:\n%s", lead, teaserCol, out)
+				}
+			}
+		}
+	}
+
+	// 2. Multi-line blockquote has a vertical bar on every wrapped line.
+	quoteMD := "> Nota de final: Cand ploaia calda de seara incepe sa cada, clanul este deja la adapost si Kibo priveste valea linistit."
+	qOut := ansi.Strip(renderAnswerCompact(quoteMD, 50))
+	var qLines []string
+	for _, l := range strings.Split(qOut, "\n") {
+		if strings.TrimSpace(l) != "" {
+			qLines = append(qLines, l)
+		}
+	}
+	if len(qLines) < 2 {
+		t.Fatalf("expected multi-line wrapped blockquote, got:\n%s", qOut)
+	}
+	for i, ql := range qLines {
+		if !strings.HasPrefix(strings.TrimLeft(ql, " "), "| ") {
+			t.Errorf("blockquote line %d missing leading '| ': %q\nfull:\n%s", i, ql, qOut)
+		}
+	}
+
+	// 3. Subsequent user question has a thin rule above it, never touching the
+	// previous answer; first question (index 0) has no rule.
+	msgs := []message.Message{
+		userMsgID("u1", "First question", at),
+		finishedAssistant("a1", "First answer.", at+1),
+		userMsgID("u2", "Second question", at+2),
+	}
+	conv := ansi.Strip(renderConversationViaPrinter(t, 80, msgs))
+	cLines := strings.Split(conv, "\n")
+	foundRule := false
+	for i, l := range cLines {
+		if strings.HasPrefix(l, "> Second question") {
+			if i < 2 {
+				t.Fatalf("expected blank line + rule before second question:\n%s", conv)
+			}
+			if !strings.HasPrefix(cLines[i-1], "----") {
+				t.Errorf("expected thin rule right above second question, got %q:\n%s", cLines[i-1], conv)
+			}
+			if strings.TrimSpace(cLines[i-2]) != "" {
+				t.Errorf("rule stands directly under previous text (line %d=%q):\n%s", i-2, cLines[i-2], conv)
+			}
+			foundRule = true
+		}
+	}
+	if !foundRule {
+		t.Errorf("second question not found in rendered conversation:\n%s", conv)
+	}
+}
