@@ -182,15 +182,6 @@ func GlobalRulesTokens() int {
 	return (len(trimmed) + 3) / 4
 }
 
-// ResetContextCache clears the cached context files so tests or reloads pick up
-// updated global or project rules.
-func ResetContextCache() {
-	contextMutex.Lock()
-	contextLoaded = false
-	contextContent = ""
-	contextMutex.Unlock()
-}
-
 // processContextPaths reads every context file found under workDir for the given
 // paths and joins them in a DETERMINISTIC order: paths in the order given, and
 // within a directory path, the order WalkDir yields (lexical).

@@ -64,8 +64,8 @@ func TestOrder17_Part6_3_GlobalRulesReadOnceBeforeProjectAndSwitchable(t *testin
 	isolateConfigDir(t)
 	restoreLoadoutComponents(t)
 	config.ResetLoadout()
-	prompt.ResetContextCache()
-	t.Cleanup(prompt.ResetContextCache)
+	prompt.InvalidateContextCache()
+	t.Cleanup(prompt.InvalidateContextCache)
 
 	// No global rules file: cost is 0 and nothing is added.
 	if tok := prompt.GlobalRulesTokens(); tok != 0 {
@@ -93,7 +93,7 @@ func TestOrder17_Part6_3_GlobalRulesReadOnceBeforeProjectAndSwitchable(t *testin
 		t.Fatalf("GlobalRulesTokens with file = %d, want > 0", tok)
 	}
 
-	prompt.ResetContextCache()
+	prompt.InvalidateContextCache()
 	withGlobal := prompt.GetAgentPrompt(config.AgentCoder, "")
 	if count := strings.Count(withGlobal, sentinel); count != 1 {
 		t.Fatalf("expected global rules to appear exactly once, got %d", count)
@@ -101,7 +101,7 @@ func TestOrder17_Part6_3_GlobalRulesReadOnceBeforeProjectAndSwitchable(t *testin
 
 	// Switching prompt.global_rules OFF excludes the global rules file.
 	setLoadoutBoolForTest(t, "prompt.global_rules", false)
-	prompt.ResetContextCache()
+	prompt.InvalidateContextCache()
 	withoutGlobal := prompt.GetAgentPrompt(config.AgentCoder, "")
 	if strings.Contains(withoutGlobal, sentinel) {
 		t.Fatal("global rules still present when prompt.global_rules switch is OFF")
