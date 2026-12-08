@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
@@ -12,6 +13,14 @@ import (
 )
 
 func TestOrder12a_MaybeCompactMidTurnReturnsUserRoleHistory(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("config.Load: %v", err)
+	}
+	cfg := config.Get()
+	prevAuto := cfg.AutoCompact
+	cfg.AutoCompact = true
+	defer func() { cfg.AutoCompact = prevAuto }()
+
 	prov := &midTurnFakeProvider{
 		model: models.Model{
 			ID:            "test-small-win",
@@ -20,6 +29,7 @@ func TestOrder12a_MaybeCompactMidTurnReturnsUserRoleHistory(t *testing.T) {
 		summaryText: "Compacted summary body.",
 	}
 	ag := &agent{
+		agentName:         config.AgentCoder,
 		provider:          prov,
 		summarizeProvider: prov,
 		tools:             nil,
