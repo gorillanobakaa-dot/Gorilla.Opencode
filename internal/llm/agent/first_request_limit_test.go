@@ -16,9 +16,9 @@ import (
 
 // firstRequestMaxTokens is the single ceiling for the real first-turn wire
 // request (system prompt + always-sent tool schemas + "yo", default switches).
-// Set to measured + 3% after Order 17 Part 1, and lowered after each subsequent
-// reduction part.
-const firstRequestMaxTokens = 8500
+// Set to measured (7827) + 3% = 8062 after Order 17 Part 1, and lowered after
+// each subsequent reduction part.
+const firstRequestMaxTokens = 8062
 
 type toolWireSize struct {
 	Name   string
@@ -144,9 +144,12 @@ func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
 		t.Fatalf("expected checkFirstRequestLimit to fail when limit (%d) < total (%d)", b.TotalTokens-1, b.TotalTokens)
 	}
 	msg := err.Error()
-	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "bash", "edit", "view"} {
+	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "find", "edit", "view"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("failure text missing %q:\n%s", want, msg)
 		}
+	}
+	if !strings.Contains(msg, "bash") && !strings.Contains(msg, "powershell") {
+		t.Errorf("failure text missing shell tool (bash/powershell):\n%s", msg)
 	}
 }
