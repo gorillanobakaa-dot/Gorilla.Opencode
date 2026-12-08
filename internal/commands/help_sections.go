@@ -118,7 +118,7 @@ var Keys = []HelpItem{
 	{
 		Label:       "Ctrl+T",
 		Summary:     "Switch colour theme",
-		Detail:      "Opens the theme picker (same as /theme).",
+		Detail:      "Opens the colour theme picker so you can change the palette.",
 		BindingKeys: []string{"ctrl+t"},
 	},
 	{

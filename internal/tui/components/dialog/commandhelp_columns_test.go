@@ -111,7 +111,7 @@ func TestAWideTerminalShowsEveryCommandAtOnce(t *testing.T) {
 
 	missing := []string{}
 	for i := range m.rows {
-		if !m.selectable(i) {
+		if !m.selectable(i) || m.rows[i].cmd == nil {
 			continue
 		}
 		if !strings.Contains(view, "/"+m.rows[i].cmd.Name) {

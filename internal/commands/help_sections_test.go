@@ -1,19 +1,21 @@
 package commands
 
 import (
-	"os"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"path/filepath"
-	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
 
 // TestEveryKeyBindingHasHelpText enforces Stage B1.1:
-//   1. Every key.NewBinding in the core TUI files (tui.go, page/chat.go,
-//      components/chat/editor.go, components/chat/list.go) must declare
-//      key.WithHelp(...) so no shortcut is undocumented.
-//   2. Every binding's help key must appear in commands.Keys so /help's "Keys"
-//      group stays in sync with the real bindings.
+//  1. Every key.NewBinding in the core TUI files (tui.go, page/chat.go,
+//     components/chat/editor.go, components/chat/list.go) must declare
+//     key.WithHelp(key, desc) so no shortcut is undocumented.
+//  2. Every binding's help key must appear in commands.Keys so /help's "Keys"
+//     group stays in sync with the real bindings.
 func TestEveryKeyBindingHasHelpText(t *testing.T) {
 	files := []string{
 		filepath.Join("..", "tui", "tui.go"),
@@ -32,34 +34,62 @@ func TestEveryKeyBindingHasHelpText(t *testing.T) {
 		}
 	}
 
-	reBinding := regexp.MustCompile(`(?s)key\.NewBinding\((.*?)\)\s*[,}]`)
-	reWithHelp := regexp.MustCompile(`key\.WithHelp\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)`)
-
+	fset := token.NewFileSet()
 	found := 0
 	for _, rel := range files {
-		raw, err := os.ReadFile(rel)
+		af, err := parser.ParseFile(fset, rel, nil, 0)
 		if err != nil {
-			t.Fatalf("read %s: %v", rel, err)
+			t.Fatalf("parse %s: %v", rel, err)
 		}
-		src := string(raw)
-		for _, m := range reBinding.FindAllStringSubmatch(src, -1) {
+		ast.Inspect(af, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "NewBinding" {
+				return true
+			}
+			pkg, ok := sel.X.(*ast.Ident)
+			if !ok || pkg.Name != "key" {
+				return true
+			}
 			found++
-			body := m[1]
-			hm := reWithHelp.FindStringSubmatch(body)
-			if hm == nil {
-				t.Errorf("%s: key.NewBinding has no key.WithHelp(key, desc): %s", rel, strings.TrimSpace(body))
-				continue
+			pos := fset.Position(call.Pos())
+			var helpKey, helpDesc string
+			hasHelp := false
+			for _, arg := range call.Args {
+				sub, ok := arg.(*ast.CallExpr)
+				if !ok {
+					continue
+				}
+				ssel, ok := sub.Fun.(*ast.SelectorExpr)
+				if !ok || ssel.Sel.Name != "WithHelp" || len(sub.Args) < 2 {
+					continue
+				}
+				hasHelp = true
+				if lit, ok := sub.Args[0].(*ast.BasicLit); ok {
+					helpKey, _ = strconv.Unquote(lit.Value)
+				}
+				if lit, ok := sub.Args[1].(*ast.BasicLit); ok {
+					helpDesc, _ = strconv.Unquote(lit.Value)
+				}
 			}
-			helpKey := strings.ToLower(strings.TrimSpace(hm[1]))
-			helpDesc := strings.TrimSpace(hm[2])
-			if helpKey == "" || helpDesc == "" {
-				t.Errorf("%s: key.WithHelp has empty key or description: %q / %q", rel, hm[1], hm[2])
-				continue
+			if !hasHelp {
+				t.Errorf("%s:%d: key.NewBinding has no key.WithHelp(key, desc)", rel, pos.Line)
+				return true
 			}
-			if !documented[helpKey] {
-				t.Errorf("%s: key binding %q (%s) is not listed in commands.Keys (/help Keys group)", rel, hm[1], hm[2])
+			hk := strings.ToLower(strings.TrimSpace(helpKey))
+			hd := strings.TrimSpace(helpDesc)
+			if hk == "" || hd == "" {
+				t.Errorf("%s:%d: key.WithHelp has empty key or description: %q / %q", rel, pos.Line, helpKey, helpDesc)
+				return true
 			}
-		}
+			if !documented[hk] {
+				t.Errorf("%s:%d: key binding %q (%s) is not listed in commands.Keys (/help Keys group)", rel, pos.Line, helpKey, helpDesc)
+			}
+			return true
+		})
 	}
 	if found < 15 {
 		t.Fatalf("expected at least 15 core key bindings, parsed only %d", found)
@@ -67,11 +97,11 @@ func TestEveryKeyBindingHasHelpText(t *testing.T) {
 }
 
 // TestEveryAutomaticBehaviorHasHelpLineAndSetting enforces Stage B1.2:
-//   1. Every entry in AutomaticBehaviors has non-empty Label, Setting, Summary
-//      and Detail.
-//   2. Core automatic settings in config.go / extras.go are each named in
-//      AutomaticBehaviors so adding an automatic behavior without a /help line
-//      fails the test.
+//  1. Every entry in AutomaticBehaviors has non-empty Label, Setting, Summary
+//     and Detail.
+//  2. Core automatic settings in config.go / extras.go are each named in
+//     AutomaticBehaviors so adding an automatic behavior without a /help line
+//     fails the test.
 func TestEveryAutomaticBehaviorHasHelpLineAndSetting(t *testing.T) {
 	if len(AutomaticBehaviors) == 0 {
 		t.Fatal("AutomaticBehaviors is empty")
