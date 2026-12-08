@@ -33,7 +33,6 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/message"
-	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 )
 
@@ -219,7 +218,7 @@ func toolStepSpec(name string) stepSpec {
 		return stepSpec{"Read", "file", "files"}
 	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName, tools.FilesToolName:
 		return stepSpec{"Edited", "file", "files"}
-	case tools.FindToolName, tools.WebSearchToolName, tools.FetchToolName, tools.SourcegraphToolName, "glob", "grep", "ls":
+	case tools.FindToolName, tools.WebSearchToolName, tools.FetchToolName, "sourcegraph", "glob", "grep", "ls":
 		return stepSpec{"Searched", "query", "queries"}
 	case agent.AgentToolName:
 		return stepSpec{"Delegated", "task", "tasks"}
