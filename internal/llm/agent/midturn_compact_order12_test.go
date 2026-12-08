@@ -124,4 +124,5 @@ func (p *midTurnFakeProvider) StreamResponse(ctx context.Context, messages []mes
 	close(ch)
 	return ch
 }
-func (p *midTurnFakeProvider) Model() models.Model { return p.model }
+func (p *midTurnFakeProvider) Model() models.Model  { return p.model }
+func (p *midTurnFakeProvider) SystemPrompt() string { return "" }
