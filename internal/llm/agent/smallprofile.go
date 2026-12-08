@@ -25,6 +25,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 )
 
@@ -36,6 +37,9 @@ var smallProfileNames = []string{
 }
 
 func smallProfileOn() bool {
+	if config.SmallProfileEnabled() {
+		return true
+	}
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(smallProfileEnv)))
 	return v == "1" || v == "true" || v == "yes"
 }

@@ -381,6 +381,18 @@ func SetFullView(on bool) error {
 	return updateCfgFile(func(c *Config) { c.FullView = on })
 }
 
+// SmallProfileEnabled reports whether the 6-tool small-model profile is enabled.
+func SmallProfileEnabled() bool { return cfg != nil && cfg.SmallProfile }
+
+// SetSmallProfile records the smallProfile preference and persists it.
+func SetSmallProfile(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.SmallProfile = on
+	return updateCfgFile(func(c *Config) { c.SmallProfile = on })
+}
+
 func init() {
 	Settings = append(Settings, Setting{
 		ID:      "alternateScreen",
@@ -420,6 +432,24 @@ func init() {
 				return err
 			}
 			return SetFullView(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "smallProfile",
+		Group:   GroupExtras,
+		Name:    "Small-model profile (6 core tools only)",
+		Layman:  "Sends only 6 core tools (view, write, edit, files, find, bash) and drops patch, tool_search, and all deferred/MCP tools to save context for small local models.",
+		WhenOn:  "only the 6 core tools are sent; patch, tool_search, web search, review, and MCP tools are unavailable",
+		WhenOff: "the full default tool set and deferred tool_search catalogue are available",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return SmallProfileEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetSmallProfile(b)
 		},
 	})
 }

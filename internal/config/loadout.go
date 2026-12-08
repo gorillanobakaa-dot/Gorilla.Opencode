@@ -183,6 +183,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// still overwrites this at startup with a measured value.
 	{"prompt.env", "Environment info", "agent won't be told your cwd, OS, top-level files, or short git status", 150, true, false},
 	{"prompt.lsp", "LSP info", "agent won't be told which language servers are active", 100, true, false},
+	{"prompt.global_rules", "Global user rules", "agent won't read your personal global rules file before project instructions", 0, true, false},
 	// GORILLA OVERRIDE (2026-08-19): five hints that REPLACE WRONG INSTINCTS
 	// rather than add capability — adb backup has been dead since Android 12
 	// and fails silently, yt-dlp downloads the whole video unless told not to,
