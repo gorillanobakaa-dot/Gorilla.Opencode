@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
@@ -283,6 +284,40 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 	}, "\n")
 }
 
+// SummaryRecord records when a session was last summarized and its token
+// counts before and after, for /context Usage (Order 16 Part 3.2).
+type SummaryRecord struct {
+	At         time.Time
+	FromTokens int
+	ToTokens   int
+}
+
+var (
+	lastSummaryMu sync.RWMutex
+	lastSummaries = map[string]SummaryRecord{}
+)
+
+func recordLastSummary(sessionID string, fromTokens, toTokens int) {
+	if sessionID == "" {
+		return
+	}
+	lastSummaryMu.Lock()
+	lastSummaries[sessionID] = SummaryRecord{
+		At:         time.Now(),
+		FromTokens: fromTokens,
+		ToTokens:   toTokens,
+	}
+	lastSummaryMu.Unlock()
+}
+
+// LastSummary returns the most recent summary record for sessionID, if any.
+func LastSummary(sessionID string) (SummaryRecord, bool) {
+	lastSummaryMu.RLock()
+	defer lastSummaryMu.RUnlock()
+	r, ok := lastSummaries[sessionID]
+	return r, ok
+}
+
 // FormatCompactNotice formats the single visible line shown when automatic
 // compaction runs (Stage B2.5).
 func FormatCompactNotice(fromTokens, toTokens int) string {
@@ -423,6 +458,7 @@ func (a *agent) maybeCompactMidTurn(
 	userSummaryMsg.Role = message.User
 	newHist := []message.Message{userSummaryMsg}
 	toTokens := a.estimateRequest(sessionID, newHist)
+	recordLastSummary(sessionID, est, toTokens)
 	notice := FormatCompactNotice(est, toTokens)
 	logging.InfoPersist(notice)
 	if a.Broker != nil {

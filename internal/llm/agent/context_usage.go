@@ -1,0 +1,861 @@
+package agent
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/models"
+	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/peers"
+	"github.com/opencode-ai/opencode/internal/session"
+)
+
+// ContextUsagePart is one drill-down item inside a category (e.g. a single
+// tool, an MCP server or tool, a rules file with its path, or a message).
+type ContextUsagePart struct {
+	Name   string
+	Detail string
+	Tokens int
+}
+
+// ContextUsageCategory is one row in the /context Usage breakdown.
+type ContextUsageCategory struct {
+	ID       string
+	Name     string
+	ColorKey string // semantic color key: primary, secondary, accent, info, warning, error, success, muted, free
+	Tokens   int
+	Percent  float64
+	Parts    []ContextUsagePart
+}
+
+// TopContextItem is one entry in "Who spends the most" (top 10 largest items).
+type TopContextItem struct {
+	Label       string
+	Kind        string // "tool result", "tool call", "your message", "answer"
+	Tokens      int
+	QuestionNum int
+}
+
+// RepeatedFileRead tracks a file read more than once in the active history.
+type RepeatedFileRead struct {
+	Path         string
+	Count        int
+	RepeatTokens int
+}
+
+// HelperUsagePart reports tokens/cost spent by a helper (sub-agent) apart from
+// the main conversation window.
+type HelperUsagePart struct {
+	Name           string
+	Model          string
+	Tokens         int
+	CostUSD        float64
+	IsSubscription bool
+}
+
+// SessionSpendSummary aggregates the session's cumulative token/cost totals.
+type SessionSpendSummary struct {
+	Requests       int
+	NewInput       int64
+	CacheRead      int64
+	CacheWrite     int64
+	Thinking       int64
+	CostUSD        float64
+	IsSubscription bool
+	UsageReported  bool
+}
+
+// ContextUsageReport is the complete, single-source breakdown shown by
+// `/context` (Usage view) and `--plain /context`.
+type ContextUsageReport struct {
+	ModelName            string
+	Window               int
+	WindowKnown          bool
+	UsedTokens           int // sum of non-free categories (estimated or measured)
+	UsedPercent          float64
+	MeasuredInputTokens  int64 // server's own count of last request (0 if unreported)
+	EstimatedInputTokens int   // sum of estimated input parts before output reserve
+	AutoCompactEnabled   bool
+	AutoCompactAt        int64
+	AutoCompactMaxTokens int64
+	LastSummary          *SummaryRecord
+	Now                  time.Time
+
+	// Categories contains only applicable rows. When WindowKnown is true, the
+	// sum of all Categories' Tokens equals Window.
+	Categories []ContextUsageCategory
+
+	// Deferred tools (not loaded yet) — shown apart and NOT in the sum.
+	DeferredBuiltIn []ContextUsagePart
+	DeferredMCP     []ContextUsagePart
+	DeferredTokens  int
+
+	// "Who spends the most"
+	TopItems      []TopContextItem
+	RepeatedReads []RepeatedFileRead
+	SessionSpend  SessionSpendSummary
+	Helpers       []HelperUsagePart
+	Advice        []string
+}
+
+// ContextFilePart is one loaded rules/memory file with its path and content.
+type ContextFilePart struct {
+	Path    string
+	Content string
+}
+
+// ContextUsageInput gathers the exact same prompt, history, and tools that the
+// next request will use (Order 16 Part 3.6). Opening /context never contacts
+// any model and costs nothing.
+type ContextUsageInput struct {
+	Model           models.Model
+	Session         session.Session
+	Messages        []message.Message
+	AllTools        []tools.BaseTool
+	SystemPrompt    string
+	EnvAndToolTable string
+	RulesFiles      []ContextFilePart
+	McpInstructions []ContextUsagePart
+	LastUsage       provider.TokenUsage
+	SessionRequests int
+	LastSummary     *SummaryRecord
+	Helpers         []HelperUsagePart
+	Now             time.Time
+}
+
+// BuildContextUsage is the SINGLE function that computes the /context Usage
+// breakdown from the exact same prompt, post-summary history, and visibleTools
+// that the next request uses.
+func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
+	now := in.Now
+	if now.IsZero() {
+		now = time.Now()
+	}
+
+	window := int(in.Model.ContextWindow)
+	if window <= 0 {
+		window = UsableWindow(in.Model)
+	}
+	windowKnown := window > 0
+
+	modelName := in.Model.Name
+	if modelName == "" {
+		modelName = string(in.Model.ID)
+	}
+	if modelName == "" {
+		modelName = "(no model selected)"
+	}
+
+	cfg := config.Get()
+	autoEnabled := true
+	autoMax := int64(config.DefaultAutoCompactMaxTokens)
+	if cfg != nil {
+		autoEnabled = cfg.AutoCompact
+		if cfg.AutoCompactMaxTokens > 0 {
+			autoMax = cfg.AutoCompactMaxTokens
+		}
+	}
+	autoAt := int64(0)
+	if windowKnown {
+		autoAt = config.AutoCompactLimit(int64(window))
+	}
+
+	// 1. Slice history the EXACT same way agent.go sends it (post-summary).
+	sentMsgs := sliceFromSummary(in.Messages, in.Session.SummaryMessageID)
+
+	// 2. Partition tools via the EXACT same VisibleTools filter used on the wire.
+	deferring := config.LoadoutEnabled(config.ToolSearchComponentID)
+	visible := tools.VisibleTools(in.AllTools, in.Session.ID, deferring)
+	visibleSet := map[string]bool{}
+	for _, tl := range visible {
+		visibleSet[tl.Info().Name] = true
+	}
+
+	var builtinParts, mcpParts []ContextUsagePart
+	var deferredBuiltIn, deferredMCP []ContextUsagePart
+	mcpServerTokens := map[string]int{}
+	mcpServerTools := map[string][]string{}
+
+	for _, tl := range in.AllTools {
+		name := tl.Info().Name
+		tok := toolTokens(tl)
+		mt, isMcp := tl.(*mcpTool)
+		if visibleSet[name] {
+			if isMcp {
+				mcpParts = append(mcpParts, ContextUsagePart{
+					Name:   name,
+					Detail: "MCP server: " + mt.mcpName,
+					Tokens: tok,
+				})
+				mcpServerTokens[mt.mcpName] += tok
+				mcpServerTools[mt.mcpName] = append(mcpServerTools[mt.mcpName], name)
+			} else {
+				builtinParts = append(builtinParts, ContextUsagePart{
+					Name:   name,
+					Tokens: tok,
+				})
+			}
+		} else {
+			if isMcp {
+				deferredMCP = append(deferredMCP, ContextUsagePart{
+					Name:   name,
+					Detail: "MCP server: " + mt.mcpName,
+					Tokens: tok,
+				})
+			} else {
+				deferredBuiltIn = append(deferredBuiltIn, ContextUsagePart{
+					Name:   name,
+					Tokens: tok,
+				})
+			}
+		}
+	}
+	sortPartsDesc(builtinParts)
+	sortPartsDesc(mcpParts)
+	sortPartsDesc(deferredBuiltIn)
+	sortPartsDesc(deferredMCP)
+
+	// 3. System prompt sections, rules/memory files, env + tool table.
+	var sysPromptParts []ContextUsagePart
+	sysPromptTok := 0
+	if in.SystemPrompt != "" {
+		sysPromptTok = len(in.SystemPrompt) / 4
+		for _, s := range prompt.CoderSections() {
+			if config.LoadoutEnabled(s.ID) && !config.ProfileOmitsComponent(string(in.Model.ID), s.ID) && s.Tokens > 0 {
+				label := s.Header
+				if label == "" {
+					label = "preamble (identity)"
+				}
+				sysPromptParts = append(sysPromptParts, ContextUsagePart{
+					Name:   label,
+					Tokens: s.Tokens,
+				})
+			}
+		}
+		sortPartsDesc(sysPromptParts)
+	}
+
+	var rulesParts []ContextUsagePart
+	rulesTok := 0
+	for _, rf := range in.RulesFiles {
+		t := len(rf.Content) / 4
+		if t <= 0 && len(rf.Content) > 0 {
+			t = 1
+		}
+		rulesTok += t
+		rulesParts = append(rulesParts, ContextUsagePart{
+			Name:   filepath.Base(rf.Path),
+			Detail: rf.Path,
+			Tokens: t,
+		})
+	}
+	sortPartsDesc(rulesParts)
+
+	envTok := len(in.EnvAndToolTable) / 4
+	mcpInstTok := sumParts(in.McpInstructions)
+	mcpInstParts := append([]ContextUsagePart(nil), in.McpInstructions...)
+	sortPartsDesc(mcpInstParts)
+
+	// 4. Walk post-summary history (NO old reasoning!), tracking categories,
+	//    top 10 items, repeated file reads, and which MCP tools were actually used.
+	var (
+		userTok, assistantTok, toolCallTok, toolResultTok, summaryTok, programTok int
+		userParts, assistantParts, toolCallParts, toolResultParts                 []ContextUsagePart
+		summaryParts, programParts                                                []ContextUsagePart
+		topItems                                                                  []TopContextItem
+		usedToolNames                                                             = map[string]bool{}
+		callMetaByID                                                              = map[string]struct{ name, label, filePath string; qNum int }{}
+		fileReadTokens                                                            = map[string][]int{}
+		questionNum                                                               = 0
+	)
+
+	for i, m := range sentMsgs {
+		isSummaryMsg := (in.Session.SummaryMessageID != "" && m.ID == in.Session.SummaryMessageID) ||
+			(i == 0 && strings.Contains(m.Content().String(), carryBlockStart))
+
+		switch m.Role {
+		case message.User:
+			txt := m.Content().String()
+			tok := len(txt) / 4
+			if tok == 0 && len(txt) > 0 {
+				tok = 1
+			}
+			redacted, _ := tools.MaskSecrets("user", txt)
+			preview := shortPreview(redacted, 64)
+			if isSummaryMsg {
+				summaryTok += tok
+				summaryParts = append(summaryParts, ContextUsagePart{
+					Name:   "Conversation summary",
+					Detail: preview,
+					Tokens: tok,
+				})
+			} else if strings.HasPrefix(txt, SteerPrefix) || peers.IsFence(txt) {
+				programTok += tok
+				programParts = append(programParts, ContextUsagePart{
+					Name:   "Program / hook message",
+					Detail: preview,
+					Tokens: tok,
+				})
+			} else {
+				questionNum++
+				userTok += tok
+				userParts = append(userParts, ContextUsagePart{
+					Name:   fmt.Sprintf("Question #%d", questionNum),
+					Detail: preview,
+					Tokens: tok,
+				})
+				topItems = append(topItems, TopContextItem{
+					Label:       preview,
+					Kind:        "your message",
+					Tokens:      tok,
+					QuestionNum: questionNum,
+				})
+			}
+
+		case message.Assistant:
+			if isSummaryMsg {
+				txt := m.Content().String()
+				tok := len(txt) / 4
+				summaryTok += tok
+				summaryParts = append(summaryParts, ContextUsagePart{
+					Name:   "Conversation summary",
+					Detail: shortPreview(txt, 64),
+					Tokens: tok,
+				})
+				continue
+			}
+			// Text answers only — old reasoning is NOT resent to the model (3.6).
+			if txt := m.Content().String(); txt != "" {
+				tok := len(txt) / 4
+				if tok == 0 {
+					tok = 1
+				}
+				assistantTok += tok
+				redacted, _ := tools.MaskSecrets("assistant", txt)
+				preview := shortPreview(redacted, 64)
+				assistantParts = append(assistantParts, ContextUsagePart{
+					Name:   fmt.Sprintf("Answer (Q#%d)", max(1, questionNum)),
+					Detail: preview,
+					Tokens: tok,
+				})
+				topItems = append(topItems, TopContextItem{
+					Label:       preview,
+					Kind:        "answer",
+					Tokens:      tok,
+					QuestionNum: max(1, questionNum),
+				})
+			}
+			for _, tc := range m.ToolCalls() {
+				usedToolNames[tc.Name] = true
+				tok := (len(tc.Name) + len(tc.Input)) / 4
+				if tok == 0 {
+					tok = 1
+				}
+				label, fp := describeToolCallRedacted(tc)
+				callMetaByID[tc.ID] = struct{ name, label, filePath string; qNum int }{
+					name: tc.Name, label: label, filePath: fp, qNum: max(1, questionNum),
+				}
+				toolCallTok += tok
+				toolCallParts = append(toolCallParts, ContextUsagePart{
+					Name:   tc.Name,
+					Detail: label,
+					Tokens: tok,
+				})
+				topItems = append(topItems, TopContextItem{
+					Label:       label,
+					Kind:        "tool call",
+					Tokens:      tok,
+					QuestionNum: max(1, questionNum),
+				})
+			}
+
+		case message.Tool:
+			for _, tr := range m.ToolResults() {
+				tok := len(tr.Content) / 4
+				if tok == 0 && len(tr.Content) > 0 {
+					tok = 1
+				}
+				meta := callMetaByID[tr.ToolCallID]
+				label := meta.label
+				if label == "" {
+					label = tr.Name
+				}
+				if label == "" {
+					label = "tool result"
+				}
+				toolResultTok += tok
+				toolResultParts = append(toolResultParts, ContextUsagePart{
+					Name:   label,
+					Detail: fmt.Sprintf("Q#%d", max(1, meta.qNum)),
+					Tokens: tok,
+				})
+				topItems = append(topItems, TopContextItem{
+					Label:       label,
+					Kind:        "tool result",
+					Tokens:      tok,
+					QuestionNum: max(1, meta.qNum),
+				})
+				if meta.name == tools.ViewToolName && meta.filePath != "" {
+					fileReadTokens[meta.filePath] = append(fileReadTokens[meta.filePath], tok)
+				}
+			}
+		}
+	}
+
+	sortPartsDesc(userParts)
+	sortPartsDesc(assistantParts)
+	sortPartsDesc(toolCallParts)
+	sortPartsDesc(toolResultParts)
+	sortPartsDesc(summaryParts)
+	sortPartsDesc(programParts)
+
+	// Top 10 largest items in the conversation.
+	sort.Slice(topItems, func(i, j int) bool {
+		if topItems[i].Tokens != topItems[j].Tokens {
+			return topItems[i].Tokens > topItems[j].Tokens
+		}
+		return topItems[i].Label < topItems[j].Label
+	})
+	if len(topItems) > 10 {
+		topItems = topItems[:10]
+	}
+
+	// Files read more than once and what the repeats cost.
+	var repeated []RepeatedFileRead
+	for fp, reads := range fileReadTokens {
+		if len(reads) < 2 {
+			continue
+		}
+		repeatTok := 0
+		for _, r := range reads[1:] {
+			repeatTok += r
+		}
+		repeated = append(repeated, RepeatedFileRead{
+			Path:         fp,
+			Count:        len(reads),
+			RepeatTokens: repeatTok,
+		})
+	}
+	sort.Slice(repeated, func(i, j int) bool {
+		if repeated[i].RepeatTokens != repeated[j].RepeatTokens {
+			return repeated[i].RepeatTokens > repeated[j].RepeatTokens
+		}
+		return repeated[i].Path < repeated[j].Path
+	})
+
+	// 5. Build category list (only applicable / non-zero categories).
+	var cats []ContextUsageCategory
+	addCat := func(id, name, color string, tok int, parts []ContextUsagePart) {
+		if tok <= 0 {
+			return
+		}
+		cats = append(cats, ContextUsageCategory{
+			ID:       id,
+			Name:     name,
+			ColorKey: color,
+			Tokens:   tok,
+			Parts:    parts,
+		})
+	}
+
+	addCat("system_prompt", "System prompt", "primary", sysPromptTok, sysPromptParts)
+	addCat("rules_memory", "Rules and memory files", "accent", rulesTok, rulesParts)
+	addCat("env_tool_table", "Environment and tool table", "secondary", envTok, nil)
+	addCat("builtin_tools", "Built-in tools", "info", sumParts(builtinParts), builtinParts)
+	addCat("mcp_tools", "MCP tools", "warning", sumParts(mcpParts), mcpParts)
+	addCat("mcp_instructions", "MCP server instructions", "warning", mcpInstTok, mcpInstParts)
+	addCat("summary", "Conversation summary", "accent", summaryTok, summaryParts)
+	addCat("program_hooks", "Program and hook messages", "muted", programTok, programParts)
+	addCat("user", "Your messages", "success", userTok, userParts)
+	addCat("assistant", "Model answers", "primary", assistantTok, assistantParts)
+	addCat("tool_calls", "Tool calls", "info", toolCallTok, toolCallParts)
+	addCat("tool_results", "Tool results", "error", toolResultTok, toolResultParts)
+
+	estInput := 0
+	for _, c := range cats {
+		estInput += c.Tokens
+	}
+
+	measuredInput := in.LastUsage.InputTokens + in.LastUsage.CacheReadTokens + in.LastUsage.CacheCreationTokens
+	if measuredInput > int64(estInput) {
+		diff := int(measuredInput) - estInput
+		addCat("not_explained", "Not explained (measured - estimate)", "muted", diff, nil)
+	}
+
+	usedInput := estInput
+	if measuredInput > int64(usedInput) {
+		usedInput = int(measuredInput)
+	}
+
+	// Space kept for the answer (output reserve).
+	reserve := int(in.Model.DefaultMaxTokens)
+	if windowKnown && reserve > 0 {
+		if reserve > window/4 {
+			reserve = window / 4
+		}
+		if usedInput+reserve > window {
+			reserve = max(0, window-usedInput)
+		}
+		if reserve > 0 {
+			addCat("output_reserve", "Space kept for the answer", "muted", reserve, nil)
+		}
+	}
+
+	usedTotal := 0
+	for _, c := range cats {
+		usedTotal += c.Tokens
+	}
+
+	// Free space so parts + free_space == Window (Order 16 Part 3.6).
+	if windowKnown {
+		free := window - usedTotal
+		if free < 0 {
+			free = 0
+		}
+		cats = append(cats, ContextUsageCategory{
+			ID:       "free_space",
+			Name:     "Free space",
+			ColorKey: "free",
+			Tokens:   free,
+		})
+	}
+
+	// Compute percentages against Window (when known).
+	if windowKnown {
+		for i := range cats {
+			cats[i].Percent = float64(cats[i].Tokens) / float64(window) * 100
+		}
+	}
+	usedPct := 0.0
+	if windowKnown {
+		usedPct = float64(usedTotal) / float64(window) * 100
+	}
+
+	// 6. Session spend summary (subscription -> "quota", never false $0.00).
+	isSub := in.Model.CostPer1MIn == 0 && in.Model.CostPer1MOut == 0
+	usageReported := in.LastUsage.InputTokens > 0 || in.LastUsage.OutputTokens > 0 ||
+		in.LastUsage.CacheReadTokens > 0 || in.LastUsage.CacheCreationTokens > 0 ||
+		in.Session.PromptTokens > 0 || in.Session.CompletionTokens > 0
+	spend := SessionSpendSummary{
+		Requests:       in.SessionRequests,
+		NewInput:       in.LastUsage.InputTokens,
+		CacheRead:      in.LastUsage.CacheReadTokens,
+		CacheWrite:     in.LastUsage.CacheCreationTokens,
+		Thinking:       in.LastUsage.ReasoningTokens,
+		CostUSD:        in.Session.Cost,
+		IsSubscription: isSub,
+		UsageReported:  usageReported,
+	}
+
+	// 7. Advice (1-2 lines with real numbers; advice only, never auto-switches).
+	var advice []string
+	var unusedServers []string
+	for srv, tok := range mcpServerTokens {
+		if tok <= 0 {
+			continue
+		}
+		used := false
+		for _, tn := range mcpServerTools[srv] {
+			if usedToolNames[tn] {
+				used = true
+				break
+			}
+		}
+		if !used {
+			unusedServers = append(unusedServers, srv)
+		}
+	}
+	sort.Slice(unusedServers, func(i, j int) bool {
+		return mcpServerTokens[unusedServers[i]] > mcpServerTokens[unusedServers[j]]
+	})
+	if len(unusedServers) > 0 {
+		srv := unusedServers[0]
+		advice = append(advice, fmt.Sprintf(
+			"MCP: %s costs ~%d tokens per request and was not used in this session: turn it off in Loadout (Tab).",
+			srv, mcpServerTokens[srv],
+		))
+	}
+	if len(repeated) > 0 && repeated[0].RepeatTokens >= 200 {
+		advice = append(advice, fmt.Sprintf(
+			"%s was read %d times (~%d repeat tokens).",
+			filepath.Base(repeated[0].Path), repeated[0].Count, repeated[0].RepeatTokens,
+		))
+	}
+	if len(advice) > 2 {
+		advice = advice[:2]
+	}
+
+	return ContextUsageReport{
+		ModelName:            modelName,
+		Window:               window,
+		WindowKnown:          windowKnown,
+		UsedTokens:           usedTotal,
+		UsedPercent:          usedPct,
+		MeasuredInputTokens:  measuredInput,
+		EstimatedInputTokens: estInput,
+		AutoCompactEnabled:   autoEnabled,
+		AutoCompactAt:        autoAt,
+		AutoCompactMaxTokens: autoMax,
+		LastSummary:          in.LastSummary,
+		Now:                  now,
+		Categories:           cats,
+		DeferredBuiltIn:      deferredBuiltIn,
+		DeferredMCP:          deferredMCP,
+		DeferredTokens:       sumParts(deferredBuiltIn) + sumParts(deferredMCP),
+		TopItems:             topItems,
+		RepeatedReads:        repeated,
+		SessionSpend:         spend,
+		Helpers:              in.Helpers,
+		Advice:               advice,
+	}
+}
+
+// BuildSessionContextUsage builds a live ContextUsageReport for the active
+// coder session without making any model call or spending any tokens (3.7).
+func BuildSessionContextUsage(a Service, sess session.Session, msgs []message.Message, allTools []tools.BaseTool) ContextUsageReport {
+	var mdl models.Model
+	var lastU provider.TokenUsage
+	if a != nil {
+		mdl = a.Model()
+		lastU = a.LastUsage()
+	} else if cfg := config.Get(); cfg != nil {
+		if ac, ok := cfg.Agents[config.AgentCoder]; ok {
+			if m, ok := models.SupportedModels[ac.Model]; ok {
+				mdl = m
+			}
+		}
+	}
+
+	var sysPrompt, envTable string
+	if mdl.Provider != "" {
+		sysPrompt = prompt.BaseCoderPrompt(mdl.Provider)
+	} else {
+		sysPrompt = prompt.BaseCoderPrompt(models.ProviderLocal)
+	}
+	if config.LoadoutEnabled("prompt.env") {
+		envTable = prompt.EnvironmentInfoBlock()
+		if tbl := prompt.ToolTable(); tbl != "" && config.ProfileKeeps(string(mdl.ID), "tooltable") {
+			envTable += "\n\n" + tbl
+		}
+	}
+	if cat := prompt.DeferredCatalogue(); cat != "" && config.LoadoutEnabled(config.ToolSearchComponentID) {
+		envTable += "\n\n" + cat
+	}
+
+	// Collect loaded rules/memory files from workspace roots.
+	rulesFiles := collectLoadedContextFiles()
+
+	// Collect any MCP server instructions.
+	var mcpInst []ContextUsagePart
+	mcpServerInfo.Range(func(k, v any) bool {
+		srv, _ := k.(string)
+		desc, _ := v.(mcpDescriptor)
+		if strings.TrimSpace(desc.Instructions) != "" {
+			mcpInst = append(mcpInst, ContextUsagePart{
+				Name:   srv,
+				Detail: shortPreview(desc.Instructions, 60),
+				Tokens: len(desc.Instructions) / 4,
+			})
+		}
+		return true
+	})
+
+	var lastSum *SummaryRecord
+	if r, ok := LastSummary(sess.ID); ok {
+		cp := r
+		lastSum = &cp
+	}
+
+	reqs := 0
+	for _, m := range msgs {
+		if m.Role == message.Assistant {
+			reqs++
+		}
+	}
+
+	return BuildContextUsage(ContextUsageInput{
+		Model:           mdl,
+		Session:         sess,
+		Messages:        msgs,
+		AllTools:        allTools,
+		SystemPrompt:    sysPrompt,
+		EnvAndToolTable: envTable,
+		RulesFiles:      rulesFiles,
+		McpInstructions: mcpInst,
+		LastUsage:       lastU,
+		SessionRequests: reqs,
+		LastSummary:     lastSum,
+		Now:             time.Now(),
+	})
+}
+
+func collectLoadedContextFiles() []ContextFilePart {
+	cfg := config.Get()
+	if cfg == nil {
+		return nil
+	}
+	var out []ContextFilePart
+	seen := map[string]bool{}
+	for _, root := range config.Roots() {
+		for _, p := range cfg.ContextPaths {
+			full := p
+			if !filepath.IsAbs(full) {
+				full = filepath.Join(root, p)
+			}
+			info, err := os.Stat(full)
+			if err != nil || info.IsDir() || seen[full] {
+				continue
+			}
+			if b, err := os.ReadFile(full); err == nil && len(b) > 0 {
+				seen[full] = true
+				out = append(out, ContextFilePart{Path: full, Content: string(b)})
+			}
+		}
+	}
+	return out
+}
+
+// FormatContextUsagePlain renders the ContextUsageReport as a clean plain-text
+// table suitable for `--plain /context` and no-color terminals (Order 16 Part 3.8).
+func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
+	if width <= 0 {
+		width = 80
+	}
+	var b strings.Builder
+	if rep.WindowKnown {
+		fmt.Fprintf(&b, "Context usage — %s: ~%d / %d tokens (%.1f%%)\n",
+			rep.ModelName, rep.UsedTokens, rep.Window, rep.UsedPercent)
+		if rep.MeasuredInputTokens > 0 {
+			fmt.Fprintf(&b, "Last request (measured by server): %d input tokens (parts below are ~estimates)\n", rep.MeasuredInputTokens)
+		}
+		if rep.AutoCompactEnabled && rep.AutoCompactAt > 0 {
+			fmt.Fprintf(&b, "Auto-summary at: %d tokens (autoCompactMaxTokens=%d in config.json; /compact runs now)\n",
+				rep.AutoCompactAt, rep.AutoCompactMaxTokens)
+		}
+	} else {
+		fmt.Fprintf(&b, "Context usage — %s: ~%d tokens (window size unknown)\n", rep.ModelName, rep.UsedTokens)
+	}
+
+	if rep.LastSummary != nil {
+		mins := int(rep.Now.Sub(rep.LastSummary.At).Minutes())
+		if mins < 0 {
+			mins = 0
+		}
+		fmt.Fprintf(&b, "Summarized %d minutes ago, from %d to %d tokens\n",
+			mins, rep.LastSummary.FromTokens, rep.LastSummary.ToTokens)
+	} else {
+		fmt.Fprintf(&b, "Last summary: not yet\n")
+	}
+
+	b.WriteString("\nCategories:\n")
+	for _, c := range rep.Categories {
+		prefix := "~"
+		if c.ID == "not_explained" {
+			prefix = ""
+		}
+		if rep.WindowKnown {
+			fmt.Fprintf(&b, "  %-34s %s%7d  (%5.1f%%)\n", c.Name, prefix, c.Tokens, c.Percent)
+		} else {
+			fmt.Fprintf(&b, "  %-34s %s%7d\n", c.Name, prefix, c.Tokens)
+		}
+	}
+
+	if rep.DeferredTokens > 0 {
+		fmt.Fprintf(&b, "\nDeferred (not loaded yet, not in sum): ~%d tokens (%d built-in, %d MCP)\n",
+			rep.DeferredTokens, len(rep.DeferredBuiltIn), len(rep.DeferredMCP))
+	}
+
+	if len(rep.TopItems) > 0 {
+		b.WriteString("\nWho spends the most (top items):\n")
+		for i, it := range rep.TopItems {
+			fmt.Fprintf(&b, "  %2d. [%-11s Q#%d] ~%6d tok  %s\n", i+1, it.Kind, it.QuestionNum, it.Tokens, it.Label)
+		}
+	}
+	if len(rep.RepeatedReads) > 0 {
+		b.WriteString("\nRepeated file reads:\n")
+		for _, rr := range rep.RepeatedReads {
+			fmt.Fprintf(&b, "  %s: read %d times (~%d repeat tokens)\n", rr.Path, rr.Count, rr.RepeatTokens)
+		}
+	}
+
+	b.WriteString("\nThis session: ")
+	if !rep.SessionSpend.UsageReported {
+		b.WriteString("no provider usage reported yet\n")
+	} else {
+		costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
+		if rep.SessionSpend.IsSubscription {
+			costStr = "quota"
+		}
+		fmt.Fprintf(&b, "%d requests | new %d | cache read %d | cache write %d | thinking %d | cost %s\n",
+			rep.SessionSpend.Requests, rep.SessionSpend.NewInput, rep.SessionSpend.CacheRead,
+			rep.SessionSpend.CacheWrite, rep.SessionSpend.Thinking, costStr)
+	}
+
+	if len(rep.Helpers) > 0 {
+		b.WriteString("\nHelpers (separate from this window):\n")
+		for _, h := range rep.Helpers {
+			fmt.Fprintf(&b, "  %-20s model=%-24s ~%d tokens\n", h.Name, h.Model, h.Tokens)
+		}
+	}
+
+	if len(rep.Advice) > 0 {
+		b.WriteString("\nAdvice:\n")
+		for _, line := range rep.Advice {
+			fmt.Fprintf(&b, "  - %s\n", line)
+		}
+	}
+	return b.String()
+}
+
+func describeToolCallRedacted(tc message.ToolCall) (label string, filePath string) {
+	var args map[string]any
+	_ = json.Unmarshal([]byte(tc.Input), &args)
+	switch tc.Name {
+	case tools.BashToolName:
+		cmd, _ := args["command"].(string)
+		cmd, _ = tools.MaskSecrets(tc.Name, cmd)
+		return "bash: " + shortPreview(cmd, 56), ""
+	case tools.ViewToolName, tools.EditToolName, tools.WriteToolName, tools.PatchToolName:
+		for _, k := range []string{"file_path", "path"} {
+			if fp, ok := args[k].(string); ok && fp != "" {
+				return tc.Name + ": " + fp, fp
+			}
+		}
+	}
+	raw, _ := tools.MaskSecrets(tc.Name, tc.Input)
+	return tc.Name + " " + shortPreview(raw, 48), ""
+}
+
+func shortPreview(s string, maxLen int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > maxLen && maxLen > 3 {
+		return s[:maxLen-3] + "..."
+	}
+	return s
+}
+
+func sumParts(parts []ContextUsagePart) int {
+	total := 0
+	for _, p := range parts {
+		total += p.Tokens
+	}
+	return total
+}
+
+func sortPartsDesc(parts []ContextUsagePart) {
+	sort.Slice(parts, func(i, j int) bool {
+		if parts[i].Tokens != parts[j].Tokens {
+			return parts[i].Tokens > parts[j].Tokens
+		}
+		return parts[i].Name < parts[j].Name
+	})
+}

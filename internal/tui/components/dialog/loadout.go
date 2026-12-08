@@ -13,6 +13,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/tui/layout"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
@@ -42,9 +43,20 @@ type LoadoutDialog interface {
 	// cache figures at all, which is a different question from whether
 	// anything was cached.
 	SetLastUsage(input, cacheRead, cacheCreate int64, reported bool)
+	SetTab(tab ContextTab)
+	ActiveTab() ContextTab
+	SetUsageReport(rep agent.ContextUsageReport)
 }
 
 type loadoutDialogCmp struct {
+	// Unified /context page tabs: Usage (Order 16 Part 3) and Loadout.
+	activeTab      ContextTab
+	usageReport    agent.ContextUsageReport
+	usageHasReport bool
+	usageSelected  int
+	usageDrillIdx  int
+	usageScroll    int
+
 	// Last turn's token usage, for the cache-reuse line. See SetLastUsage.
 	usageInput       int64
 	usageCacheRead   int64
@@ -241,6 +253,15 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.termWidth = msg.Width
 		m.termHeight = msg.Height
 	case tea.KeyMsg:
+		if m.activeTab == ContextTabUsage {
+			return m.updateUsageKey(msg)
+		}
+		if msg.String() == "tab" {
+			m.activeTab = ContextTabUsage
+			m.usageDrillIdx = -1
+			m.usageScroll = 0
+			return m, nil
+		}
 		switch {
 		case key.Matches(msg, loadoutKeys.Up):
 			if m.selectedIdx > 0 {
@@ -441,6 +462,9 @@ func (m *loadoutDialogCmp) budgetHeight() int {
 }
 
 func (m *loadoutDialogCmp) View() string {
+	if m.activeTab == ContextTabUsage {
+		return m.renderUsageView()
+	}
 	total := max(1, len(config.LoadoutComponents))
 	// Progressively leaner, in priority order: the switches are the point of this
 	// dialog, so explanatory prose gives way before any row does. Same approach as
