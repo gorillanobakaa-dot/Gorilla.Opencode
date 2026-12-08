@@ -50,8 +50,7 @@ const filesBrief = `Copy, mirror, move, rename, delete, archive (zip/7z/tar.xz, 
 - info and list details=true cover owner, created, ACL, streams and Mark of the Web.
 - Windows uses robocopy (up to 128 threads). Changes preview and ask; delete uses Recycle Bin unless permanent=true; mirror/purge/move delete permanently.`
 
-const toolSearchBrief = `Load deferred tools by capability (query="search the web") or exact name (query="select:<name>"), up to max_results (default 5, max 25).
-- Use query="help:<name>" to read any tool's full documentation.`
+const toolSearchBrief = `Load deferred tools by capability or query="select:<name>" (max 25). Use query="help:<name>" for full tool docs.`
 
 func bashBrief() string {
 	var b strings.Builder
