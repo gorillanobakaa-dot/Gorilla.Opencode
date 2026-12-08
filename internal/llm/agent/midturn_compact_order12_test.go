@@ -30,7 +30,7 @@ func TestOrder12a_MaybeCompactMidTurnReturnsUserRoleHistory(t *testing.T) {
 		{Role: message.Assistant, Parts: []message.ContentPart{message.TextContent{Text: bigText}}},
 	}
 
-	newHist, compacted, failed := ag.maybeCompactMidTurn(context.Background(), "s1", hist)
+	newHist, compacted, failed := ag.maybeCompactMidTurn(context.Background(), "s1", hist, hist[1], false)
 	if failed || !compacted {
 		t.Fatalf("expected compaction to succeed: compacted=%v failed=%v", compacted, failed)
 	}
