@@ -267,6 +267,19 @@ func (c *chatgptClient) buildRequest(messages []message.Message, ts []tools.Base
 	return req
 }
 
+// MarshalChatGPTRequest builds and JSON-marshals a real ChatGPT Responses API
+// request using the exact same buildRequest path as live sends. Used by tests
+// and measurement tools to size the real first request on the wire.
+func MarshalChatGPTRequest(apiModel, systemMessage string, messages []message.Message, ts []tools.BaseTool) ([]byte, error) {
+	c := &chatgptClient{
+		providerOptions: providerClientOptions{
+			model:         models.Model{APIModel: apiModel},
+			systemMessage: systemMessage,
+		},
+	}
+	return json.Marshal(c.buildRequest(messages, ts))
+}
+
 // ---------------------------------------------------------------------------
 // Transport
 // ---------------------------------------------------------------------------
