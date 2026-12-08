@@ -2405,7 +2405,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				cfg.Providers[models.ProviderGeminiCA] = config.Provider{APIKey: "oauth-login"}
 			}
 		}
-		return a, util.ReportInfo(fmt.Sprintf("Signed in as %s. Select a Gemini Code Assist model to begin.", msg.Email))
+		a.showModelDialog = true
+		return a, tea.Batch(
+			util.ReportInfo(fmt.Sprintf("Signed in as %s. Select a Gemini Code Assist model to begin.", msg.Email)),
+			a.modelDialog.Init(),
+		)
 
 	case logoutDoneMsg:
 		if msg.err != nil {

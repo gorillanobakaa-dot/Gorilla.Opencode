@@ -92,6 +92,18 @@ var Keys = []HelpItem{
 		BindingKeys: []string{"ctrl+f"},
 	},
 	{
+		Label:       "Ctrl+V",
+		Summary:     "Attach a picture from the clipboard",
+		Detail:      "Pastes an image from the system clipboard as an attachment (Windows, Linux Wayland/X11). Right-click never attaches a picture.",
+		BindingKeys: []string{"ctrl+v"},
+	},
+	{
+		Label:       "Ctrl+G",
+		Summary:     "Open or close step details",
+		Detail:      "Toggles a dedicated view showing full thoughts, commands, and errors for recent steps. Ctrl+O stays model choice; /expand stays available.",
+		BindingKeys: []string{"ctrl+g"},
+	},
+	{
 		Label:       "@",
 		Summary:     "Complete a file path",
 		Detail:      "Opens the file completion popup while typing a message.",
