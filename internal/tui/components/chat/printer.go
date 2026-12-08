@@ -212,6 +212,9 @@ func (m *messagesCmp) emitReasoning(msg message.Message, upto []string) []tea.Cm
 // streamReasoning emits whatever reasoning has settled into complete lines for a
 // message still in flight.
 func (m *messagesCmp) streamReasoning(msg message.Message) []tea.Cmd {
+	if isCompactLayout() {
+		return nil
+	}
 	thinking := msg.ReasoningContent().Thinking
 	if strings.TrimSpace(thinking) == "" {
 		return nil
@@ -231,6 +234,9 @@ func (m *messagesCmp) flushReasoning(msg message.Message) []tea.Cmd {
 	thinking := strings.TrimRight(msg.ReasoningContent().Thinking, "\n")
 	if strings.TrimSpace(thinking) == "" {
 		return reasoningSwitchedOffNotice(m.width)
+	}
+	if isCompactLayout() {
+		return nil
 	}
 	cmds := m.emitReasoning(msg, strings.Split(thinking, "\n"))
 	// GORILLA OVERRIDE: blank lines on BOTH sides of the closing marker.
@@ -333,14 +339,32 @@ func (m *messagesCmp) printPending() []tea.Cmd {
 		// scrollback with one blank line so user prompts, agent replies, and
 		// tool logs do not run together into a wall of text. Kept inside a
 		// single printLine command so print-once counting stays 1 cmd/message.
+		curKind := scrollbackBlockKind(msg)
 		if m.printedAny {
-			cmds = append(cmds, printLine("\n"+text))
+			if isCompactLayout() && m.lastPrintedKind == "step" && curKind == "step" {
+				cmds = append(cmds, printLine(text))
+			} else {
+				cmds = append(cmds, printLine("\n"+text))
+			}
 		} else {
 			cmds = append(cmds, printLine(text))
 		}
 		m.printedAny = true
+		m.lastPrintedKind = curKind
 	}
 	return cmds
+}
+
+func scrollbackBlockKind(msg message.Message) string {
+	if msg.Role == message.User {
+		return "user"
+	}
+	if msg.Role == message.Assistant &&
+		strings.TrimSpace(msg.Content().String()) == "" &&
+		(msg.FinishReason() == message.FinishReasonToolUse || len(msg.ToolCalls()) > 0) {
+		return "step"
+	}
+	return "answer"
 }
 
 // forgetPrinted resets the record of what has been printed.
@@ -351,6 +375,7 @@ func (m *messagesCmp) printPending() []tea.Cmd {
 func (m *messagesCmp) forgetPrinted() {
 	m.printed = make(map[string]bool, len(m.printed))
 	m.printedAny = false
+	m.lastPrintedKind = ""
 }
 
 // FooterView is the whole of what the transcript contributes to the screen when

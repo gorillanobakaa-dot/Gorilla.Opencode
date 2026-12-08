@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/message"
 )
 
@@ -42,7 +43,7 @@ func TestATurnThatGoesStraightToAToolIsNotReportedAsEmpty(t *testing.T) {
 		t.Errorf("a normal tool-using turn is still labelled with the catch-all "+
 			"\"Finished without output\", which reads as a failure:\n%s", out)
 	}
-	if !strings.Contains(out, "went straight to running a tool") {
+	if !strings.Contains(out, "* Ran") && !strings.Contains(out, "went straight to running a tool") {
 		t.Errorf("the turn does not say what actually happened:\n%s", out)
 	}
 }
@@ -81,6 +82,10 @@ func TestTheCatchAllStillCoversGenuinelyUnexplainedTurns(t *testing.T) {
 // used to say "Finished without output" and looked like a crash); the joke
 // carries the credit. Losing either one is a regression of a different kind.
 func TestTheSilentToolTurnKeepsBothItsExplanationAndItsJoke(t *testing.T) {
+	// The verbose silent-tool notice and joke are preserved in full view.
+	_ = config.SetExtra("extras-full-view", true)
+	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+
 	const at int64 = 1785228225
 
 	assistantWithCall := message.Message{

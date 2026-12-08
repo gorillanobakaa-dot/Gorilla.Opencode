@@ -44,7 +44,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 				BlockSuffix: "",
 				Color:       stringPtr(adaptiveColorToString(t.MarkdownText())),
 			},
-			Margin: uintPtr(defaultMargin),
+			Margin: uintPtr(0),
 		},
 		BlockQuote: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
@@ -130,7 +130,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			Format: "\n-----------------------------------------\n",
 		},
 		Item: ansi.StylePrimitive{
-			BlockPrefix: "* ",
+			BlockPrefix: "- ",
 			Color:       stringPtr(adaptiveColorToString(t.MarkdownListItem())),
 		},
 		Enumeration: ansi.StylePrimitive{

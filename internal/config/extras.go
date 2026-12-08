@@ -86,6 +86,13 @@ var Extras = []Extra{
 		Cost:    CostFree,
 		Default: true,
 	},
+	{
+		ID:      "extras-full-view",
+		Name:    "Show full tool output and reasoning (verbose view)",
+		What:    "prints every tool call's full output and streams full thinking instead of one-line step summaries",
+		Cost:    CostFree,
+		Default: false,
+	},
 }
 
 // ExtraByID looks up a registry entry.

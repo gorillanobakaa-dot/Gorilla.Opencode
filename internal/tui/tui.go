@@ -2181,6 +2181,47 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.commandHelp.SetSize(a.width, a.height)
 			a.showCommandHelp = true
 			return a, nil
+		case "expand", "step", "show-step":
+			n := 1
+			if arg := strings.TrimSpace(msg.Args); arg != "" {
+				var parsed int
+				if _, err := fmt.Sscanf(arg, "%d", &parsed); err == nil && parsed > 0 {
+					n = parsed
+				}
+			}
+			if a.selectedSession.ID == "" {
+				return a, util.ReportInfo("No active session to expand.")
+			}
+			msgs, err := a.app.Messages.List(context.Background(), a.selectedSession.ID)
+			if err != nil {
+				return a, util.ReportError(err)
+			}
+			out, ok := chat.RenderExpandedStep(msgs, n, a.width)
+			if !ok {
+				return a, util.ReportInfo("No finished tool calls or thinking steps to expand yet.")
+			}
+			return a, tea.Println("\n" + out)
+		case "fullview", "verbose", "compact":
+			want := !config.ExtraEnabled("extras-full-view")
+			switch strings.ToLower(strings.TrimSpace(msg.Args)) {
+			case "on", "true", "1", "full":
+				want = true
+			case "off", "false", "0", "compact":
+				want = false
+			default:
+				if msg.Name == "compact" {
+					want = false
+				} else if msg.Name == "verbose" {
+					want = true
+				}
+			}
+			if err := config.SetExtra("extras-full-view", want); err != nil {
+				return a, util.ReportError(err)
+			}
+			if want {
+				return a, util.ReportInfo("Full view ON: future tool calls and thinking will print in full.")
+			}
+			return a, util.ReportInfo("Full view OFF: clean one-line step summaries active (/expand shows any step in full).")
 		case "providers", "provider", "switch":
 			// GORILLA OVERRIDE: the escape hatch, as a COMMAND rather than a key.
 			//
