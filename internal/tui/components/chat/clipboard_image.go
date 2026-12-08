@@ -10,11 +10,37 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/atotto/clipboard"
 	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
-// readClipboardImageFunc is replaceable in tests.
-var readClipboardImageFunc = readSystemClipboardPNG
+// readClipboardImageFunc and readClipboardTextFunc are replaceable in tests.
+var (
+	readClipboardImageFunc = readSystemClipboardPNG
+	readClipboardTextFunc  = clipboard.ReadAll
+)
+
+// SetClipboardImageReaderForTest swaps the clipboard image reader and returns
+// a restore function. For tests only.
+func SetClipboardImageReaderForTest(fn func(context.Context) ([]byte, error)) func() {
+	prev := readClipboardImageFunc
+	readClipboardImageFunc = fn
+	return func() { readClipboardImageFunc = prev }
+}
+
+// SetClipboardTextReaderForTest swaps the clipboard text reader and returns a
+// restore function. For tests only.
+func SetClipboardTextReaderForTest(fn func() (string, error)) func() {
+	prev := readClipboardTextFunc
+	readClipboardTextFunc = fn
+	return func() { readClipboardTextFunc = prev }
+}
+
+// ReadClipboardText reads plain text from the system clipboard.
+func ReadClipboardText() (string, error) {
+	return readClipboardTextFunc()
+}
 
 // ReadClipboardImage reads a PNG image from the system clipboard (Windows,
 // Linux Wayland via wl-paste, or Linux X11 via xclip). Returns (nil, nil) when
@@ -45,7 +71,7 @@ func readSystemClipboardPNG(ctx context.Context) ([]byte, error) {
 			"Add-Type -AssemblyName System.Windows.Forms; $img = [System.Windows.Forms.Clipboard]::GetImage(); if ($img -ne $null) { $img.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png) }",
 			tmp,
 		)
-		cmd := exec.CommandContext(tctx, "powershell", "-NoProfile", "-NonInteractive", "-STA", "-Command", script)
+		cmd := osutil.HideWindow(exec.CommandContext(tctx, "powershell", "-NoProfile", "-NonInteractive", "-STA", "-Command", script))
 		if err := cmd.Run(); err != nil {
 			return nil, nil
 		}
@@ -60,7 +86,7 @@ func readSystemClipboardPNG(ctx context.Context) ([]byte, error) {
 		if os.Getenv("WAYLAND_DISPLAY") != "" {
 			if p, err := exec.LookPath("wl-paste"); err == nil {
 				var out bytes.Buffer
-				cmd := exec.CommandContext(tctx, p, "--no-newline", "--type", "image/png")
+				cmd := osutil.HideWindow(exec.CommandContext(tctx, p, "--no-newline", "--type", "image/png"))
 				cmd.Stdout = &out
 				if cmd.Run() == nil && out.Len() > 0 {
 					return out.Bytes(), nil
@@ -70,7 +96,7 @@ func readSystemClipboardPNG(ctx context.Context) ([]byte, error) {
 		// X11 fallback via xclip.
 		if p, err := exec.LookPath("xclip"); err == nil {
 			var out bytes.Buffer
-			cmd := exec.CommandContext(tctx, p, "-selection", "clipboard", "-t", "image/png", "-o")
+			cmd := osutil.HideWindow(exec.CommandContext(tctx, p, "-selection", "clipboard", "-t", "image/png", "-o"))
 			cmd.Stdout = &out
 			if cmd.Run() == nil && out.Len() > 0 {
 				return out.Bytes(), nil

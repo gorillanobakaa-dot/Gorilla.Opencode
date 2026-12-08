@@ -11,12 +11,21 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 var (
-	queueMu sync.Mutex
-	queued  = map[string][]string{}
+	queueMu       sync.Mutex
+	queued        = map[string][]string{}
+	lastDelivered = map[string][]string{}
+	queueVersion  atomic.Int64
 )
+
+// QueueVersion returns a monotonically increasing counter bumped whenever any
+// session's queued or delivered list changes.
+func QueueVersion() int64 {
+	return queueVersion.Load()
+}
 
 // QueueUserMessage queues text for a session that is mid-turn. It returns
 // false when the session is idle: the caller then sends the text normally.
@@ -35,6 +44,7 @@ func QueueUserMessage(a Service, sessionID, text string) bool {
 	pending := queued[sessionID]
 	if len(pending) == 0 || pending[len(pending)-1] != text {
 		queued[sessionID] = append(pending, text)
+		queueVersion.Add(1)
 	}
 	return true
 }
@@ -45,7 +55,43 @@ func TakeQueued(sessionID string) []string {
 	defer queueMu.Unlock()
 	q := queued[sessionID]
 	delete(queued, sessionID)
+	if len(q) > 0 {
+		lastDelivered[sessionID] = append([]string(nil), q...)
+		queueVersion.Add(1)
+	}
 	return q
+}
+
+// PeekQueued returns a copy of messages currently waiting to be delivered for
+// the session without removing them.
+func PeekQueued(sessionID string) []string {
+	queueMu.Lock()
+	defer queueMu.Unlock()
+	q := queued[sessionID]
+	if len(q) == 0 {
+		return nil
+	}
+	return append([]string(nil), q...)
+}
+
+// LastDelivered returns a copy of the most recently delivered queued messages
+// for the session.
+func LastDelivered(sessionID string) []string {
+	queueMu.Lock()
+	defer queueMu.Unlock()
+	d := lastDelivered[sessionID]
+	if len(d) == 0 {
+		return nil
+	}
+	return append([]string(nil), d...)
+}
+
+// ClearDelivered forgets the delivered banner for a session (e.g. on /clear).
+func ClearDelivered(sessionID string) {
+	queueMu.Lock()
+	delete(lastDelivered, sessionID)
+	queueMu.Unlock()
+	queueVersion.Add(1)
 }
 
 // QueuedCount says how many messages wait for the session.
@@ -121,7 +167,9 @@ const InterruptedToolResult = "The owner pressed Esc: this tool call was STOPPED
 // abandoned (/clear), so it can never be sent into the next one. TakeQueued
 // returns the same text for a caller that wants it; this is for one that does not.
 func DropQueued(sessionID string) int {
-	return len(TakeQueued(sessionID))
+	n := len(TakeQueued(sessionID))
+	ClearDelivered(sessionID)
+	return n
 }
 
 // NoteFolderAdded tells a model that is mid-turn about a folder the user just

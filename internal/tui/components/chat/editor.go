@@ -1,8 +1,10 @@
 package chat
 
 import (
+	"context"
 	"fmt"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
+	"github.com/opencode-ai/opencode/internal/llm/models"
 	"os"
 	"os/exec"
 	"slices"
@@ -104,8 +106,9 @@ type editorCmp struct {
 	rowsKnown   bool
 	rowsValue   string
 	rowsWidth   int
-	now         func() time.Time                     // nil = time.Now; tests set it
-	settleAfter func(time.Duration, tea.Msg) tea.Cmd // nil = tea.Tick; tests set it
+	now              func() time.Time                     // nil = time.Now; tests set it
+	settleAfter      func(time.Duration, tea.Msg) tea.Cmd // nil = tea.Tick; tests set it
+	lastQueueVersion int64
 }
 
 const (
@@ -394,6 +397,7 @@ func (m *editorCmp) SetHeightCeiling(rows int) {
 type EditorKeyMaps struct {
 	Send       key.Binding
 	OpenEditor key.Binding
+	PasteImage key.Binding
 }
 
 type bluredEditorKeyMaps struct {
@@ -415,6 +419,10 @@ var editorMaps = EditorKeyMaps{
 	OpenEditor: key.NewBinding(
 		key.WithKeys("ctrl+e"),
 		key.WithHelp("ctrl+e", "open editor"),
+	),
+	PasteImage: key.NewBinding(
+		key.WithKeys("ctrl+v"),
+		key.WithHelp("ctrl+v", "paste picture from clipboard"),
 	),
 }
 
@@ -641,7 +649,7 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	burst := false // this key is part of a paste (see lastKeyAt)
 	if km, ok := msg.(tea.KeyMsg); ok {
 		burst = m.noteKey()
-		if burst && m.bufferPasted(km) {
+		if burst && !m.deleteMode && m.bufferPasted(km) {
 			return m, m.scheduleMeasure() // nothing on screen changed: frameKnown holds
 		}
 	}
@@ -741,6 +749,9 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.openEditor()
 		}
+		if key.Matches(msg, editorMaps.PasteImage) {
+			return m, m.handleCtrlVPaste()
+		}
 		if key.Matches(msg, DeleteKeyMaps.Escape) {
 			m.deleteMode = false
 			// Leaving history browsing restores what you were typing.
@@ -838,6 +849,10 @@ func (m *editorCmp) overflowNotice() string {
 // only being buffered the field has not changed, so the last frame is reused;
 // rendering it again per key made a 15K-character paste take minutes to land.
 func (m *editorCmp) View() string {
+	if qv := agent.QueueVersion(); qv != m.lastQueueVersion {
+		m.lastQueueVersion = qv
+		m.frameKnown = false
+	}
 	if !m.frameKnown {
 		m.frame = m.render()
 		m.frameKnown = true
@@ -847,6 +862,82 @@ func (m *editorCmp) View() string {
 		}
 	}
 	return m.frame
+}
+
+func (m *editorCmp) activeModelSupportsImages() (bool, bool) {
+	cfg := config.Get()
+	if cfg == nil {
+		return true, false
+	}
+	ac, ok := cfg.Agents[config.AgentCoder]
+	if !ok || ac.Model == "" {
+		return true, false
+	}
+	md, ok := models.SupportedModels[ac.Model]
+	if !ok {
+		return true, false
+	}
+	return md.SupportsAttachments, true
+}
+
+func (m *editorCmp) handleCtrlVPaste() tea.Cmd {
+	if att, err := ReadClipboardImage(context.Background()); err == nil && att != nil {
+		if len(m.attachments) >= maxAttachments {
+			return util.ReportWarn(fmt.Sprintf("Cannot attach more than %d items.", maxAttachments))
+		}
+		m.attachments = append(m.attachments, *att)
+		m.frameKnown = false
+		var cmds []tea.Cmd
+		if h := m.desiredHeight(); h != m.lastReportedHeight {
+			m.lastReportedHeight = h
+			cmds = append(cmds, util.CmdHandler(EditorHeightMsg{Height: h}))
+		}
+		if ok, known := m.activeModelSupportsImages(); known && !ok {
+			cmds = append(cmds, util.ReportWarn("This model cannot see pictures — remove with Ctrl+R or switch model before sending."))
+		}
+		return tea.Batch(cmds...)
+	}
+	if text, err := ReadClipboardText(); err == nil && text != "" {
+		m.textarea.InsertString(text)
+		m.frameKnown = false
+		if h := m.desiredHeight(); h != m.lastReportedHeight {
+			m.lastReportedHeight = h
+			return util.CmdHandler(EditorHeightMsg{Height: h})
+		}
+	}
+	return nil
+}
+
+func (m *editorCmp) queueNotice() string {
+	if m.session.ID == "" {
+		return ""
+	}
+	t := theme.CurrentTheme()
+	muted := lipgloss.NewStyle().Foreground(t.TextMuted())
+	if waiting := agent.PeekQueued(m.session.ID); len(waiting) > 0 {
+		preview := strings.Join(strings.Fields(waiting[len(waiting)-1]), " ")
+		if len(preview) > 60 {
+			preview = preview[:57] + "..."
+		}
+		label := fmt.Sprintf("  waiting (queued %d): %s", len(waiting), preview)
+		if m.width > 0 {
+			label = ansi.Truncate(label, m.width, "...")
+		}
+		return muted.Render(label)
+	}
+	if delivered := agent.LastDelivered(m.session.ID); len(delivered) > 0 &&
+		m.app != nil && m.app.CoderAgent != nil && m.app.CoderAgent.IsSessionBusy(m.session.ID) {
+		preview := strings.Join(strings.Fields(delivered[len(delivered)-1]), " ")
+		if len(preview) > 60 {
+			preview = preview[:57] + "..."
+		}
+		label := fmt.Sprintf("  delivered: %s", preview)
+		if m.width > 0 {
+			label = ansi.Truncate(label, m.width, "...")
+		}
+		return muted.Render(label)
+	}
+	return ""
 }
 
 func (m *editorCmp) render() string {
@@ -875,23 +966,36 @@ func (m *editorCmp) render() string {
 		Bold(true).
 		Foreground(t.Primary())
 
+	qNotice := m.queueNotice()
 	if len(m.attachments) == 0 {
 		field := lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"), m.textarea.View())
 		// The notice costs a row. Only show it if that row is within budget —
 		// at a one-row ceiling the input line itself has to win.
+		var parts []string
+		if qNotice != "" {
+			parts = append(parts, qNotice)
+		}
 		if notice := m.overflowNotice(); notice != "" {
 			if m.heightCeiling <= 0 || m.textarea.Height()+1 <= m.heightCeiling {
-				return lipgloss.JoinVertical(lipgloss.Left, notice, field)
+				parts = append(parts, notice)
 			}
 		}
-		return field
+		parts = append(parts, field)
+		if len(parts) == 1 {
+			return field
+		}
+		return lipgloss.JoinVertical(lipgloss.Left, parts...)
 	}
-	m.textarea.SetHeight(m.height - 1)
-	return lipgloss.JoinVertical(lipgloss.Top,
-		m.attachmentsContent(),
-		lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"),
-			m.textarea.View()),
-	)
+	if m.height > 1 {
+		m.textarea.SetHeight(m.height - 1)
+	}
+	var parts []string
+	if qNotice != "" {
+		parts = append(parts, qNotice)
+	}
+	parts = append(parts, m.attachmentsContent(),
+		lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"), m.textarea.View()))
+	return lipgloss.JoinVertical(lipgloss.Left, parts...)
 }
 
 func (m *editorCmp) SetSize(width, height int) tea.Cmd {
@@ -934,6 +1038,10 @@ func (m *editorCmp) attachmentsContent() string {
 		styledAttachments = append(styledAttachments, attachmentStyles.Render(filename))
 	}
 	content := lipgloss.JoinHorizontal(lipgloss.Left, styledAttachments...)
+	if summary := formatPictureAttachmentSummary(m.attachments); summary != "" {
+		summaryStyled := lipgloss.NewStyle().Foreground(t.TextMuted()).Render("  " + summary)
+		return lipgloss.JoinHorizontal(lipgloss.Left, content, summaryStyled)
+	}
 	return content
 }
 

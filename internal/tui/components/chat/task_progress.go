@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
+	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 )
 
@@ -85,4 +86,50 @@ func RenderTaskChecklist(steps []TaskStep, width int) string {
 		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n")
+}
+
+// TaskStepsFromMessages derives the live step checklist for the active turn
+// (all tool calls after the most recent user message). Completed tool calls
+// with a matching ToolResult are TaskStepDone; tool calls still waiting for a
+// result are TaskStepInProgress.
+func TaskStepsFromMessages(msgs []message.Message) []TaskStep {
+	if len(msgs) == 0 {
+		return nil
+	}
+	start := 0
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == message.User {
+			start = i + 1
+			break
+		}
+	}
+	var steps []TaskStep
+	for i := start; i < len(msgs); i++ {
+		if msgs[i].Role != message.Assistant {
+			continue
+		}
+		for _, tc := range msgs[i].ToolCalls() {
+			verb := liveToolVerb(tc.Name)
+			det := toolStepDetail(tc)
+			title := verb
+			if det != "" {
+				title = verb + ": " + det
+			}
+			if title == "" {
+				title = tc.Name
+			}
+			status := TaskStepInProgress
+			if findToolResponse(tc.ID, msgs) != nil {
+				status = TaskStepDone
+			}
+			steps = append(steps, TaskStep{
+				Title:  title,
+				Status: status,
+			})
+		}
+	}
+	if len(steps) > 6 {
+		steps = steps[len(steps)-6:]
+	}
+	return steps
 }

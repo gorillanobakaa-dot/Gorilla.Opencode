@@ -531,14 +531,17 @@ func (m *messagesCmp) View() string {
 			)
 	}
 
+	parts := []string{m.viewport.View()}
+	if checklist := m.TaskChecklistView(); checklist != "" {
+		parts = append(parts, checklist)
+	}
+	parts = append(parts, m.working(), m.help())
 	return baseStyle.
 		Width(m.width).
 		Render(
 			lipgloss.JoinVertical(
 				lipgloss.Top,
-				m.viewport.View(),
-				m.working(),
-				m.help(),
+				parts...,
 			),
 		)
 }

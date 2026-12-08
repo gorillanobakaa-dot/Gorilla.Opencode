@@ -25,6 +25,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 )
 
@@ -63,12 +64,16 @@ func parseCarriedBlock(text string) (VerbatimCarry, bool) {
 	for _, rawLine := range strings.Split(rest, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if inRequest {
-			if strings.HasPrefix(line, "Plan: ") ||
-				strings.HasPrefix(line, "Folder: ") ||
-				strings.HasPrefix(line, "Branch: ") ||
-				strings.HasPrefix(line, "Changed files: ") ||
-				strings.HasPrefix(line, "Done: ") ||
-				strings.HasPrefix(line, "Next: ") {
+			// Continuation lines of a multiline Request are always serialized
+			// with a two-space indent ("  "). Only an unindented field header
+			// ends the Request (Order 16d).
+			if !strings.HasPrefix(rawLine, "  ") &&
+				(strings.HasPrefix(rawLine, "Plan: ") ||
+					strings.HasPrefix(rawLine, "Folder: ") ||
+					strings.HasPrefix(rawLine, "Branch: ") ||
+					strings.HasPrefix(rawLine, "Changed files: ") ||
+					strings.HasPrefix(rawLine, "Done: ") ||
+					strings.HasPrefix(rawLine, "Next: ")) {
 				vc.Request = strings.TrimSpace(strings.Join(reqLines, "\n"))
 				inRequest = false
 			} else {
@@ -127,7 +132,18 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 
 	// Inherit any previously carried verbatim fields from BOTH Assistant and
 	// User messages (summaries reloaded via sliceFromSummary or returned by
-	// maybeCompactMidTurn have role User). Done and Next are renewed below.
+	// maybeCompactMidTurn have role User). Earlier Done items are kept and new
+	// ones appended below (capped in length, Order 16e).
+	var doneItems []string
+	seenDone := map[string]bool{}
+	addDone := func(item string) {
+		item = strings.TrimSpace(item)
+		if item == "" || item == "(none yet)" || seenDone[item] {
+			return
+		}
+		seenDone[item] = true
+		doneItems = append(doneItems, item)
+	}
 	for _, m := range msgs {
 		if m.Role == message.Assistant || m.Role == message.User {
 			if prev, ok := parseCarriedBlock(m.Content().String()); ok {
@@ -146,6 +162,11 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 				for _, f := range prev.ChangedFiles {
 					addFile(f)
 				}
+				if prev.Done != "" && prev.Done != "(none yet)" {
+					for _, d := range strings.Split(prev.Done, "; ") {
+						addDone(d)
+					}
+				}
 			}
 		}
 	}
@@ -158,7 +179,6 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 		}
 	}
 
-	var doneItems []string
 	var lastUser string
 	for _, m := range msgs {
 		if m.Role == message.User {
@@ -182,7 +202,7 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 					for _, key := range []string{"file_path", "path"} {
 						if v, ok := args[key].(string); ok && v != "" {
 							addFile(v)
-							doneItems = append(doneItems, fmt.Sprintf("changed %s", v))
+							addDone(fmt.Sprintf("changed %s", v))
 							break
 						}
 					}
@@ -197,9 +217,9 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 						status = "failed"
 					}
 					if cmdStr != "" {
-						doneItems = append(doneItems, fmt.Sprintf("ran `%s` (%s)", cmdStr, status))
+						addDone(fmt.Sprintf("ran `%s` (%s)", cmdStr, status))
 					} else {
-						doneItems = append(doneItems, fmt.Sprintf("ran bash (%s)", status))
+						addDone(fmt.Sprintf("ran bash (%s)", status))
 					}
 				}
 			}
@@ -216,8 +236,8 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 		carry.Plan = "(none)"
 	}
 	if len(doneItems) > 0 {
-		if len(doneItems) > 8 {
-			doneItems = doneItems[len(doneItems)-8:]
+		if len(doneItems) > 10 {
+			doneItems = doneItems[len(doneItems)-10:]
 		}
 		carry.Done = strings.Join(doneItems, "; ")
 	} else {
@@ -273,7 +293,7 @@ func currentGitBranch(dir string) string {
 	if strings.TrimSpace(dir) == "" {
 		return ""
 	}
-	cmd := exec.Command("git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD")
+	cmd := osutil.HideWindow(exec.Command("git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD"))
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

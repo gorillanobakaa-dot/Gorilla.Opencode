@@ -991,6 +991,83 @@ func RenderExpandedStep(msgs []message.Message, nFromEnd int, width int) (string
 	return collapseBlankLines(strings.Join(out, "\n")), true
 }
 
+// RenderAllStepDetails renders all thoughts, full commands, tool outputs, and
+// errors across msgs for the Ctrl+G step details overlay.
+func RenderAllStepDetails(msgs []message.Message, width int) (string, bool) {
+	if width <= 0 {
+		width = 80
+	}
+	type detailItem struct {
+		title   string
+		body    string
+		isError bool
+	}
+	var items []detailItem
+	for _, msg := range msgs {
+		if msg.Role != message.Assistant {
+			continue
+		}
+		if th := strings.TrimSpace(msg.ReasoningContent().Thinking); th != "" {
+			items = append(items, detailItem{
+				title: "Thought",
+				body:  th,
+			})
+		}
+		for _, tc := range msg.ToolCalls() {
+			spec := toolStepSpec(tc.Name)
+			det := toolStepDetail(tc)
+			resp := findToolResponse(tc.ID, msgs)
+			body := "(waiting for response)"
+			isErr := false
+			if resp != nil {
+				body = resp.Content
+				isErr = toolResultFailed(resp)
+				if tc.Name == tools.EditToolName && resp.Metadata != "" {
+					var meta tools.EditResponseMetadata
+					if json.Unmarshal([]byte(resp.Metadata), &meta) == nil && strings.TrimSpace(meta.Diff) != "" {
+						body = meta.Diff
+					}
+				}
+			}
+			title := fmt.Sprintf("%s (%s)", spec.verb, det)
+			if isErr {
+				title += " [ERROR]"
+			}
+			items = append(items, detailItem{
+				title:   title,
+				body:    body,
+				isError: isErr,
+			})
+		}
+	}
+	if len(items) == 0 {
+		return "", false
+	}
+	contentW := max(10, width-4)
+	t := theme.CurrentTheme()
+	var out []string
+	for idx, it := range items {
+		headStyle := lipgloss.NewStyle().Bold(true).Foreground(t.Accent())
+		if it.isError {
+			headStyle = lipgloss.NewStyle().Bold(true).Foreground(t.Error())
+		}
+		out = append(out, ansi.Truncate(headStyle.Render(fmt.Sprintf("%d. %s", idx+1, it.title)), width, "..."))
+		for _, line := range strings.Split(strings.TrimRight(it.body, "\n"), "\n") {
+			if strings.TrimSpace(line) == "" {
+				out = append(out, "")
+				continue
+			}
+			for _, wl := range wrapPlainLines(line, contentW) {
+				out = append(out, "  "+wl)
+			}
+		}
+		if idx < len(items)-1 {
+			out = append(out, "")
+		}
+	}
+	return collapseBlankLines(strings.Join(out, "\n")), true
+}
+
 // renderMarkdownTable renders a pipe-delimited markdown table with columns
 // sized to their content (never stretched across the whole window, and never
 // cutting a header while there is room). Returns ("", false) if mdTable is not
