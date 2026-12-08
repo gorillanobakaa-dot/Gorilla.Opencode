@@ -58,11 +58,30 @@ func parseCarriedBlock(text string) (VerbatimCarry, bool) {
 		rest = rest[:e]
 	}
 	var vc VerbatimCarry
-	for _, line := range strings.Split(rest, "\n") {
-		line = strings.TrimSpace(line)
+	inRequest := false
+	var reqLines []string
+	for _, rawLine := range strings.Split(rest, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if inRequest {
+			if strings.HasPrefix(line, "Plan: ") ||
+				strings.HasPrefix(line, "Folder: ") ||
+				strings.HasPrefix(line, "Branch: ") ||
+				strings.HasPrefix(line, "Changed files: ") ||
+				strings.HasPrefix(line, "Done: ") ||
+				strings.HasPrefix(line, "Next: ") {
+				vc.Request = strings.TrimSpace(strings.Join(reqLines, "\n"))
+				inRequest = false
+			} else {
+				// Strip the two-space continuation indent added when serializing.
+				reqLines = append(reqLines, strings.TrimPrefix(rawLine, "  "))
+				continue
+			}
+		}
 		switch {
 		case strings.HasPrefix(line, "Request: "):
-			vc.Request = strings.TrimPrefix(line, "Request: ")
+			first := strings.TrimPrefix(line, "Request: ")
+			reqLines = []string{first}
+			inRequest = true
 		case strings.HasPrefix(line, "Plan: "):
 			vc.Plan = strings.TrimPrefix(line, "Plan: ")
 		case strings.HasPrefix(line, "Folder: "):
@@ -85,6 +104,9 @@ func parseCarriedBlock(text string) (VerbatimCarry, bool) {
 			vc.Next = strings.TrimPrefix(line, "Next: ")
 		}
 	}
+	if inRequest {
+		vc.Request = strings.TrimSpace(strings.Join(reqLines, "\n"))
+	}
 	return vc, true
 }
 
@@ -103,47 +125,48 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 		carry.ChangedFiles = append(carry.ChangedFiles, f)
 	}
 
-	// Inherit any previously carried verbatim fields first so repeated
-	// summaries never lose or paraphrase earlier state.
+	// Inherit any previously carried verbatim fields from BOTH Assistant and
+	// User messages (summaries reloaded via sliceFromSummary or returned by
+	// maybeCompactMidTurn have role User). Done and Next are renewed below.
 	for _, m := range msgs {
-		if m.Role == message.Assistant {
+		if m.Role == message.Assistant || m.Role == message.User {
 			if prev, ok := parseCarriedBlock(m.Content().String()); ok {
-				if carry.Request == "" {
+				if prev.Request != "" {
 					carry.Request = prev.Request
 				}
-				if carry.Plan == "" {
+				if prev.Plan != "" && prev.Plan != "(none)" {
 					carry.Plan = prev.Plan
 				}
-				if carry.Folder == "" {
+				if prev.Folder != "" {
 					carry.Folder = prev.Folder
 				}
-				if carry.Branch == "" {
+				if prev.Branch != "" {
 					carry.Branch = prev.Branch
 				}
 				for _, f := range prev.ChangedFiles {
 					addFile(f)
 				}
-				if carry.Done == "" {
-					carry.Done = prev.Done
-				}
-				if carry.Next == "" {
-					carry.Next = prev.Next
-				}
 			}
 		}
 	}
 
-	var toolDone []string
+	// Index tool results by ToolCallID so Done can report actual outcomes.
+	resultsByID := map[string]message.ToolResult{}
+	for _, m := range msgs {
+		for _, tr := range m.ToolResults() {
+			resultsByID[tr.ToolCallID] = tr
+		}
+	}
+
+	var doneItems []string
 	var lastUser string
 	for _, m := range msgs {
 		if m.Role == message.User {
 			txt := strings.TrimSpace(m.Content().String())
-			if txt != "" {
-				oneLine := strings.Join(strings.Fields(txt), " ")
-				if carry.Request == "" {
-					carry.Request = oneLine
-				}
-				lastUser = oneLine
+			// Never treat a carried summary message as the user's request.
+			if txt != "" && !strings.Contains(txt, carryBlockStart) {
+				carry.Request = txt
+				lastUser = txt
 				if carry.Plan == "" {
 					if pm := rePlanPath.FindString(txt); pm != "" {
 						carry.Plan = pm
@@ -153,18 +176,31 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 		}
 		if m.Role == message.Assistant {
 			for _, tc := range m.ToolCalls() {
+				var args map[string]any
+				_ = json.Unmarshal([]byte(tc.Input), &args)
 				if tc.Name == tools.EditToolName || tc.Name == tools.WriteToolName || tc.Name == tools.PatchToolName {
-					var args map[string]any
-					if json.Unmarshal([]byte(tc.Input), &args) == nil {
-						for _, key := range []string{"file_path", "path"} {
-							if v, ok := args[key].(string); ok && v != "" {
-								addFile(v)
-							}
+					for _, key := range []string{"file_path", "path"} {
+						if v, ok := args[key].(string); ok && v != "" {
+							addFile(v)
+							doneItems = append(doneItems, fmt.Sprintf("changed %s", v))
+							break
 						}
 					}
-				}
-				if len(toolDone) < 8 {
-					toolDone = append(toolDone, tc.Name)
+				} else if tc.Name == tools.BashToolName {
+					cmdStr, _ := args["command"].(string)
+					cmdStr = strings.Join(strings.Fields(cmdStr), " ")
+					if len(cmdStr) > 60 {
+						cmdStr = cmdStr[:57] + "..."
+					}
+					status := "ok"
+					if tr, ok := resultsByID[tc.ID]; ok && tr.IsError {
+						status = "failed"
+					}
+					if cmdStr != "" {
+						doneItems = append(doneItems, fmt.Sprintf("ran `%s` (%s)", cmdStr, status))
+					} else {
+						doneItems = append(doneItems, fmt.Sprintf("ran bash (%s)", status))
+					}
 				}
 			}
 		}
@@ -179,6 +215,23 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 	if carry.Plan == "" {
 		carry.Plan = "(none)"
 	}
+	if len(doneItems) > 0 {
+		if len(doneItems) > 8 {
+			doneItems = doneItems[len(doneItems)-8:]
+		}
+		carry.Done = strings.Join(doneItems, "; ")
+	} else {
+		carry.Done = "(none yet)"
+	}
+	if lastUser != "" {
+		firstLine := strings.Split(lastUser, "\n")[0]
+		carry.Next = "Continue: " + firstLine
+	} else if carry.Request != "" {
+		firstLine := strings.Split(carry.Request, "\n")[0]
+		carry.Next = "Continue: " + firstLine
+	} else {
+		carry.Next = "Continue the current task."
+	}
 	if carry.Folder == "" {
 		carry.Folder = "(unknown)"
 	}
@@ -188,29 +241,18 @@ func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) str
 	if carry.Request == "" {
 		carry.Request = "(none)"
 	}
-	if carry.Done == "" {
-		if len(toolDone) > 0 {
-			carry.Done = strings.Join(toolDone, ", ")
-		} else {
-			carry.Done = "(in progress)"
-		}
-	}
-	if carry.Next == "" {
-		if lastUser != "" && lastUser != carry.Request {
-			carry.Next = lastUser
-		} else {
-			carry.Next = "continue the request above"
-		}
-	}
 
 	changed := "(none)"
 	if len(carry.ChangedFiles) > 0 {
 		changed = strings.Join(carry.ChangedFiles, ", ")
 	}
 
+	// Preserve multiline Request word-for-word using 2-space continuation indent.
+	reqFormatted := strings.ReplaceAll(carry.Request, "\n", "\n  ")
+
 	return "\n\n" + strings.Join([]string{
 		carryBlockStart,
-		"Request: " + carry.Request,
+		"Request: " + reqFormatted,
 		"Plan: " + carry.Plan,
 		"Folder: " + carry.Folder,
 		"Branch: " + carry.Branch,
@@ -354,7 +396,12 @@ func (a *agent) maybeCompactMidTurn(
 		}
 	}
 
-	newHist := []message.Message{summaryMsg}
+	// Send the summary to the provider as a User message (just like
+	// sliceFromSummary in agent.go: "so every provider accepts it"), while the
+	// stored session message keeps its Assistant role.
+	userSummaryMsg := summaryMsg
+	userSummaryMsg.Role = message.User
+	newHist := []message.Message{userSummaryMsg}
 	toTokens := a.estimateRequest(sessionID, newHist)
 	notice := FormatCompactNotice(est, toTokens)
 	logging.InfoPersist(notice)
