@@ -624,9 +624,9 @@ func fixRenderedListAndOrphans(rendered string, maxW int) string {
 				raw = strings.Repeat(" ", activeListIndent) + strings.TrimLeft(raw, " ")
 			}
 		}
-		// Insert a blank line before a top-level numbered item that immediately
-		// follows nested bullets of the previous numbered item.
-		if reNumberedItem.MatchString(stripped) && !strings.HasPrefix(stripped, " ") {
+		// Insert a blank line before a numbered item that immediately follows
+		// bullets of the previous numbered item.
+		if reNumberedItem.MatchString(stripped) {
 			if sawNestedBullet && len(out) > 0 && out[len(out)-1] != "" {
 				out = append(out, "")
 			}
@@ -635,7 +635,7 @@ func fixRenderedListAndOrphans(rendered string, maxW int) string {
 		if m := reBulletItem.FindStringSubmatchIndex(stripped); m != nil {
 			// Text starts right after "<indent><marker><spaces>".
 			activeListIndent = m[1]
-			if strings.HasPrefix(stripped, " ") && (strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ")) {
+			if strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
 				sawNestedBullet = true
 			}
 			out = append(out, raw)
