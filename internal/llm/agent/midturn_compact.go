@@ -1,0 +1,368 @@
+package agent
+
+// GORILLA OVERRIDE (2026-12-08, Stage B2.1-B2.5):
+// Long work continues in the same window:
+//   - B2.1: check size after each tool step; when over limit, summarize between
+//     two steps and continue the same request, leaving no tool call without its
+//     result.
+//   - B2.2: carry verbatim the request, plan path, folder, branch, changed
+//     files, done, and next across repeated summaries without paraphrasing.
+//   - B2.3: threshold is min(85% of usable window, autoCompactMaxTokens).
+//   - B2.4: a failed summary loses nothing and is never retried in a loop.
+//   - B2.5: emit one visible line ("summarized from X to Y tokens, same
+//     session, work continues") for both TUI and --plain.
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/logging"
+	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/pubsub"
+)
+
+const (
+	carryBlockStart = "--- CARRIED VERBATIM (do not alter) ---"
+	carryBlockEnd   = "--- END CARRIED VERBATIM ---"
+)
+
+var rePlanPath = regexp.MustCompile(`(?i)\b(?:docs|state|plans)/[a-z0-9._/\-]+\.md\b`)
+
+// VerbatimCarry holds the fields preserved word for word across summaries.
+type VerbatimCarry struct {
+	Request      string
+	Plan         string
+	Folder       string
+	Branch       string
+	ChangedFiles []string
+	Done         string
+	Next         string
+}
+
+// parseCarriedBlock extracts a previously-carried verbatim block from text, if present.
+func parseCarriedBlock(text string) (VerbatimCarry, bool) {
+	s := strings.Index(text, carryBlockStart)
+	if s < 0 {
+		return VerbatimCarry{}, false
+	}
+	rest := text[s+len(carryBlockStart):]
+	e := strings.Index(rest, carryBlockEnd)
+	if e >= 0 {
+		rest = rest[:e]
+	}
+	var vc VerbatimCarry
+	for _, line := range strings.Split(rest, "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(line, "Request: "):
+			vc.Request = strings.TrimPrefix(line, "Request: ")
+		case strings.HasPrefix(line, "Plan: "):
+			vc.Plan = strings.TrimPrefix(line, "Plan: ")
+		case strings.HasPrefix(line, "Folder: "):
+			vc.Folder = strings.TrimPrefix(line, "Folder: ")
+		case strings.HasPrefix(line, "Branch: "):
+			vc.Branch = strings.TrimPrefix(line, "Branch: ")
+		case strings.HasPrefix(line, "Changed files: "):
+			raw := strings.TrimPrefix(line, "Changed files: ")
+			if raw != "(none)" && raw != "" {
+				for _, f := range strings.Split(raw, ", ") {
+					f = strings.TrimSpace(f)
+					if f != "" {
+						vc.ChangedFiles = append(vc.ChangedFiles, f)
+					}
+				}
+			}
+		case strings.HasPrefix(line, "Done: "):
+			vc.Done = strings.TrimPrefix(line, "Done: ")
+		case strings.HasPrefix(line, "Next: "):
+			vc.Next = strings.TrimPrefix(line, "Next: ")
+		}
+	}
+	return vc, true
+}
+
+// BuildVerbatimCarryBlock produces the deterministic verbatim block appended to
+// every summary. If msgs already contains a prior summary with a carried block,
+// its fields are preserved word for word and newly-changed files are merged in.
+func BuildVerbatimCarryBlock(msgs []message.Message, workDir, branch string) string {
+	var carry VerbatimCarry
+	seenFiles := map[string]bool{}
+	addFile := func(f string) {
+		f = strings.TrimSpace(f)
+		if f == "" || seenFiles[f] {
+			return
+		}
+		seenFiles[f] = true
+		carry.ChangedFiles = append(carry.ChangedFiles, f)
+	}
+
+	// Inherit any previously carried verbatim fields first so repeated
+	// summaries never lose or paraphrase earlier state.
+	for _, m := range msgs {
+		if m.Role == message.Assistant {
+			if prev, ok := parseCarriedBlock(m.Content().String()); ok {
+				if carry.Request == "" {
+					carry.Request = prev.Request
+				}
+				if carry.Plan == "" {
+					carry.Plan = prev.Plan
+				}
+				if carry.Folder == "" {
+					carry.Folder = prev.Folder
+				}
+				if carry.Branch == "" {
+					carry.Branch = prev.Branch
+				}
+				for _, f := range prev.ChangedFiles {
+					addFile(f)
+				}
+				if carry.Done == "" {
+					carry.Done = prev.Done
+				}
+				if carry.Next == "" {
+					carry.Next = prev.Next
+				}
+			}
+		}
+	}
+
+	var toolDone []string
+	var lastUser string
+	for _, m := range msgs {
+		if m.Role == message.User {
+			txt := strings.TrimSpace(m.Content().String())
+			if txt != "" {
+				oneLine := strings.Join(strings.Fields(txt), " ")
+				if carry.Request == "" {
+					carry.Request = oneLine
+				}
+				lastUser = oneLine
+				if carry.Plan == "" {
+					if pm := rePlanPath.FindString(txt); pm != "" {
+						carry.Plan = pm
+					}
+				}
+			}
+		}
+		if m.Role == message.Assistant {
+			for _, tc := range m.ToolCalls() {
+				if tc.Name == tools.EditToolName || tc.Name == tools.WriteToolName || tc.Name == tools.PatchToolName {
+					var args map[string]any
+					if json.Unmarshal([]byte(tc.Input), &args) == nil {
+						for _, key := range []string{"file_path", "path"} {
+							if v, ok := args[key].(string); ok && v != "" {
+								addFile(v)
+							}
+						}
+					}
+				}
+				if len(toolDone) < 8 {
+					toolDone = append(toolDone, tc.Name)
+				}
+			}
+		}
+	}
+
+	if carry.Folder == "" {
+		carry.Folder = strings.TrimSpace(workDir)
+	}
+	if carry.Branch == "" {
+		carry.Branch = strings.TrimSpace(branch)
+	}
+	if carry.Plan == "" {
+		carry.Plan = "(none)"
+	}
+	if carry.Folder == "" {
+		carry.Folder = "(unknown)"
+	}
+	if carry.Branch == "" {
+		carry.Branch = "(unknown)"
+	}
+	if carry.Request == "" {
+		carry.Request = "(none)"
+	}
+	if carry.Done == "" {
+		if len(toolDone) > 0 {
+			carry.Done = strings.Join(toolDone, ", ")
+		} else {
+			carry.Done = "(in progress)"
+		}
+	}
+	if carry.Next == "" {
+		if lastUser != "" && lastUser != carry.Request {
+			carry.Next = lastUser
+		} else {
+			carry.Next = "continue the request above"
+		}
+	}
+
+	changed := "(none)"
+	if len(carry.ChangedFiles) > 0 {
+		changed = strings.Join(carry.ChangedFiles, ", ")
+	}
+
+	return "\n\n" + strings.Join([]string{
+		carryBlockStart,
+		"Request: " + carry.Request,
+		"Plan: " + carry.Plan,
+		"Folder: " + carry.Folder,
+		"Branch: " + carry.Branch,
+		"Changed files: " + changed,
+		"Done: " + carry.Done,
+		"Next: " + carry.Next,
+		carryBlockEnd,
+	}, "\n")
+}
+
+// FormatCompactNotice formats the single visible line shown when automatic
+// compaction runs (Stage B2.5).
+func FormatCompactNotice(fromTokens, toTokens int) string {
+	return fmt.Sprintf("summarized from %d to %d tokens, same session, work continues", fromTokens, toTokens)
+}
+
+func currentGitBranch(dir string) string {
+	if strings.TrimSpace(dir) == "" {
+		return ""
+	}
+	cmd := exec.Command("git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD")
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func (a *agent) nextRequestTokens(sessionID string, msgs []message.Message, toolMsg message.Message) int {
+	if s, ok := LastSpeed(sessionID); ok {
+		if n, ok := MeasuredNextRequest(speedUsage(s), toolMsg); ok && n > 0 {
+			sent, _ := a.sentSchemas.Load(sessionID)
+			before, _ := sent.(int)
+			return n + addedSchemaTokens(before, schemaTokens(a.visibleTools(sessionID)))
+		}
+	}
+	return a.estimateRequest(sessionID, msgs)
+}
+
+// maybeCompactMidTurn checks the size of msgHistory after a tool step. When
+// autoCompact is enabled and the estimated request size reaches the configured
+// limit, it summarizes the conversation between steps, persists the summary in
+// the same session, emits the one-line notice, and returns the compacted
+// history so the same request continues seamlessly.
+//
+// On any error (provider failure, empty summary, store failure), nothing is
+// lost: it returns the original msgHistory untouched and failed=true so the
+// caller does not retry in a loop (Stage B2.4).
+func (a *agent) maybeCompactMidTurn(
+	ctx context.Context,
+	sessionID string,
+	msgHistory []message.Message,
+	toolMsg message.Message,
+	alreadyFailed bool,
+) ([]message.Message, bool, bool) {
+	if alreadyFailed || a.agentName != config.AgentCoder {
+		return msgHistory, false, false
+	}
+	cfg := config.Get()
+	if cfg == nil || !cfg.AutoCompact {
+		return msgHistory, false, false
+	}
+	prov := a.prov()
+	if prov == nil {
+		return msgHistory, false, false
+	}
+	usable := UsableWindow(prov.Model())
+	limit := config.AutoCompactLimit(usable)
+	if limit <= 0 {
+		return msgHistory, false, false
+	}
+
+	est := a.nextRequestTokens(sessionID, msgHistory, toolMsg)
+	if int64(est) < limit {
+		return msgHistory, false, false
+	}
+
+	sumProv := a.summarizeProvider
+	if sumProv == nil {
+		sumProv = prov
+	}
+	// Guarantee no tool call is left without its result before summarizing.
+	safeMsgs := answerOrphanedToolCalls(msgHistory)
+	summarizePrompt := "Provide a detailed but concise summary of our conversation above so we can continue the current task without losing progress. Preserve exact file paths, findings, and next steps."
+	msgsWithPrompt := append(append([]message.Message{}, safeMsgs...), message.Message{
+		Role:  message.User,
+		Parts: []message.ContentPart{message.TextContent{Text: summarizePrompt}},
+	})
+
+	usedProv := sumProv
+	resp, err := usedProv.SendMessages(ctx, msgsWithPrompt, nil)
+	if err != nil && prov != usedProv {
+		usedProv = prov
+		resp, err = usedProv.SendMessages(ctx, msgsWithPrompt, nil)
+	}
+	if err != nil {
+		logging.WarnPersist("Mid-turn auto-summary failed (keeping current history): " + err.Error())
+		return msgHistory, false, true
+	}
+	summary := strings.TrimSpace(resp.Content)
+	if summary == "" {
+		logging.WarnPersist("Mid-turn auto-summary returned empty text (keeping current history).")
+		return msgHistory, false, true
+	}
+
+	workDir := config.WorkingDirectory()
+	summary += BuildVerbatimCarryBlock(safeMsgs, workDir, currentGitBranch(workDir))
+	summary += readCoverage(safeMsgs)
+
+	// Persist summary into the same session when a store is wired.
+	var summaryMsg message.Message
+	if a.messages != nil {
+		created, cErr := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
+			Role: message.Assistant,
+			Parts: []message.ContentPart{
+				message.TextContent{Text: summary},
+				message.Finish{
+					Reason: message.FinishReasonEndTurn,
+					Time:   time.Now().Unix(),
+				},
+			},
+			Model: usedProv.Model().ID,
+		})
+		if cErr != nil {
+			logging.WarnPersist("Mid-turn auto-summary could not be saved (keeping current history): " + cErr.Error())
+			return msgHistory, false, true
+		}
+		summaryMsg = created
+		if a.sessions != nil {
+			if sess, sErr := a.sessions.Get(ctx, sessionID); sErr == nil {
+				sess.SummaryMessageID = created.ID
+				_, _ = a.sessions.Save(ctx, sess)
+			}
+		}
+	} else {
+		summaryMsg = message.Message{
+			ID:    "midturn-summary",
+			Role:  message.Assistant,
+			Parts: []message.ContentPart{message.TextContent{Text: summary}},
+			Model: usedProv.Model().ID,
+		}
+	}
+
+	newHist := []message.Message{summaryMsg}
+	toTokens := a.estimateRequest(sessionID, newHist)
+	notice := FormatCompactNotice(est, toTokens)
+	logging.InfoPersist(notice)
+	if a.Broker != nil {
+		a.Publish(pubsub.CreatedEvent, AgentEvent{
+			Type:     AgentEventTypeSummarize,
+			Progress: notice,
+		})
+	}
+	return newHist, true, false
+}

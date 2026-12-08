@@ -146,9 +146,9 @@ var Keys = []HelpItem{
 var AutomaticBehaviors = []HelpItem{
 	{
 		Label:   "Automatic summary",
-		Setting: "autoCompact (config.json) / /compact",
-		Summary: "Summarizes a long conversation when it approaches the context limit",
-		Detail:  "When the conversation reaches 85% of the model's usable window, Gorilla OpenCode writes a summary and keeps working in the same session. Controlled by autoCompact in config.json (default: on); run /compact to trigger it early.",
+		Setting: "autoCompact, autoCompactMaxTokens (config.json) / /compact",
+		Summary: "Summarizes a long conversation (including between tool steps) and keeps the same session",
+		Detail:  "When the conversation reaches the lower of 85% of the usable window and autoCompactMaxTokens (default: 150,000), Gorilla OpenCode summarizes it between tool steps or after a reply, prints 'summarized from X to Y tokens, same session, work continues', and continues working in the same session. Controlled by autoCompact (default: on) and autoCompactMaxTokens in config.json; run /compact to trigger it early.",
 	},
 	{
 		Label:   "Old tool output left out",
