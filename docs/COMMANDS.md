@@ -43,7 +43,7 @@ cost before they start. Everything else is local.
 | `/usage` | Show your quota and balances — how many bananas are left. |
 | `/find [what you want]` | Say what you want; see what this computer can do. |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
-| `/context` · `/loadout` `/tokens` | Turn features off to spend less. |
+| `/context [usage|loadout]` · `/loadout` `/tokens` | Inspect context usage and turn features off to spend less. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
 | `/prompts` · `/prompt` | Read or change the AI's standing instructions. |
 | `/reset` · `/defaults` | Put things back the way they shipped. |
@@ -316,11 +316,11 @@ Slackware style: take a whole group, walk it item by item, or pick single tools.
 
 It NEVER installs anything and never asks for your password. It shows the exact command on its own install plan and you decide whether to run it. Nothing is sent to the model unless you press ? there, which hands your selection to the model to talk over, costs one model turn, and tells it not to run anything. Everything listed is free and needs no account.
 
-### `/context`
+### `/context [usage|loadout]`
 
 *Also: `/loadout`, `/tokens`*
 
-**Turn features off to spend less.**
+**Inspect context usage and turn features off to spend less.**
 
 Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
 

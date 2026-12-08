@@ -50,6 +50,24 @@ type Command struct {
 	Detail string
 	// Args describes what may follow the command, or "" if it takes none.
 	Args string
+	// ArgChoices lists fixed argument values offered by slash completion
+	// (e.g. ["on", "off"] for /fullview, ["usage", "loadout"] for /context).
+	ArgChoices []string
+}
+
+// RequiresArgs reports whether the command needs an argument before running
+// (its Args template contains a required placeholder such as <question> or
+// uppercase NAME, rather than only optional [bracketed] arguments).
+func (c Command) RequiresArgs() bool {
+	a := strings.TrimSpace(c.Args)
+	if a == "" {
+		return false
+	}
+	if strings.Contains(a, "<") {
+		return true
+	}
+	// Bare positional arg without brackets (e.g. "NAME text").
+	return !strings.HasPrefix(a, "[")
 }
 
 // All is the registry. Order within a group is display order.
@@ -207,21 +225,23 @@ var All = []Command{
 			"/expand 2 for the one before it.",
 	},
 	{
-		Name:    "fullview",
-		Aliases: []string{"verbose"},
-		Group:   GroupSession,
-		Args:    "[on|off]",
-		Summary: "Switch between compact steps and full output.",
+		Name:       "fullview",
+		Aliases:    []string{"verbose"},
+		Group:      GroupSession,
+		Args:       "[on|off]",
+		ArgChoices: []string{"on", "off"},
+		Summary:    "Switch between compact steps and full output.",
 		Detail: "Turns the fullView setting on or off and saves your choice. " +
 			"When on, every tool call prints its full output and thinking streams " +
 			"in full, just like the older layout. When off (default), steps are " +
 			"compact one-line summaries and /expand shows any step in full.",
 	},
 	{
-		Name:    "review",
-		Aliases: []string{"audit", "codereview"},
-		Group:   GroupHelpers,
-		Args:    "[--quick|--security|--full] [--diff REF] [folder]",
+		Name:       "review",
+		Aliases:    []string{"audit", "codereview"},
+		Group:      GroupHelpers,
+		Args:       "[--quick|--security|--full] [--diff REF] [folder]",
+		ArgChoices: []string{"--quick", "--security", "--full"},
 		// GORILLA FIX (2026-10-05): this text made five claims the code did not
 		// keep. "30 analysers" was typed and wrong. "Nothing is downloaded" was
 		// false: semgrep, cargo audit and the Go tools all reach the network.
@@ -555,10 +575,12 @@ var All = []Command{
 
 	// ─── Cost, speed and behaviour ───────────────────────────────────
 	{
-		Name:    "context",
-		Aliases: []string{"loadout", "tokens"},
-		Group:   GroupTuning,
-		Summary: "Turn features off to spend less.",
+		Name:       "context",
+		Aliases:    []string{"loadout", "tokens"},
+		Group:      GroupTuning,
+		Args:       "[usage|loadout]",
+		ArgChoices: []string{"usage", "loadout"},
+		Summary:    "Inspect context usage and turn features off to spend less.",
 		Detail: "Everything the AI can do is described to it on every single " +
 			"message, and you pay for that description each time. Switching off " +
 			"what you are not using makes every message cheaper. This is also " +
