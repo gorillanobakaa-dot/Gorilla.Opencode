@@ -159,7 +159,7 @@ func ParseSections(text string) []Section {
 		out = append(out, Section{
 			ID:     SectionID(preambleSlug),
 			Body:   pre,
-			Tokens: len(pre) / 4,
+			Tokens: sectionOwnTokens(pre),
 		})
 	}
 
@@ -179,13 +179,54 @@ func ParseSections(text string) []Section {
 			ID:     SectionID(slug),
 			Header: header,
 			Body:   body,
-			Tokens: len(body) / 4,
+			Tokens: sectionOwnTokens(body),
 		})
 	}
 	return out
 }
 
-// Sections of the ACTIVE coder prompt, cached. Derived from the active text
+// sectionOwnTokens measures a section's tokens excluding lines that belong to
+// their own dedicated prompt.* rows (prompt.localtools, prompt.restraint), so
+// no line is counted twice in /context (Order 16 Part 2.2).
+func sectionOwnTokens(body string) int {
+	var kept []string
+	for _, line := range strings.Split(body, "\n") {
+		if m := needsMarkerRe.FindStringSubmatch(line); m != nil {
+			ownedElsewhere := false
+			for _, id := range strings.Fields(m[1]) {
+				if id == "prompt.localtools" || id == "prompt.restraint" {
+					ownedElsewhere = true
+					break
+				}
+			}
+			if ownedElsewhere {
+				continue
+			}
+			line = needsMarkerRe.ReplaceAllString(line, "")
+		}
+		kept = append(kept, line)
+	}
+	return len(strings.Join(kept, "\n")) / 4
+}
+
+// UnswitchableBaseTokens returns the tokens in the coder system prompt that NO
+// /context switch can remove (Order 16 Part 2.2). When CoderSections() are
+// registered as switchable prompt.section.* rows, every part of BaseCoderPrompt
+// has its own row, so the unswitchable base is 0.
+func UnswitchableBaseTokens() int {
+	if len(CoderSections()) > 0 {
+		return 0
+	}
+	return len(applyToolGates(Factory(PromptCoder))) / 4
+}
+
+// RefreshSectionTokenOverrides updates config's measured token overrides for
+// every prompt.section.* row from the active coder prompt.
+func RefreshSectionTokenOverrides() {
+	for _, s := range CoderSections() {
+		config.SetLoadoutTokens(s.ID, s.Tokens)
+	}
+}
 // rather than the factory copy, so a user who edits the prompt and adds a
 // section gets a toggle for it automatically.
 var (

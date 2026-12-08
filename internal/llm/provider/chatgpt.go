@@ -476,6 +476,7 @@ func (c *chatgptClient) stream(ctx context.Context, messages []message.Message, 
 					InputTokens:     ev.Response.Usage.InputTokens,
 					OutputTokens:    ev.Response.Usage.OutputTokens,
 					CacheReadTokens: ev.Response.Usage.InputTokensDetails.CachedTokens,
+					CacheReported:   true,
 				}
 
 			case "response.incomplete":
