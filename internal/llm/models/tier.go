@@ -7,9 +7,12 @@ package models
 // legacy generations (2.5, 3.1, older 4.x) with capability descriptors.
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 )
+
+var openaiVersionRe = regexp.MustCompile(`\bgpt-(\d+(?:\.\d+)?)`)
 
 // TierAccent names the semantic highlight color used in the model picker for
 // newer models.
@@ -93,10 +96,19 @@ func ModelTierInfo(m Model) TierInfo {
 		}
 
 	case "OpenAI":
+		gptVer := ver
+		if m := openaiVersionRe.FindStringSubmatch(s); len(m) == 2 {
+			if parsed, err := strconv.ParseFloat(m[1], 64); err == nil {
+				gptVer = parsed
+			}
+		}
 		switch {
 		case strings.Contains(s, "gpt-oss"):
 			return TierInfo{Vendor: vendor, IsLegacy: true, Descriptor: "legacy open-weights tier"}
-		case strings.Contains(s, "gpt-5") || strings.Contains(s, "o3") || strings.Contains(s, "o4"):
+		case gptVer >= 6.0:
+			// Newer than the known 5.x generation: never legacy, no invented launch date.
+			return TierInfo{Vendor: vendor, IsLegacy: false, Descriptor: "current reasoning tier", Accent: AccentGreen}
+		case (gptVer >= 5.0 && gptVer < 6.0) || strings.Contains(s, "gpt-5") || strings.Contains(s, "o3") || strings.Contains(s, "o4"):
 			return TierInfo{Vendor: vendor, IsLegacy: false, LaunchYM: "2026-09", Descriptor: "current reasoning tier", Accent: AccentGreen}
 		default:
 			return TierInfo{Vendor: vendor, IsLegacy: true, Descriptor: "legacy GPT generation"}
