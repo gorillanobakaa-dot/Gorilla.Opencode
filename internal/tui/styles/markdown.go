@@ -132,7 +132,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 		},
 		Task: ansi.StyleTask{
 			StylePrimitive: ansi.StylePrimitive{},
-			Ticked:         "[✓] ",
+			Ticked:         "[√] ",
 			Unticked:       "[ ] ",
 		},
 		Link: ansi.StylePrimitive{

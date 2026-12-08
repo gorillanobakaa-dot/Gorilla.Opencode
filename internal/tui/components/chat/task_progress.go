@@ -60,7 +60,7 @@ func RenderTaskChecklist(steps []TaskStep, width int) string {
 			if ascii {
 				marker = "[x]"
 			} else {
-				marker = green.Render("✓")
+				marker = green.Render("√")
 			}
 			label = muted.Render(s.Title)
 		case TaskStepInProgress:

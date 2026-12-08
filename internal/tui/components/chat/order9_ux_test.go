@@ -47,7 +47,7 @@ func TestRenderTaskChecklistColorAndASCII(t *testing.T) {
 
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	out := ansi.Strip(RenderTaskChecklist(steps, 80))
-	for _, want := range []string{"1/3 steps", "✓ Inspect repos", "● Implement order 9", "○ Ship PR"} {
+	for _, want := range []string{"1/3 steps", "√ Inspect repos", "● Implement order 9", "○ Ship PR"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("color checklist missing %q:\n%s", want, out)
 		}
