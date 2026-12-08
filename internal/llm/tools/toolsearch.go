@@ -309,6 +309,24 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 	if query == "" {
 		return NewTextErrorResponse("query is empty. Use \"select:name\" or describe what you need."), nil
 	}
+	// On-demand full documentation for any tool (including always-sent tools
+	// whose wire description was shortened by variant B / local trim).
+	if strings.HasPrefix(strings.ToLower(query), "help:") {
+		want := strings.TrimSpace(query[len("help:"):])
+		if want == "" {
+			return NewTextErrorResponse("help: requires a tool name, e.g. query=\"help:edit\"."), nil
+		}
+		for _, c := range t.catalogue() {
+			info := c.Info()
+			if strings.EqualFold(info.Name, want) || (strings.EqualFold(want, PowerShellToolName) && info.Name == BashToolName) {
+				return NewTextResponse(fmt.Sprintf("%s — full documentation:\n\n%s", info.Name, info.Description)), nil
+			}
+		}
+		if strings.EqualFold(want, ToolSearchToolName) {
+			return NewTextResponse(fmt.Sprintf("%s — full documentation:\n\n%s", ToolSearchToolName, t.Info().Description)), nil
+		}
+		return NewTextErrorResponse(fmt.Sprintf("unknown tool %q for help: lookup.", want)), nil
+	}
 	limit := params.MaxResults
 	if limit <= 0 {
 		limit = 5
