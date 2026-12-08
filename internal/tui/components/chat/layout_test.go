@@ -18,7 +18,7 @@ func setupCompactTest(t *testing.T) {
 		t.Fatalf("config.Load: %v", err)
 	}
 	_ = config.SetAlternateScreen(false)
-	_ = config.SetExtra("extras-full-view", false)
+	_ = config.SetFullView(false)
 	_ = config.SetExtra("extras-reasoning-show", true)
 	_ = config.SetExtra("extras-toolcalls-show", true)
 	_ = config.SetExtra("extras-timestamps-show", false)
@@ -26,7 +26,7 @@ func setupCompactTest(t *testing.T) {
 	time.Local = time.UTC
 	t.Cleanup(func() {
 		time.Local = origLocal
-		_ = config.SetExtra("extras-full-view", false)
+		_ = config.SetFullView(false)
 		_ = config.SetExtra("extras-timestamps-show", true)
 	})
 }

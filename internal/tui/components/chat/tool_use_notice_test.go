@@ -83,8 +83,8 @@ func TestTheCatchAllStillCoversGenuinelyUnexplainedTurns(t *testing.T) {
 // carries the credit. Losing either one is a regression of a different kind.
 func TestTheSilentToolTurnKeepsBothItsExplanationAndItsJoke(t *testing.T) {
 	// The verbose silent-tool notice and joke are preserved in full view.
-	_ = config.SetExtra("extras-full-view", true)
-	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
 
 	const at int64 = 1785228225
 

@@ -200,7 +200,7 @@ var All = []Command{
 		Aliases: []string{"step", "show-step"},
 		Group:   GroupSession,
 		Args:    "[N]",
-		Summary: "Show the full output of a finished step (default: the last one).",
+		Summary: "Show the full output of a finished step.",
 		Detail: "In the default clean layout, finished tool calls and thinking are " +
 			"summarised on one line so the conversation stays easy to read. Nothing " +
 			"is thrown away: /expand prints the full output of the last step, or " +
@@ -211,8 +211,8 @@ var All = []Command{
 		Aliases: []string{"verbose"},
 		Group:   GroupSession,
 		Args:    "[on|off]",
-		Summary: "Switch between the clean summary layout and full verbose output.",
-		Detail: "Turns the extras-full-view setting on or off and saves your choice. " +
+		Summary: "Switch between compact steps and full output.",
+		Detail: "Turns the fullView setting on or off and saves your choice. " +
 			"When on, every tool call prints its full output and thinking streams " +
 			"in full, just like the older layout. When off (default), steps are " +
 			"compact one-line summaries and /expand shows any step in full.",

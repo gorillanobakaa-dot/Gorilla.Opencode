@@ -86,13 +86,6 @@ var Extras = []Extra{
 		Cost:    CostFree,
 		Default: true,
 	},
-	{
-		ID:      "extras-full-view",
-		Name:    "Show full tool output and reasoning (verbose view)",
-		What:    "prints every tool call's full output and streams full thinking instead of one-line step summaries",
-		Cost:    CostFree,
-		Default: false,
-	},
 }
 
 // ExtraByID looks up a registry entry.
@@ -375,6 +368,19 @@ func SetAlternateScreen(on bool) error {
 	return updateCfgFile(func(c *Config) { c.AlternateScreen = on })
 }
 
+// FullViewEnabled reports whether the verbose layout (full tool output and
+// streaming reasoning) is enabled instead of compact one-line step summaries.
+func FullViewEnabled() bool { return cfg != nil && cfg.FullView }
+
+// SetFullView records the fullView preference and persists it.
+func SetFullView(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.FullView = on
+	return updateCfgFile(func(c *Config) { c.FullView = on })
+}
+
 func init() {
 	Settings = append(Settings, Setting{
 		ID:      "alternateScreen",
@@ -396,6 +402,24 @@ func init() {
 				return err
 			}
 			return SetAlternateScreen(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "fullView",
+		Group:   GroupExtras,
+		Name:    "Show full tool output and reasoning (verbose view)",
+		Layman:  "Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.",
+		WhenOn:  "every tool call prints its full output and thinking streams line by line, matching the older verbose layout",
+		WhenOff: "finished tool calls and thinking appear as compact one-line summaries (failures and edit diffs still show details), and /expand prints any step in full",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return FullViewEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetFullView(b)
 		},
 	})
 }

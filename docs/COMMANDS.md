@@ -18,8 +18,8 @@ cost before they start. Everything else is local.
 |---|---|
 | `/clear` · `/new` | Start a fresh conversation. |
 | `/plain` · `/copyable` | Switch to the interface you can select and copy. |
-| `/expand [N]` · `/step` `/show-step` | Show the full output of a finished step (default: the last one). |
-| `/fullview [on\|off]` · `/verbose` | Switch between the clean summary layout and full verbose output. |
+| `/expand [N]` · `/step` `/show-step` | Show the full output of a finished step. |
+| `/fullview [on|off]` · `/verbose` | Switch between compact steps and full output. |
 | `/resume` · `/continue` `/handoff` | Pick up work that stopped, or work another model started. |
 | `/sessions` · `/history` | Every past conversation: search, reopen, save, erase. |
 | `/copy` · `/clip` `/selectall` | Copy the whole conversation to the clipboard. |
@@ -84,17 +84,17 @@ This interface draws on a screen your terminal keeps no history of, which is one
 
 *Also: `/step`, `/show-step`*
 
-**Show the full output of a finished step (default: the last one).**
+**Show the full output of a finished step.**
 
-In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: `/expand` prints the full output of the last step, or `/expand 2` for the one before it.
+In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
 
 ### `/fullview [on|off]`
 
 *Also: `/verbose`*
 
-**Switch between the clean summary layout and full verbose output.**
+**Switch between compact steps and full output.**
 
-Turns the `extras-full-view` setting on or off and saves your choice. When on, every tool call prints its full output and thinking streams in full, just like the older layout. When off (default), steps are compact one-line summaries and `/expand` shows any step in full.
+Turns the fullView setting on or off and saves your choice. When on, every tool call prints its full output and thinking streams in full, just like the older layout. When off (default), steps are compact one-line summaries and /expand shows any step in full.
 
 ### `/resume`
 

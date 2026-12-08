@@ -218,8 +218,8 @@ func reasoningMsg(id, thinking string) message.Message {
 // minute used to give a six-row window of text that scrolled past unreadably and
 // was never kept. Each settled line must now be printed, once, permanently.
 func TestReasoningIsPrintedLineByLineAsItArrives(t *testing.T) {
-	_ = config.SetExtra("extras-full-view", true)
-	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
 	m := printerFor(t, 80, reasoningMsg("m1", "first thought\nsecond thought\n"))
 
 	// Asserts the SHAPE, not a bare count. The count changed when blank lines
@@ -258,8 +258,8 @@ func TestReasoningIsPrintedLineByLineAsItArrives(t *testing.T) {
 // The trailing partial line is final once the message settles, and the block must
 // be closed so the answer that follows is distinguishable from the working-out.
 func TestReasoningIsFlushedAndClosedWhenTheMessageSettles(t *testing.T) {
-	_ = config.SetExtra("extras-full-view", true)
-	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
 	m := printerFor(t, 80, reasoningMsg("m1", "a thought\nand a trailing partial"))
 	m.printPending() // streams "a thought" only
 
@@ -284,8 +284,8 @@ func TestReasoningIsFlushedAndClosedWhenTheMessageSettles(t *testing.T) {
 // Providers that deliver all reasoning at once on finish, having streamed none,
 // must still get the full block — and exactly once.
 func TestReasoningDeliveredOnlyAtFinishIsStillPrintedOnce(t *testing.T) {
-	_ = config.SetExtra("extras-full-view", true)
-	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
 	msg := reasoningMsg("m1", "thought one\nthought two\nthought three")
 	msg.Parts = append(msg.Parts,
 		message.TextContent{Text: "the answer"},
@@ -314,8 +314,8 @@ func TestReasoningDeliveredOnlyAtFinishIsStillPrintedOnce(t *testing.T) {
 // model/duration line, then the closing gorillas. printPending must therefore
 // emit in order AND its callers must use tea.Sequence, never tea.Batch.
 func TestClosingMarkerIsEmittedBeforeTheMessageItCloses(t *testing.T) {
-	_ = config.SetExtra("extras-full-view", true)
-	t.Cleanup(func() { _ = config.SetExtra("extras-full-view", false) })
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
 	msg := reasoningMsg("m1", "a thought\nanother thought")
 	msg.Parts = append(msg.Parts,
 		message.TextContent{Text: "the answer"},

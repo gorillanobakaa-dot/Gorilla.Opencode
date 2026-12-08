@@ -28,6 +28,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/diff"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
@@ -44,10 +45,17 @@ const (
 )
 
 // isCompactLayout reports whether the clean two-column layout is active.
-// Alternate screen keeps its painted panels; extras-full-view brings back the
+// Alternate screen keeps its painted panels; fullView brings back the
 // verbose layout on demand.
 func isCompactLayout() bool {
-	return !config.AlternateScreenEnabled() && !config.ExtraEnabled("extras-full-view")
+	return !config.AlternateScreenEnabled() && !config.FullViewEnabled()
+}
+
+func maybeStripColor(s string) string {
+	if lipgloss.ColorProfile() == termenv.Ascii {
+		return ansi.Strip(s)
+	}
+	return s
 }
 
 func proseWidthFor(totalWidth int) int {
@@ -323,7 +331,7 @@ func renderToolSteps(calls []message.ToolCall, allMessages []message.Message, wi
 		lines = append(lines, renderStepGroup(group, width)...)
 		i = j
 	}
-	return strings.Join(lines, "\n")
+	return maybeStripColor(strings.Join(lines, "\n"))
 }
 
 func renderStepGroup(group []stepEntry, width int) []string {
@@ -714,7 +722,7 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 		}
 	}
 
-	return collapseBlankLines(strings.Join(out, "\n"))
+	return maybeStripColor(collapseBlankLines(strings.Join(out, "\n")))
 }
 
 // RenderExpandedStep returns the full untruncated output of the Nth-from-last

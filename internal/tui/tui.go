@@ -2202,18 +2202,16 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, tea.Println("\n" + out)
 		case "fullview", "verbose":
-			want := !config.ExtraEnabled("extras-full-view")
-			switch strings.ToLower(strings.TrimSpace(msg.Args)) {
-			case "on", "true", "1", "full":
+			want := !config.FullViewEnabled()
+			arg := strings.ToLower(strings.TrimSpace(msg.Args))
+			if arg == "on" || arg == "true" || arg == "1" || arg == "full" {
 				want = true
-			case "off", "false", "0", "summary":
+			} else if arg == "off" || arg == "false" || arg == "0" || arg == "summary" {
 				want = false
-			default:
-				if msg.Name == "verbose" {
-					want = true
-				}
+			} else if arg == "" && msg.Name == "verbose" {
+				want = true
 			}
-			if err := config.SetExtra("extras-full-view", want); err != nil {
+			if err := config.SetFullView(want); err != nil {
 				return a, util.ReportError(err)
 			}
 			if want {

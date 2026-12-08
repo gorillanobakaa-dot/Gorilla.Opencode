@@ -410,7 +410,7 @@ func (s *Session) toolResults(m message.Message) {
 		status := tools.ResultStatus(name, tr.Content, tr.IsError)
 		s.lastSteps = append(s.lastSteps, plainStep{name: name, status: status, body: tr.Content})
 		if c := strings.TrimSpace(tr.Content); c != "" {
-			if tr.IsError || config.ExtraEnabled("extras-full-view") {
+			if tr.IsError || config.FullViewEnabled() {
 				for _, l := range strings.Split(c, "\n") {
 					fmt.Fprintf(s.out, "   %s\n", l)
 				}
@@ -525,18 +525,18 @@ func (s *Session) command(ctx context.Context, line string) (stop bool, err erro
 		return false, nil
 
 	case "fullview", "verbose":
-		want := !config.ExtraEnabled("extras-full-view")
+		want := !config.FullViewEnabled()
 		if len(fields) > 1 {
-			switch strings.ToLower(fields[1]) {
-			case "on", "true", "1", "full":
+			arg := strings.ToLower(fields[1])
+			if arg == "on" || arg == "true" || arg == "1" || arg == "full" {
 				want = true
-			case "off", "false", "0", "summary":
+			} else if arg == "off" || arg == "false" || arg == "0" || arg == "summary" {
 				want = false
 			}
 		} else if name == "verbose" {
 			want = true
 		}
-		if err := config.SetExtra("extras-full-view", want); err != nil {
+		if err := config.SetFullView(want); err != nil {
 			return false, err
 		}
 		if want {
@@ -576,7 +576,7 @@ copy the whole session. It carries fewer commands than the full interface.
   /export [folder]      write the full transcript: times, reasoning, tool calls
                         and results. Defaults to the working folder.
   /extras               what is being shown, and what it costs
-  /show <name>          turn one on   (thinking | reasoning | tools | times | fullview)
+  /show <name>          turn one on   (thinking | reasoning | tools | times)
   /hide <name>          turn one off
   /expand [N]           show the full output of a finished step (default: last)
   /fullview [on|off]    switch between compact step summaries and full tool output
@@ -615,7 +615,6 @@ var extraAliases = map[string]string{
 	"reasoning": "extras-reasoning-show",
 	"tools":     "extras-toolcalls-show",
 	"times":     "extras-timestamps-show",
-	"fullview":  "extras-full-view",
 }
 
 func (s *Session) setExtra(on bool, args []string) error {

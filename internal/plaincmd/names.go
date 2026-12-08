@@ -29,6 +29,8 @@ var Names = []string{
 	"clear", "new",
 	"extras", "context",
 	"show", "hide",
+	"expand", "step", "show-step",
+	"fullview", "verbose",
 	"model",
 	"editor", "acp", "helpers", "roles", "hooks",
 	"peers", "message", // GORILLA (2026-10-10): session messaging

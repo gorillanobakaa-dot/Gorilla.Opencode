@@ -71,12 +71,12 @@ How long the AI may think before answering. Only some models support this; on th
 
 ### Permission mode
 
-How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
+How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto (the default): nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
 
 - **Setting:** `permissions.mode`
 - **Type:** choice
 - **Accepts:** ask / accept-edits / plan / auto
-- **Default:** `ask`
+- **Default:** `auto`
 
 ### Web access without asking
 
@@ -155,6 +155,17 @@ Whether the interface takes over the screen on a scratch buffer your terminal ke
 - **Default:** `OFF`
 - **Takes effect:** next launch
 
+### Show full tool output and reasoning (verbose view)
+
+Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.
+
+- **ON:** every tool call prints its full output and thinking streams line by line, matching the older verbose layout
+- **OFF:** finished tool calls and thinking appear as compact one-line summaries (failures and edit diffs still show details), and /expand prints any step in full
+- **Setting:** `fullView`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
 ### Mouse wheel scrolling
 
 Only does anything when "Draw on a separate screen" is ON. With that off, your terminal already scrolls the conversation with the wheel, and asking for mouse events would take that away for nothing. When it does apply, the cost is easy to miss: the terminal hands the mouse to this program, so click-and-drag stops selecting text unless you hold Shift.
@@ -195,7 +206,7 @@ How many helper AIs the main AI may start. Each helper is a whole extra conversa
 - **Setting:** `subagents.max`
 - **Type:** preset
 - **Accepts:** -1=unlimited 100 50 25 12 6 3 1 0=off
-- **Default:** `-1`
+- **Default:** `0`
 
 ## Files and shell
 
@@ -206,7 +217,7 @@ Which shell runs the commands the AI asks for. Change this only if your shell li
 - **Setting:** `shell.path`
 - **Type:** text
 - **Accepts:** text
-- **Default:** `/bin/bash`
+- **Default:** `C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe`
 
 ### Shell flags
 
@@ -244,7 +255,7 @@ Where this program keeps its database and logs. One folder for the whole machine
 - **Setting:** `data.directory`
 - **Type:** text
 - **Accepts:** text
-- **Default:** `~/.gorilla-opencode`
+- **Default:** `~\.gorilla-opencode`
 - **Takes effect:** next launch
 
 ## Appearance
