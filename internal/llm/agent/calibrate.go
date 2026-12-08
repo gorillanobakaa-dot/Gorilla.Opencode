@@ -10,7 +10,6 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/history"
-	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/lsp"
@@ -116,11 +115,12 @@ func CalibrateLoadout(
 	set("tool.diagnostics", tools.NewDiagnosticsTool(lspClients))
 
 	// Base system prompt (always on) and the switchable env/lsp blocks.
-	// Measure the full prompt, then the marginal cost of each block by
-	// difference isn't trivial here; instead record the assembled prompt
-	// as the base and keep env/lsp as their standalone sizes.
-	base := prompt.BaseCoderPrompt(models.ProviderLocal)
-	config.SetBasePromptTokens(len(base) / 4)
+	// Order 16 Part 2.2: count each part ONCE. BaseCoderPrompt is assembled
+	// from the switchable prompt.section.* rows (plus prompt.localtools and
+	// prompt.restraint), so the unswitchable base is only what no switch can
+	// remove (prompt.UnswitchableBaseTokens).
+	prompt.RefreshSectionTokenOverrides()
+	config.SetBasePromptTokens(prompt.UnswitchableBaseTokens())
 	config.SetLoadoutTokens("prompt.env", len(prompt.EnvironmentInfoBlock())/4)
 	// GORILLA FIX (2026-08-19): line-gated rows need measuring too. Rows gated
 	// per SECTION are measured by section; prompt.localtools is gated per LINE

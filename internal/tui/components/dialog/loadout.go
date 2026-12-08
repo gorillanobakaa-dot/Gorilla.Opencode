@@ -50,6 +50,7 @@ type loadoutDialogCmp struct {
 	usageCacheRead   int64
 	usageCacheCreate int64
 	usageReported    bool
+	usageHasTurn     bool
 
 	// arsenalText is the "N built-in helpers, M installable" line, measured on
 	// first draw and kept while the dialog is open.
@@ -218,6 +219,7 @@ func (m *loadoutDialogCmp) SetLastUsage(input, cacheRead, cacheCreate int64, rep
 	m.usageCacheRead = cacheRead
 	m.usageCacheCreate = cacheCreate
 	m.usageReported = reported
+	m.usageHasTurn = input > 0 || cacheRead > 0 || cacheCreate > 0 || reported
 }
 
 func NewLoadoutDialogCmp() LoadoutDialog { return &loadoutDialogCmp{} }
@@ -365,9 +367,9 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func promptSizeDesc() string {
 	switch config.PromptProfile(config.CoderModelID()) {
 	case config.ProfileCompact:
-		return "compact: fewer instructions (figures here show full)"
+		return "compact: fewer instructions (figures below match this profile)"
 	case config.ProfileMinimal:
-		return "minimal: core rules only (figures here show full)"
+		return "minimal: core rules only (figures below match this profile)"
 	}
 	return "full: every instruction you left on"
 }
@@ -555,6 +557,8 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	// content returns, and this is the other half: a person can see it too.
 	cacheLine := ""
 	switch {
+	case !m.usageHasTurn:
+		cacheLine = "cache reuse: no message sent yet"
 	case !m.usageReported:
 		// NOT the same as "nothing was cached". LM Studio sends no
 		// prompt_tokens_details at all (measured 2026-09-02) while demonstrably
@@ -703,7 +707,14 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		if config.RunCostRow(c.ID) {
 			runMark = "+RUN"
 		}
-		rest := fmt.Sprintf("%-30s ~%-7s%-5s %s%s", c.Name, commaInt(config.ComponentTokens(c)), runMark, tradeoffText(on, c.Tradeoff), mark)
+		modelID := config.CoderModelID()
+		omittedByProfile := config.ProfileOmitsComponent(modelID, c.ID)
+		tokCount := config.ComponentTokensForModel(c, modelID)
+		note := tradeoffText(on, c.Tradeoff)
+		if omittedByProfile {
+			note = fmt.Sprintf("omitted by %s profile (%s)", config.PromptProfile(modelID), note)
+		}
+		rest := fmt.Sprintf("%-30s ~%-7s%-5s %s%s", c.Name, commaInt(tokCount), runMark, note, mark)
 		selected := m.selectedIdx == i+numDials
 		// GORILLA OVERRIDE: the two money-burners render bright red — several
 		// full LLM sessions per use — and the user must never lose sight of

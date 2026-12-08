@@ -77,6 +77,7 @@ func TestNoMcpServersMeansNoRows(t *testing.T) {
 // Registration is idempotent by ID, so a config reload cannot double-count a
 // server's cost on the one screen built to report it accurately.
 func TestRegisteringTwiceDoesNotDoubleTheCost(t *testing.T) {
+	restoreLoadoutComponents(t)
 	withFakeMcpTools(t, []*mcpTool{fakeMcpTool("weather", "forecast", "gets the weather")})
 	before := len(config.LoadoutComponents)
 	config.RegisterLoadoutComponents(McpLoadoutComponents())

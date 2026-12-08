@@ -508,6 +508,7 @@ func (a *anthropicClient) usage(msg anthropic.Message) TokenUsage {
 		OutputTokens:        msg.Usage.OutputTokens,
 		CacheCreationTokens: msg.Usage.CacheCreationInputTokens,
 		CacheReadTokens:     msg.Usage.CacheReadInputTokens,
+		CacheReported:       true,
 	}
 }
 

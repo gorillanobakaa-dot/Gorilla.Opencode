@@ -860,6 +860,27 @@ func LoadoutActiveTokens() int {
 	return up
 }
 
+// ProfileOmitsComponent reports whether modelID's active prompt profile
+// leaves out the given loadout row (Order 16 Part 2.4).
+func ProfileOmitsComponent(modelID, id string) bool {
+	if strings.HasPrefix(id, "prompt.section.") {
+		return !ProfileKeeps(modelID, strings.TrimPrefix(id, "prompt.section."))
+	}
+	if id == "prompt.lsp" {
+		return !ProfileKeeps(modelID, "lsp")
+	}
+	return false
+}
+
+// ComponentTokensForModel returns the component's effective token cost under
+// modelID's active prompt profile (0 when omitted by the profile).
+func ComponentTokensForModel(c LoadoutComponent, modelID string) int {
+	if ProfileOmitsComponent(modelID, c.ID) {
+		return 0
+	}
+	return ComponentTokens(c)
+}
+
 // LoadoutTokenRange reports what a turn costs NOW and what it would cost with
 // every deferred tool loaded.
 //
@@ -879,13 +900,20 @@ func LoadoutTokenRange() (upfront, ceiling int) {
 	base := basePromptTokens
 	tokenOverrideMu.RUnlock()
 
+	modelID := CoderModelID()
+	nuclear := MaxSubAgents() == SubAgentsNuclear
 	upfront, ceiling = base, base
 	deferring := LoadoutEnabled(ToolSearchComponentID)
 	for _, c := range LoadoutComponents {
 		if !LoadoutEnabled(c.ID) {
 			continue
 		}
-		n := ComponentTokens(c)
+		// Nuclear leash omits agent, research and dossier schemas from the wire
+		// (tools.go), so do not count them in the per-turn range either.
+		if nuclear && (c.ID == "tool.agent" || c.ID == "tool.research" || c.ID == DossierComponentID) {
+			continue
+		}
+		n := ComponentTokensForModel(c, modelID)
 		ceiling += n
 		if deferring && deferredComponentIDs[c.ID] {
 			continue // enabled, but withheld until the model asks

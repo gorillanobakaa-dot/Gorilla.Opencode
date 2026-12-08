@@ -329,6 +329,13 @@ func (app *App) ReloadCoderTools() (deferred bool) {
 	if app.CoderAgent == nil {
 		return false
 	}
+	agent.CalibrateLoadout(
+		app.Permissions,
+		app.Sessions,
+		app.Messages,
+		app.History,
+		app.LSPClients,
+	)
 	app.CoderAgent.ReloadTools(agent.CoderAgentTools(
 		app.Permissions,
 		app.Sessions,

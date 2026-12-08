@@ -2052,7 +2052,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// working caching as broken.
 			if a.app != nil && a.app.CoderAgent != nil {
 				u := a.app.CoderAgent.LastUsage()
-				reported := u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
+				reported := u.CacheReported || u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
 				a.loadoutDialog.SetLastUsage(u.InputTokens, u.CacheReadTokens,
 					u.CacheCreationTokens, reported)
 			}

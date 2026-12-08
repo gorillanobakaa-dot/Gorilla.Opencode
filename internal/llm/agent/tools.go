@@ -112,18 +112,20 @@ func coderToolSet(
 	spawners bool,
 ) []tools.BaseTool {
 	ctx := context.Background()
-	// Copied, not aliased: GetMcpTools returns its cache, and the append of
-	// the diagnostics tool below must never write into that cache's spare
-	// capacity now that two tool sets (coder and sub-coder) are built from it.
-	otherTools := append([]tools.BaseTool(nil), GetMcpTools(ctx, permissions)...)
-	// GORILLA FIX (2026-08-19): MCP tools were never registered in the
-	// loadout, so /context, the per-turn cost line and the burn-rate warning
-	// were all computed over a tool list that excluded them. Someone with
-	// three MCP servers was shown a number that was simply wrong — on the one
-	// screen built to tell them what their setup costs. Registered here
-	// because this is the first point at which the servers have been contacted
-	// and their real schemas measured; the registry is idempotent by ID.
+	// GORILLA FIX (2026-08-19, updated Order 16 Part 2.1): register every MCP
+	// server in the loadout FIRST, then obey each server's mcp.<server> switch
+	// so turning a server OFF removes its tools from the coder, sub-coder,
+	// tool_search catalogue and tool table, and turning it ON brings them back
+	// without a restart.
+	allMcp := GetMcpTools(ctx, permissions)
 	config.RegisterLoadoutComponents(McpLoadoutComponents())
+	otherTools := make([]tools.BaseTool, 0, len(allMcp)+1)
+	for _, t := range allMcp {
+		if id, ok := mcpLoadoutIDForTool(t); ok && !loadoutOn(id) {
+			continue
+		}
+		otherTools = append(otherTools, t)
+	}
 	if len(lspClients) > 0 && loadoutOn("tool.diagnostics") {
 		otherTools = append(otherTools, tools.NewDiagnosticsTool(lspClients))
 	}
@@ -202,39 +204,52 @@ func coderToolSet(
 	return append(coderTools, otherTools...)
 }
 
-// loadoutIDForTool maps a tool's wire name to its /context row.
-//
-// A table rather than a naming rule, because the two genuinely differ:
-// web_fetch is tool.fetch and web_search is tool.websearch. A rule would have
-// silently failed on exactly those two and under-reported the saving.
+// builtinToolLoadoutIDs is the single source of truth mapping a built-in
+// tool's wire name to its /context loadout row ID (Order 16 Part 2.3).
+// Both loadoutIDForTool and deferredToolNames derive from this table + MCP tools.
+var builtinToolLoadoutIDs = map[string]string{
+	tools.BashToolName:          "tool.bash",
+	tools.EditToolName:          "tool.edit",
+	tools.ViewToolName:          "tool.view",
+	tools.WriteToolName:         "tool.write",
+	tools.PatchToolName:         "tool.patch",
+	tools.FindToolName:          "tool.find",
+	tools.FilesToolName:         config.FilesComponentID,
+	tools.DiagnosticsToolName:   "tool.diagnostics",
+	ResearchToolName:            "tool.research",
+	tools.ReviewToolName:        "tool.review",
+	tools.PatchPortToolName:     "tool.patch_port",
+	tools.BioDataToolName:       "tool.bio_lookup",
+	tools.SparseToolName:        "tool.sparse",
+	tools.WebSearchToolName:     "tool.websearch",
+	tools.FetchToolName:         "tool.fetch",
+	AgentToolName:               "tool.agent",
+	tools.BinaryInspectToolName: config.BinaryInspectComponentID,
+	tools.ArchiveToolName:       config.ArchiveComponentID,
+	tools.ConvertToolName:       config.ConvertComponentID,
+	tools.PeersToolName:         config.PeersComponentID,
+	tools.SendMessageToolName:   config.PeersComponentID,
+	tools.WindowsToolName:       config.WindowsComponentID,
+	tools.UsageToolName:         config.UsageComponentID,
+	tools.ToolSearchToolName:    config.ToolSearchComponentID,
+}
+
+func mcpLoadoutIDForTool(t tools.BaseTool) (string, bool) {
+	if mt, ok := t.(*mcpTool); ok && mt.mcpName != "" {
+		return "mcp." + mt.mcpName, true
+	}
+	return "", false
+}
+
+// loadoutIDForTool maps a tool's wire name (built-in or MCP) to its /context row.
 func loadoutIDForTool(name string) (string, bool) {
-	switch name {
-	case tools.ReviewToolName:
-		return "tool.review", true
-	case tools.PatchPortToolName:
-		return "tool.patch_port", true
-	case tools.BioDataToolName:
-		return "tool.bio_lookup", true
-	case tools.SparseToolName:
-		return "tool.sparse", true
-	case tools.WebSearchToolName:
-		return "tool.websearch", true
-	case tools.FetchToolName:
-		return "tool.fetch", true
-	case AgentToolName:
-		return "tool.agent", true
-	case tools.BinaryInspectToolName:
-		return config.BinaryInspectComponentID, true
-	case tools.ArchiveToolName:
-		return config.ArchiveComponentID, true
-	case tools.ConvertToolName:
-		return config.ConvertComponentID, true
-	case tools.PeersToolName, tools.SendMessageToolName:
-		return "tool.peers", true
-	case tools.WindowsToolName:
-		return "tool.windows", true
-	case tools.UsageToolName:
-		return "tool.usage", true
+	if id, ok := builtinToolLoadoutIDs[name]; ok {
+		return id, true
+	}
+	for _, t := range mcpTools {
+		if t.Info().Name == name {
+			return mcpLoadoutIDForTool(t)
+		}
 	}
 	return "", false
 }
@@ -310,15 +325,17 @@ func registerDeferredComponents() {
 	config.SetDeferredComponents(ids, len(prompt.DeferredCatalogue())/4)
 }
 
-// deferredToolNames is the set of tool names withheld by default.
+// deferredToolNames is the set of tool names withheld by default, derived from
+// the same single source (builtinToolLoadoutIDs + mcpTools) as loadoutIDForTool.
 func deferredToolNames() map[string]bool {
 	out := map[string]bool{}
-	for _, name := range []string{
-		tools.ReviewToolName, tools.PatchPortToolName, tools.BioDataToolName,
-		tools.SparseToolName, tools.WebSearchToolName, tools.FetchToolName,
-		AgentToolName, tools.BinaryInspectToolName, tools.ArchiveToolName,
-		tools.ConvertToolName,
-	} {
+	for name := range builtinToolLoadoutIDs {
+		if tools.IsDeferrable(name) {
+			out[name] = true
+		}
+	}
+	for _, t := range mcpTools {
+		name := t.Info().Name
 		if tools.IsDeferrable(name) {
 			out[name] = true
 		}
