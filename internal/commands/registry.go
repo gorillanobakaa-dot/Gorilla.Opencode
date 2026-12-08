@@ -208,7 +208,7 @@ var All = []Command{
 	},
 	{
 		Name:    "fullview",
-		Aliases: []string{"verbose", "compact"},
+		Aliases: []string{"verbose"},
 		Group:   GroupSession,
 		Args:    "[on|off]",
 		Summary: "Switch between the clean summary layout and full verbose output.",

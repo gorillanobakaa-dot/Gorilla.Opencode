@@ -249,3 +249,15 @@ func TestSitrepIsDispatchedAndDocumented(t *testing.T) {
 		t.Fatal("/sitrep is in the reference but the TUI does not dispatch it")
 	}
 }
+
+func TestExpandAndFullviewAreDispatchedAndDocumented(t *testing.T) {
+	dispatched := dispatchedNames(t)
+	for _, name := range []string{"expand", "fullview"} {
+		if ByName(name) == nil {
+			t.Fatalf("/%s is not in the reference", name)
+		}
+		if !slices.Contains(dispatched, name) {
+			t.Fatalf("/%s is in the reference but the TUI does not dispatch it", name)
+		}
+	}
+}

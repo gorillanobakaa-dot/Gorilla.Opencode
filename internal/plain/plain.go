@@ -524,17 +524,15 @@ func (s *Session) command(ctx context.Context, line string) (stop bool, err erro
 		}
 		return false, nil
 
-	case "fullview", "verbose", "compact":
+	case "fullview", "verbose":
 		want := !config.ExtraEnabled("extras-full-view")
 		if len(fields) > 1 {
 			switch strings.ToLower(fields[1]) {
 			case "on", "true", "1", "full":
 				want = true
-			case "off", "false", "0", "compact":
+			case "off", "false", "0", "summary":
 				want = false
 			}
-		} else if name == "compact" {
-			want = false
 		} else if name == "verbose" {
 			want = true
 		}

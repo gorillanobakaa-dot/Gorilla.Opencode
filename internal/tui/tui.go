@@ -2201,17 +2201,15 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return a, util.ReportInfo("No finished tool calls or thinking steps to expand yet.")
 			}
 			return a, tea.Println("\n" + out)
-		case "fullview", "verbose", "compact":
+		case "fullview", "verbose":
 			want := !config.ExtraEnabled("extras-full-view")
 			switch strings.ToLower(strings.TrimSpace(msg.Args)) {
 			case "on", "true", "1", "full":
 				want = true
-			case "off", "false", "0", "compact":
+			case "off", "false", "0", "summary":
 				want = false
 			default:
-				if msg.Name == "compact" {
-					want = false
-				} else if msg.Name == "verbose" {
+				if msg.Name == "verbose" {
 					want = true
 				}
 			}
