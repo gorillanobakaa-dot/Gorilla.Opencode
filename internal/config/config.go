@@ -260,7 +260,11 @@ type Config struct {
 	ContextPaths     []string                          `json:"contextPaths,omitempty"`
 	TUI              TUIConfig                         `json:"tui"`
 	Shell            ShellConfig                       `json:"shell,omitempty"`
-	AutoCompact      bool                              `json:"autoCompact,omitempty"`
+	AutoCompact          bool                              `json:"autoCompact,omitempty"`
+	// GORILLA (2026-12-08, Stage B2.3): fixed token ceiling for automatic
+	// compaction. Effective threshold is min(85% of usable window, cap).
+	// Default: DefaultAutoCompactMaxTokens (150,000).
+	AutoCompactMaxTokens int64                             `json:"autoCompactMaxTokens,omitempty"`
 	// GORILLA (2026-10-21): the status bar warns, once per step, each time a
 	// session's cost passes another multiple of this many dollars, and the cost
 	// chip turns red. Default 5; 0 switches it off. No omitempty: an explicit 0
@@ -477,6 +481,7 @@ func setDefaults(debug bool) {
 	viper.SetDefault("contextPaths", defaultContextPaths)
 	viper.SetDefault("tui.theme", "opencode")
 	viper.SetDefault("autoCompact", true)
+	viper.SetDefault("autoCompactMaxTokens", DefaultAutoCompactMaxTokens)
 	viper.SetDefault("costWarnUSD", 5.0)
 
 	// GORILLA OVERRIDE (2026-09-01): do NOT default shell.path here.

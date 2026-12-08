@@ -608,6 +608,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	msgHistory := append(append(msgs, peerEntry...), userMsg)
 	// Messages from here on belong to this turn; see elideOldToolResults.
 	turnStart := len(msgs)
+	midTurnCompactFailed := false
 
 	for {
 		// Check for cancellation before each iteration
@@ -645,6 +646,17 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 			// GORILLA OVERRIDE (2026-11-13): words the person typed while this
 			// step ran reach the model now, at the tool boundary.
 			msgHistory = a.appendQueued(ctx, sessionID, msgHistory)
+
+			// GORILLA OVERRIDE (2026-12-08, Stage B2.1): if the conversation
+			// crossed the autoCompact threshold during a long multi-step turn,
+			// summarize between tool steps and continue the same request.
+			if compactedHist, didCompact, compactFailed := a.maybeCompactMidTurn(ctx, sessionID, msgHistory, *toolResults, midTurnCompactFailed); didCompact {
+				msgHistory = compactedHist
+				turnStart = 0
+				continue
+			} else if compactFailed {
+				midTurnCompactFailed = true
+			}
 
 			// GORILLA OVERRIDE (2026-09-01): check the request FITS before
 			// spending a round trip discovering that it does not.
@@ -1602,6 +1614,8 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		workDir := config.WorkingDirectory()
+		summary += BuildVerbatimCarryBlock(msgs, workDir, currentGitBranch(workDir))
 		summary += readCoverage(msgs)
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
