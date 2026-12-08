@@ -171,9 +171,47 @@ func renderUserCompact(msg string, width int, info ...string) string {
 	return collapseBlankLines(strings.Join(out, "\n"))
 }
 
+// stepMarker returns the single-column step marker for compact layout:
+// U+25CF (filled circle) for tool steps and U+25CB (empty circle) for thoughts
+// in interactive terminals, falling back to ASCII (*, x, o) in --plain / NO_COLOR.
+func stepMarker(kind string) string {
+	ascii := lipgloss.ColorProfile() == termenv.Ascii
+	switch kind {
+	case "thought":
+		if ascii {
+			return "o"
+		}
+		return "○"
+	case "fail":
+		if ascii {
+			return "x"
+		}
+		return "●"
+	default: // "ok", "run"
+		if ascii {
+			return "*"
+		}
+		return "●"
+	}
+}
+
+// isFirstToolTurnInQuestion reports whether allMessages[msgIndex] is the first
+// assistant message with tool calls since the most recent user message.
+func isFirstToolTurnInQuestion(msgIndex int, allMessages []message.Message) bool {
+	for i := msgIndex - 1; i >= 0; i-- {
+		if allMessages[i].Role == message.User {
+			return true
+		}
+		if allMessages[i].Role == message.Assistant && len(allMessages[i].ToolCalls()) > 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // renderThoughtStep renders a single-line summary of model reasoning:
 //
-//	o Thought for 19s (one short line of what it was about)
+//	○ 🦍 Thought for 19s (one short line) — done thinking (hard job...) 💪
 func renderThoughtStep(msg message.Message, width int) string {
 	if width <= 0 {
 		return ""
@@ -185,29 +223,47 @@ func renderThoughtStep(msg message.Message, width int) string {
 	t := theme.CurrentTheme()
 	muted := lipgloss.NewStyle().Foreground(t.TextMuted())
 	boldVerb := lipgloss.NewStyle().Bold(true).Foreground(t.Text())
+	marker := muted.Render(stepMarker("thought"))
+
+	if !msg.IsFinished() {
+		sec := ""
+		if msg.CreatedAt > 0 {
+			sec = " (" + formatTimestampDiff(msg.CreatedAt, msg.UpdatedAt) + ")"
+		}
+		line := marker + " " + boldVerb.Render("🦍🦍🦍 thinking") + muted.Render(sec)
+		if lipgloss.Width(line) > width {
+			return ansi.Truncate(line, width, "...")
+		}
+		return line
+	}
 
 	dur := ""
-	if msg.IsFinished() && msg.FinishPart().Time > msg.CreatedAt {
+	if msg.FinishPart().Time > msg.CreatedAt {
 		dur = " for " + formatTimestampDiff(msg.CreatedAt, msg.FinishPart().Time)
 	}
 
 	summary := firstThoughtSnippet(thinking)
-	prefix := muted.Render("o") + " " + boldVerb.Render("Thought")
+	prefix := marker + " 🦍 " + boldVerb.Render("Thought")
+	hardJob := " - done thinking (hard job...) 💪"
 	tail := dur
 	if summary != "" {
 		tail += " (" + summary + ")"
 	}
+	tail += hardJob
+
 	prefixW := lipgloss.Width(prefix)
 	avail := width - prefixW
 	if avail <= 0 {
 		return ansi.Truncate(prefix, width, "")
 	}
 	if lipgloss.Width(tail) > avail {
-		if avail <= 4 {
-			tail = ansi.Truncate(tail, avail, "")
-		} else if summary != "" {
-			// Keep closing paren when truncating the snippet.
-			tail = ansi.Truncate(tail, avail-1, "...") + ")"
+		// Shorten the summary first so duration and "hard job..." stay visible.
+		fixed := dur + hardJob
+		remForSummary := avail - lipgloss.Width(fixed) - 3 // " ()"
+		if summary != "" && remForSummary > 6 {
+			tail = dur + " (" + ansi.Truncate(summary, remForSummary, "...") + ")" + hardJob
+		} else if lipgloss.Width(fixed) <= avail {
+			tail = fixed
 		} else {
 			tail = ansi.Truncate(tail, avail, "...")
 		}
@@ -360,7 +416,7 @@ func renderStepGroup(group []stepEntry, width int) []string {
 		errBold := errStyle.Bold(true)
 		verbBold := lipgloss.NewStyle().Bold(true).Foreground(t.Warning())
 
-		head := errBold.Render("x") + " " + verbBold.Render(first.spec.verb)
+		head := errBold.Render(stepMarker("fail")) + " " + verbBold.Render(first.spec.verb)
 		suffix := " " + errBold.Render("failed")
 		det := ""
 		if first.det != "" {
@@ -382,8 +438,9 @@ func renderStepGroup(group []stepEntry, width int) []string {
 
 	// Still running or waiting for response.
 	if !first.call.Finished || first.resp == nil {
+		runMarker := lipgloss.NewStyle().Foreground(t.Warning()).Render(stepMarker("run"))
 		verbBold := lipgloss.NewStyle().Bold(true).Foreground(t.TextMuted())
-		head := muted.Render("*") + " " + verbBold.Render(first.spec.verb)
+		head := runMarker + " " + verbBold.Render(first.spec.verb)
 		det := ""
 		if first.det != "" {
 			avail := width - lipgloss.Width(head) - 7 // " (...) ..."
@@ -406,7 +463,7 @@ func renderStepGroup(group []stepEntry, width int) []string {
 	if len(group) > 1 {
 		verbText = fmt.Sprintf("%s %d %s", first.spec.verb, len(group), first.spec.plural)
 	}
-	head := markerStyle.Render("*") + " " + verbStyle.Render(verbText)
+	head := markerStyle.Render(stepMarker("ok")) + " " + verbStyle.Render(verbText)
 
 	details := formatGroupDetails(group)
 	if details != "" {
@@ -795,6 +852,10 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 		segW := proseW
 		if seg.wide {
 			segW = fullContentW
+			if tbl, ok := renderMarkdownTable(seg.text, segW); ok {
+				renderedParts = append(renderedParts, tbl)
+				continue
+			}
 		}
 		r := toMarkdown(seg.text, false, segW)
 		r = strings.Trim(r, "\n")
@@ -824,16 +885,11 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 	}
 
 	if len(info) > 0 {
-		hasInfo := false
 		for _, extra := range info {
 			for _, el := range strings.Split(strings.TrimRight(extra, "\n"), "\n") {
 				if strings.TrimSpace(ansi.Strip(el)) == "" {
 					continue
 				}
-				if !hasInfo && len(out) > 0 {
-					out = append(out, "")
-				}
-				hasInfo = true
 				trimmed := strings.TrimLeft(el, " ")
 				if lipgloss.Width(trimmed) > fullContentW {
 					for _, sub := range strings.Split(ansi.Hardwrap(trimmed, fullContentW, false), "\n") {
@@ -916,4 +972,152 @@ func RenderExpandedStep(msgs []message.Message, nFromEnd int, width int) (string
 		}
 	}
 	return collapseBlankLines(strings.Join(out, "\n")), true
+}
+
+// renderMarkdownTable renders a pipe-delimited markdown table with columns
+// sized to their content (never stretched across the whole window, and never
+// cutting a header while there is room). Returns ("", false) if mdTable is not
+// a markdown pipe table.
+func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
+	lines := strings.Split(strings.TrimSpace(mdTable), "\n")
+	if len(lines) < 2 {
+		return "", false
+	}
+	parseRow := func(line string) ([]string, bool) {
+		s := strings.TrimSpace(line)
+		if !strings.Contains(s, "|") {
+			return nil, false
+		}
+		s = strings.TrimPrefix(s, "|")
+		s = strings.TrimSuffix(s, "|")
+		raw := strings.Split(s, "|")
+		cells := make([]string, len(raw))
+		for i, c := range raw {
+			cells[i] = strings.TrimSpace(c)
+		}
+		return cells, true
+	}
+	headers, ok := parseRow(lines[0])
+	if !ok || len(headers) == 0 {
+		return "", false
+	}
+	sepCells, ok := parseRow(lines[1])
+	if !ok || len(sepCells) == 0 {
+		return "", false
+	}
+	rightAlign := make([]bool, len(headers))
+	for i, sc := range sepCells {
+		trimmed := strings.Trim(sc, ":- ")
+		if trimmed != "" || !strings.Contains(sc, "-") {
+			return "", false
+		}
+		if i < len(rightAlign) && strings.HasSuffix(sc, ":") && !strings.HasPrefix(sc, ":") {
+			rightAlign[i] = true
+		}
+	}
+
+	rows := make([][]string, 0, len(lines)-2)
+	for _, l := range lines[2:] {
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		cells, ok := parseRow(l)
+		if !ok {
+			return "", false
+		}
+		for len(cells) < len(headers) {
+			cells = append(cells, "")
+		}
+		rows = append(rows, cells[:len(headers)])
+	}
+
+	ncols := len(headers)
+	colW := make([]int, ncols)
+	hdrW := make([]int, ncols)
+	for i, h := range headers {
+		w := lipgloss.Width(h)
+		colW[i] = w
+		hdrW[i] = w
+	}
+	for _, r := range rows {
+		for i, c := range r {
+			if w := lipgloss.Width(c); w > colW[i] {
+				colW[i] = w
+			}
+		}
+	}
+
+	// Overhead per separator between columns is 3 (" | ").
+	sepOverhead := (ncols - 1) * 3
+	totalW := sepOverhead
+	for _, w := range colW {
+		totalW += w
+	}
+	// Shrink widest columns first only when the table does not fit; keep headers
+	// uncut while any column has room above its header width.
+	for totalW > maxWidth && maxWidth > 0 {
+		best := -1
+		for i := 0; i < ncols; i++ {
+			if colW[i] > hdrW[i] && (best == -1 || colW[i] > colW[best]) {
+				best = i
+			}
+		}
+		if best == -1 {
+			for i := 0; i < ncols; i++ {
+				if colW[i] > 3 && (best == -1 || colW[i] > colW[best]) {
+					best = i
+				}
+			}
+		}
+		if best == -1 {
+			break
+		}
+		colW[best]--
+		totalW--
+	}
+
+	t := theme.CurrentTheme()
+	hdrStyle := lipgloss.NewStyle().Bold(true).Foreground(t.Text())
+	cellStyle := lipgloss.NewStyle().Foreground(t.MarkdownText())
+	borderStyle := lipgloss.NewStyle().Foreground(t.TextMuted())
+
+	padCell := func(s string, w int, right bool) string {
+		if lipgloss.Width(s) > w {
+			s = ansi.Truncate(s, w, "...")
+		}
+		pad := w - lipgloss.Width(s)
+		if pad < 0 {
+			pad = 0
+		}
+		if right {
+			return strings.Repeat(" ", pad) + s
+		}
+		return s + strings.Repeat(" ", pad)
+	}
+
+	var out []string
+	// Header line
+	hParts := make([]string, ncols)
+	for i, h := range headers {
+		hParts[i] = hdrStyle.Render(padCell(h, colW[i], rightAlign[i]))
+	}
+	out = append(out, strings.Join(hParts, borderStyle.Render(" | ")))
+
+	// Separator line
+	sParts := make([]string, ncols)
+	for i := 0; i < ncols; i++ {
+		sParts[i] = strings.Repeat("-", colW[i])
+	}
+	out = append(out, borderStyle.Render(strings.Join(sParts, "-+-")))
+
+	// Data rows
+	for _, r := range rows {
+		rParts := make([]string, ncols)
+		for i, c := range r {
+			rParts[i] = cellStyle.Render(padCell(c, colW[i], rightAlign[i]))
+		}
+		out = append(out, strings.Join(rParts, borderStyle.Render(" | ")))
+	}
+
+	return strings.Join(out, "\n"), true
 }

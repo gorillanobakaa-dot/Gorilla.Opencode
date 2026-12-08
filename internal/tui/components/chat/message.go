@@ -208,7 +208,7 @@ func renderUserMessage(msg message.Message, isFocused bool, width int, position 
 	// config.Extras — but it costs nothing, because created_at has been recorded
 	// since the first migration.
 	info := []string{}
-	if config.ExtraEnabled("extras-timestamps-show") {
+	if !isCompactLayout() && config.ExtraEnabled("extras-timestamps-show") {
 		if ts := messageTime(msg.CreatedAt); ts != "" {
 			info = append(info, styles.BaseStyle().
 				Width(width-1).
@@ -221,10 +221,14 @@ func renderUserMessage(msg message.Message, isFocused bool, width int, position 
 	// message, sent to the model; it was never drawn, so the person could not
 	// see what the model had been shown. One dim line names the tools.
 	if line := fieldkitHintLine(msg); line != "" {
+		pad := " "
+		if isCompactLayout() {
+			pad = ""
+		}
 		info = append([]string{styles.BaseStyle().
 			Width(width - 1).
 			Foreground(t.TextMuted()).
-			Render(" " + line)}, info...)
+			Render(pad + line)}, info...)
 	}
 
 	// GORILLA FIX (2026-11-15, owner): text from another session is its own
@@ -317,9 +321,44 @@ func renderAssistantMessage(
 			)
 		}
 	}
-	// GORILLA OVERRIDE: same clock on the assistant side. Prepended so the time
-	// reads first, before the model name and duration already shown there.
-	if config.ExtraEnabled("extras-timestamps-show") {
+	// GORILLA OVERRIDE: in compact layout, time, model, duration and speed live
+	// on ONE line under the answer (same column as the answer; speed stays red
+	// and bold per owner decision). Full view keeps the separate timestamp line.
+	if isCompactLayout() {
+		tsPrefix := ""
+		if config.ExtraEnabled("extras-timestamps-show") {
+			if ts := messageTime(msg.CreatedAt); ts != "" {
+				tsPrefix = ts + "  "
+			}
+		}
+		var compactInfo []string
+		if finished {
+			modelName := models.SupportedModels[msg.Model].Name
+			muted := lipgloss.NewStyle().Foreground(t.TextMuted())
+			switch finishData.Reason {
+			case message.FinishReasonEndTurn:
+				took := formatTimestampDiff(msg.CreatedAt, finishData.Time)
+				compactInfo = append(compactInfo, muted.Render(fmt.Sprintf("%s%s (%s)", tsPrefix, modelName, took))+speedSuffix(msg))
+			case message.FinishReasonToolUse:
+				if s := msg.Speed(); s != nil {
+					compactInfo = append(compactInfo, muted.Render(fmt.Sprintf("%s%s", tsPrefix, modelName))+speedSuffix(msg))
+				}
+			case message.FinishReasonCanceled:
+				compactInfo = append(compactInfo, muted.Render(fmt.Sprintf("%s%s (canceled)", tsPrefix, modelName)))
+			case message.FinishReasonError:
+				compactInfo = append(compactInfo, muted.Render(fmt.Sprintf("%s%s (error)", tsPrefix, modelName)))
+			case message.FinishReasonPermissionDenied:
+				compactInfo = append(compactInfo, muted.Render(fmt.Sprintf("%s%s (stopped at a permission question)", tsPrefix, modelName)))
+			default:
+				if tsPrefix != "" {
+					compactInfo = append(compactInfo, muted.Render(strings.TrimSpace(tsPrefix)))
+				}
+			}
+		} else if tsPrefix != "" {
+			compactInfo = append(compactInfo, lipgloss.NewStyle().Foreground(t.TextMuted()).Render(strings.TrimSpace(tsPrefix)))
+		}
+		info = compactInfo
+	} else if config.ExtraEnabled("extras-timestamps-show") {
 		if ts := messageTime(msg.CreatedAt); ts != "" {
 			info = append([]string{baseStyle.
 				Width(width - 1).
@@ -351,6 +390,10 @@ func renderAssistantMessage(
 		var toolBlock string
 		if len(toolCalls) > 0 {
 			toolBlock = renderToolSteps(toolCalls, allMessages, width)
+			if content == "" && finished && finishData.Reason == message.FinishReasonToolUse && isFirstToolTurnInQuestion(msgIndex, allMessages) {
+				pete := lipgloss.NewStyle().Foreground(t.TextMuted()).Render("  Gorilla is analyzing this... with science... Pete Holmes stylez.")
+				toolBlock = pete + "\n" + toolBlock
+			}
 		}
 
 		ansContent := content
