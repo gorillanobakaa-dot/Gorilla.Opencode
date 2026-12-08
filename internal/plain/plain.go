@@ -474,8 +474,30 @@ func (s *Session) command(ctx context.Context, line string) (stop bool, err erro
 		fmt.Fprintln(s.out, "started a new session")
 		return false, nil
 
-	case "extras", "context":
+	case "extras":
 		s.extras()
+		return false, nil
+
+	case "context":
+		if len(fields) > 1 && strings.EqualFold(fields[1], "loadout") {
+			s.extras()
+			return false, nil
+		}
+		var msgs []message.Message
+		if s.app != nil && s.app.Messages != nil && s.sess.ID != "" {
+			msgs, _ = s.app.Messages.List(ctx, s.sess.ID)
+		}
+		var allTools []tools.BaseTool
+		if s.app != nil {
+			allTools = agent.CoderAgentTools(s.app.Permissions, s.app.Sessions, s.app.Messages, s.app.History, s.app.LSPClients)
+		}
+		var coderSvc agent.Service
+		if s.app != nil {
+			coderSvc = s.app.CoderAgent
+		}
+		rep := agent.BuildSessionContextUsage(coderSvc, s.sess, msgs, allTools)
+		fmt.Fprintln(s.out)
+		fmt.Fprint(s.out, agent.FormatContextUsagePlain(rep, plainPageWidth))
 		return false, nil
 
 	case "show", "hide":

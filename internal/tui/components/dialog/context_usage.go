@@ -1,0 +1,386 @@
+package dialog
+
+import (
+	"fmt"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
+	"github.com/opencode-ai/opencode/internal/llm/agent"
+	"github.com/opencode-ai/opencode/internal/tui/styles"
+	"github.com/opencode-ai/opencode/internal/tui/theme"
+	"github.com/opencode-ai/opencode/internal/tui/util"
+)
+
+// ContextTab selects which view of the unified /context page is active.
+type ContextTab int
+
+const (
+	ContextTabLoadout ContextTab = iota
+	ContextTabUsage
+)
+
+func (m *loadoutDialogCmp) SetTab(tab ContextTab) {
+	m.activeTab = tab
+	m.usageDrillIdx = -1
+	m.usageScroll = 0
+}
+
+func (m *loadoutDialogCmp) ActiveTab() ContextTab {
+	return m.activeTab
+}
+
+func (m *loadoutDialogCmp) SetUsageReport(rep agent.ContextUsageReport) {
+	m.usageReport = rep
+	m.usageHasReport = true
+	m.usageSelected = 0
+	m.usageDrillIdx = -1
+	m.usageScroll = 0
+}
+
+func (m *loadoutDialogCmp) updateUsageKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "tab":
+		m.activeTab = ContextTabLoadout
+		m.usageDrillIdx = -1
+		return m, nil
+	case "esc":
+		if m.usageDrillIdx >= 0 {
+			m.usageDrillIdx = -1
+			m.usageScroll = 0
+			return m, nil
+		}
+		return m, util.CmdHandler(CloseLoadoutDialogMsg{})
+	case "up", "k":
+		if m.usageDrillIdx >= 0 {
+			if m.usageScroll > 0 {
+				m.usageScroll--
+			}
+		} else {
+			if m.usageSelected > 0 {
+				m.usageSelected--
+			} else if m.usageScroll > 0 {
+				m.usageScroll--
+			}
+		}
+		return m, nil
+	case "down", "j":
+		if m.usageDrillIdx >= 0 {
+			m.usageScroll++
+		} else {
+			if m.usageSelected < len(m.usageReport.Categories)-1 {
+				m.usageSelected++
+			} else {
+				m.usageScroll++
+			}
+		}
+		return m, nil
+	case "pgup", "b":
+		m.usageScroll = max(0, m.usageScroll-8)
+		return m, nil
+	case "pgdown", "f":
+		m.usageScroll += 8
+		return m, nil
+	case "enter":
+		if m.usageDrillIdx < 0 && m.usageSelected >= 0 && m.usageSelected < len(m.usageReport.Categories) {
+			if len(m.usageReport.Categories[m.usageSelected].Parts) > 0 {
+				m.usageDrillIdx = m.usageSelected
+				m.usageScroll = 0
+			}
+		}
+		return m, nil
+	}
+	return m, nil
+}
+
+func usageColorForKey(t theme.Theme, key string) lipgloss.AdaptiveColor {
+	switch key {
+	case "primary":
+		return t.Primary()
+	case "secondary":
+		return t.Secondary()
+	case "accent":
+		return t.Accent()
+	case "info":
+		return t.Info()
+	case "warning":
+		return t.Warning()
+	case "error":
+		return t.Error()
+	case "success":
+		return t.Success()
+	default:
+		return t.TextMuted()
+	}
+}
+
+func (m *loadoutDialogCmp) renderUsageView() string {
+	t := theme.CurrentTheme()
+	base := styles.BaseStyle()
+	ascii := lipgloss.ColorProfile() == termenv.Ascii
+
+	w := m.termWidth - 6
+	if w < 64 {
+		w = 64
+	}
+	if w > 180 {
+		w = 180
+	}
+	maxH := m.termHeight - 4
+	if maxH < 14 {
+		maxH = 22
+	}
+
+	fit := func(s string) string {
+		if lipgloss.Width(s) > w {
+			return ansi.Truncate(s, w, "...")
+		}
+		return s
+	}
+
+	rep := m.usageReport
+	// Fixed header (always stays visible even when body scrolls on short windows).
+	tabBar := base.Foreground(t.Primary()).Bold(true).Render("[Usage]") +
+		base.Foreground(t.TextMuted()).Render("  Loadout   (Tab switches view | Enter opens row | Esc closes)")
+	var headLines []string
+	headLines = append(headLines, fit(tabBar))
+
+	if rep.WindowKnown {
+		topLine := fmt.Sprintf("%s — ~%s / %s tokens (%.1f%%)",
+			rep.ModelName, commaInt(rep.UsedTokens), commaInt(rep.Window), rep.UsedPercent)
+		if rep.MeasuredInputTokens > 0 {
+			topLine += fmt.Sprintf("  |  measured last: %s", commaInt(int(rep.MeasuredInputTokens)))
+		}
+		headLines = append(headLines, fit(base.Foreground(t.Text()).Bold(true).Render(topLine)))
+	} else {
+		headLines = append(headLines, fit(base.Foreground(t.Text()).Bold(true).Render(
+			fmt.Sprintf("%s — ~%s tokens (window size unknown)", rep.ModelName, commaInt(rep.UsedTokens)))))
+	}
+
+	// Colored grid of squares (50 cells = 2% each).
+	if rep.WindowKnown {
+		headLines = append(headLines, fit(renderUsageGrid(rep, t, ascii, min(50, w-4))))
+	}
+
+	// Auto-compact line + last summary line.
+	var metaParts []string
+	if rep.AutoCompactEnabled && rep.AutoCompactAt > 0 {
+		metaParts = append(metaParts, fmt.Sprintf("Auto-summary at %s (autoCompactMaxTokens=%s in config.json)",
+			commaInt(int(rep.AutoCompactAt)), commaInt(int(rep.AutoCompactMaxTokens))))
+	} else {
+		metaParts = append(metaParts, "Auto-summary: off (autoCompact in config.json)")
+	}
+	if rep.LastSummary != nil {
+		mins := int(rep.Now.Sub(rep.LastSummary.At).Minutes())
+		if mins < 0 {
+			mins = 0
+		}
+		metaParts = append(metaParts, fmt.Sprintf("Summarized %d minutes ago, from %s to %s tokens",
+			mins, commaInt(rep.LastSummary.FromTokens), commaInt(rep.LastSummary.ToTokens)))
+	} else {
+		metaParts = append(metaParts, "Last summary: not yet")
+	}
+	headLines = append(headLines, fit(base.Foreground(t.TextMuted()).Render(strings.Join(metaParts, "  |  "))))
+
+	// Scrollable body: either drill-down or overview.
+	var body []string
+	if m.usageDrillIdx >= 0 && m.usageDrillIdx < len(rep.Categories) {
+		cat := rep.Categories[m.usageDrillIdx]
+		body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render(
+			fmt.Sprintf("Details: %s (~%s tokens) — Esc to go back", cat.Name, commaInt(cat.Tokens)))))
+		body = append(body, "")
+		for i, p := range cat.Parts {
+			line := fmt.Sprintf("  %2d. %-36s ~%7s tok", i+1, p.Name, commaInt(p.Tokens))
+			if p.Detail != "" {
+				line += "  " + p.Detail
+			}
+			body = append(body, fit(base.Foreground(t.Text()).Render(line)))
+		}
+	} else {
+		// Category rows.
+		body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render("Categories (Up/Down select, Enter for parts):")))
+		for i, c := range rep.Categories {
+			swatch := "■"
+			if ascii {
+				swatch = "#"
+			}
+			if c.ColorKey == "free" {
+				swatch = "□"
+				if ascii {
+					swatch = "."
+				}
+			}
+			col := usageColorForKey(t, c.ColorKey)
+			prefix := "~"
+			if c.ID == "not_explained" {
+				prefix = ""
+			}
+			pctStr := ""
+			if rep.WindowKnown {
+				pctStr = fmt.Sprintf(" (%5.1f%%)", c.Percent)
+			}
+			drillHint := ""
+			if len(c.Parts) > 0 {
+				drillHint = fmt.Sprintf("  [%d parts]", len(c.Parts))
+			}
+			cursor := "  "
+			if i == m.usageSelected {
+				cursor = "> "
+			}
+			rowText := fmt.Sprintf("%s%s %-34s %s%7s%s%s", cursor, swatch, c.Name, prefix, commaInt(c.Tokens), pctStr, drillHint)
+			if i == m.usageSelected {
+				body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render(rowText)))
+			} else {
+				swatchStyled := lipgloss.NewStyle().Foreground(col).Render(swatch)
+				rest := fmt.Sprintf(" %-34s %s%7s%s%s", c.Name, prefix, commaInt(c.Tokens), pctStr, drillHint)
+				body = append(body, fit(cursor+swatchStyled+base.Foreground(t.Text()).Render(rest)))
+			}
+		}
+
+		// Deferred tools apart (NOT in the sum).
+		if rep.DeferredTokens > 0 {
+			body = append(body, "")
+			body = append(body, fit(base.Foreground(t.TextMuted()).Render(
+				fmt.Sprintf("Deferred (not loaded yet, NOT in sum): ~%s tokens (%d built-in, %d MCP)",
+					commaInt(rep.DeferredTokens), len(rep.DeferredBuiltIn), len(rep.DeferredMCP)))))
+		}
+
+		// "Who spends the most"
+		body = append(body, "")
+		body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render("Who spends the most:")))
+		if len(rep.TopItems) == 0 {
+			body = append(body, fit(base.Foreground(t.TextMuted()).Render("  No messages in this session yet.")))
+		} else {
+			for i, it := range rep.TopItems {
+				body = append(body, fit(base.Foreground(t.Text()).Render(
+					fmt.Sprintf("  %2d. [%-11s Q#%d] ~%6s tok  %s",
+						i+1, it.Kind, it.QuestionNum, commaInt(it.Tokens), it.Label))))
+			}
+		}
+
+		if len(rep.RepeatedReads) > 0 {
+			body = append(body, "")
+			body = append(body, fit(base.Foreground(t.Warning()).Bold(true).Render("Files read more than once:")))
+			for _, rr := range rep.RepeatedReads {
+				body = append(body, fit(base.Foreground(t.Text()).Render(
+					fmt.Sprintf("  %s — %d reads (~%s repeat tokens)", rr.Path, rr.Count, commaInt(rr.RepeatTokens)))))
+			}
+		}
+
+		// Session totals.
+		body = append(body, "")
+		if !rep.SessionSpend.UsageReported {
+			body = append(body, fit(base.Foreground(t.TextMuted()).Render("This session: no provider usage reported yet.")))
+		} else {
+			costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
+			if rep.SessionSpend.IsSubscription {
+				costStr = "quota"
+			}
+			body = append(body, fit(base.Foreground(t.Text()).Render(fmt.Sprintf(
+				"This session: %d req | new %s | cache read %s | cache write %s | thinking %s | cost %s",
+				rep.SessionSpend.Requests,
+				commaInt(int(rep.SessionSpend.NewInput)),
+				commaInt(int(rep.SessionSpend.CacheRead)),
+				commaInt(int(rep.SessionSpend.CacheWrite)),
+				commaInt(int(rep.SessionSpend.Thinking)),
+				costStr,
+			))))
+		}
+
+		// Helpers apart.
+		if len(rep.Helpers) > 0 {
+			body = append(body, "")
+			body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render("Helpers (apart from this window):")))
+			for _, h := range rep.Helpers {
+				body = append(body, fit(base.Foreground(t.Text()).Render(
+					fmt.Sprintf("  %-20s model=%-22s ~%s tokens", h.Name, h.Model, commaInt(h.Tokens)))))
+			}
+		}
+
+		// Advice (advice only, never switches anything).
+		if len(rep.Advice) > 0 {
+			body = append(body, "")
+			for _, adv := range rep.Advice {
+				body = append(body, fit(base.Foreground(t.Warning()).Render("Advice: "+adv)))
+			}
+		}
+	}
+
+	// Scroll body while keeping header fixed.
+	bodyBudget := maxH - len(headLines) - 4
+	if bodyBudget < 4 {
+		bodyBudget = 4
+	}
+	if m.usageScroll > len(body)-bodyBudget {
+		m.usageScroll = max(0, len(body)-bodyBudget)
+	}
+	end := min(len(body), m.usageScroll+bodyBudget)
+	visibleBody := body[m.usageScroll:end]
+
+	footerNote := ""
+	if len(body) > bodyBudget {
+		footerNote = base.Foreground(t.TextMuted()).Render(
+			fmt.Sprintf("showing %d-%d of %d lines (Up/Down/PgUp/PgDn to scroll)", m.usageScroll+1, end, len(body)))
+	}
+
+	all := append([]string{}, headLines...)
+	all = append(all, "")
+	all = append(all, visibleBody...)
+	if footerNote != "" {
+		all = append(all, footerNote)
+	}
+
+	return base.
+		Width(w+4).
+		Padding(1, 2).
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(t.Primary()).
+		Render(strings.Join(all, "\n"))
+}
+
+func renderUsageGrid(rep agent.ContextUsageReport, t theme.Theme, ascii bool, cells int) string {
+	if cells <= 0 || rep.Window <= 0 {
+		return ""
+	}
+	var b strings.Builder
+	usedCells := 0
+	for _, c := range rep.Categories {
+		if c.ID == "free_space" || c.Tokens <= 0 {
+			continue
+		}
+		n := int(float64(c.Tokens) / float64(rep.Window) * float64(cells))
+		if n == 0 && c.Tokens > 0 && usedCells < cells {
+			n = 1
+		}
+		if usedCells+n > cells {
+			n = cells - usedCells
+		}
+		if n <= 0 {
+			continue
+		}
+		ch := "■"
+		if ascii {
+			ch = "#"
+		}
+		seg := strings.Repeat(ch, n)
+		if !ascii {
+			seg = lipgloss.NewStyle().Foreground(usageColorForKey(t, c.ColorKey)).Render(seg)
+		}
+		b.WriteString(seg)
+		usedCells += n
+	}
+	if rem := cells - usedCells; rem > 0 {
+		ch := "□"
+		if ascii {
+			ch = "."
+		}
+		seg := strings.Repeat(ch, rem)
+		if !ascii {
+			seg = lipgloss.NewStyle().Foreground(t.TextMuted()).Render(seg)
+		}
+		b.WriteString(seg)
+	}
+	return b.String()
+}

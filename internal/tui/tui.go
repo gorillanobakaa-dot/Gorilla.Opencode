@@ -24,6 +24,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/cost"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/llm/tools/shell"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -2038,23 +2039,31 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, tea.Batch(clearCmds...)
 		case "context", "loadout", "tokens":
-			// GORILLA OVERRIDE (2026-09-02): hand the dialog the live cache
-			// figures as it opens.
-			//
-			// Read here rather than held by the dialog, so the numbers are those
-			// of the turn that just happened rather than whenever the dialog was
-			// last constructed.
-			//
-			// reported distinguishes "the provider told us nothing" from
-			// "nothing was cached". They look identical in the numbers and mean
-			// opposite things: LM Studio reports no cache figures at all while
-			// demonstrably reusing the prefix, so a bare zero would report
-			// working caching as broken.
 			if a.app != nil && a.app.CoderAgent != nil {
 				u := a.app.CoderAgent.LastUsage()
 				reported := u.CacheReported || u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
 				a.loadoutDialog.SetLastUsage(u.InputTokens, u.CacheReadTokens,
 					u.CacheCreationTokens, reported)
+			}
+			// Build live /context Usage breakdown without contacting any model (Order 16 Part 3).
+			var msgs []message.Message
+			if a.app != nil && a.app.Messages != nil && a.selectedSession.ID != "" {
+				msgs, _ = a.app.Messages.List(context.Background(), a.selectedSession.ID)
+			}
+			var allTools []tools.BaseTool
+			if a.app != nil {
+				allTools = agent.CoderAgentTools(a.app.Permissions, a.app.Sessions, a.app.Messages, a.app.History, a.app.LSPClients)
+			}
+			var coderSvc agent.Service
+			if a.app != nil {
+				coderSvc = a.app.CoderAgent
+			}
+			a.loadoutDialog.SetUsageReport(agent.BuildSessionContextUsage(coderSvc, a.selectedSession, msgs, allTools))
+			sub := strings.ToLower(strings.TrimSpace(msg.Args))
+			if msg.Name == "context" && sub != "loadout" {
+				a.loadoutDialog.SetTab(dialog.ContextTabUsage)
+			} else {
+				a.loadoutDialog.SetTab(dialog.ContextTabLoadout)
 			}
 			a.showLoadoutDialog = true
 			return a, nil
