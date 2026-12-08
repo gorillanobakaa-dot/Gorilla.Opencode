@@ -44,10 +44,11 @@ type CommandHelpDialog interface {
 	FocusCommand(name string)
 }
 
-// row is either a group heading or a command.
+// row is either a group heading, a command, or a non-command help item (key / automatic behavior).
 type commandHelpRow struct {
 	heading string
 	cmd     *commands.Command
+	item    *commands.HelpItem
 }
 
 type commandHelpCmp struct {
@@ -158,10 +159,33 @@ func (m *commandHelpCmp) rebuild() {
 		m.rows = append(m.rows, commandHelpRow{heading: string(g)})
 		m.rows = append(m.rows, group...)
 	}
+
+	matchItem := func(it *commands.HelpItem) bool {
+		if needle == "" {
+			return true
+		}
+		hay := strings.ToLower(it.Label + " " + it.Setting + " " + it.Summary + " " + it.Detail)
+		return strings.Contains(hay, needle)
+	}
+	appendItems := func(heading commands.Group, items []commands.HelpItem) {
+		var group []commandHelpRow
+		for i := range items {
+			it := &items[i]
+			if matchItem(it) {
+				group = append(group, commandHelpRow{item: it})
+			}
+		}
+		if len(group) > 0 {
+			m.rows = append(m.rows, commandHelpRow{heading: string(heading)})
+			m.rows = append(m.rows, group...)
+		}
+	}
+	appendItems(commands.GroupKeys, commands.Keys)
+	appendItems(commands.GroupAuto, commands.AutomaticBehaviors)
 }
 
 func (m *commandHelpCmp) selectable(i int) bool {
-	return i >= 0 && i < len(m.rows) && m.rows[i].cmd != nil
+	return i >= 0 && i < len(m.rows) && (m.rows[i].cmd != nil || m.rows[i].item != nil)
 }
 
 // hasAnyCommand distinguishes "the filter matched nothing" from "the first
@@ -336,14 +360,23 @@ func (m *commandHelpCmp) detailBlock(w int) []string {
 		allowed = maxDetailLines
 	}
 
-	c := m.rows[m.selectedIdx].cmd
 	out := []string{""}
 	allowed-- // the blank spacer
-	if len(c.Aliases) > 0 && allowed > 1 {
-		out = append(out, "also: /"+strings.Join(c.Aliases, "  /"))
-		allowed--
+	var detailText string
+	if c := m.rows[m.selectedIdx].cmd; c != nil {
+		if len(c.Aliases) > 0 && allowed > 1 {
+			out = append(out, "also: /"+strings.Join(c.Aliases, "  /"))
+			allowed--
+		}
+		detailText = c.Detail
+	} else if it := m.rows[m.selectedIdx].item; it != nil {
+		if it.Setting != "" && allowed > 1 {
+			out = append(out, "setting: "+it.Setting)
+			allowed--
+		}
+		detailText = it.Detail
 	}
-	wrapped := wrapText(c.Detail, w)
+	wrapped := wrapText(detailText, w)
 	if len(wrapped) > allowed {
 		wrapped = wrapped[:allowed]
 	}
@@ -647,7 +680,7 @@ func (m *commandHelpCmp) renderAt(listRows int, withDetail, withSubtitle bool) s
 	}
 	for _, l := range detail {
 		st := base.Foreground(t.Text())
-		if strings.HasPrefix(l, "also: ") {
+		if strings.HasPrefix(l, "also: ") || strings.HasPrefix(l, "setting: ") {
 			st = base.Foreground(t.TextMuted())
 		}
 		b = append(b, line(l, st))
@@ -734,9 +767,16 @@ func (m *commandHelpCmp) renderCell(i, cw int, base lipgloss.Style, t theme.Them
 		return base.Bold(true).Foreground(t.Text()).
 			Width(cw).MaxWidth(cw).Render(truncateToWidth(r.heading, cw))
 	}
-	name := "/" + r.cmd.Name
-	if r.cmd.Args != "" {
-		name += " " + r.cmd.Args
+	var name, summary string
+	if r.cmd != nil {
+		name = "/" + r.cmd.Name
+		if r.cmd.Args != "" {
+			name += " " + r.cmd.Args
+		}
+		summary = r.cmd.Summary
+	} else if r.item != nil {
+		name = r.item.Label
+		summary = r.item.Summary
 	}
 	// TRUNCATED, not wrapped. lipgloss's Width() wraps anything longer, so a
 	// command with a long Args used more than one SCREEN line while listCapacity
@@ -751,7 +791,7 @@ func (m *commandHelpCmp) renderCell(i, cw int, base lipgloss.Style, t theme.Them
 	if m.columns() > 1 {
 		nameW = 17
 	}
-	row := "  " + padRight(name, nameW) + r.cmd.Summary
+	row := "  " + padRight(name, nameW) + summary
 	return rowStyle(base, t, i == m.selectedIdx).
 		Width(cw).MaxWidth(cw).Render(truncateToWidth(row, cw))
 }
