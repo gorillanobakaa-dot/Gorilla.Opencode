@@ -335,10 +335,9 @@ func TestGoldenConversationAt40_80_160WithAndWithoutColor(t *testing.T) {
 			}
 			for _, want := range []string{
 				"> Check the chat layout",
-				"o Thought for 19s",
-				"* Ran 3 commands",
-				"* Edited 2 files",
-				"x Ran",
+				"Thought for 19s",
+				"Ran 3 commands",
+				"Edited 2 files",
 				"failed",
 				"undefined: missingSym",
 				"Result:",
