@@ -24,7 +24,7 @@ func TestOrder12a_MaybeCompactMidTurnReturnsUserRoleHistory(t *testing.T) {
 		summarizeProvider: prov,
 		tools:             nil,
 	}
-	bigText := strings.Repeat("word ", 600)
+	bigText := strings.Repeat("word ", 1200)
 	hist := []message.Message{
 		{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: "Fix the bug in foo.go"}}},
 		{Role: message.Assistant, Parts: []message.ContentPart{message.TextContent{Text: bigText}}},
