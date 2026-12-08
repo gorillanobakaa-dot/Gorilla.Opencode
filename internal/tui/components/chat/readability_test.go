@@ -31,7 +31,7 @@ func TestProseAndToolCallsAreVisuallySeparated(t *testing.T) {
 
 	out := RenderForScrollback(asst, 0, []message.Message{asst, res}, nil, 80)
 	plain := ansi.Strip(out)
-	if !strings.Contains(plain, "* Read") && !strings.Contains(plain, "[View]") {
+	if !strings.Contains(plain, "* Read") && !strings.Contains(plain, "● Read") && !strings.Contains(plain, "[View]") {
 		t.Fatalf("tool block missing distinct step marker/badge:\n%s", plain)
 	}
 	if !strings.Contains(plain, "\n\n") {

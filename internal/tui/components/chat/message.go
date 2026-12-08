@@ -391,7 +391,11 @@ func renderAssistantMessage(
 		if len(toolCalls) > 0 {
 			toolBlock = renderToolSteps(toolCalls, allMessages, width)
 			if content == "" && finished && finishData.Reason == message.FinishReasonToolUse && isFirstToolTurnInQuestion(msgIndex, allMessages) {
-				pete := lipgloss.NewStyle().Foreground(t.TextMuted()).Render("  Gorilla is analyzing this... with science... Pete Holmes stylez.")
+				peteText := "  Gorilla is analyzing this... with science... Pete Holmes stylez."
+				if width > 0 && lipgloss.Width(peteText) > width {
+					peteText = ansi.Truncate(peteText, width, "...")
+				}
+				pete := lipgloss.NewStyle().Foreground(t.TextMuted()).Render(peteText)
 				toolBlock = pete + "\n" + toolBlock
 			}
 		}

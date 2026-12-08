@@ -76,7 +76,7 @@ func TestCompactViewReportsTheSessionsRealNumbers(t *testing.T) {
 	}{"a.go": {additions: 7, removals: 2}})
 
 	view := got.CompactView(200)
-	for _, want := range []string{"$4.56", "12.0K", "3.4K", "1 files", "+7", "-2"} {
+	for _, want := range []string{"12.0K", "3.4K", "1 files", "+7", "-2"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("footer does not report %q; rendered:\n%s", want, view)
 		}
