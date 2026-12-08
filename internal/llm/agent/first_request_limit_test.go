@@ -1,0 +1,152 @@
+package agent
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/message"
+)
+
+// firstRequestMaxTokens is the single ceiling for the real first-turn wire
+// request (system prompt + always-sent tool schemas + "yo", default switches).
+// Set to measured + 3% after Order 17 Part 1, and lowered after each subsequent
+// reduction part.
+const firstRequestMaxTokens = 8500
+
+type toolWireSize struct {
+	Name   string
+	Bytes  int
+	Tokens int
+}
+
+type firstRequestBreakdown struct {
+	TotalBytes    int
+	TotalTokens   int
+	PromptBytes   int
+	PromptTokens  int
+	ToolsBytes    int
+	ToolsTokens   int
+	PerTool       []toolWireSize
+}
+
+func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstRequestBreakdown {
+	t.Helper()
+	isolateConfigDir(t)
+	restoreLoadoutComponents(t)
+	prevLoaded := mcpLoaded
+	mcpLoaded = true
+	t.Cleanup(func() { mcpLoaded = prevLoaded })
+
+	config.ResetLoadout()
+	all := CoderAgentTools(nil, nil, nil, nil, nil)
+	const sid = "order17-first-request-limit"
+	tools.ForgetSession(sid)
+	t.Cleanup(func() { tools.ForgetSession(sid) })
+
+	visible := tools.VisibleTools(all, sid, true)
+	wireTools := withAdvertisedShell(visible)
+	wireTools = append(wireTools, extraTools...)
+	sysPrompt := prompt.GetAgentPrompt(config.AgentCoder, "")
+	msgs := []message.Message{
+		{
+			Role:  message.User,
+			Parts: []message.ContentPart{message.TextContent{Text: "yo"}},
+		},
+	}
+
+	payload, err := provider.MarshalChatGPTRequest("gpt-6-luna", sysPrompt, msgs, wireTools)
+	if err != nil {
+		t.Fatalf("MarshalChatGPTRequest: %v", err)
+	}
+
+	perTool := make([]toolWireSize, 0, len(wireTools))
+	toolsBytes := 0
+	for _, tl := range wireTools {
+		single, err := provider.MarshalChatGPTRequest("gpt-6-luna", "", nil, []tools.BaseTool{tl})
+		if err != nil {
+			t.Fatalf("MarshalChatGPTRequest(%s): %v", tl.Info().Name, err)
+		}
+		// Measure just the tool object bytes via JSON round-trip.
+		var envelope struct {
+			Tools []json.RawMessage `json:"tools"`
+		}
+		if err := json.Unmarshal(single, &envelope); err != nil || len(envelope.Tools) != 1 {
+			t.Fatalf("extract tool bytes for %s: err=%v len=%d", tl.Info().Name, err, len(envelope.Tools))
+		}
+		b := len(envelope.Tools[0])
+		toolsBytes += b
+		perTool = append(perTool, toolWireSize{
+			Name:   tl.Info().Name,
+			Bytes:  b,
+			Tokens: (b + 3) / 4,
+		})
+	}
+	sort.Slice(perTool, func(i, j int) bool {
+		if perTool[i].Bytes != perTool[j].Bytes {
+			return perTool[i].Bytes > perTool[j].Bytes
+		}
+		return perTool[i].Name < perTool[j].Name
+	})
+
+	return firstRequestBreakdown{
+		TotalBytes:   len(payload),
+		TotalTokens:  (len(payload) + 3) / 4,
+		PromptBytes:  len(sysPrompt),
+		PromptTokens: (len(sysPrompt) + 3) / 4,
+		ToolsBytes:   toolsBytes,
+		ToolsTokens:  (toolsBytes + 3) / 4,
+		PerTool:      perTool,
+	}
+}
+
+func checkFirstRequestLimit(b firstRequestBreakdown, limit int) error {
+	if b.TotalTokens <= limit {
+		return nil
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "first request exceeds limit: %d tokens > %d max (%d bytes total; system_prompt=%d tokens/%d bytes, tools=%d tokens/%d bytes)\n",
+		b.TotalTokens, limit, b.TotalBytes, b.PromptTokens, b.PromptBytes, b.ToolsTokens, b.ToolsBytes)
+	sb.WriteString("Per-tool wire schema size:\n")
+	for _, tl := range b.PerTool {
+		fmt.Fprintf(&sb, "  %-20s %5d tokens (%6d bytes)\n", tl.Name, tl.Tokens, tl.Bytes)
+	}
+	return fmt.Errorf("%s", sb.String())
+}
+
+// TestOrder17_Part2_FirstRequestWithinLimit builds the real first-turn request
+// with default switches using the program's own request builder and fails if it
+// exceeds firstRequestMaxTokens, listing each tool's size in the failure text.
+func TestOrder17_Part2_FirstRequestWithinLimit(t *testing.T) {
+	b := measureFirstRequest(t)
+	t.Logf("first request: %d tokens (%d bytes) | prompt=%d tokens | tools=%d tokens (%d tools)",
+		b.TotalTokens, b.TotalBytes, b.PromptTokens, b.ToolsTokens, len(b.PerTool))
+	for _, tl := range b.PerTool {
+		t.Logf("  %-20s %5d tokens (%6d bytes)", tl.Name, tl.Tokens, tl.Bytes)
+	}
+	if err := checkFirstRequestLimit(b, firstRequestMaxTokens); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestOrder17_Part2_FirstRequestLimitCanFail proves that the growth guard fails
+// and reports per-tool sizes when the request exceeds the limit.
+func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
+	b := measureFirstRequest(t)
+	err := checkFirstRequestLimit(b, b.TotalTokens-1)
+	if err == nil {
+		t.Fatalf("expected checkFirstRequestLimit to fail when limit (%d) < total (%d)", b.TotalTokens-1, b.TotalTokens)
+	}
+	msg := err.Error()
+	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "bash", "edit", "view"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("failure text missing %q:\n%s", want, msg)
+		}
+	}
+}
