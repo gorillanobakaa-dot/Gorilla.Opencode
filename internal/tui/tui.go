@@ -1292,6 +1292,17 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if errors.As(payload.Error, &stuck) && !a.showInfoPage {
 				return a, tea.Batch(util.ReportError(payload.Error), a.sitrepCommand())
 			}
+			// Order 14d / 15f: when the error is already recorded on the
+			// assistant message (FinishReasonError), the conversation shows it
+			// once; avoid repeating the full error text a second and third time
+			// in a notice and the status bar.
+			if a.scrollback && payload.Message.FinishPart() != nil && payload.Message.FinishPart().Reason == message.FinishReasonError {
+				errLower := strings.ToLower(payload.Error.Error())
+				if strings.Contains(errLower, "401") || strings.Contains(errLower, "unauthorized") || strings.Contains(errLower, "sign-in") {
+					return a, util.ReportWarn("Sign-in expired — run /login or /model to switch provider.")
+				}
+				return a, nil
+			}
 			return a, util.ReportError(payload.Error)
 		}
 
