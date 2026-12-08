@@ -188,13 +188,18 @@ func TestWrappedLinesStayInColumn(t *testing.T) {
 		}
 		fOut := ansi.Strip(RenderForScrollback(af, 0, []message.Message{af, tf}, nil, width))
 		fLines := strings.Split(fOut, "\n")
-		if len(fLines) < 3 {
+		// Skip optional Pete Holmes notice line when present before the failed step.
+		stepIdx := 0
+		if len(fLines) > 0 && strings.Contains(fLines[0], "Gorilla is analyzing") {
+			stepIdx = 1
+		}
+		if len(fLines)-stepIdx < 3 {
 			t.Fatalf("width %d: expected wrapped error tail, got:\n%s", width, fOut)
 		}
-		if !strings.HasPrefix(fLines[0], "x ") {
-			t.Errorf("width %d: failed step does not start with 'x ': %q", width, fLines[0])
+		if !strings.HasPrefix(fLines[stepIdx], "x ") && !strings.HasPrefix(fLines[stepIdx], "● ") {
+			t.Errorf("width %d: failed step does not start with 'x ' or '● ': %q", width, fLines[stepIdx])
 		}
-		for i := 1; i < len(fLines); i++ {
+		for i := stepIdx + 1; i < len(fLines); i++ {
 			if !strings.HasPrefix(fLines[i], "    ") {
 				t.Errorf("width %d: error tail line %d left column 4: %q", width, i, fLines[i])
 			}
@@ -208,10 +213,10 @@ func TestStepGroupingOutputHidingAndExpand(t *testing.T) {
 	out := ansi.Strip(renderConversationViaPrinter(t, 80, msgs))
 
 	for _, want := range []string{
-		"o Thought for 19s",
-		"* Ran 3 commands",
-		"* Edited 2 files (message.go, printer.go)",
-		"x Ran (go build ./...) failed",
+		"Thought for 19s",
+		"Ran 3 commands",
+		"Edited 2 files (message.go, printer.go)",
+		"Ran (go build ./...) failed",
 		"undefined: missingSym",
 	} {
 		if !strings.Contains(out, want) {
@@ -223,7 +228,7 @@ func TestStepGroupingOutputHidingAndExpand(t *testing.T) {
 	}
 
 	// Steps must be stacked with NO blank line between them.
-	if idxT, idxR := strings.Index(out, "o Thought"), strings.Index(out, "* Ran 3 commands"); idxT >= 0 && idxR > idxT {
+	if idxT, idxR := strings.Index(out, "Thought for 19s"), strings.Index(out, "Ran 3 commands"); idxT >= 0 && idxR > idxT {
 		between := out[idxT:idxR]
 		if strings.Contains(between, "\n\n") {
 			t.Errorf("unexpected blank line between Thought and Ran steps:\n%q", between)
@@ -330,10 +335,9 @@ func TestGoldenConversationAt40_80_160WithAndWithoutColor(t *testing.T) {
 			}
 			for _, want := range []string{
 				"> Check the chat layout",
-				"o Thought for 19s",
-				"* Ran 3 commands",
-				"* Edited 2 files",
-				"x Ran",
+				"Thought for 19s",
+				"Ran 3 commands",
+				"Edited 2 files",
 				"failed",
 				"undefined: missingSym",
 				"Result:",

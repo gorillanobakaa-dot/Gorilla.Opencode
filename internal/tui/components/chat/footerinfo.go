@@ -40,7 +40,11 @@ type FooterInfo interface {
 // footerInfoRows is how many rows CompactView may occupy. Asserted by a test
 // rather than trusted: the footer's total height is what keeps the inline
 // renderer's arithmetic valid.
-const footerInfoRows = 2
+//
+// GORILLA (2026-12-08): 1 row — model, folder, context and cost are already
+// shown in the status bar below, so repeating them here named each twice in
+// three lines.
+const footerInfoRows = 1
 
 // separator between fields on a line. A middle dot rather than a pipe because it
 // reads as a gap instead of a border, and the footer already has enough furniture.
@@ -67,13 +71,7 @@ func (m *sidebarCmp) CompactView(width int) string {
 
 	name := lipgloss.NewStyle().Foreground(t.TextMuted()).
 		Render("Gorilla OpenCode " + version.Version)
-	first := joinWithTrailer(base, width, name,
-		pair("model", m.modelName()),
-		pair("in", m.folderName()),
-		pair("context", m.contextSummary()),
-		pair("spent", fmt.Sprintf("$%.2f", m.session.Cost)),
-	)
-	second := join(base, width,
+	line := joinWithTrailer(base, width, name,
 		pair("tokens", fmt.Sprintf("%s in / %s out",
 			formatTokens(m.session.PromptTokens), formatTokens(m.session.CompletionTokens))),
 		pair("mcp", m.mcpSummary()),
@@ -82,10 +80,8 @@ func (m *sidebarCmp) CompactView(width int) string {
 	)
 
 	lines := make([]string, 0, footerInfoRows)
-	for _, l := range []string{first, second} {
-		if strings.TrimSpace(l) != "" {
-			lines = append(lines, l)
-		}
+	if strings.TrimSpace(line) != "" {
+		lines = append(lines, line)
 	}
 	if len(lines) == 0 {
 		return ""

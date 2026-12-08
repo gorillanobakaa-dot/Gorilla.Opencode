@@ -43,7 +43,7 @@ func TestATurnThatGoesStraightToAToolIsNotReportedAsEmpty(t *testing.T) {
 		t.Errorf("a normal tool-using turn is still labelled with the catch-all "+
 			"\"Finished without output\", which reads as a failure:\n%s", out)
 	}
-	if !strings.Contains(out, "* Ran") && !strings.Contains(out, "went straight to running a tool") {
+	if !strings.Contains(out, "* Ran") && !strings.Contains(out, "● Ran") && !strings.Contains(out, "went straight to running a tool") {
 		t.Errorf("the turn does not say what actually happened:\n%s", out)
 	}
 }

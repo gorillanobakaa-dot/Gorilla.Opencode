@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -671,6 +672,108 @@ func (m *messagesCmp) workingLabel(task string, elapsed time.Duration) string {
 	return task + suffix
 }
 
+// activeToolAction returns the current running tool's "<verb>: <detail>" label
+// (e.g. "running: go test ./...", "reading: layout.go") when an assistant
+// message has a tool call without a response yet.
+func activeToolAction(messages []message.Message) string {
+	for i := len(messages) - 1; i >= 0; i-- {
+		msg := messages[i]
+		if msg.Role != message.Assistant {
+			continue
+		}
+		calls := msg.ToolCalls()
+		for j := len(calls) - 1; j >= 0; j-- {
+			tc := calls[j]
+			if findToolResponse(tc.ID, messages) != nil {
+				continue
+			}
+			verb := liveToolVerb(tc.Name)
+			det := toolStepDetail(tc)
+			if det != "" {
+				return verb + ": " + det
+			}
+			return verb
+		}
+		break
+	}
+	return ""
+}
+
+func liveToolVerb(name string) string {
+	spec := toolStepSpec(name)
+	switch spec.verb {
+	case "Ran":
+		return "running"
+	case "Read":
+		return "reading"
+	case "Edited":
+		return "editing"
+	case "Wrote":
+		return "writing"
+	case "Searched":
+		return "searching"
+	case "Fetched":
+		return "fetching"
+	default:
+		return strings.ToLower(spec.verb)
+	}
+}
+
+// formatLiveGorillaLine builds the single in-place working line (order 10):
+//
+//	🦍 Gorilla is analyzing this... with science... | running: go test ./... | 21s
+//	🦍 Gorilla is thinking... (hard job) | 8s
+//
+// When maxWidth is too narrow, the action is shortened first, then the gorilla
+// message; the elapsed time is always visible and the line never wraps.
+func formatLiveGorillaLine(task, action string, elapsed time.Duration, maxWidth int) string {
+	secs := int(elapsed.Seconds())
+	timePart := fmt.Sprintf("%ds", secs)
+
+	var msgPart string
+	if action != "" {
+		msgPart = "🦍 Gorilla is analyzing this... with science..."
+	} else if task == "Thinking..." {
+		msgPart = "🦍 Gorilla is thinking... (hard job)"
+	} else {
+		msgPart = "🦍 Gorilla is analyzing this... with science..."
+		if task != "" {
+			action = strings.TrimSuffix(strings.ToLower(task), "...")
+		}
+	}
+
+	build := func(m, a string) string {
+		if a != "" {
+			return m + " | " + a + " | " + timePart
+		}
+		return m + " | " + timePart
+	}
+
+	line := build(msgPart, action)
+	if maxWidth <= 0 || lipgloss.Width(line) <= maxWidth {
+		return line
+	}
+	// Shorten action first.
+	if action != "" {
+		overhead := lipgloss.Width(msgPart) + len(" | ") + len(" | ") + lipgloss.Width(timePart)
+		if avail := maxWidth - overhead; avail >= 4 {
+			return build(msgPart, ansi.Truncate(action, avail, "..."))
+		}
+		// Drop action if it cannot fit at all.
+		action = ""
+		line = build(msgPart, "")
+		if lipgloss.Width(line) <= maxWidth {
+			return line
+		}
+	}
+	// Shorten message next, keeping timePart always visible.
+	overhead := len(" | ") + lipgloss.Width(timePart)
+	if avail := maxWidth - overhead; avail >= 4 {
+		return ansi.Truncate(msgPart, avail, "...") + " | " + timePart
+	}
+	return ansi.Truncate(timePart, maxWidth, "")
+}
+
 func (m *messagesCmp) working() string {
 	text := ""
 	if m.IsAgentWorking() && len(m.messages) > 0 {
@@ -678,6 +781,17 @@ func (m *messagesCmp) working() string {
 		baseStyle := styles.BaseStyle()
 
 		task := m.taskLabel_()
+		if isCompactLayout() {
+			action := activeToolAction(m.messages)
+			line := formatLiveGorillaLine(task, action, m.elapsedInPhase(), m.width)
+			if line != "" {
+				return baseStyle.
+					MaxWidth(m.width).
+					Foreground(t.Primary()).
+					Bold(true).
+					Render(line)
+			}
+		}
 		// GORILLA OVERRIDE: show how long this step has been quiet, and once it
 		// crosses the measured cold-start threshold, say so in words. Silence on
 		// a shared endpoint is usually a model warming up, not a crash — the

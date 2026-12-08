@@ -112,13 +112,20 @@ func TestTimestampToggleChangesWhatIsRendered(t *testing.T) {
 	stamp := time.Unix(at, 0).Format("15:04:05")
 
 	withExtra(t, "extras-timestamps-show", true)
-	on := renderUserMessage(userMsg("hello", at), false, 60, 0).content
+	asst := message.Message{
+		ID: "a1", Role: message.Assistant, CreatedAt: at,
+		Parts: []message.ContentPart{
+			message.TextContent{Text: "hello"},
+			message.Finish{Reason: message.FinishReasonEndTurn, Time: at + 1},
+		},
+	}
+	on := RenderForScrollback(asst, 0, []message.Message{asst}, nil, 80)
 	if !strings.Contains(on, stamp) {
 		t.Errorf("the time %q is absent with timestamps ON:\n%s", stamp, on)
 	}
 
 	withExtra(t, "extras-timestamps-show", false)
-	off := renderUserMessage(userMsg("hello", at), false, 60, 0).content
+	off := RenderForScrollback(asst, 0, []message.Message{asst}, nil, 80)
 	if strings.Contains(off, stamp) {
 		t.Errorf("the time is still shown with timestamps OFF:\n%s", off)
 	}

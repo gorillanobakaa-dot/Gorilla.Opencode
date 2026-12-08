@@ -55,7 +55,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			IndentToken: stringPtr(lipgloss.NewStyle().Foreground(t.TextMuted()).Render(VLine + " ")),
 		},
 		List: ansi.StyleList{
-			LevelIndent: defaultMargin,
+			LevelIndent: 2,
 			StyleBlock: ansi.StyleBlock{
 				IndentToken: stringPtr(BaseStyle().Render(" ")),
 				StylePrimitive: ansi.StylePrimitive{
@@ -72,44 +72,38 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 		},
 		H1: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "# ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		H2: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "## ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		H3: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "### ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		H4: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "#### ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		H5: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "##### ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		H6: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
-				Prefix: "###### ",
-				Color:  stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:   boolPtr(true),
+				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
+				Bold:  boolPtr(true),
 			},
 		},
 		Strikethrough: ansi.StylePrimitive{
