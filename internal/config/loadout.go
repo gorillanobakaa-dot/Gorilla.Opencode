@@ -183,7 +183,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// still overwrites this at startup with a measured value.
 	{"prompt.env", "Environment info", "agent won't be told your cwd, OS, top-level files, or short git status", 150, true, false},
 	{"prompt.lsp", "LSP info", "agent won't be told which language servers are active", 100, true, false},
-	{"prompt.global_rules", "Global user rules", "agent won't read your personal global rules file before project instructions", 0, true, false},
+	{"prompt.global_rules", "Global user rules", "agent won't read your personal global rules file before project instructions", 50, true, false},
 	// GORILLA OVERRIDE (2026-08-19): five hints that REPLACE WRONG INSTINCTS
 	// rather than add capability — adb backup has been dead since Android 12
 	// and fails silently, yt-dlp downloads the whole video unless told not to,
@@ -510,6 +510,8 @@ var lowBandwidthKeep = map[string]string{
 	"prompt.env": "cheap since the shallow project_summary change (~130 measured " +
 		"tokens) and MORE useful on a remote link, not less: knowing the cwd, OS and " +
 		"git state prevents a wasted round trip, which is the expensive thing here.",
+	"prompt.global_rules": "the user's own global rules apply on every connection " +
+		"and cost 0 tokens when the file is absent.",
 }
 
 const loadoutFileName = "loadout.json"
