@@ -1344,7 +1344,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				cmds = append(cmds, util.ReportWarn(fmt.Sprintf("%d%% of this session's input was the old conversation re-sent. Run /compact or start a new session to cut cost.", int(100*sel.ResentShare()))))
 			}
 			usable := agent.UsableWindow(model)
-			limit := config.AutoCompactLimit(usable)
+			limit := config.AutoCompactLimit(int64(usable))
 			if limit > 0 && tokens >= limit && config.Get().AutoCompact {
 				cmds = append(cmds, util.CmdHandler(startCompactSessionMsg{}))
 			}

@@ -278,7 +278,7 @@ func (a *agent) maybeCompactMidTurn(
 		return msgHistory, false, false
 	}
 	usable := UsableWindow(prov.Model())
-	limit := config.AutoCompactLimit(usable)
+	limit := config.AutoCompactLimit(int64(usable))
 	if limit <= 0 {
 		return msgHistory, false, false
 	}
