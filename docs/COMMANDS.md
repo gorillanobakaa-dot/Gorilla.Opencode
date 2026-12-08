@@ -18,6 +18,8 @@ cost before they start. Everything else is local.
 |---|---|
 | `/clear` · `/new` | Start a fresh conversation. |
 | `/plain` · `/copyable` | Switch to the interface you can select and copy. |
+| `/expand [N]` · `/step` `/show-step` | Show the full output of a finished step. |
+| `/fullview [on|off]` · `/verbose` | Switch between compact steps and full output. |
 | `/resume` · `/continue` `/handoff` | Pick up work that stopped, or work another model started. |
 | `/sessions` · `/history` | Every past conversation: search, reopen, save, erase. |
 | `/copy` · `/clip` `/selectall` | Copy the whole conversation to the clipboard. |
@@ -77,6 +79,22 @@ It works while the agent is running: the running turn is stopped, anything you q
 **Switch to the interface you can select and copy.**
 
 This interface draws on a screen your terminal keeps no history of, which is one reason the terminal's own Select-All cannot reach it. Plain mode writes ordinary text instead, so you can select, copy and search the whole conversation with your terminal's own keys. It has fewer commands. This takes effect next time you start the program — the current screen is already running. Switch back in /settings, or right-click the desktop icon for a one-off.
+
+### `/expand [N]`
+
+*Also: `/step`, `/show-step`*
+
+**Show the full output of a finished step.**
+
+In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
+
+### `/fullview [on|off]`
+
+*Also: `/verbose`*
+
+**Switch between compact steps and full output.**
+
+Turns the fullView setting on or off and saves your choice. When on, every tool call prints its full output and thinking streams in full, just like the older layout. When off (default), steps are compact one-line summaries and /expand shows any step in full.
 
 ### `/resume`
 

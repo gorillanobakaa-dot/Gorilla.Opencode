@@ -69,6 +69,15 @@ type Session struct {
 	// "<- tool (ERROR)" with no indication of WHICH tool failed. Same defect that
 	// showed up in the export renderer when it was run against real data.
 	toolNames map[string]string
+	// lastSteps records finished tool results in order so /expand can print any
+	// step's full output in plain mode.
+	lastSteps []plainStep
+}
+
+type plainStep struct {
+	name   string
+	status string
+	body   string
 }
 
 func New(a *app.App, in io.Reader, out io.Writer) *Session {
@@ -398,9 +407,13 @@ func (s *Session) toolResults(m message.Message) {
 			name = "unknown tool"
 		}
 		fmt.Fprintf(s.out, "\n%s<- %s (%s)\n", s.stamp(), name, tools.ResultStatus(name, tr.Content, tr.IsError))
+		status := tools.ResultStatus(name, tr.Content, tr.IsError)
+		s.lastSteps = append(s.lastSteps, plainStep{name: name, status: status, body: tr.Content})
 		if c := strings.TrimSpace(tr.Content); c != "" {
-			for _, l := range strings.Split(c, "\n") {
-				fmt.Fprintf(s.out, "   %s\n", l)
+			if tr.IsError || config.FullViewEnabled() {
+				for _, l := range strings.Split(c, "\n") {
+					fmt.Fprintf(s.out, "   %s\n", l)
+				}
 			}
 		}
 	}
@@ -488,6 +501,51 @@ func (s *Session) command(ctx context.Context, line string) (stop bool, err erro
 		s.messageCommand(strings.TrimSpace(strings.TrimPrefix(line, fields[0])))
 		return false, nil
 
+	case "expand", "step", "show-step":
+		n := 1
+		if len(fields) > 1 {
+			var parsed int
+			if _, err := fmt.Sscanf(fields[1], "%d", &parsed); err == nil && parsed > 0 {
+				n = parsed
+			}
+		}
+		if len(s.lastSteps) == 0 {
+			fmt.Fprintln(s.out, "No finished tool steps to expand yet.")
+			return false, nil
+		}
+		idx := len(s.lastSteps) - n
+		if idx < 0 {
+			idx = 0
+		}
+		st := s.lastSteps[idx]
+		fmt.Fprintf(s.out, "\n* %s (%s): full output\n", st.name, st.status)
+		for _, l := range strings.Split(strings.TrimRight(st.body, "\n"), "\n") {
+			fmt.Fprintf(s.out, "  %s\n", l)
+		}
+		return false, nil
+
+	case "fullview", "verbose":
+		want := !config.FullViewEnabled()
+		if len(fields) > 1 {
+			arg := strings.ToLower(fields[1])
+			if arg == "on" || arg == "true" || arg == "1" || arg == "full" {
+				want = true
+			} else if arg == "off" || arg == "false" || arg == "0" || arg == "summary" {
+				want = false
+			}
+		} else if name == "verbose" {
+			want = true
+		}
+		if err := config.SetFullView(want); err != nil {
+			return false, err
+		}
+		if want {
+			fmt.Fprintln(s.out, "Full view ON: tool output prints in full.")
+		} else {
+			fmt.Fprintln(s.out, "Full view OFF: succeeded tool output is hidden (/expand shows any step in full).")
+		}
+		return false, nil
+
 	case "model":
 		if m := config.Get().Agents[config.AgentCoder].Model; m != "" {
 			fmt.Fprintf(s.out, "model: %s\n", m)
@@ -520,6 +578,8 @@ copy the whole session. It carries fewer commands than the full interface.
   /extras               what is being shown, and what it costs
   /show <name>          turn one on   (thinking | reasoning | tools | times)
   /hide <name>          turn one off
+  /expand [N]           show the full output of a finished step (default: last)
+  /fullview [on|off]    switch between compact step summaries and full tool output
   /model                which model is in use
   /editor               how to use this program inside Zed or a JetBrains editor
   /helpers              the three kinds of helper, and how to ask for each

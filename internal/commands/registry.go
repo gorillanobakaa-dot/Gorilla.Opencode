@@ -196,6 +196,28 @@ var All = []Command{
 			"a one-off.",
 	},
 	{
+		Name:    "expand",
+		Aliases: []string{"step", "show-step"},
+		Group:   GroupSession,
+		Args:    "[N]",
+		Summary: "Show the full output of a finished step.",
+		Detail: "In the default clean layout, finished tool calls and thinking are " +
+			"summarised on one line so the conversation stays easy to read. Nothing " +
+			"is thrown away: /expand prints the full output of the last step, or " +
+			"/expand 2 for the one before it.",
+	},
+	{
+		Name:    "fullview",
+		Aliases: []string{"verbose"},
+		Group:   GroupSession,
+		Args:    "[on|off]",
+		Summary: "Switch between compact steps and full output.",
+		Detail: "Turns the fullView setting on or off and saves your choice. " +
+			"When on, every tool call prints its full output and thinking streams " +
+			"in full, just like the older layout. When off (default), steps are " +
+			"compact one-line summaries and /expand shows any step in full.",
+	},
+	{
 		Name:    "review",
 		Aliases: []string{"audit", "codereview"},
 		Group:   GroupHelpers,

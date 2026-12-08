@@ -130,6 +130,12 @@ func blockLabel(kind string) string {
 }
 
 func renderMessage(msg string, isUser bool, isFocused bool, width int, info ...string) string {
+	if isCompactLayout() {
+		if isUser {
+			return renderUserCompact(msg, width, info...)
+		}
+		return renderAnswerCompact(msg, width, info...)
+	}
 	kind := "ANSWER"
 	if isUser {
 		kind = "YOU"
@@ -333,6 +339,106 @@ func renderAssistantMessage(
 	// A turn that ends without an answer is exactly when the user most needs to
 	// be told why. Every finish reason now renders, and the empty-content
 	// placeholder names the reason instead of the generic "finished".
+	if isCompactLayout() {
+		var thoughtLine string
+		if config.ExtraEnabled("extras-reasoning-show") && strings.TrimSpace(thinkingContent) != "" {
+			thoughtLine = renderThoughtStep(msg, width)
+		}
+		toolCalls := msg.ToolCalls()
+		if !config.ExtraEnabled("extras-toolcalls-show") {
+			toolCalls = nil
+		}
+		var toolBlock string
+		if len(toolCalls) > 0 {
+			toolBlock = renderToolSteps(toolCalls, allMessages, width)
+		}
+
+		ansContent := content
+		if ansContent == "" && finished {
+			switch finishData.Reason {
+			case message.FinishReasonError:
+				if d := strings.TrimSpace(finishData.Details); d != "" {
+					ansContent = util.NoticeDeco + " *The model returned an error and produced no answer:*" +
+						"\n\n```\n" + d + "\n```\n\n" + util.NoticeDeco
+				} else {
+					ansContent = util.NoticeDeco + " *The model returned an error and produced no answer. " +
+						"If the context percentage in the footer is over 100%, the request " +
+						"was almost certainly rejected for being too large.* " + util.NoticeDeco
+				}
+			case message.FinishReasonMaxTokens:
+				ansContent = "*Stopped at the model's output limit before finishing the answer.*"
+			case message.FinishReasonCanceled:
+				ansContent = "*Canceled: no answer was produced.*"
+			case message.FinishReasonPermissionDenied:
+				ansContent = "*Stopped at a permission question: it was refused, or nobody answered in time. The tool's result says which; nothing after it was run.*"
+			case message.FinishReasonToolUse:
+				// In compact layout the tool step lines directly below report
+				// what happened without adding a filler paragraph.
+				if len(toolCalls) == 0 {
+					ansContent = "*No message: the model went straight to running a tool (below). " +
+						"Gorilla is analyzing this... with science... Pete Holmes stylez.*"
+				}
+			default:
+				ansContent = "*Finished without output*"
+			}
+		}
+
+		// Step-only turn with both thought and tool steps: stack directly with no blank line.
+		if ansContent == "" && thoughtLine != "" && toolBlock != "" {
+			combined := thoughtLine + "\n" + toolBlock
+			messages = append(messages, uiMessage{
+				ID:          msg.ID,
+				messageType: toolMessageType,
+				position:    position,
+				height:      lipgloss.Height(combined),
+				content:     combined,
+			})
+			return messages
+		}
+
+		if thoughtLine != "" {
+			messages = append(messages, uiMessage{
+				ID:          msg.ID + ":thought",
+				messageType: toolMessageType,
+				position:    position,
+				height:      lipgloss.Height(thoughtLine),
+				content:     thoughtLine,
+			})
+			position += lipgloss.Height(thoughtLine) + 1
+		}
+		if ansContent != "" {
+			if isSummary {
+				info = append(info, baseStyle.Width(width-1).Foreground(t.TextMuted()).Render(" (summary)"))
+			}
+			if line := claimWarningLine(msg, msgIndex, allMessages); line != "" {
+				info = append([]string{baseStyle.
+					Width(width - 1).
+					Foreground(t.Error()).
+					Bold(true).
+					Render(" " + line)}, info...)
+			}
+			rendered := renderAnswerCompact(ansContent, width, info...)
+			messages = append(messages, uiMessage{
+				ID:          msg.ID,
+				messageType: assistantMessageType,
+				position:    position,
+				height:      lipgloss.Height(rendered),
+				content:     rendered,
+			})
+			position += lipgloss.Height(rendered) + 1
+		}
+		if toolBlock != "" {
+			messages = append(messages, uiMessage{
+				ID:          msg.ID + ":tools",
+				messageType: toolMessageType,
+				position:    position,
+				height:      lipgloss.Height(toolBlock),
+				content:     toolBlock,
+			})
+		}
+		return messages
+	}
+
 	if content != "" || finished {
 		if content == "" {
 			switch finishData.Reason {

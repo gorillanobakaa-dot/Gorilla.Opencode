@@ -155,6 +155,17 @@ Whether the interface takes over the screen on a scratch buffer your terminal ke
 - **Default:** `OFF`
 - **Takes effect:** next launch
 
+### Show full tool output and reasoning (verbose view)
+
+Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.
+
+- **ON:** every tool call prints its full output and thinking streams line by line, matching the older verbose layout
+- **OFF:** finished tool calls and thinking appear as compact one-line summaries (failures and edit diffs still show details), and /expand prints any step in full
+- **Setting:** `fullView`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
 ### Mouse wheel scrolling
 
 Only does anything when "Draw on a separate screen" is ON. With that off, your terminal already scrolls the conversation with the wheel, and asking for mouse events would take that away for nothing. When it does apply, the cost is easy to miss: the terminal hands the mouse to this program, so click-and-drag stops selecting text unless you hold Shift.
