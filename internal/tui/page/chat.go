@@ -94,9 +94,12 @@ func (p *chatPage) FooterView(maxRows int) string {
 	}
 	prompt := p.editor.View()
 
-	var live, info string
+	var live, tasks, info string
 	if p.messagesFooter != nil {
 		live = p.messagesFooter.FooterView()
+		if tf, ok := p.messagesFooter.(chat.TaskChecklistFooter); ok {
+			tasks = tf.TaskChecklistView()
+		}
 	}
 	if p.sidebarInfo != nil {
 		info = p.sidebarInfo.CompactView(width)
@@ -134,7 +137,7 @@ func (p *chatPage) FooterView(maxRows int) string {
 		info = "\n" + info
 	}
 	return reserveLiveRow(live, shedToFit(maxRows-chat.FooterReservedRows,
-		footerArrangements("", prompt, info)))
+		footerArrangements(tasks, prompt, info)))
 }
 
 // reserveLiveRow puts the working indicator above the rest of the footer,

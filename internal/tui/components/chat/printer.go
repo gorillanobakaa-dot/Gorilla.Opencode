@@ -30,6 +30,12 @@ type ScrollbackFooter interface {
 	FooterView() string
 }
 
+// TaskChecklistFooter is optionally implemented alongside ScrollbackFooter to
+// expose the live task checklist while the agent is working.
+type TaskChecklistFooter interface {
+	TaskChecklistView() string
+}
+
 // FooterReservedRows is the number of rows the footer ALWAYS occupies.
 //
 // GORILLA OVERRIDE: this used to be eight, because the footer carried a
@@ -399,4 +405,21 @@ func (m *messagesCmp) FooterView() string {
 		content = strings.TrimSuffix(strings.Repeat("\n", padding), "\n") + content
 	}
 	return content
+}
+
+// TaskChecklistView returns the live task checklist for the active turn when
+// the agent is working, or "" when idle or when no tool steps exist yet.
+func (m *messagesCmp) TaskChecklistView() string {
+	if !m.IsAgentWorking() || len(m.messages) == 0 {
+		return ""
+	}
+	steps := TaskStepsFromMessages(m.messages)
+	if len(steps) == 0 {
+		return ""
+	}
+	w := m.width
+	if w <= 0 {
+		w = 80
+	}
+	return RenderTaskChecklist(steps, w)
 }

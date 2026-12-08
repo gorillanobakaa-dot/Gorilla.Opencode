@@ -36,6 +36,7 @@ func TestEveryKeyBindingHasHelpText(t *testing.T) {
 
 	fset := token.NewFileSet()
 	found := 0
+	declared := map[string]bool{}
 	for _, rel := range files {
 		af, err := parser.ParseFile(fset, rel, nil, 0)
 		if err != nil {
@@ -85,6 +86,7 @@ func TestEveryKeyBindingHasHelpText(t *testing.T) {
 				t.Errorf("%s:%d: key.WithHelp has empty key or description: %q / %q", rel, pos.Line, helpKey, helpDesc)
 				return true
 			}
+			declared[hk] = true
 			if !documented[hk] {
 				t.Errorf("%s:%d: key binding %q (%s) is not listed in commands.Keys (/help Keys group)", rel, pos.Line, helpKey, helpDesc)
 			}
@@ -93,6 +95,25 @@ func TestEveryKeyBindingHasHelpText(t *testing.T) {
 	}
 	if found < 15 {
 		t.Fatalf("expected at least 15 core key bindings, parsed only %d", found)
+	}
+
+	// Reverse direction (Order 16b): /help must NEVER promise a key that no
+	// real key.NewBinding in the core TUI files actually declares.
+	for _, k := range Keys {
+		if len(k.BindingKeys) == 0 {
+			t.Errorf("commands.Keys entry %q has no BindingKeys", k.Label)
+			continue
+		}
+		matched := false
+		for _, bk := range k.BindingKeys {
+			if declared[strings.ToLower(strings.TrimSpace(bk))] {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			t.Errorf("commands.Keys entry %q (%v) is advertised in /help but no real key.NewBinding in core TUI files handles it", k.Label, k.BindingKeys)
+		}
 	}
 }
 

@@ -54,6 +54,7 @@ type keyMap struct {
 	CycleMode       key.Binding
 	ToggleSelection key.Binding
 	CopyTranscript  key.Binding
+	StepDetails     key.Binding
 }
 
 // ReopenProviderPortal reopens the every-launch provider picker from inside a
@@ -194,6 +195,10 @@ var keys = keyMap{
 		key.WithKeys("ctrl+o"),
 		key.WithHelp("ctrl+o", "model selection"),
 	),
+	StepDetails: key.NewBinding(
+		key.WithKeys("ctrl+g"),
+		key.WithHelp("ctrl+g", "toggle step details"),
+	),
 
 	SwitchTheme: key.NewBinding(
 		key.WithKeys("ctrl+t"),
@@ -311,8 +316,11 @@ type appModel struct {
 	connectDialog     dialog.ConnectDialog
 
 	// GORILLA OVERRIDE: /add-dir and /cd — workspace roots.
-	showAddDirDialog bool
-	showCommandHelp  bool
+	showAddDirDialog   bool
+	showCommandHelp    bool
+	showStepDetails    bool
+	stepDetailsContent string
+	stepDetailsScroll  int
 	// GORILLA OVERRIDE: /export now asks where to write and what to call it.
 	showExportDialog bool
 	// loginURL is the pending sign-in URL, shown as an overlay. GORILLA OVERRIDE.
@@ -2513,6 +2521,23 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.multiArgumentsDialog = args.(dialog.MultiArgumentsDialogCmp)
 			return a, cmd
 		}
+		if a.showStepDetails {
+			switch msg.String() {
+			case "esc", "q", "ctrl+g":
+				a.showStepDetails = false
+			case "up", "k":
+				if a.stepDetailsScroll > 0 {
+					a.stepDetailsScroll--
+				}
+			case "down", "j":
+				a.stepDetailsScroll++
+			case "pgup", "b":
+				a.stepDetailsScroll = max(0, a.stepDetailsScroll-10)
+			case "pgdown", "f":
+				a.stepDetailsScroll += 10
+			}
+			return a, nil
+		}
 
 		switch {
 
@@ -2632,6 +2657,16 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		case key.Matches(msg, keys.CopyTranscript):
 			return a, a.copyTranscript()
+		case key.Matches(msg, keys.StepDetails):
+			if a.showStepDetails {
+				a.showStepDetails = false
+				return a, nil
+			}
+			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog && !a.showModelDialog && !a.showThemeDialog {
+				a.openStepDetails()
+				return a, nil
+			}
+			return a, nil
 		// GORILLA FIX (2026-09-01): Ctrl+Y must not turn mouse tracking ON.
 		//
 		// This pairing was written for the alternate screen. Outside it we
@@ -3392,6 +3427,11 @@ func (a appModel) view() string {
 
 	if a.showCommandHelp {
 		overlay := a.commandHelp.View()
+		appView = a.placeOverlay(overlay, appView)
+	}
+
+	if a.showStepDetails {
+		overlay := a.stepDetailsOverlay()
 		appView = a.placeOverlay(overlay, appView)
 	}
 
