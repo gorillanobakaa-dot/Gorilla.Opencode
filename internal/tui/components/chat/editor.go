@@ -669,6 +669,14 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.ThemeChangedMsg:
 		m.textarea = CreateTextArea(&m.textarea)
 	case dialog.CompletionSelectedMsg:
+		if msg.ReplaceAll {
+			m.textarea.SetValue(msg.CompletionValue)
+			m.frameKnown = false
+			if msg.Submit {
+				return m, m.pressEnter()
+			}
+			return m, nil
+		}
 		existingValue := m.textarea.Value()
 		modifiedValue := strings.Replace(existingValue, msg.SearchString, msg.CompletionValue, 1)
 

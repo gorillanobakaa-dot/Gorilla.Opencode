@@ -1,6 +1,8 @@
 package dialog
 
 import (
+	"strings"
+
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
@@ -14,9 +16,12 @@ import (
 )
 
 type CompletionItem struct {
-	title string
-	Title string
-	Value string
+	title          string
+	Title          string
+	Value          string
+	Muted          bool
+	NeedsArgs      bool
+	ExecuteOnEnter bool
 }
 
 type CompletionItemI interface {
@@ -38,11 +43,15 @@ func (ci *CompletionItem) Render(selected bool, width int) string {
 			Background(styles.PanelBackground()).
 			Foreground(t.Primary()).
 			Bold(true)
+	} else if ci.Muted {
+		itemStyle = itemStyle.Foreground(t.TextMuted())
 	}
 
-	title := itemStyle.Render(
-		ci.GetValue(),
-	)
+	label := ci.DisplayValue()
+	if label == "" {
+		label = ci.GetValue()
+	}
+	title := itemStyle.Render(label)
 
 	return title
 }
@@ -68,6 +77,8 @@ type CompletionProvider interface {
 type CompletionSelectedMsg struct {
 	SearchString    string
 	CompletionValue string
+	ReplaceAll      bool
+	Submit          bool
 }
 
 type CompletionDialogCompleteItemMsg struct {
@@ -80,11 +91,14 @@ type CompletionDialog interface {
 	tea.Model
 	layout.Bindings
 	SetWidth(width int)
+	SetProvider(provider CompletionProvider, allowSpace bool)
+	HasSelection() bool
 }
 
 type completionDialogCmp struct {
 	query                string
 	completionProvider   CompletionProvider
+	allowSpace           bool
 	width                int
 	height               int
 	pseudoSearchTextArea textarea.Model
@@ -109,17 +123,26 @@ func (c *completionDialogCmp) Init() tea.Cmd {
 	return nil
 }
 
-func (c *completionDialogCmp) complete(item CompletionItemI) tea.Cmd {
+func (c *completionDialogCmp) complete(item CompletionItemI, isEnter bool) tea.Cmd {
 	value := c.pseudoSearchTextArea.Value()
 
 	if value == "" {
 		return nil
 	}
 
+	submit := false
+	if isEnter && c.allowSpace {
+		if ci, ok := item.(*CompletionItem); ok && ci.ExecuteOnEnter && !ci.NeedsArgs {
+			submit = true
+		}
+	}
+
 	return tea.Batch(
 		util.CmdHandler(CompletionSelectedMsg{
 			SearchString:    value,
 			CompletionValue: item.GetValue(),
+			ReplaceAll:      c.allowSpace,
+			Submit:          submit,
 		}),
 		c.close(),
 	)
@@ -160,6 +183,12 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 					c.listView.SetItems(items)
 					c.query = query
+					// In slash mode, if the user typed a path (/usr/bin) or
+					// free-form arguments after a space with no fixed choices,
+					// close automatically so completion never gets in the way.
+					if c.allowSpace && len(items) == 0 && (strings.Contains(query, "/") || strings.Contains(query, " ")) {
+						return c, c.close()
+					}
 				}
 
 				u, cmd := c.listView.Update(msg)
@@ -172,13 +201,21 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case key.Matches(msg, completionDialogKeys.Complete):
 				item, i := c.listView.GetSelectedItem()
 				if i == -1 {
+					if c.allowSpace {
+						return c, c.close()
+					}
 					return c, nil
 				}
 
-				cmd := c.complete(item)
+				cmd := c.complete(item, msg.String() == "enter")
 
 				return c, cmd
 			case key.Matches(msg, completionDialogKeys.Cancel):
+				// In slash mode, space transitions into fixed-argument completion
+				// instead of cancelling.
+				if c.allowSpace && msg.String() == " " {
+					return c, tea.Batch(cmds...)
+				}
 				// Only close on backspace when there are no characters left
 				if msg.String() != "backspace" || len(c.pseudoSearchTextArea.Value()) <= 0 {
 					return c, c.close()
@@ -193,6 +230,7 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			c.listView.SetItems(items)
+			c.query = ""
 			c.pseudoSearchTextArea.SetValue(msg.String())
 			return c, c.pseudoSearchTextArea.Focus()
 		}
@@ -234,6 +272,19 @@ func (c *completionDialogCmp) View() string {
 
 func (c *completionDialogCmp) SetWidth(width int) {
 	c.width = width
+}
+
+func (c *completionDialogCmp) SetProvider(provider CompletionProvider, allowSpace bool) {
+	c.completionProvider = provider
+	c.allowSpace = allowSpace
+	c.query = ""
+	c.pseudoSearchTextArea.Reset()
+	c.pseudoSearchTextArea.Blur()
+}
+
+func (c *completionDialogCmp) HasSelection() bool {
+	_, idx := c.listView.GetSelectedItem()
+	return idx >= 0
 }
 
 func (c *completionDialogCmp) BindingKeys() []key.Binding {
