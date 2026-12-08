@@ -71,12 +71,12 @@ How long the AI may think before answering. Only some models support this; on th
 
 ### Permission mode
 
-How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto (the default): nothing is asked; an irreversible command, sudo or an install for the whole computer is refused instead. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
+How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
 
 - **Setting:** `permissions.mode`
 - **Type:** choice
 - **Accepts:** ask / accept-edits / plan / auto
-- **Default:** `auto`
+- **Default:** `ask`
 
 ### Web access without asking
 
@@ -206,7 +206,7 @@ How many helper AIs the main AI may start. Each helper is a whole extra conversa
 - **Setting:** `subagents.max`
 - **Type:** preset
 - **Accepts:** -1=unlimited 100 50 25 12 6 3 1 0=off
-- **Default:** `0`
+- **Default:** `-1`
 
 ## Files and shell
 
@@ -217,7 +217,7 @@ Which shell runs the commands the AI asks for. Change this only if your shell li
 - **Setting:** `shell.path`
 - **Type:** text
 - **Accepts:** text
-- **Default:** `C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe`
+- **Default:** `/bin/bash`
 
 ### Shell flags
 
@@ -255,7 +255,7 @@ Where this program keeps its database and logs. One folder for the whole machine
 - **Setting:** `data.directory`
 - **Type:** text
 - **Accepts:** text
-- **Default:** `~\.gorilla-opencode`
+- **Default:** `~/.gorilla-opencode`
 - **Takes effect:** next launch
 
 ## Appearance

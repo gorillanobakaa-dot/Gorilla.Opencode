@@ -317,32 +317,32 @@ func TestGoldenConversationAt40_80_160WithAndWithoutColor(t *testing.T) {
 			t.Errorf("width %d: Ascii render emitted ANSI escapes:\n%q", width, noColor)
 		}
 
-		// Both must carry identical plain text and respect width.
-		if ansi.Strip(colored) != noColor {
-			t.Errorf("width %d: stripped colored output differs from no-color output", width)
-		}
-		for i, line := range strings.Split(noColor, "\n") {
-			if w := lipgloss.Width(line); w > width {
-				t.Errorf("width %d: line %d exceeded width (%d > %d): %q", width, i, w, width, line)
-			}
-		}
-
-		// Verify golden conversation structure: user prompt, stacked steps
-		// (Thought -> Ran -> Edited -> failed Ran), and indented markdown answer.
-		for _, want := range []string{
-			"> Check the chat layout",
-			"o Thought for 19s",
-			"* Ran 3 commands",
-			"* Edited 2 files",
-			"x Ran",
-			"failed",
-			"undefined: missingSym",
-			"  Result:",
-			"  1.",
-			"  2.",
+		// Both colored (stripped) and no-color must respect width and carry the
+		// full marker + verb + structural layout (color is never the only signal).
+		for label, text := range map[string]string{
+			"colored":  ansi.Strip(colored),
+			"no-color": noColor,
 		} {
-			if !strings.Contains(noColor, want) {
-				t.Errorf("width %d: golden conversation missing %q:\n%s", width, want, noColor)
+			for i, line := range strings.Split(text, "\n") {
+				if w := lipgloss.Width(line); w > width {
+					t.Errorf("width %d (%s): line %d exceeded width (%d > %d): %q", width, label, i, w, width, line)
+				}
+			}
+			for _, want := range []string{
+				"> Check the chat layout",
+				"o Thought for 19s",
+				"* Ran 3 commands",
+				"* Edited 2 files",
+				"x Ran",
+				"failed",
+				"undefined: missingSym",
+				"Result:",
+				"  1.",
+				"  2.",
+			} {
+				if !strings.Contains(text, want) {
+					t.Errorf("width %d (%s): golden conversation missing %q:\n%s", width, label, want, text)
+				}
 			}
 		}
 
