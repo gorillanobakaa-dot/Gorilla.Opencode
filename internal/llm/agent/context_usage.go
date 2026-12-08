@@ -141,9 +141,9 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		now = time.Now()
 	}
 
-	window := UsableWindow(in.Model)
-	if window <= 0 && in.Model.ContextWindow > 0 {
-		window = int(in.Model.ContextWindow)
+	window := int(in.Model.ContextWindow)
+	if window <= 0 {
+		window = UsableWindow(in.Model)
 	}
 	windowKnown := window > 0
 
