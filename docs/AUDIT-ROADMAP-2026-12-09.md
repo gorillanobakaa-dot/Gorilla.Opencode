@@ -3,7 +3,7 @@
 Status: PLAN ONLY. Nothing here was built or tested locally (tests run in GitHub CI, builds only through `fieldkit emerge`).
 Source of the problem list: the owner's 54-line task list (sections 1-10). Evidence below is `file:line` in this repo unless a path says otherwise.
 
-**Screenshots: NOT available.** The original cowork chat could not share them. Items marked "(screenshot)" are taken from the owner's text only. **Owner: please attach the screenshots** (the `/clear` bar duplication, `/context` Details pages, the disconnect) so the TUI items in section 5 can be reproduced exactly.
+**Screenshots: now reviewed.** 19 of 23 files in `C:\Users\gorilla1\Pictures\Screenshots` (2026-12-09) were read by a Haiku reader; 080455, 082241, 082418 and 083011 were refused by the tool router when read and 081542 is an unreadable crop, so those 5 are NOT reviewed (owner: re-send or tell me to run the router command). `100346` is the teleport attempt and was skipped. Findings are in "Screenshot evidence" below.
 
 How the audit was done: economy mode. Two read-only Haiku explorers summarised the 112 KB bug report and the 1.9 MB LM Studio log (summaries in the session notes folder, `audit-artifact-summaries.md`); a third audited Fieldkit. Source evidence was read directly.
 
@@ -15,6 +15,28 @@ The session did not "disconnect" mysteriously. Two separate causes stack:
 
 1. **The client kills local-model requests at ~60 s.** LM Studio log: from 05:32:49 every chat request is cancelled ~60 s after it starts ("Client disconnected. Stopping generation", 8 times), while the model was still processing a 1-5K-token prompt at ~25 tok/s (50-170 s). So the answer was never generated (`content:""`). The 60 s is `ProfileUnconstrained.FirstByte = 60s` (`internal/config/connprofile.go:169`) fed into `ResponseHeaderTimeout` (`internal/llm/provider/httpclient.go:75`, `internal/config/loadout.go:1610-1617`). A loopback model's "first byte" is prompt-processing time, which that profile assumes is near zero.
 2. **The model killed its own host.** Bug report: `Stop-Process -Id 44812 -Force` on the installed `gorilla-opencode.exe` while the session ran inside it; the call "never returned" and a 33-minute silence followed.
+
+## Screenshot evidence (19 of 23 reviewed)
+
+| Time | Screen | What it shows | Maps to |
+|---|---|---|---|
+| 04:02 | /context | 27,489/32,768 tokens; tool lines cut with "..."; red "Refused by the user's before_tool hook ... tests run in GitHub CI" for `go test` | 1.5, 5.5 |
+| 08:09 | /context | **`Post "http://127.0.0.1:1234/v1/chat/completions": net/http: timeout awaiting response headers`** — the exact Go error of the `ResponseHeaderTimeout`, confirming the Key finding (1.1, 1.4, X5); also advice lines/paths truncated | 1.1, 1.4, 5.5 |
+| 08:13-08:16 | Details: System prompt / MCP tools / Program and hook messages | Lists with no explanation; "[OWNER STEER] The user sent this while you worked. Do what it..." cut off | 6.4, 5.5 |
+| 08:18 | Details: Your messages | Several questions truncated with "..." despite free width | 5.5 |
+| 08:21 | Details: Model answers | Raw markdown shown literally (`**What you asked:**`, `**18**`); English answer truncated | 5.5, **new X9** |
+| 08:48 | /arsenal | "This build carries no built-in helpers (a plain developer build)", only a `winget` command | 2.6 |
+| 08:52 | /settings (2-19 of 40) | Long descriptions clipped with "..." at the right edge; bold orange header | 5.2, 5.5, 2.6 |
+| 08:59-09:05 | /find | English heading over a Romanian menu; "Explicatiile de mai jos sunt in engleza" then English help; "1" returns "Calculatorul merge greu" and the menu repeats; "Fa asta acum" prints the process list with no blank line after "O clipa..." | 7.1-7.3, 5.3 |
+| 09:05 | quota block | Unlabelled red-yellow-green bar, "62.00%", English status above a Romanian menu | 6.5, 7.1 |
+| 09:07 | /clear | `> /clear` and the status bar repeated several times: **duplication confirmed** | 5.1, 4.4 |
+| 09:14 | chat | Model answers "Nu inteleg ce doresti sa fac" to input "0"; helper request fails: "Sub-agents are OFF (helper leash is 0, the default Economy mode)" followed by a Romanian reply | 3.1, **new X10** |
+| 09:25 | model picker | List truncated ("... +33"); language list in English names | 7.2 |
+
+New findings from the screenshots:
+- **X9** Model-answer pages show raw markdown instead of rendering it (P2; renderer for the Details page).
+- **X10** The model answers in Romanian to an English UI, and the sub-agent refusal text reaches the user in English while the reply is Romanian: language of the model answer follows the owner's history, not the UI setting (P2, document or add a response-language rule).
+- 5.1 is now **confirmed** (duplicated prompt and status bar after `/clear`); 5.4 (Tool calls overlap) is not in the 19 reviewed files, so it is still a hypothesis.
 
 ## Roadmap table
 
