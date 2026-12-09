@@ -627,6 +627,19 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 		}
 		agentMessage, toolResults, err := a.streamAndHandleEvents(ctx, sessionID, msgHistory)
 		if err != nil {
+			if errors.Is(err, context.Canceled) && ctx.Err() == nil && tookSteer(sessionID) {
+				// GORILLA OVERRIDE (2026-12-09, plan G1.5): the owner steered while
+				// the model was writing. Its partial answer stays in the history,
+				// the steer follows it, and the same turn goes on.
+				agentMessage.AddFinish(message.FinishReasonCanceled)
+				a.messages.Update(context.Background(), agentMessage)
+				msgHistory = append(msgHistory, agentMessage)
+				if toolResults != nil {
+					msgHistory = append(msgHistory, *toolResults)
+				}
+				msgHistory = a.appendQueued(ctx, sessionID, msgHistory)
+				continue
+			}
 			if errors.Is(err, context.Canceled) {
 				agentMessage.AddFinish(message.FinishReasonCanceled)
 				a.messages.Update(context.Background(), agentMessage)
@@ -805,7 +818,13 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
 	wireTools := withAdvertisedShell(sentTools)
 	captureRequest(a.agentName, a.prov().Model(), sessionID, wireHistory, wireTools)
-	eventChan := a.prov().StreamResponse(ctx, wireHistory, wireTools)
+	// GORILLA OVERRIDE (2026-12-09, plan G1.5): the stream has its own cancel so
+	// a steer can stop the answer being written without ending the turn.
+	streamCtx, stopStream := context.WithCancel(ctx)
+	defer stopStream()
+	setRunningStream(sessionID, stopStream)
+	defer finishRunningStream(sessionID)
+	eventChan := a.prov().StreamResponse(streamCtx, wireHistory, wireTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -854,18 +873,19 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 			}
 			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), processErr
 		}
-		if ctx.Err() != nil {
+		if streamCtx.Err() != nil {
 			a.finishMessage(context.Background(), &assistantMsg, message.FinishReasonCanceled)
-			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), ctx.Err()
+			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), context.Canceled
 		}
 	}
+	finishRunningStream(sessionID) // tools run next: a steer now waits for the tool boundary
 	// GORILLA FIX (2026-10-05): a stream that closed WITHOUT saying it was
 	// finished is a failure, not an answer. A provider goroutine that returned
 	// early (a dropped connection, a cancelled retry wait) closed the channel
 	// with neither a completion nor an error; this loop simply ended, and half
 	// a reply, or an empty one, was stored and shown as the model's answer.
 	if assistantMsg.FinishPart() == nil {
-		if ctx.Err() != nil {
+		if streamCtx.Err() != nil {
 			a.finishMessage(context.Background(), &assistantMsg, message.FinishReasonCanceled)
 			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), ctx.Err()
 		}

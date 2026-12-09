@@ -181,3 +181,61 @@ func DropQueued(sessionID string) int {
 func NoteFolderAdded(a Service, sessionID, dir string) bool {
 	return QueueUserMessage(a, sessionID, "The folder "+dir+" was added to the workspace. You can read and write there from now on. Carry on with your current steps.")
 }
+
+// streamSlot is the answer a session's model is writing right now, so a steer
+// can stop it (plan G1.5).
+type streamSlot struct {
+	cancel  context.CancelFunc
+	steered bool
+}
+
+var (
+	streamMu    sync.Mutex
+	streamSlots = map[string]*streamSlot{}
+)
+
+func setRunningStream(sessionID string, cancel context.CancelFunc) {
+	streamMu.Lock()
+	streamSlots[sessionID] = &streamSlot{cancel: cancel}
+	streamMu.Unlock()
+}
+
+// finishRunningStream clears the slot when the answer is complete; a steer
+// sent after that waits for the tool boundary. A slot that a steer already
+// stopped is kept until tookSteer reads it.
+func finishRunningStream(sessionID string) {
+	streamMu.Lock()
+	if s := streamSlots[sessionID]; s != nil && !s.steered {
+		delete(streamSlots, sessionID)
+	}
+	streamMu.Unlock()
+}
+
+// SteerNow delivers queued words straight away (owner, 2026-12-09, qwen.4
+// trial: a steer waited 33 minutes for a tool boundary that a slow local model
+// did not reach). If the model is writing an answer, that answer is stopped and
+// kept, and the next request carries the steer. It returns false when no answer
+// is being written (a tool runs): the steer is then read at the tool boundary.
+func SteerNow(sessionID string) bool {
+	streamMu.Lock()
+	defer streamMu.Unlock()
+	s := streamSlots[sessionID]
+	if s == nil || s.cancel == nil || s.steered {
+		return s != nil && s.steered
+	}
+	s.steered = true
+	s.cancel()
+	return true
+}
+
+// tookSteer says, once, whether a steer stopped the session's answer.
+func tookSteer(sessionID string) bool {
+	streamMu.Lock()
+	defer streamMu.Unlock()
+	s := streamSlots[sessionID]
+	if s == nil || !s.steered {
+		return false
+	}
+	delete(streamSlots, sessionID)
+	return true
+}
