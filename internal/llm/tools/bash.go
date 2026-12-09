@@ -472,6 +472,10 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse(fmt.Sprintf("command '%s' is not allowed", verdict.Banned)), nil
 	}
 
+	if msg := OwnHostKillIn(params.Command, os.Getpid()); msg != "" {
+		return NewTextErrorResponse(msg), nil
+	}
+
 	if msg := bashReadRedirect(params.Command); msg != "" {
 		return NewTextErrorResponse(msg), nil
 	}
