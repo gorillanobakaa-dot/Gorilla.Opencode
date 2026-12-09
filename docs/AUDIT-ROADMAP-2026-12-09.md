@@ -38,6 +38,46 @@ New findings from the screenshots:
 - **X10** The model answers in Romanian to an English UI, and the sub-agent refusal text reaches the user in English while the reply is Romanian: language of the model answer follows the owner's history, not the UI setting (P2, document or add a response-language rule).
 - 5.1 is now **confirmed** (duplicated prompt and status bar after `/clear`); 5.4 (Tool calls overlap) is not in the 19 reviewed files, so it is still a hypothesis.
 
+## Second pass: what the pictures show beyond the first summary (all 20 pasted screenshots read directly)
+
+The first pass used a Haiku reader for the screenshots and missed these. Evidence is from the screenshots the owner pasted.
+
+**Compaction and re-reading (section 1): confirmed with numbers**
+- Compaction error text, verbatim: "failed to summarize: the server took the request and sent nothing back, twice ... (waited 1m0s each time; GORILLA_OPENCODE_FIRST_BYTE_TIMEOUT changes that): Post http://127.0.0.1:1234/v1/chat/completions: net/http: timeout awaiting response headers" (05:36:50 and 05:42:39). The 60 s `FirstByte` of the Unconstrained profile (`connprofile.go:169`) is proven. The message names the env var but not the real cause: a local model reading a long prompt is not "idle and starting up", so the "shared endpoints" hint is wrong for localhost.
+- Status bar: "first word 17m18s, 4.3 tok/s, 414 tokens". The exported report (read directly) lists first words of 16m25s for 42 tokens, 13m56s for 129 tokens, 8m39s for 66 tokens. The wait is prompt re-reading, not generation.
+- Quota block: "96% of this session's input (562.6K of 585.1K tokens) was the conversation sent again"; status bar "Context: 23.9K, Cost: $0.00 (96% re-sent)". The program measures the re-send but only warns ("Run /compact or start a new session", 05:08:45); it does not act, and `/compact` itself fails (above). **Fix:** when the re-sent share is high and the server shows no prefix cache, trim old tool results before the next request (cheap, no model call); make `/compact` work on local models (1.1).
+- /context at 04:02: window 32,768, auto-summary at 27,852 (83.9% used). At 08:09: window 65,536, auto-summary at 55,705. The line beside it says "autoCompactMaxTokens=150,000 in config.json", larger than either window and meaningless to the reader. "Space kept for the answer: 8,192 (25%)" holds a quarter of a 32K window back. **Fix:** show the effective threshold, explain the reserve, clamp the reserve on small windows.
+- Cost of the plan file: three `edit` calls on `master.plan.md` cost 987 + 945 + 945 output tokens and the `write` 642: about 3,500 tokens at 4.3 tok/s is roughly 13 minutes of generation spent rewriting the same file. **Fix:** prompt rule and `edit` guidance: append to a plan file with one small edit per step.
+- Wasted search: 36 of 42 tool calls in "Details: Tool calls" are `files {"action":"list", path: C:\Users\gorilla1...}` and `find` over the whole home directory; one `find` result is 2,866 tokens, the biggest item in the session. The task named one file. **Fix:** refuse or cap `files list`/`find` on a home or drive root (ask for a narrower path), cap results (existing output-cap rule, `full=true` for more), and add "start from the file the user named" to the small-model prompt.
+
+**Chat rendering (section 5)**
+- The `files` tool is labelled "Edited" in the transcript, with raw JSON as the title: `Edited ({"action":"list","path":"C:\\Users\\gorilla1\\Desktop\\qw...)`, `Edited 2 files ({"action":"list"...}, +1)`. A read-only listing shown as a file edit is a real bug in the tool-call label mapping. **Fix:** map `files` actions to Listed/Read/Searched with only the path; test per tool.
+- Toast wall: each message is wrapped in a gorilla/warning emoji frame and they pile up: "Agent is working. esc cancels it. These work now: ..." appears 3 times (04:16:42, 04:17:40, 04:36:28), plus "The standing mode is already auto ... Shift+Tab cycles" and "Queued (1): the agent gets it at its next step". Each compaction error is a 3-line red block, shown twice. **Fix:** one-line toasts, no emoji frame, merge identical toasts into a count, cap the stack, put errors in a dismissible block.
+- The whole status bar has a solid red background ("AUTO - approving without asking"), which reads as a permanent alarm. **Fix:** red only for a real error.
+- "Details: Tool calls" and "Details: Tool results": the dialog is taller than the terminal, so its header is cut off and error text from above sits against the border (confirms 5.4). The Tool-results page uses a different column layout from Tool calls (label, then `~ 2,866 tok Q#3` at the end). **Fix:** compute dialog height from terminal rows and use one column layout for all Details pages.
+- Diffs: side-by-side lines cut mid-comment ("EnsureConsoleFont configures a crisp TrueType monospa...") and "... +3 more lines (/expand to view)" between hunks; no blank line around blocks (confirms 5.3).
+- `/clear` (last picture): after `/clear` the suggestion popup ("/clear Start a fresh conversation. / /purge"), the prompt and the status bar appear **three times** stacked: confirms 5.1/4.4, and shows the popup is not dismissed when the command runs. That run was on GPT-6-Luna (ChatGPT sign-in), so the bug is not specific to the local model.
+- `/find` output is printed **below the status line** of the main program ("tokens 23.5K in ... fieldkit find: say what you want to do"): the child process writes into the same scrollback area as the status bar, so they interleave. **Fix:** run `/find` in an alternate screen or a proper dialog, then restore the status bar.
+
+**/settings**
+- The heading says "10 of 28 differ from the shipped defaults"; the footer says "(2-19 of 40)": two different totals. Names are cut in the name column ("Ask the model to think out ...", "Show tool calls and their r...", "Small-model profile (6 core...") although the screen is wide; descriptions end in "...". Three different settings show the identical OFF text ("it is hidden - but this saves you NOTHING..."), which looks like a copy-paste bug. "Show me the working" is a bold section header with no explanation. **Fix:** one total, a name column as wide as the longest name, wrap descriptions, give each setting its own ON/OFF text, test.
+
+**/find**
+- Gorilla prints an English line ("fieldkit find: say what you want to do ...") above a Romanian Fieldkit menu; the language row reads "Limba (Language): Română". After "Citește cum se folosește", Fieldkit itself says "Explicațiile de mai jos sunt în engleză" and prints English flag descriptions: the card text for `fieldkit size find` has no Romanian version. **Fix:** per-language completeness test for card text, and one language decision made by Gorilla (7.1).
+- "Fă asta acum" prints a process table with no blank line after "O clipă...", and the same card is printed twice in a row.
+
+**/arsenal**
+- Confirmed: "This build carries no built-in helpers (a plain developer build). Release builds do."; tesseract and imagemagick show "installed" but nothing tells the model or the user what to do with them (2.6).
+
+**Quota block**
+- A red-to-green gradient bar is filled to 62% under "62% left, 38% used": the filled end is red, so it reads as nearly empty while the text says the opposite. "You're halfway through your bananas..." with 62% left is not a plain statement. **Fix:** one colour scale (green = plenty) and a plain sentence ("62% of your allowance is left; it resets in 16 days 18 hours").
+
+### F1: default font 22 (owner decision, replaces the 20 job)
+- What: `defaultWinSize` 18 to **22** in `internal/tui/consolefont_windows.go:23`, the two doc comments that say "18 by default", and `consolefont_windows_test.go` (expected default and the out-of-range comment; the override test uses a value that is neither the old nor the new default, e.g. 24, so it still proves the override). One constant drives Cascadia Mono, Cascadia Code, Consolas and Lucida Console (`preferredWindowsFontSize()`).
+- Build only through `fieldkit emerge`; do not copy `gorilla-opencode-new.exe` over the installed program by hand (X2). The 20-point exe on the Desktop is reference only.
+- Check: CI runs `TestWindowsFontPreferencesRespectDefaultsAndEnv`. On screen, check that the `/context` dialog and the diff view still fit at 22; the cut-off dialogs above get worse at a larger font, so 5.4 should land first or together. Priority P1.
+- The uncommitted 20-point edits sit in the main checkout, which belongs to Zero; replace them with the 22 change in a worktree PR instead of committing them.
+
 ## Roadmap table
 
 | # | Problem | Root cause (evidence) | Fix | Test | Pri |
@@ -105,7 +145,7 @@ Details in the Fieldkit section below; the Gorilla side is `internal/tui/find.go
 ### 9/10 Process
 
 - Roadmap requested: this file. Haiku-only reading was used for the two big artifacts.
-- `master.plan.md` (Desktop) is the font-size job (default 18 → 20). Note it conflicts with the parked owner idea I-53 ("Cascadia Mono 18 is good; keep it"): the working tree already has uncommitted edits to `internal/tui/consolefont_windows.go` and its test. Decide before anything is committed. Leftovers on the Desktop: `verify-hash.ps1`, `gorilla-opencode-new.exe`, and the installed binary was replaced by hand.
+- Font: owner decision (2026-12-09, in chat): the 20-point test binary already exists (`C:\Users\gorilla1\Desktop\qwen.4 trial\gorilla-opencode-new.exe`, built by Qwen) and works; the next try is **22** for readability. This supersedes parked idea I-53 (keep 18). See F1.
 
 ## Extra problems found during the audit
 
@@ -134,7 +174,7 @@ Details in the Fieldkit section below; the Gorilla side is `internal/tui/find.go
 
 1. Please attach the original screenshots (the `/clear` bar duplication, the `/context` Details pages, the disconnect). Without them 5.1 and 5.4 are hypotheses.
 2. Windows display language and env (`FIELDKIT_LANG`, `LANG`) on the machine where `/find` showed Romanian: is it Romanian there?
-3. Font size: keep 18 (parked idea I-53) or use 20 (`master.plan.md`)? The working tree currently holds the 20-edit uncommitted.
+3. Font size: decided by the owner, 22 (see F1).
 4. Local model context size and the model's loaded `n_ctx` (not printed in the LM Studio log) so 1.1 can size the summary chunks.
 
 ## Suggested order
