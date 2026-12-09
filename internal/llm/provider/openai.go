@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -783,6 +784,9 @@ func (o *openaiClient) shouldRetry(attempts int, err error, contentEmitted bool)
 		// down: a limit is only a limit if nothing above it multiplies it. So the
 		// first-byte timeout gets exactly one retry — enough to ride out a real
 		// dropout, not enough to sit on a dead model.
+		if isFirstByteTimeout(err) && attempts > 1 && o.isLocalServer() {
+			return false, 0, localFirstByteError(err)
+		}
 		if isFirstByteTimeout(err) && attempts > 1 {
 			// The wording matters and the first version of it was wrong. It said
 			// the model "is not actually being served". Measured 40 minutes
@@ -1000,4 +1004,25 @@ func WithReasoningEffort(effort string) OpenAIOption {
 		}
 		options.reasoningEffort = defaultReasoningEffort
 	}
+}
+
+// isLocalServer: the base URL points at this computer or the local network
+// (LM Studio, llama.cpp, Ollama), where the header wait is prompt reading.
+func (o *openaiClient) isLocalServer() bool {
+	u, err := url.Parse(o.options.baseURL)
+	return err == nil && o.options.baseURL != "" && isLocalModelHost(u.Hostname())
+}
+
+// localFirstByteError (plan G1.3, qwen.4 trial): the shared-endpoint advice
+// ("idle and has to start up") is wrong for a model on this computer, and the
+// trial showed it while the real cause was prompt reading. Say what happened
+// and what changes it.
+func localFirstByteError(err error) error {
+	return fmt.Errorf(
+		"the model server on this computer or network did not start answering within %s, twice. "+
+			"A local model sends nothing until it has read the whole prompt, and a long conversation "+
+			"on a laptop can take many minutes to read. Shorten the conversation with /compact or /clear, "+
+			"load the model with a smaller context, or wait longer with "+
+			"GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT (for example 60m): %w",
+		config.LocalFirstByteTimeout(), err)
 }
