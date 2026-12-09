@@ -61,3 +61,23 @@ func streamSummary(ctx context.Context, p summaryStreamer, msgs []message.Messag
 	}
 	return &out, nil
 }
+
+// summaryNonStreaming is the blocking call kept as a fallback.
+type summaryNonStreaming interface {
+	SendMessages(ctx context.Context, messages []message.Message, tools []tools.BaseTool) (*provider.ProviderResponse, error)
+}
+
+// summaryRequest streams the summary (plan G1.2: the stall timer instead of
+// the header wait) and falls back to one blocking call only when the stream
+// ended with neither text nor an error, which a provider without streaming
+// support does.
+func summaryRequest(ctx context.Context, p interface {
+	summaryStreamer
+	summaryNonStreaming
+}, msgs []message.Message) (*provider.ProviderResponse, error) {
+	resp, err := streamSummary(ctx, p, msgs)
+	if err != nil || strings.TrimSpace(resp.Content) != "" {
+		return resp, err
+	}
+	return p.SendMessages(ctx, msgs, nil)
+}

@@ -398,10 +398,10 @@ func (a *agent) maybeCompactMidTurn(
 	})
 
 	usedProv := sumProv
-	resp, err := usedProv.SendMessages(ctx, msgsWithPrompt, nil)
+	resp, err := summaryRequest(ctx, usedProv, msgsWithPrompt)
 	if err != nil && prov != usedProv {
 		usedProv = prov
-		resp, err = usedProv.SendMessages(ctx, msgsWithPrompt, nil)
+		resp, err = summaryRequest(ctx, usedProv, msgsWithPrompt)
 	}
 	if err != nil {
 		logging.WarnPersist("Mid-turn auto-summary failed (keeping current history): " + err.Error())

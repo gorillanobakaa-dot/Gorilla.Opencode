@@ -54,3 +54,32 @@ func TestStreamSummaryCollectsContentAndFallsBackToThinking(t *testing.T) {
 		t.Fatalf("stream error must be returned, got %v", err)
 	}
 }
+
+type fallbackSummary struct {
+	fakeSummaryStream
+	sent  string
+	calls int
+}
+
+func (f *fallbackSummary) SendMessages(context.Context, []message.Message, []tools.BaseTool) (*provider.ProviderResponse, error) {
+	f.calls++
+	return &provider.ProviderResponse{Content: f.sent}, nil
+}
+
+// The mid-turn summary (plan G1.2) streams first and uses the blocking call
+// only when the stream gave nothing.
+func TestSummaryRequestStreamsFirstAndFallsBackOnlyWhenEmpty(t *testing.T) {
+	streamed := &fallbackSummary{fakeSummaryStream: fakeSummaryStream{
+		{Type: provider.EventContentDelta, Content: "streamed summary"},
+		{Type: provider.EventComplete, Response: &provider.ProviderResponse{}},
+	}, sent: "blocking summary"}
+	got, err := summaryRequest(context.Background(), streamed, nil)
+	if err != nil || got.Content != "streamed summary" || streamed.calls != 0 {
+		t.Fatalf("stream with text: got %q, err %v, blocking calls %d", got.Content, err, streamed.calls)
+	}
+	empty := &fallbackSummary{sent: "blocking summary"}
+	got, err = summaryRequest(context.Background(), empty, nil)
+	if err != nil || got.Content != "blocking summary" || empty.calls != 1 {
+		t.Fatalf("empty stream: got %q, err %v, blocking calls %d", got.Content, err, empty.calls)
+	}
+}
