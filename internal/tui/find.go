@@ -48,11 +48,26 @@ func findCommand(typed string) tea.Cmd {
 	if err != nil {
 		return util.ReportWarn("/find needs Fieldkit, and it is not on this computer.")
 	}
-	return tea.Exec(findExec{cmd: exec.Command(path, findArgs(typed)...)}, func(err error) tea.Msg {
+	cmd := exec.Command(path, findArgs(typed)...)
+	cmd.Env = findEnv(os.Environ())
+	return tea.Exec(findExec{cmd: cmd}, func(err error) tea.Msg {
 		// 3 is Fieldkit's "something was found to fix", not a failure.
 		if exit, ok := err.(*exec.ExitError); err == nil || (ok && exit.ExitCode() == 3) {
 			return nil
 		}
 		return util.InfoMsg{Type: util.InfoTypeError, Msg: "Find stopped: " + err.Error()}
 	})
+}
+
+// findEnv: Gorilla OpenCode speaks English, so Find opens in English unless the
+// person chose another language there (Fieldkit keeps that choice) or set
+// FIELDKIT_LANG. GORILLA (2026-12-09, qwen.4 trial, plan G3.1): /find opened in
+// Romanian on an English computer and the owner could not tell why.
+func findEnv(env []string) []string {
+	for _, kv := range env {
+		if strings.HasPrefix(kv, "FIELDKIT_LANG_DEFAULT=") {
+			return env
+		}
+	}
+	return append(env, "FIELDKIT_LANG_DEFAULT=en")
 }
