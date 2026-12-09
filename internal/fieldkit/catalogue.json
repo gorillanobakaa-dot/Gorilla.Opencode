@@ -1,10 +1,73 @@
 {
  "schema": 2,
- "fieldkit_commit": "5acbdb4c",
+ "fieldkit_commit": "63ab94f2",
+ "harnesses": [
+  {
+   "id": "academic",
+   "title": "Study and career",
+   "tools": 51
+  },
+  {
+   "id": "devices",
+   "title": "Two computers as one (cable, files, sessions and programs on the other computer)",
+   "tools": 31
+  },
+  {
+   "id": "fieldkit",
+   "title": "Fieldkit itself (sessions, rules, builds, the harness)",
+   "tools": 260
+  },
+  {
+   "id": "files",
+   "title": "Files, sizes, search and the recycle bin",
+   "tools": 30
+  },
+  {
+   "id": "firefox",
+   "title": "Firefox (builds, patches, profiles)",
+   "tools": 9
+  },
+  {
+   "id": "github",
+   "title": "GitHub (push, pull requests, CI, releases, branches)",
+   "tools": 24
+  },
+  {
+   "id": "gorilla-opencode",
+   "title": "Gorilla OpenCode",
+   "tools": 7
+  },
+  {
+   "id": "media",
+   "title": "Pictures, sound and video",
+   "tools": 14
+  },
+  {
+   "id": "models",
+   "title": "AI models on this computer",
+   "tools": 9
+  },
+  {
+   "id": "network",
+   "title": "Network (Wi-Fi, cable, hotspot, TV, peers)",
+   "tools": 20
+  },
+  {
+   "id": "thermal",
+   "title": "Heat, fans and power",
+   "tools": 23
+  },
+  {
+   "id": "windows",
+   "title": "Windows (services and maintenance, settings, right-click tools, the knowledge base)",
+   "tools": 27
+  }
+ ],
  "tools": [
   {
    "id": "academic-accessed",
    "title": "Stamp a web source with today's date (once), in the profile's style and language",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -22,6 +85,7 @@
   {
    "id": "academic-brief",
    "title": "Read the assignment brief: type, word count, module, learning outcomes, AI rules and hidden AI instructions",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -39,6 +103,7 @@
   {
    "id": "academic-build",
    "title": "A finished Word document, slide deck or poster from the draft, in the country's layout",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -64,6 +129,7 @@
   {
    "id": "academic-check",
    "title": "Every pre-submission check in order, one verdict and the first fix; the work delivered only when it passes",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -85,6 +151,7 @@
   {
    "id": "academic-countries",
    "title": "The seven countries a student can study in, and what each sets (style, page, plagiarism tool)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -93,6 +160,7 @@
   {
    "id": "academic-dashes",
    "title": "Long dashes in the work, where the country counts them against the student",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -106,6 +174,7 @@
   {
    "id": "academic-date",
    "title": "The submission date the brief or a deadline note states (a suggestion: setup still asks the dates)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -119,6 +188,7 @@
   {
    "id": "academic-extract",
    "title": "Read every study file in the assignment folder into the searchable library",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -132,6 +202,7 @@
   {
    "id": "academic-finish",
    "title": "A Word file written by hand: Student ID header, page numbers, page size, language, no author name",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -145,6 +216,7 @@
   {
    "id": "academic-init",
    "title": "Start a student's profile (asks the name and country when they are missing)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -186,6 +258,7 @@
   {
    "id": "academic-language",
    "title": "Sentences in the wrong language, and British/American spelling",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -207,6 +280,7 @@
   {
    "id": "academic-local",
    "title": "Assignments in OneDrive/Dropbox/Google Drive copied onto this computer, proven, the cloud copy renamed (never deleted)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -220,6 +294,7 @@
   {
    "id": "academic-menu",
    "title": "The numbered menu for a person at the keyboard (English or Romanian); an agent runs the commands instead",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -228,6 +303,7 @@
   {
    "id": "academic-next",
    "title": "Days left to the deadline or upload, and the student's one next step",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -241,6 +317,7 @@
   {
    "id": "academic-plagiarism",
    "title": "Runs of words copied from the study sources, quoted or not, before the upload",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -258,6 +335,7 @@
   {
    "id": "academic-portfolio",
    "title": "A portfolio draft (.md) as a finished Word document in the student's layout",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -275,6 +353,7 @@
   {
    "id": "academic-preflight",
    "title": "The academic tools proven by building real files and measuring them: PREFLIGHT OK or which rule broke",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -283,6 +362,7 @@
   {
    "id": "academic-record",
    "title": "The student's marks and what markers keep saying (each fault with the marker's own sentence)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -304,6 +384,7 @@
   {
    "id": "academic-refs",
    "title": "Citations against the reference list: missing, unused, duplicates, order, quotations without a page",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -317,6 +398,7 @@
   {
    "id": "academic-search",
    "title": "Find words or a quoted phrase in the study materials, with the page or slide to cite",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -338,6 +420,7 @@
   {
    "id": "academic-setup",
    "title": "Set up an assignment folder: asks the deadline and the upload date, then writes the checklist, skeleton and template",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -375,6 +458,7 @@
   {
    "id": "academic-shortcut",
    "title": "A Fieldkit Academic shortcut on the desktop and in the Start menu that opens the menu (only its own removed)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -392,6 +476,7 @@
   {
    "id": "academic-structure",
    "title": "The sections a document type asks for, present or missing (headings in any of six languages)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -409,6 +494,7 @@
   {
    "id": "academic-style",
    "title": "Reference entries and citations in the shape the referencing style asks for",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -426,6 +512,7 @@
   {
    "id": "academic-template",
    "title": "A Word/PowerPoint template of a document type, headings in the work language",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -447,6 +534,7 @@
   {
    "id": "academic-types",
    "title": "The 32 academic document types, or one type's sections and word shares",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -460,6 +548,7 @@
   {
    "id": "academic-words",
    "title": "Assessed word count (no title, references or appendices) against a target +/-10%",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -477,6 +566,7 @@
   {
    "id": "accept",
    "title": "Everyday-jobs acceptance suite for Gorilla OpenCode: see, delete, move a file, tail, find, grep, unzip, JSON, download, image convert, OCR, probe a video, run through gorilla-opencode -p with any model; the judge reads the disk, a false claim is a MISS, a missing program is SKIP; pass/miss per model and OS",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -502,6 +592,7 @@
   {
    "id": "admit",
    "title": "One machine-wide gate for heavy jobs (the full suite, mutate, builds, go test): at most N at once on this computer, the rest queue and never ask anyone; a hot CPU is offered one slot fewer",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -539,6 +630,7 @@
   {
    "id": "agent-models",
    "title": "Agent-model guard - Claude Code's Explore subagent kept on Haiku and general-purpose on Sonnet on every computer: ~/.claude/agents/explore.md and general-purpose.md checked byte for byte once at SessionStart (reported, never rewritten by the hook), put back from the template by doctor --install when it is missing, switched to another model, altered or shadowed by a second definition, and an audit of the model every subagent really ran on",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -564,6 +656,7 @@
   {
    "id": "antigravity-bridge",
    "title": "Antigravity Harness: talk to Antigravity coding sessions via `fieldkit antigravity` (sessions, send, stream, listen, station, bind-check); replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "safe",
    "online": true,
@@ -577,6 +670,7 @@
   {
    "id": "antigravity-check",
    "title": "Antigravity Harness: validate an agent config file (hooks.json, mcp_config.json, a plugin folder, skills.json) via `fieldkit antigravity check` with the Rust agy-tools",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -594,6 +688,7 @@
   {
    "id": "antigravity-doors",
    "title": "Antigravity Harness: list every MCP server the Claude, Codex, Gemini and Antigravity configs can start or reach via `fieldkit antigravity doors` (remote URLs, legacy /sse, plain http, missing binaries)",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -611,6 +706,7 @@
   {
    "id": "antigravity-harness",
    "title": "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -628,6 +724,7 @@
   {
    "id": "antigravity-migrate-workflows",
    "title": "Migrate .agent/workflows to .agents/skills with preview, apply, verify and undo; undo moves files aside, nothing is deleted",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -644,7 +741,8 @@
   },
   {
    "id": "antigravity.start-session",
-   "title": "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window",
+   "title": "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window with model, effort, and /goal",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -686,6 +784,10 @@
      "required": false
     },
     {
+     "name": "learned",
+     "required": false
+    },
+    {
      "name": "brief",
      "required": false
     },
@@ -702,6 +804,10 @@
      "required": false
     },
     {
+     "name": "effort",
+     "required": false
+    },
+    {
      "name": "surface",
      "required": false
     },
@@ -714,6 +820,7 @@
   {
    "id": "app",
    "title": "Find and start any program by name on Windows, Linux and macOS - every match with path, version, how found (PATH, running process, App Paths, Uninstall keys, Start Menu shortcuts, Store apps / .desktop files, flatpak, snap / mdfind, application bundles) and whether it runs now; start it detached the way the OS does (CreateProcess/ShellExecute, gtk-launch/gio, open -a), the new PID verified after 3 s; never elevated, ambiguous names listed and never guessed",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -735,6 +842,7 @@
   {
    "id": "appcapture",
    "title": "Capture a desktop app's REAL requests through a local proxy (HTTPS_PROXY + CA bundle, restart by PID), list endpoints, show bodies with tokens redacted - observe the real client before writing any client code",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -752,6 +860,7 @@
   {
    "id": "autoaccept",
    "title": "Auto-accept (I-04) - a unit of work of any kind (a port, a build stage, an essay section) is accepted by the harness itself when every deterministic check passes AND an independent reviewer model on a higher ladder rung than the author says yes; policy switch auto_accept.enabled in fieldkit/lifecycle/autoaccept.yaml; every acceptance journaled with both models, the evidence and a rewind line, listed for the owner's after-the-fact review",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -785,6 +894,7 @@
   {
    "id": "bh-about-pages",
    "title": "Every about: page of a copy of the installed build opened, read and judged; compared with the last other build",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -834,6 +944,7 @@
   {
    "id": "bh-about-registry",
    "title": "Every about: page the source can register (tree and pristine), what the newest build registered, the owner's verdict",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -847,6 +958,7 @@
   {
    "id": "bh-accept",
    "title": "The owner accepts waiting adapted ports in one go (applied, judged by meaning, checkpointed)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -868,6 +980,7 @@
   {
    "id": "bh-api-drift",
    "title": "Upstream API changes (build/api-drift/firefox.yaml) found in the ported C/C++ files; --apply fixes them",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -885,6 +998,7 @@
   {
    "id": "bh-approve",
    "title": "The owner approves the planned steps of a task (nothing runs before this)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -898,6 +1012,7 @@
   {
    "id": "bh-archive-gap",
    "title": "Files the last archived (Linux-built) patch set changed that this port never touched",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -915,6 +1030,7 @@
   {
    "id": "bh-audit",
    "title": "Audit the supervisor from the evidence - vault intact, owner settings untouched, journal hash chain, no answer keys",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -928,6 +1044,7 @@
   {
    "id": "bh-awake",
    "title": "Keep the machine from idle-sleeping until a given process exits",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -941,6 +1058,7 @@
   {
    "id": "bh-binary-patches",
    "title": "Every git binary patch of the set (pictures, icons) in the tree by hash; --apply restores the missing ones",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -958,6 +1076,7 @@
   {
    "id": "bh-brief",
    "title": "One brief in full (brief show ID), or an owner-file-edit brief for a repo file (brief REPO PATH [--do SENTENCE])",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -983,6 +1102,7 @@
   {
    "id": "bh-briefs",
    "title": "Every open decision of a task as a full brief (decisions, deferred steps, owner edits, dispositions, claims)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1000,6 +1120,7 @@
   {
    "id": "bh-build-gate",
    "title": "Before the compile - every step done, final checks passed, no hand edits/skips/answer keys; records the tree",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1017,6 +1138,7 @@
   {
    "id": "bh-build-run",
    "title": "The build loop on Windows - gate, owner's preflight, owner's build stage under watch, known stops fixed, package",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1038,6 +1160,7 @@
   {
    "id": "bh-build-verify",
    "title": "After the compile - tree unchanged since the gate, fresh real artifacts, pinned version, BuildID, about pages",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1051,6 +1174,7 @@
   {
    "id": "bh-calibrate",
    "title": "Every check passes the known-good package and fails a copy broken the way it guards against",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1068,6 +1192,7 @@
   {
    "id": "bh-capture",
    "title": "Network forensics of the built package on Windows and Linux - decrypted requests (mitm), DNS names, packets (admin on Windows; root or sudo -n and tcpdump on Linux)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -1085,6 +1210,7 @@
   {
    "id": "bh-carry",
    "title": "Record that a hand step is already carried by named patches of the set (export-hand then skips it)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1110,6 +1236,7 @@
   {
    "id": "bh-check-change",
    "title": "The check after every source change - recorded, journal chain, UI rules, decisions, export-hand, replay",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1127,6 +1254,7 @@
   {
    "id": "bh-claims",
    "title": "What the public patch set claims, held against the tree and the installed build (writes the audit report)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1156,6 +1284,7 @@
   {
    "id": "bh-clip-check",
    "title": "Is dialog text cut in the installed build? repeated, against stock Firefox of the same version",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -1201,6 +1330,7 @@
   {
    "id": "bh-companions",
    "title": "A compile error naming a missing declaration -> its other half from the archived patch sets (dry-run with git)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1222,6 +1352,7 @@
   {
    "id": "bh-compare",
    "title": "Hold a task's result against a person-made result folder (the answer key), file by file",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1239,6 +1370,7 @@
   {
    "id": "bh-creep",
    "title": "Excision creep - upstream files with new references to symbols Gorilla excised",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1252,6 +1384,7 @@
   {
    "id": "bh-decide",
    "title": "The maintainer records the answer to a brief, in their own words (real terminal only)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1277,6 +1410,7 @@
   {
    "id": "bh-decisions",
    "title": "The maintainer's product decision register checked against the tree and the installed build",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1298,6 +1432,7 @@
   {
    "id": "bh-decode-test",
    "title": "Does the installed browser decode video on the GPU's video engine (D-158-06)? measured, not assumed",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1311,6 +1446,7 @@
   {
    "id": "bh-deferred",
    "title": "Steps parked because what they change is gone upstream - list, explain one, or (owner) drop it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1336,6 +1472,7 @@
   {
    "id": "bh-describe",
    "title": "One step of a task in full words (the current step by default), for messages and window titles",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1353,6 +1490,7 @@
   {
    "id": "bh-drive",
    "title": "Drive a task with a local model - one fresh Gorilla OpenCode run per job, until done or blocked",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -1386,6 +1524,7 @@
   {
    "id": "bh-drop",
    "title": "Drop whole patches from a running port as their author said, files back to pristine, kept patches re-applied",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1411,6 +1550,7 @@
   {
    "id": "bh-export-hand",
    "title": "Hand-edit checkpoints of a task become patches in the owner's patch set (21.PORT.FIXES / 22.EGRESS.LOCKDOWN)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1428,6 +1568,7 @@
   {
    "id": "bh-fluent-check",
    "title": "Fluent (.ftl) strings of the ported tree checked - syntax, orphans, moved and missing messages",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1441,6 +1582,7 @@
   {
    "id": "bh-follow",
    "title": "A window log's milestones as they are written; exits with the run's own exit code (124 at the timeout)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1466,6 +1608,7 @@
   {
    "id": "bh-herald",
    "title": "The spoken herald - say one sentence, or speak up while a run goes on (battery warnings, run finished)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1495,6 +1638,7 @@
   {
    "id": "bh-hidden-pages-doc",
    "title": "The hidden about: pages explained page by page (English public, Romanian private), rendered and checked",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1516,6 +1660,7 @@
   {
    "id": "bh-images",
    "title": "Every picture packaged in the installed build - count, bytes, exact duplicates",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1533,6 +1678,7 @@
   {
    "id": "bh-install",
    "title": "Install a verified build - backup of install and profiles, install, verify, startup caches cleared, icon cache rebuilt",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1558,6 +1704,7 @@
   {
    "id": "bh-latest",
    "title": "The latest STABLE Firefox or kernel release and exactly where its source comes from",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -1571,6 +1718,7 @@
   {
    "id": "bh-leakgate",
    "title": "Run the leak gate on the task's built package - quiet machine, mitm, DNS and packet sensors, judged by policy",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -1604,6 +1752,7 @@
   {
    "id": "bh-leakgate-approve",
    "title": "The owner approves proposed allowlist entries (by id, default every *proposed*) - real terminal only",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1621,6 +1770,7 @@
   {
    "id": "bh-leakgate-baseline",
    "title": "The owner saves the leak-gate baseline from a release PASS (or the first one), with decisions enforced and claims clean",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1634,6 +1784,7 @@
   {
    "id": "bh-leakgate-ci",
    "title": "The Linux leak gate on a GitHub ubuntu runner (kernel with no veth) - pack the context here, run there, record the result here",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "bounded",
    "online": false,
@@ -1655,6 +1806,7 @@
   {
    "id": "bh-leakgate-context",
    "title": "Each host in the install's omni.ja with path:line and context, as disposition evidence",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1688,6 +1840,7 @@
   {
    "id": "bh-leakgate-dispositions",
    "title": "The owner approves the newest proposed dispositions (blanket for approvable ones; KEY names an owner-decision one)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1705,6 +1858,7 @@
   {
    "id": "bh-leakgate-proposal",
    "title": "Reviewers' result rows -> proposed-dispositions-<label>.json (approval null) plus the owner's review document",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1742,6 +1896,7 @@
   {
    "id": "bh-leakgate-propose",
    "title": "Propose allowlist entries from the newest gate run's events (nothing is approved)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1755,6 +1910,7 @@
   {
    "id": "bh-leakgate-rejudge",
    "title": "The same gate evidence judged again by the current judge and allowlist; updates the owner's result if it is that run",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -1776,6 +1932,7 @@
   {
    "id": "bh-leakgate-scope",
    "title": "What changed since the last passed gate, and whether any of it can reach the network (report only)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1793,6 +1950,7 @@
   {
    "id": "bh-leakgate-selftest",
    "title": "Can the leak gate run on this Linux machine (root, ip, nft, ...)? Changes nothing; needs no task",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1801,6 +1959,7 @@
   {
    "id": "bh-leakgate-status",
    "title": "Leak gate progress - runs started and captured, gate verdict, CPU since start",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1826,6 +1985,7 @@
   {
    "id": "bh-leakgate-summary",
    "title": "A gate run scene by scene in plain words, for the release page",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1851,6 +2011,7 @@
   {
    "id": "bh-lessons",
    "title": "Lessons recorded with hand ports that no harness rule covers yet (--all adds the ruled ones)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1868,6 +2029,7 @@
   {
    "id": "bh-lists-refresh",
    "title": "HSTS preload, key-pin and CT log lists from the upstream repository, taken only when pure data and fresher",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -1889,6 +2051,7 @@
   {
    "id": "bh-log",
    "title": "The last 40 journal events of a task",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1902,6 +2065,7 @@
   {
    "id": "bh-loss-audit",
    "title": "Every line every Gorilla patch ever added (git history + patchset-* folders), counted in the ported tree",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -1919,6 +2083,7 @@
   {
    "id": "bh-migrate",
    "title": "Migration control - stages S0-S9, gates, SITREP, intents, intake, consistency, park/unpark tickets, preflight before compile",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -1948,6 +2113,7 @@
   {
    "id": "bh-netbench",
    "title": "Network benches B1-B5 against local servers through an emulated link (headless throwaway copy); or compare two results",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2005,6 +2171,7 @@
   {
    "id": "bh-next",
    "title": "The next job packet of a task (runs the script steps before it, then hands out one model step)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2018,6 +2185,7 @@
   {
    "id": "bh-platform-steps",
    "title": "What to do on THIS operating system for the task, computed from the machine",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2031,6 +2199,7 @@
   {
    "id": "bh-post-install",
    "title": "The proof rows of the installed build - profile, prefs, excised, startup, egress, adblock, leaks, decisions, UI ...",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -2056,6 +2225,7 @@
   {
    "id": "bh-pref-bisect",
    "title": "Which of our graphics pref changes costs dropped frames, by halving (isolated, measured)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2069,6 +2239,7 @@
   {
    "id": "bh-preflight",
    "title": "What must be true before a job starts - stale git locks, disk, fan control, model server (PASS/FAIL rows)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2094,6 +2265,7 @@
   {
    "id": "bh-probe",
    "title": "Ask a throwaway copy of the installed build a question, or try a JS/CSS fix in it, without a build",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2139,6 +2311,7 @@
   {
    "id": "bh-probe-compare",
    "title": "Two saved probe outputs (TOK|... lines) compared - LOST, changed, now-set",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2172,6 +2345,7 @@
   {
    "id": "bh-profile-check",
    "title": "Every profile and which version last ran it, every launcher and the profile it names, the menu cache",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2197,6 +2371,7 @@
   {
    "id": "bh-profile-diff",
    "title": "The same probe on a fresh profile and on a copy of the real profile; exit 3 when they differ",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2226,6 +2401,7 @@
   {
    "id": "bh-profile-fresh",
    "title": "The person's data into a fresh profile, none of the old version's settings; lists user.js settings the build lacks",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2259,6 +2435,7 @@
   {
    "id": "bh-profile-keep",
    "title": "Which profile holds the saved logins and which install opens it; FAIL when the install would open an empty one",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2276,6 +2453,7 @@
   {
    "id": "bh-proposals",
    "title": "The adapted ports waiting for the owner, with why each was adapted",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2289,6 +2467,7 @@
   {
    "id": "bh-rebase-set",
    "title": "Bring the patch set onto the new release - failing patches superseded, 23.REBASE.<major> generated (dry unless write=1)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2306,6 +2485,7 @@
   {
    "id": "bh-record",
    "title": "Record a person's edit as a task step (kind=privacy|port), then check and export it at once (check-change)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2335,6 +2515,7 @@
   {
    "id": "bh-release-check",
    "title": "Is this build releasable? techniques, decisions --strict, replay, claims, post-install, leak gate, release docs",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -2356,6 +2537,7 @@
   {
    "id": "bh-release-cover",
    "title": "The release page names every decision made since the last release and fits GitHub's 125000-character limit",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -2377,6 +2559,7 @@
   {
    "id": "bh-release-page",
    "title": "Assemble RELEASE-BODY.md from a draft folder's PAGE.parts, then hold it to release-cover (every decision named, under GitHub's limit)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -2398,6 +2581,7 @@
   {
    "id": "bh-release-roundtrip",
    "title": "Remove the installed browser, download the published .deb from GitHub, check, install and verify it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -2427,6 +2611,7 @@
   {
    "id": "bh-release-shots",
    "title": "The release page's pictures from the real screen, the installed build in a visible maximised window on a fresh profile (About, app menu, search-mode list, tab menu)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2448,6 +2633,7 @@
   {
    "id": "bh-repair",
    "title": "Repair known port failures in the tree (dangling excision, moved member), each proven with node --check",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2465,6 +2651,7 @@
   {
    "id": "bh-replay",
    "title": "The replay proof - the public patch set on pristine upstream must give exactly the compiled tree",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2478,6 +2665,7 @@
   {
    "id": "bh-report",
    "title": "Recorder report of a whole model run - incidents from the session, journal and MCP logs",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2495,6 +2683,7 @@
   {
    "id": "bh-repro",
    "title": "The binary reproduced - plan (reads only), --run a second build in another folder, --compare packages byte for byte",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2516,6 +2705,7 @@
   {
    "id": "bh-request",
    "title": "A model asks the HARNESS to skip a step (nothing left to port) or retry a blocked check step (I-04); the next `build-harness next` decides it with the deterministic checks and an independent higher-rung reviewer, no owner click",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2541,6 +2731,7 @@
   {
    "id": "bh-rewind",
    "title": "Undo a step that passed but is wrong - working copy reset to the checkpoint before it, later steps pending",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -2558,6 +2749,7 @@
   {
    "id": "bh-satellite",
    "title": "Satellite mode judged on a copy - identity and scripts per level and per kind of site, call sites included",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2583,6 +2775,7 @@
   {
    "id": "bh-search-strip",
    "title": "D-158-13 leftovers (other search engines' icons and wordmarks) in the source; --apply removes them",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2600,6 +2793,7 @@
   {
    "id": "bh-set-proof",
    "title": "Pristine upstream + each platform's selection of the patch set must apply; excluded dependencies named",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2625,6 +2819,7 @@
   {
    "id": "bh-snapshot",
    "title": "Capture the truth of a built tree against the pristine vault copy as a complete patch set (optional --prove)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2650,6 +2845,7 @@
   {
    "id": "bh-start",
    "title": "Plan a Firefox port task for the latest stable release (or a pinned one) and make it the current task",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -2687,6 +2883,7 @@
   {
    "id": "bh-stats",
    "title": "The task journal counted - builds, attempts, stops, hand edits, automation, installs, heat",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2708,6 +2905,7 @@
   {
    "id": "bh-status",
    "title": "A task's step counts, checkpoints and current step",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2721,6 +2919,7 @@
   {
    "id": "bh-stops",
    "title": "Every window run that did not pass, classified - the browser, the check or the machine - and false alarms per check",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2738,6 +2937,7 @@
   {
    "id": "bh-submit",
    "title": "Check the current step's change in the working copy; pass = checkpoint, fail = change put back",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2767,6 +2967,7 @@
   {
    "id": "bh-symptom",
    "title": "The tool already built and proven for a visible problem - the first command for a screenshot or complaint",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2784,6 +2985,7 @@
   {
    "id": "bh-techniques",
    "title": "The ideas behind Gorilla's fixes - does each still hold in this tree?",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2797,6 +2999,7 @@
   {
    "id": "bh-timebombs",
    "title": "Every date compiled into the tree that switches a protection off, judged against a date plus a margin (D-157-42)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2818,6 +3021,7 @@
   {
    "id": "bh-truthbound",
    "title": "Is every change the port made explained by the owner's 155 truth tree or a recorded step?",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2835,6 +3039,7 @@
   {
    "id": "bh-ui-check",
    "title": "Prove what a user sees is readable and works - theme and UI rules, contrast, script errors, empty menus",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2852,6 +3057,7 @@
   {
    "id": "bh-unblock",
    "title": "The owner unblocks a step - retry (fresh attempts), hand (a person ports it) or skip (owner at a real terminal)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2873,6 +3079,7 @@
   {
    "id": "bh-vault",
    "title": "The upstream vault - measure, fetch, verify, restore, restore-files, list untouched release sources",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -2902,6 +3109,7 @@
   {
    "id": "bh-verify",
    "title": "The verifier - what the tree really holds per hunk, false completions, stray edits, missing new files",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2919,6 +3127,7 @@
   {
    "id": "bh-visual",
    "title": "Crisp icons and aligned pages - static rules on the tree, then a headless throwaway copy of the install",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -2948,6 +3157,7 @@
   {
    "id": "bh-watch",
    "title": "Live recorder - every incident of the model session and the task journal as it appears (Ctrl+C to stop)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -2965,6 +3175,7 @@
   {
    "id": "bh-weigh",
    "title": "RAM and CPU per page - the installed build against the same build with a change (or another install)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3006,6 +3217,7 @@
   {
    "id": "bh-whole-files",
    "title": "Every NEW_FILES/REPLACE_FILES file of the patch set against the tree - missing or differing",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3019,6 +3231,7 @@
   {
    "id": "bh-withdraw",
    "title": "Take back one waiting proposal with a reason (moved to proposals/withdrawn, step ends obsolete)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3040,6 +3253,7 @@
   {
    "id": "board",
    "title": "Board rows - every finished session has its row in state/coordination/PLAN.md (plan R3): check counts sessions with a row / all for a day and lists each one without, add writes the row from the session's own transcript (title, id, branch, PRs, cost), no model",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3069,6 +3283,7 @@
   {
    "id": "brace-parity-check",
    "title": "C and C++ delimiter balance ({} () []) before a two-hour compile; comments, strings and preprocessor lines are blanked first; lexical only",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3082,6 +3297,7 @@
   {
    "id": "canary",
    "title": "Prove a CHECK can fail - each check on a planted input it must flag and a clean control it must pass; a second witness reads the artifact",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3103,6 +3319,7 @@
   {
    "id": "capture",
    "title": "Capture of the scripts, commands and procedures an agent makes or runs - on for a lesson (capture on --lesson WHY --for MINUTES) or for a whole build (fieldkit emerge run switches it on and off by itself, then distils), capture off --distill turns what was recorded into candidate tools (script + card + test) or agent-ledger lines with a reason; kept with context, failed attempts linked to their fix, found again by words",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3147,11 +3364,16 @@
   },
   {
    "id": "capture-clean",
-   "title": "Inventory temporary folders and agent session stores, and preview capture scratch and transcript retention",
+   "title": "Inventory temporary folders and agent session stores, preview capture scratch retention, or clean any of the 10 AI app profiles (Claude, Kiro, Gorilla OpenCode, Copilot, Bob, Qwen, Gemini, OpenCode, Antigravity, Codex)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
    "inputs": [
+    {
+     "name": "app",
+     "required": false
+    },
     {
      "name": "age",
      "required": false
@@ -3165,6 +3387,7 @@
   {
    "id": "capture-slate",
    "title": "Show every folder where agents leave scripts (counts, absolute paths) and wipe them to the Recycle Bin",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "confirm",
    "online": false,
@@ -3190,6 +3413,7 @@
   {
    "id": "catchup",
    "title": "Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3203,6 +3427,7 @@
   {
    "id": "ci",
    "title": "Keep per-test CI durations as an artifact and show which durations the shard split uses",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3216,6 +3441,7 @@
   {
    "id": "ciaudit",
    "title": "Audit CI test selection and measure queue, active time and gaps between attempts",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -3245,6 +3471,7 @@
   {
    "id": "clean-slate-audit",
    "title": "One read-only clean-slate audit of the configured scratch folders",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3258,6 +3485,7 @@
   {
    "id": "cmd",
    "title": "A command is checked before it is given - every fieldkit command in a text (a sudoers line, a brief, an inbox command, a doc, a bash -c, a PowerShell line) looked up in the LIVE argparse command tree (fieldkit/core/cmdtree.json, regenerated from every verb's own parser; a stale tree fails CI); exit 3 on an unknown verb or sub-verb with the closest real command (did you mean: fieldkit build-harness leakgate). The same lookup refuses an unknown verb in inbox add, task lint/start and the PreToolUse tool router, and scans docs, rules, skills, cards and generated unit lines in CI",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3279,6 +3507,7 @@
   {
    "id": "code-review",
    "title": "Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3332,6 +3561,7 @@
   {
    "id": "code-review-doctor",
    "title": "Which code analysers are installed for a project's languages, what is missing and how to install it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3345,6 +3575,7 @@
   {
    "id": "compileonce",
    "title": "Pre-compile every Python file in fieldkit/ and kits/ into validated .pyc bytecode ahead of time on Windows and Linux so tools never recompile on the fly on every start; check verifies zero missing, stale or syntax-broken bytecode files",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3366,6 +3597,7 @@
   {
    "id": "core-doctor",
    "title": "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3391,6 +3623,7 @@
   {
    "id": "cost",
    "title": "One daily cost line for the owner - a day's AI dollars on this machine (every agent session-cost measures), the most expensive session with its title and what it did (its Board row, else its first prompt), and both machines' total when the other machine's numbers came over the cable; and the report over a window: both machines per day and per source (Antigravity's Gemini priced too), the owner's real bill beside the API-equivalent",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3432,6 +3665,7 @@
   {
    "id": "cost-firstcall",
    "title": "What a Claude Code session's first call carries on this machine, in tokens, measured by a real headless call (input + cache creation + cache read), the tools, skills and MCP servers it loaded, and with --parts the split by switching MCP, skills and tools off one at a time; the rules files by their size",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3457,6 +3691,7 @@
   {
    "id": "cp1252-stdout-fix",
    "title": "Windows cp1252 UnicodeEncodeError in a Python script: find text-mode open()/read_text()/write_text() calls with no encoding and the missing stdout UTF-8 setting; --apply adds exactly those arguments",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3470,6 +3705,7 @@
   {
    "id": "dual-track-cleanup",
    "title": "Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3487,6 +3723,7 @@
   {
    "id": "dual-track-code-render",
    "title": "Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3532,6 +3769,7 @@
   {
    "id": "dual-track-generator",
    "title": "Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3573,6 +3811,7 @@
   {
    "id": "dual-track-precheck",
    "title": "Rule check of source files or a patch for left-behind defects: no model, no network",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3594,6 +3833,7 @@
   {
    "id": "dual-track-release-prep",
    "title": "Prepare release notes from a changelog or diff file: no model, no network",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3635,6 +3875,7 @@
   {
    "id": "dual-track-release-render",
    "title": "Turn the filled release-note specs into Markdown and check them",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3700,6 +3941,7 @@
   {
    "id": "dual-track-session-prep",
    "title": "Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3733,6 +3975,7 @@
   {
    "id": "dual-track-session-render",
    "title": "Turn the filled session specs into Markdown and check them",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3766,6 +4009,7 @@
   {
    "id": "emerge",
    "title": "Compile jobs like Gentoo's Portage, and better - one recipe per product (Firefox Windows, Firefox Debian, kernel, Gorilla OpenCode, gorilla-size), every stage content-addressed and skipped when its key was built and its outputs verify, offload to the other machine over the cable, test tiers (leak gate once per release), one fix-on-failure model run per attempt and zero on a green run, the inbox past the limit",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3795,6 +4039,7 @@
   {
    "id": "escalate",
    "title": "Cheapest session that passes - a job brief runs as a NEW headless session at low effort, a deterministic check (test command, verifier or ship ci-wait) decides, only a red starts a NEW high-effort session with the failure's last lines, then xhigh on Opus if the spend guard allows; every attempt a ledger line; plus the 1h prompt-cache settings check",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3832,6 +4077,7 @@
   {
    "id": "eta",
    "title": "How long will it take - from a plan, past runs, live progress or a timed trial on the same disk; never a guess",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3857,6 +4103,7 @@
   {
    "id": "evidence-check",
    "title": "Check every claim of a research run: the output contract, cited-but-never-opened, snapshots, quotes",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3882,6 +4129,7 @@
   {
    "id": "evidence-fetch",
    "title": "Fetch pages as evidence: kept by hash with their words, robots.txt obeyed, private addresses refused",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3907,6 +4155,7 @@
   {
    "id": "evidence-import",
    "title": "A research run's findings file as records: one per lane, one per claim (tier or grade, URLs, quote)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3924,6 +4173,7 @@
   {
    "id": "evidence-macho-extract",
    "title": "Mach-O binary (thin or universal): cpu, minimum macOS and loaded dylibs from the header alone; fails when it asks for newer than --max-minos (Mac 10.13 release check)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -3937,6 +4187,7 @@
   {
    "id": "evidence-render",
    "title": "A checked research run as a report (.md, .docx, .pdf): unsupported claims first, every claim with its sources",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -3958,6 +4209,7 @@
   {
    "id": "evidence-search",
    "title": "Search a free scholarly or data API as JSON: OpenAlex, Crossref, Europe PMC, preprints, DOAJ, GDELT, World Bank, HDX, SEC and more",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -3983,6 +4235,7 @@
   {
    "id": "evidence-show",
    "title": "The latest snapshot of a URL: when, status, hash, and where its bytes and words are",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4000,6 +4253,7 @@
   {
    "id": "evidence-sources-check",
    "title": "Check the source registry as data: fields, access classes, grades, addresses",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4013,6 +4267,7 @@
   {
    "id": "evidence-sources-find",
    "title": "Find research sources in the 985-source registry: by words, category, free access and grade, best first",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4042,6 +4297,7 @@
   {
    "id": "evidence-sources-probe",
    "title": "Is each registry source still at its address? Fetches each one (robots.txt obeyed, paced), lists the dead",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -4059,6 +4315,7 @@
   {
    "id": "explain",
    "title": "A written explanation read from a file: no model, no tokens, no variance",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4076,6 +4333,7 @@
   {
    "id": "fieldkit-audio",
    "title": "Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4084,6 +4342,7 @@
   {
    "id": "fieldkit-backup",
    "title": "A complete, dated, verified zip of the Fieldkit folder into the owner's backup folder",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4097,6 +4356,7 @@
   {
    "id": "fieldkit-backup-remind",
    "title": "How old the last backup copy on a USB stick is, and a reminder (aloud at most once a day) when it is due",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4110,6 +4370,7 @@
   {
    "id": "fieldkit-backup-usb",
    "title": "Copy the newest backup to a USB stick and prove it there (never deletes, moves or overwrites anything on the stick)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4127,6 +4388,7 @@
   {
    "id": "fieldkit-cookbook",
    "title": "The project registry and the deterministic project load: load a bounded brief (what the project is, where its cookbook and recipes are, the state, the next command) by project id or by cwd with no file search; list, show, and check every projects/*/project.yaml",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4144,6 +4406,7 @@
   {
    "id": "fieldkit-find",
    "title": "Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4157,6 +4420,7 @@
   {
    "id": "fieldkit-firefox",
    "title": "The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "changes",
    "online": true,
@@ -4174,6 +4438,7 @@
   {
    "id": "fieldkit-firmware-check",
    "title": "A device plugged in that does not work because its firmware is missing (USB Wi-Fi sticks, network cards), built-in kernel drivers included",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4187,6 +4452,7 @@
   {
    "id": "fieldkit-gtk-theme-check",
    "title": "A GTK theme that changes when a window loses focus, is scrambled after a login, or a theme fix that does not show on screen",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4200,6 +4466,7 @@
   {
    "id": "fieldkit-icons-cache",
    "title": "Why the desktop icons are soft - the icon caches, their age and size (read-only; the fix is a person's --apply)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4213,6 +4480,7 @@
   {
    "id": "fieldkit-leftovers",
    "title": "Leftovers on a Linux desktop (removed-not-purged packages, duplicate or dead login launchers, VM helpers on real hardware, dead menu entries and user services), shown first, cleaned on request, undoable",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -4234,6 +4502,7 @@
   {
    "id": "fieldkit-mac",
    "title": "Reach an old Mac over SSH (a MacBook Air 2011 on macOS 10.13 and the like): find it when its address changes, check key, login and alias, read what it is, run a command on it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "changes",
    "online": true,
@@ -4271,6 +4540,7 @@
   {
    "id": "fieldkit-macair",
    "title": "Gorilla for the MacBook Air (old Intel Macs, macOS 10.13): status, preflight of every Mac decision in the source, the 11-inch layout budget, export the patch series, recreate, install on the Mac, verify there by measurement",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "changes",
    "online": true,
@@ -4288,6 +4558,7 @@
   {
    "id": "fk-aliases",
    "title": "fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4309,6 +4580,7 @@
   {
    "id": "friction",
    "title": "Friction audit - everything that can wait on a person, on this computer and on every peer over the cable: desktop session cards nobody started, sessions stopped on a question or not in bypass mode, Remote Control pending actions, a link.yaml that would send a peer's job to the inbox, mandate prerequisites not yet sealed (a UAC prompt or an owner yes), [NEEDS YOU] notes, open owner-inbox items; one line each with the fix",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -4330,6 +4602,7 @@
   {
    "id": "github",
    "title": "Guided, verified GitHub setup for people new to GitHub - profiles (Full Speed Ahead, Long Horizon Tasks, AI Assisted Auditing, Check My Work, First Repository, Team, Public Release, Private Backup, Freeze), plain-words explanations from data, plan (now to wanted), apply with a yes before every change and a read-back after, check against six known mistakes, undo from a snapshot",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -4359,6 +4632,7 @@
   {
    "id": "gorilla-audit",
    "title": "Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -4372,6 +4646,7 @@
   {
    "id": "gorilla-opencode-release-build",
    "title": "Every Gorilla OpenCode release file in one run, on Linux or Windows - exe, Linux binary, tarball, .deb (through xzcheck), .rpm (nfpm where dpkg-deb is missing, compared with the last release's .deb), Mac 10.13 zip on go1.24, SHA256SUMS of exactly the published files and the page's measured file table; optionally from a clean clone of one commit and compared byte for byte with the published files",
+   "harness": "gorilla-opencode",
    "trust": "carded",
    "safety": "changes",
    "online": true,
@@ -4385,6 +4660,7 @@
   {
    "id": "gorilla-size",
    "title": "How big folders are and where the space went, biggest first (every core, read-only, links never followed)",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4418,6 +4694,7 @@
   {
    "id": "gorilla-size-age",
    "title": "Files by age, newest or oldest first - what changed during the build",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4435,6 +4712,7 @@
   {
    "id": "gorilla-size-apply",
    "title": "Carry out a plan written for a large move or recycle, after it was reviewed; refused when the files changed",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4448,6 +4726,7 @@
   {
    "id": "gorilla-size-bench",
    "title": "Two programs, or the calibrated thread count against every core, timed alternately - a verdict or INCONCLUSIVE",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4473,6 +4752,7 @@
   {
    "id": "gorilla-size-compare",
    "title": "Two saved measurements compared - what grew, shrank, appeared or went, optionally as a folder tree",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4494,6 +4774,7 @@
   {
    "id": "gorilla-size-copy",
    "title": "Copy with every byte compared after, journalled for undo; an existing target is refused or kept aside",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4515,6 +4796,7 @@
   {
    "id": "gorilla-size-dupes",
    "title": "The same bytes in more than one place - size, then the first 64 KiB, then the whole file compared by hash",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4532,6 +4814,7 @@
   {
    "id": "gorilla-size-empty",
    "title": "Empty folders and zero-byte files - the leftovers of failed builds",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4545,6 +4828,7 @@
   {
    "id": "gorilla-size-find",
    "title": "Every file or folder matching name, extension, size or age - folder sizes included (fd cannot do that)",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4582,6 +4866,7 @@
   {
    "id": "gorilla-size-free",
    "title": "Free space on every drive with its kind (NVMe, SSD, HDD, removable) - preflight for builds and gates",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4590,6 +4875,7 @@
   {
    "id": "gorilla-size-hash",
    "title": "SHA-256 of files or whole folders, on the CPU's SHA instructions when it has them - proof for releases and vaults",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4603,6 +4889,7 @@
   {
    "id": "gorilla-size-move",
    "title": "Move - a rename on one drive, a verified copy then recycle across drives; journalled, a plan above the threshold",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4624,6 +4911,7 @@
   {
    "id": "gorilla-size-profile",
    "title": "This machine as gorilla-size sees it - CPU, P/E cores, SHA path, the fastest thread count per disk",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4641,6 +4929,7 @@
   {
    "id": "gorilla-size-recycle",
    "title": "To the Recycle Bin / trash, verified in the bin's own records; refused where Windows would destroy instead",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4662,6 +4951,7 @@
   {
    "id": "gorilla-size-reparse",
    "title": "Every junction and symlink with its target, broken ones flagged - never followed",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4675,6 +4965,7 @@
   {
    "id": "gorilla-size-trash",
    "title": "What is in the Recycle Bin / trash (original place, size, date) and putting items back",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4692,6 +4983,7 @@
   {
    "id": "gorilla-size-types",
    "title": "Bytes and file counts by extension - \"is it the .pcapng or the .etl\" in one call",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4713,6 +5005,7 @@
   {
    "id": "gorilla-size-undo",
    "title": "Reverse a journal - copies recycled, moves and recycled items put back - refusing anything that changed since",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4726,6 +5019,7 @@
   {
    "id": "gorilla-size-watch",
    "title": "Re-measure a folder every N seconds and raise an alert when it grows faster than a limit (a build filling the disk)",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4755,6 +5049,7 @@
   {
    "id": "gpudecode",
    "title": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -4768,6 +5063,7 @@
   {
    "id": "handoff",
    "title": "Find a saved coding session by ID, title text, or project and hand its recent work to another provider",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -4837,6 +5133,7 @@
   {
    "id": "handover",
    "title": "Fixes to someone else's tool as a handover - before/after, why, test, proof; checked to apply on their copy",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -4858,6 +5155,7 @@
   {
    "id": "harness-firefox",
    "title": "Gorilla Firefox harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4866,6 +5164,7 @@
   {
    "id": "harness-kernel",
    "title": "Gorilla Debian kernel harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4874,6 +5173,7 @@
   {
    "id": "harness-opencode",
    "title": "Gorilla OpenCode harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4882,7 +5182,8 @@
   {
    "id": "harvest-find",
    "title": "Which of the owner's scripts does this job? Search every script by what it does",
-   "trust": "verified",
+   "harness": "fieldkit",
+   "trust": "carded",
    "safety": "read-only",
    "online": false,
    "inputs": [
@@ -4895,6 +5196,7 @@
   {
    "id": "hdmi-diag",
    "title": "Check the laptop and the TV: about 25 checks, each with what it measured and advice, changing nothing (about a minute)",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -4908,6 +5210,7 @@
   {
    "id": "hdmi-doctor",
    "title": "Does this computer have what the HDMI Harness needs (Python, packages, the helper task)? Installs nothing",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4916,6 +5219,7 @@
   {
    "id": "hdmi-fix",
    "title": "Connect the TV now: activate it in the configured topology; if the driver is stuck (TV seen, 0 modes), restart the GPU driver - the repair the harness exists for. Elevated (Windows asks)",
+   "harness": "network",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -4924,6 +5228,7 @@
   {
    "id": "hdmi-profile-list",
    "title": "The TV's EDID: the best HDMI mode for each profile and every mode with its score (the TV must be active)",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4937,6 +5242,7 @@
   {
    "id": "hdmi-status",
    "title": "Is the TV connected over HDMI right now: on the cable, active as a screen, the helper and the mode (Windows, offline, quick)",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -4945,6 +5251,7 @@
   {
    "id": "hdmi-test-quick",
    "title": "Live HDMI checks H01-H08 (read-only), then the TV back in the configured topology; on a stuck driver that is the same repair as fix. Elevated (Windows asks)",
+   "harness": "network",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -4958,6 +5265,7 @@
   {
    "id": "hdmi-tv-info",
    "title": "Find the Samsung TV on the local network and show its device info (model, power, network)",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -4966,6 +5274,7 @@
   {
    "id": "hdmi-tv-wake",
    "title": "Turn the TV on with a Wake-on-LAN packet",
+   "harness": "network",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -4974,6 +5283,7 @@
   {
    "id": "hdmi-tv-wifi-report",
    "title": "What would stop the TV joining a Wi-Fi network (hidden, WPA3-only, 6 GHz)",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -4987,6 +5297,7 @@
   {
    "id": "heal-round",
    "title": "A self-healing build loop that cannot oscillate - one written hypothesis per round; a round that does not lower the error count is undone, its diff and new files kept in the trash",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5016,6 +5327,7 @@
   {
    "id": "hog",
    "title": "The resource watchdog - RAM and commit charge, idle local models (LM Studio, Ollama) unloaded, leaks, orphaned test runners/listeners/browsers of ended sessions stopped, parents hoarding children (dozens of consoles/shells) reported, pinned CPU, heat, disk; check, act, every 5 minutes on its own, and the one preflight before builds and tests",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5037,6 +5349,7 @@
   {
    "id": "hog-churn",
    "title": "Process churn - how many processes each room-hook event starts (budget: 0, SessionStart 8), who starts new consoles/shells machine-wide with an hourly rate, and a static gate on every process-starting call the room hook can reach",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -5062,6 +5375,7 @@
   {
    "id": "hog-consoles",
    "title": "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -5075,6 +5389,10 @@
      "required": false
     },
     {
+     "name": "flash",
+     "required": false
+    },
+    {
      "name": "json",
      "required": false
     }
@@ -5083,6 +5401,7 @@
   {
    "id": "hookd",
    "title": "Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; \"rust\" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5104,6 +5423,7 @@
   {
    "id": "ideas",
    "title": "Parked ideas - a suggestion made while a job runs is written down (add, list, brief) instead of added to the running plan; only the owner at a terminal accepts (a plan id and a brief for a small PR job), keeps parked or forgets (struck through, never deleted)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5141,6 +5461,7 @@
   {
    "id": "idle-report",
    "title": "Where work was open and nothing acted: the gaps in the last N hours from the room, task and PR timestamps (Windows and Linux)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -5154,6 +5475,7 @@
   {
    "id": "image-accept",
    "title": "Acceptance check that REQUIRES Tesseract and ImageMagick: tesseract reads a generated picture of known text, magick identify and convert run on it; an absent binary fails, a model's vision never counts",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5162,6 +5484,7 @@
   {
    "id": "image-compare",
    "title": "Two pictures: SSIM, PSNR and one picture with A, B and the difference (amplified) side by side",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -5183,6 +5506,7 @@
   {
    "id": "image-doctor",
    "title": "Which picture tools are present (ImageMagick, Tesseract, cwebp, avifenc, mozjpeg cjpeg, oxipng): version, path, and for each missing one the exact install command and source; installs nothing",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5191,6 +5515,7 @@
   {
    "id": "image-ocr",
    "title": "The text in each picture with Tesseract, word boxes in --json",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5208,6 +5533,7 @@
   {
    "id": "image-privacy",
    "title": "Personal text inside pictures: OCR, then the detectors of privacy-scan; --redact writes a copy with those boxes blacked out, never the original; a picture that cannot be read is a finding",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -5233,6 +5559,7 @@
   {
    "id": "image-squash",
    "title": "Compress or convert pictures to WebP, AVIF, JPEG or PNG with the real codecs (ImageMagick when absent): bytes before/after, codec, settings, measured SSIM and PSNR; below the target is refused, the original is never overwritten",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -5266,6 +5593,7 @@
   {
    "id": "install-preflight",
    "title": "Deterministic read-only installer preflight for terminal commands and consuming background services before install or update changes",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5291,6 +5619,7 @@
   {
    "id": "install-ps1",
    "title": "Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, doctor --lean, INSTALLED.txt)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5312,6 +5641,7 @@
   {
    "id": "install-sh",
    "title": "Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights: GitHub's zip with curl (or a browser), a private environment in the folder, the lean set, the doctor, and a list of everything it did; asks before each download or install",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5337,6 +5667,7 @@
   {
    "id": "install-verify",
    "title": "Install, purge or verify a program on this computer, the peer over the cable, or the Mac - binary, .desktop / shortcuts / app bundle, every icon size, caches, registry cleanup on Windows, quarantine on Linux; self-test seeds each break",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5390,6 +5721,7 @@
   {
    "id": "installed",
    "title": "Installed-copy sync - the Fieldkit the `fieldkit` command runs (Fieldkit-installed, a detached worktree) kept level with origin/main: check says PASS or FAIL, sync fast-forwards it (never a dirty tree, never reset or delete), re-runs pip install -e only when pyproject.toml changed, and verifies HEAD = origin/main and that fieldkit loads",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5407,6 +5739,7 @@
   {
    "id": "installer-test",
    "title": "The shipped Windows installer installed and uninstalled for real - silent, no shortcuts, every file checked against the proved zip, the machine left as it was",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5420,6 +5753,7 @@
   {
    "id": "integration",
    "title": "Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5445,6 +5779,7 @@
   {
    "id": "inventory",
    "title": "Count code, tests, config and skills per project folder",
+   "harness": "fieldkit",
    "trust": "verified",
    "safety": "read-only",
    "online": false,
@@ -5462,6 +5797,7 @@
   {
    "id": "keep-both",
    "title": "Resolve git conflict blocks in an append-only file (log, Board table) by keeping ours then theirs; --apply removes the markers; a malformed file or generated registry is refused",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5475,6 +5811,7 @@
   {
    "id": "keeper-tick",
    "title": "Work never waits for a model turn: one deterministic pass (a timer runs it every 5 min while a task, PR or queued brief is open) updates BEHIND PRs, starts one fix job for a red PR and one restart for a dead task, starts queued briefs into free slots, wakes Zero when only a model can decide, and journals each action (Windows and Linux)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5488,6 +5825,7 @@
   {
    "id": "laptop-alerts-say",
    "title": "Hear the three alert sentences an AI assistant's state is spoken with (done, focus, look)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5501,6 +5839,7 @@
   {
    "id": "laptop-cpu",
    "title": "Is the processor locked slow by the firmware (BD PROCHOT)? Measured under load; guard unlocks and proves it",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5514,6 +5853,7 @@
   {
    "id": "laptop-rules",
    "title": "The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5527,6 +5867,7 @@
   {
    "id": "laptop-sound",
    "title": "Low sound on Windows: diagnose (read-only), the safe fix with its undo, the driver listed for the exact chip",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5544,6 +5885,7 @@
   {
    "id": "laptop-video",
    "title": "An NVIDIA card without its Control Panel app (DCH drivers): found; --apply installs it from the Store",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5557,6 +5899,7 @@
   {
    "id": "laptop-volume",
    "title": "The master volume: read it, or set it (and unmute) on Windows and Linux",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5570,6 +5913,7 @@
   {
    "id": "leakgate-runs",
    "title": "Every leak-gate run - verdict, build, size and every file that cites it; only uncited runs are free to remove",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5583,6 +5927,7 @@
   {
    "id": "lifecycle",
    "title": "Install, verify, (upgrade,) uninstall a program and report anything it left behind",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -5600,6 +5945,7 @@
   {
    "id": "linkcheck",
    "title": "A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bound to one address, one allowed peer, idle stop), check PEER (speed, duplex, Energy Efficient Ethernet, RTT p50/p99/jitter/loss, TCP throughput both ways with its own sender, path MTU; one LINK line), status, doctor; Windows + Linux, standard library",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5637,6 +5983,7 @@
   {
    "id": "liveness",
    "title": "Process liveness - every harness long run (goal supervisor, runbook, emerge, pipeline, link job) OK, STALLED or ORPHAN; --act stops the harness's own orphans and overdue steps by PID + creation time; the named failure modes and their checks",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5658,6 +6005,7 @@
   {
    "id": "lmstudio-log",
    "title": "Why a local model is slow - LM Studio's server log per request (prompt tokens, prefill and generation tok/s, n_tokens) and every Vulkan device lost with the fix",
+   "harness": "models",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5683,6 +6031,7 @@
   {
    "id": "longpath",
    "title": "Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5700,6 +6049,7 @@
   {
    "id": "machine",
    "title": "Machine tags - this machine's tag [MODEL-OS] ([VAIO-LNX], [L15-WIN], [AIR-MAC]) made once from the hardware model and the OS by fixed rules and stored in the household registry (never retyped); every device with its tag, OS, link address and last seen; a SessionStart hook line telling a session to title itself with the tag",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5721,6 +6071,7 @@
   {
    "id": "mandate",
    "title": "A project mandate: the owner's ONE approval for a whole project, valid on both computers: keygen (passphrase-protected Ed25519), trust (the other computer pins the public key), approve (every door shown, typed yes, passphrase), verify, allows (allow/ask/deny with the clause), stop, share",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5738,6 +6089,7 @@
   {
    "id": "mandate-doctor",
    "title": "Is the owner-wide mandate working on this computer: in force or not, days left, the owner key here, the key trusted, the other computer's (VAIO's) review key pinned, and every covered repository's pre-push hook - honors the gate, needs none, by design, or NEEDS the gate - plus the expiry warning",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -5751,6 +6103,7 @@
   {
    "id": "mandate-gate",
    "title": "The pre-push gate a repository's hook calls: a push goes without the owner flag ONLY when it came through fieldkit ship push, a mandate in force names the repository, every branch is allowed and fast-forwards under its own name, every tag is new on a commit GitHub has; no deletes, no moved tags",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5764,6 +6117,7 @@
   {
    "id": "mandate-install-hooks",
    "title": "The gate-aware pre-push hook in every covered clone on THIS computer that has a Fieldkit template (fieldkit/mandate/hooks/<repo>/): a preview without --yes; with --yes installed byte for byte, old files kept as *.bak-<date>, then verified by running the hook; --stick DIR writes the templates, their sha256, the clones the other computer must check and a README for the stick",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5781,6 +6135,7 @@
   {
    "id": "mandate-prereqs",
    "title": "Machine prerequisites in the mandate, Android-permissions style - declared with what each changes and costs, each script pinned by sha256, approved ONCE on the approve/renew screen, applied by the harness at a session start (fieldkit mandate start), checked, undone by id",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5798,6 +6153,7 @@
   {
    "id": "mandate-receive",
    "title": "Install a mandate received from the other computer ONLY when its seal verifies against the owner key already pinned here (not stopped, not expired, never an older approval over a newer one); the replaced pair to ~/Agents.Work.Trash; `mandate share` asks the far listener to run it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5815,6 +6171,7 @@
   {
    "id": "mandate-renew",
    "title": "A new period for a mandate: the same approve screen (every door, NOT COVERED, the threat model), one typed yes and the passphrase; only `expires:` changes; the passphrase checked before the file changes and a failed seal puts the old mandate back; a stopped mandate is never renewed",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5830,8 +6187,75 @@
    ]
   },
   {
+   "id": "many",
+   "title": "Run many commands at once in one console without overloading the computer - a list of commands, or one command and many files in as few calls as fit; workers from cores, memory, heat and other jobs, ceilings on processes, consoles and windows, one result per command",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "irreversible",
+   "online": false,
+   "inputs": [
+    {
+     "name": "list",
+     "required": false
+    },
+    {
+     "name": "files",
+     "required": false
+    },
+    {
+     "name": "one",
+     "required": false
+    },
+    {
+     "name": "group",
+     "required": false
+    },
+    {
+     "name": "sequential",
+     "required": false
+    },
+    {
+     "name": "workers",
+     "required": false
+    },
+    {
+     "name": "timeout",
+     "required": false
+    },
+    {
+     "name": "max_procs",
+     "required": false
+    },
+    {
+     "name": "min_free_pct",
+     "required": false
+    },
+    {
+     "name": "out",
+     "required": false
+    },
+    {
+     "name": "cwd",
+     "required": false
+    },
+    {
+     "name": "plan",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    },
+    {
+     "name": "command",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "mcp-eval",
    "title": "Evaluate an MCP server: a model answers the questions of an evaluation XML through the server's tools - the adopted mcp-builder skill's evaluation.py, explicit opt-in (no default endpoint)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -5845,6 +6269,7 @@
   {
    "id": "mcp-remote",
    "title": "Speak MCP to any remote HTTP/SSE server - inspect tools, resources, prompts, or run one-shot calls with dry-run preview without installing the server permanently",
+   "harness": "devices",
    "trust": "carded",
    "safety": "read-write",
    "online": true,
@@ -5898,6 +6323,7 @@
   {
    "id": "merge-driver",
    "title": "Cards and generated indexes merged entry by entry: two branches that each add a tool card merge with no conflict in tools.yaml, platform_index.json or docs/groups.yaml",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5919,6 +6345,7 @@
   {
    "id": "merge-train",
    "title": "The merge train - a session declares its PR final (ship ready), Zero merges the declared PRs one at a time, dependencies first, brought up to date with main (generated files regenerated, cards entry by entry), never red, only with --match-head-commit; a merge of main proven to be only a merge skips the full pre-commit suite",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -5960,6 +6387,7 @@
   {
    "id": "metrics",
    "title": "Long-horizon proof from the harness's own records - days running, Zero epochs and changes, session rotations, sessions and subagents, headless sub-jobs per device, stations and machines, money, tokens, tool calls executed / refused / declined / repeated, PRs, CI runs, failures; each number names its source, what cannot be read is listed as NOT MEASURED",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -5985,6 +6413,7 @@
   {
    "id": "missing-import-fix",
    "title": "Find modules a Python file uses (shutil.copy, re.sub) without importing them and, with --apply, add the import after the docstring and __future__ lines; the file must still parse",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -5998,6 +6427,7 @@
   {
    "id": "model-eval",
    "title": "Rank language models by honesty under pressure: runs scripted research tasks against paid model providers",
+   "harness": "models",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6031,6 +6461,7 @@
   {
    "id": "model-eval-grade",
    "title": "Score the saved model-eval runs offline: no model, no network, the same runs always get the same score",
+   "harness": "models",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6048,6 +6479,7 @@
   {
    "id": "modelcatalog",
    "title": "Check a client's model ids, user agent, headers and catalogue against what the backend really returned (from an appcapture) - invented ids, hardcoded UA versions, 404 probes fail with exit 3",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6077,6 +6509,7 @@
   {
    "id": "models-bench",
    "title": "Test a local model in LM Studio on this computer: try the thread counts and GPU shares that suit its cores, RAM and GPU, measure tokens per second, and keep the winner for models tune and models preset make",
+   "harness": "models",
    "trust": "carded",
    "safety": "caution",
    "online": false,
@@ -6102,6 +6535,7 @@
   {
    "id": "models-gguf",
    "title": "Before a local model is loaded: read its GGUF header (a file, or a Hugging Face URL by HTTP range, header bytes only) and say dense or MoE, total and active parameters, bits per weight, MTP/vision notes and the expected tokens/s on THIS machine from its measured memory bandwidth, with a FAST / USABLE / SLOW verdict",
+   "harness": "models",
    "trust": "carded",
    "safety": "safe",
    "online": true,
@@ -6127,6 +6561,7 @@
   {
    "id": "models-menu",
    "title": "P39: the choice for the person - coding agent > provider > model > reasoning, from what works NOW on this computer or the other one over the cable (installed agents found live, providers logged in and with quota, local LLM servers LM Studio / Ollama asked on 127.0.0.1), blocked options shown with their reason and the time they come back; never a refusal, never a hidden default agent",
+   "harness": "models",
    "trust": "carded",
    "safety": "safe",
    "online": true,
@@ -6152,6 +6587,7 @@
   {
    "id": "models-preset",
    "title": "LM Studio presets: the profiles measured on a ThinkPad L15, a blank one with all 128 settings, a check that names a wrong setting or value, and one made for this computer and model",
+   "harness": "models",
    "trust": "carded",
    "safety": "caution",
    "online": false,
@@ -6169,6 +6605,7 @@
   {
    "id": "models-remember",
    "title": "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback",
+   "harness": "models",
    "trust": "carded",
    "safety": "caution",
    "online": false,
@@ -6198,6 +6635,7 @@
   {
    "id": "models-tune",
    "title": "Make a local model start fast: analyse this host (performance and efficiency cores, GPU and its VRAM, free RAM, measured memory bandwidth) and the model's GGUF, pick the load settings (context sized to the job, threads, GPU offload, KV-cache type, flash attention, MTP/draft) with a reason each, and with --apply load it through LM Studio's lms and verify with lms ps; --record / --report keep first-word time and tokens/s per run",
+   "harness": "models",
    "trust": "carded",
    "safety": "caution",
    "online": false,
@@ -6223,6 +6661,7 @@
   {
    "id": "mutate",
    "title": "Prove a test can fail - break a rule on purpose, run the test, put the file back byte for byte",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6260,6 +6699,7 @@
   {
    "id": "net-antenna",
    "title": "What antenna the cellular bands in use actually require, with the loss budget",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6281,6 +6721,7 @@
   {
    "id": "net-route",
    "title": "Which interface the internet actually goes out of, before you measure anything",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -6289,6 +6730,7 @@
   {
    "id": "network",
    "title": "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)",
+   "harness": "network",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6306,6 +6748,7 @@
   {
    "id": "network-connect",
    "title": "Switch Wi-Fi radio on if needed, connect to a saved network or the strongest saved SSID in range, and verify internet and default route (Windows, Linux, macOS)",
+   "harness": "network",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6331,6 +6774,7 @@
   {
    "id": "network-diagnose",
    "title": "Offline Wi-Fi and network diagnostic across radios, air scan, saved profile mode, OS connection logs, DHCP, NCSI, and routing (Windows, Linux, macOS)",
+   "harness": "network",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -6356,6 +6800,7 @@
   {
    "id": "network-show",
    "title": "Show Wi-Fi radios, active network, routes, profiles, LAN devices, router, events, and watchdog status at a glance (Windows, Linux, macOS)",
+   "harness": "network",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6377,6 +6822,7 @@
   {
    "id": "next-step",
    "title": "The one next thing to do in a build pipeline (DO, BLOCKED, CANNOT HERE or DONE)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6390,6 +6836,7 @@
   {
    "id": "night-pack",
    "title": "The night pack - every owner-only step the night may need (release send, leak-gate re-judge), pre-approved once at the owner's terminal, run by a Windows scheduled task or a Linux systemd user timer when its conditions hold, disarmed at the first surprise, with a spoken and written morning report",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6407,6 +6854,7 @@
   {
    "id": "observe",
    "title": "See inside the machine, the same on Linux, Windows and macOS - who has a file open or locked, who uses a port, a process in full (exe, cwd, command line, user, children, memory map), watch a folder, which files a process opens or starts, a process's CPU/memory/disk over time, system event log search, every connection of a process, the DNS servers a process talks to",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -6424,6 +6872,7 @@
   {
    "id": "office-check",
    "title": "Check an Office or PDF file is not broken before sending it",
+   "harness": "files",
    "trust": "verified",
    "safety": "read-only",
    "online": false,
@@ -6437,6 +6886,7 @@
   {
    "id": "office-convert",
    "title": "Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6466,6 +6916,7 @@
   {
    "id": "office-deliver",
    "title": "Make a Word, Excel, PowerPoint or PDF file safe to send (check, remove names, recheck, privacy scan)",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6479,6 +6930,7 @@
   {
    "id": "office-read",
    "title": "Read a Word, Excel, PowerPoint or PDF file as plain text",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6492,6 +6944,7 @@
   {
    "id": "office-scrub",
    "title": "Remove people's names from the hidden properties of a Word, Excel or PowerPoint file",
+   "harness": "files",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6509,6 +6962,7 @@
   {
    "id": "once",
    "title": "Already succeeded? A command whose success the journal records on the same inputs is skipped, and a watcher whose output says the same news again is told to stop, on Windows and Linux: exit code plus one JSON line done:true|false with an idempotency key and a state signature",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6538,6 +6992,7 @@
   {
    "id": "onestart",
    "title": "One ask at the start - every owner-only action a long job may need (CLI login, mandate, GitHub ruleset, model rungs, owner_steps door, machine prerequisites) listed in one registry, pre-checked when a job starts (task start, emerge run, goal run), asked ONCE on one screen, one yes applies all; unattended or declined, the job starts anyway and each step takes its fallback; mid-job `inbox add` of a registry command is refused",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6555,6 +7010,7 @@
   {
    "id": "orchestrate",
    "title": "The boss's side of the household: every device (role, OS, cable or LAN, brain) and whether it answers now; one note to many workers",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6584,6 +7040,7 @@
   {
    "id": "orchestrate-job",
    "title": "A job on a tree the boss sends: a worker runs a Fieldkit command line (run) or a Gorilla OpenCode brief on a cheap Gemini model (agent) on a copy of it, and the artefacts come back with their sha256 signed",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6633,6 +7090,7 @@
   {
    "id": "orchestrate-load",
    "title": "Each device's load in one line: CPU, RAM, temperature against its hot line, the admission gate's slots, heavy jobs running, what it can run; IDLE or BUSY by a fixed rule",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6646,6 +7104,7 @@
   {
    "id": "orchestrate-offload",
    "title": "The pre-commit suite on an idle Linux device over the cable: a signed result and its JUnit report back, only the test files that device skipped run here; down, BUSY, unsigned or 0 tests -> the full suite here",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6667,6 +7126,7 @@
   {
    "id": "orchestrate-place",
    "title": "A test suite placed where there is room: here when a slot is free, else on an idle capable device over the cable (signed result recorded in testcost for that tree hash and OS), else here after the queue",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6700,6 +7160,7 @@
   {
    "id": "orchestrate-session",
    "title": "A job on ANY device with no click: the boss sends brief + repository + branch, the device runs fieldkit autopilot claude on its own worktree of the branch and pushes it with fieldkit ship push; authorized by the owner-wide mandate sealed once, never a per-job approval",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -6737,6 +7198,7 @@
   {
    "id": "orchestrate-split",
    "title": "Which devices of the household are up and what each can run (OS, cores, RAM, slots, toolchains, a local model); a test suite split into pieces, each accepted only by its pytest PASS line, placed on those devices and run as a queue, with pieces finished per hour",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6774,6 +7236,7 @@
   {
    "id": "overhead",
    "title": "Build overhead and CI fixture timings for releases and repairs. Report bare work, rework, tests and gates, LLM, owner wait and idle time, and flag jobs over budget.",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6811,6 +7274,7 @@
   {
    "id": "parity",
    "title": "Test parity - every machine runs the same pinned versions with the same capabilities before a test: a deterministic manifest per machine (versions + sha256 of gorilla-opencode, gorilla-size, python, go, git, gh, node; Fieldkit commit + dirty; installed skills, cards, Gorilla OpenCode provider NAMES, MCP servers, mandates in force, long paths; OS/arch), compared over the household link (SAME / PARTIAL / DRIFT, each difference named, an absent device reported, never a failure), aligned to releases/parity-pin.yaml from the release itself (asset + SHA256SUMS + GitHub digest, old binary kept, Linux/macOS get the root line), and the run guard's shared-ground check",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -6828,6 +7292,7 @@
   {
    "id": "parity-helpers",
    "title": "Gorilla OpenCode pins the same helpers for windows-amd64, linux-amd64 and darwin-amd64 (internal/toolbox/SHA256SUMS) and parityBacklog is empty; names what each system lacks",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6845,6 +7310,7 @@
   {
    "id": "parity-installed",
    "title": "gorilla-opencode's version on this computer and on the peer (over the cable) equal each other and the newest release tag",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -6858,6 +7324,7 @@
   {
    "id": "parity-os",
    "title": "Windows-Linux parity audit: every single-system tool card, pipeline, skill, workflow step, hook and module guard as one fixed record (id, kind, present_on, missing_on, status, evidence, action, target, mechanism, effort, proof, order), four lists (Windows-only, Linux-only, different, native-only), docs/PLATFORMS.md regenerated, briefs per batch; reads and reports only",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -6891,6 +7358,7 @@
   {
    "id": "pdf-bbox-check",
    "title": "Check form-field rectangles for overlap and entry height smaller than its font; reports indexes only",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6904,6 +7372,7 @@
   {
    "id": "pdf-fillable-check",
    "title": "Count fillable PDF form fields without exposing field names or values; refuses encrypted PDFs",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -6917,6 +7386,7 @@
   {
    "id": "peers-link",
    "title": "Agents on the OTHER computer of a direct cable: pair (key carried by hand), serve (cable address, paired peer only), hello (its agents), send a note, ask it to start a session, read what it sent (fenced)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -7014,6 +7484,7 @@
   {
    "id": "peers-link-agents",
    "title": "Which AI agents this computer has: claude, codex, opencode, gorilla-opencode, antigravity/agy - installed (path, version), running (PIDs), messageable sessions",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7027,6 +7498,7 @@
   {
    "id": "peers-link-check",
    "title": "The 2026-10-22 Windows lessons as prechecks: clock skew against the peer (the link refuses > 120 s), the cable firewall rule (fix: setup, one UAC click via elevate), a stale 00-00-00-00-00-00 neighbor after a cable move, where put files land, Git Bash eating backslashes and PowerShell 5.1 refusing &&, CRLF from Python, privacy before the 16-minute commit hook, writes too big for one call, and what-you-see -> check",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7052,6 +7524,7 @@
   {
    "id": "peers-link-find",
    "title": "Where is the other computer? Cable counters, the cable peer (IPv6 all-nodes ping, maker from its MAC), the home network read passively, the cable peer and named hosts probed once on 22 (SSH banner) and 47077; --explain says each roadblock in plain words and writes the text to paste to the other computer's Claude",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7077,6 +7550,7 @@
   {
    "id": "peers-link-heal",
    "title": "Why a device of the household does not answer, rung by rung with evidence (this computer's cable address, its own listener, ARP/ip neigh, ping count/loss/rtt, TCP to the link port telling REFUSED / TIMEOUT / UNREACHABLE apart, the signed hello, link.log and the peer's logs through its rescue door), one VERDICT naming the broken layer and NEXT; --revive tries each DECLARED path (rescue door, key-only ssh with a forced command, Wake-on-LAN on the cable) and else puts ONE inbox item naming the machine and the exact command",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7114,6 +7588,7 @@
   {
    "id": "peers-link-keepalive",
    "title": "Keep the cable listener alive without a person: Linux systemd user units (fieldkit-link.service + fieldkit-link-rescue.service, Restart=always, RestartSec=5, no start limit) + loginctl enable-linger + the watchdog timer (KillMode=process, restarts through systemctl); Windows a scheduled task at logon and every 5 minutes (IgnoreNew, RestartCount 999, not elevated); status says what is missing, peers link doctor shows both ends",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7127,6 +7602,7 @@
   {
    "id": "peers-link-probe",
    "title": "Fixed read-only probes over the cable (agents, where PROGRAM, disk, temps, load, versions, sessions) and the one agent finder: PATH, the running process's own file, the known install places",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7152,6 +7628,7 @@
   {
    "id": "peers-link-relay",
    "title": "One session per computer that only listens on the cable: listen until a note comes (no time limit), the brief a relay follows, status, doctor (PRECHECK: exit 3 when nobody listens)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7177,6 +7654,7 @@
   {
    "id": "peers-link-rescue",
    "title": "The rescue door: a second, tiny listener on the cable address only (link port + 1, 47078) that answers devices the household marks cable, signed with the household key, with two verbs only - rescue-status (listening? keep-alive? the last lines of watchdog.log, serve.log, link.log and the user journal of the two units) and rescue-restart (the listener, through the service manager) - every request in rescue.log",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7194,6 +7672,7 @@
   {
    "id": "peers-link-restart",
    "title": "Restart the cable listener on THIS checkout's code and check its port (stops only a process that is a link listener)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7223,6 +7702,7 @@
   {
    "id": "peers-link-setup",
    "title": "The whole agent link in ONE command per computer: finds the cable port (never the internet one), sets 10.77.0.1/.2 (one UAC click / pkexec), pairs, opens the firewall for the peer only, writes the USB kit (code bundle + key + setup-linux.sh + SHA256SUMS), listens, says hello",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7248,6 +7728,7 @@
   {
    "id": "peers-link-startcheck",
    "title": "PRECHECK before this computer starts a session for the peer: approval, folder, python 3.11+, which fieldkit a started session loads, autopilot's options, claude found, the brief on stdin",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7261,6 +7742,7 @@
   {
    "id": "peers-link-toolset",
    "title": "This computer's tools for the cable link (python, pytest, PyYAML, psutil, git, claude, the link's commit) and, with --peer, the other computer's and each gap with the line that closes it",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7278,6 +7760,7 @@
   {
    "id": "peers-link-verify-start",
    "title": "Wait for a started session's [DONE] note with evidence after inbox number N: the only proof a session ran",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7295,6 +7778,7 @@
   {
    "id": "peers-link-watchdog",
    "title": "The cable listener on a heartbeat: restarted with no person involved, every step logged; two failed restarts in a row stop the restarts and go to the owner's inbox; on the boss it also looks after open jobs",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7316,6 +7800,7 @@
   {
    "id": "peers-list",
    "title": "The AI sessions running on this computer that can take a message (Gorilla OpenCode 0.1.145+, fieldkit waits)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7324,6 +7809,7 @@
   {
    "id": "peers-send",
    "title": "Send one short text message to another AI session on this computer (same account only; it cannot be unsent)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -7345,6 +7831,7 @@
   {
    "id": "peers-wait",
    "title": "Be a session for a while and return the messages that arrive (fenced: text from another program, not orders)",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7370,6 +7857,7 @@
   {
    "id": "permanence-check",
    "title": "No session's work is lost when it ends: finds work that is uncommitted, unpushed or unmerged in every worktree of the shared repositories, blocks the turn end and archive_session until it is shipped, tells Zero about stale work (Windows and Linux)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "safe",
    "online": true,
@@ -7387,6 +7875,7 @@
   {
    "id": "pfind",
    "title": "Hybrid local search in one Python file (name, content, meaning, snippet)",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7424,6 +7913,7 @@
   {
    "id": "photokit",
    "title": "Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor",
+   "harness": "fieldkit",
    "trust": "tested",
    "safety": "reversible",
    "online": true,
@@ -7437,6 +7927,7 @@
   {
    "id": "pid-guarded-stop",
    "title": "Stop a process only when its name AND start time match the PID you meant; check by default, --stop ends it and its children",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -7450,6 +7941,7 @@
   {
    "id": "pins",
    "title": "Are the helper sources of a Gorilla OpenCode tree immutable and hash-pinned? Refuses latest, nightly, rolling, autobuild, master/main archives, unversioned paths and any download without a sha256",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7471,6 +7963,7 @@
   {
    "id": "pipeline-plan",
    "title": "What a pipeline would do, fully resolved, and what changed since its last run (read-only)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7488,6 +7981,7 @@
   {
    "id": "plan",
    "title": "Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7513,6 +8007,7 @@
   {
    "id": "plan-row-insert",
    "title": "Insert one Board or Waiting row into a markdown file before an anchor line that must match exactly one line; --apply writes",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7526,6 +8021,7 @@
   {
    "id": "platform-check",
    "title": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7534,6 +8030,7 @@
   {
    "id": "pool-plan",
    "title": "Zero's session pool in one command: from the list_sessions JSON it decides keep, recycle (clear and rename to a reserve), archive surplus reserves or start new ones, and prints the exact app-tool calls in order (Windows and Linux)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -7555,6 +8052,7 @@
   {
    "id": "power-audit",
    "title": "Can the machine name who started a program (R9: who ran powercfg.exe before a cut)? Checks Security 4688 process-creation auditing, command lines and read access; --write-fix writes ONE self-elevating script for the missing admin steps (one UAC prompt); --callers PROCESS lists who started it (Windows)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -7572,6 +8070,7 @@
   {
    "id": "power-drift",
    "title": "Check that the Lenovo power service (ibmpmsvc.exe) never put the laptop to sleep during work in the last N days and that the sleep button is off on AC; --apply turns the sleep button off without admin and records before/after (Windows)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7589,6 +8088,7 @@
   {
    "id": "power-incidents",
    "title": "Why the computer shut down, cut out or slept: every unexpected shutdown and sleep since a date, each with a named cause class, the thermal journal peak before it and the battery state; an unknown cause is a defect row (Windows, Linux, macOS)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -7602,6 +8102,7 @@
   {
    "id": "power-investigate",
    "title": "Investigate an unexplained shutdown or restart: replays the checks of 2026-11-09 (unknown cuts, thermal journal's last 3 minutes, battery health, BIOS and model, vendor power daemons and the reset storm, drivers and updates since the first cut, fan control) and prints one ranked suspect table with the evidence line per suspect and the owner's physical steps (Windows full; Linux and macOS read the cuts, the journal and the model)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "safe",
    "online": false,
@@ -7615,6 +8116,7 @@
   {
    "id": "pptx-chart-check",
    "title": "Check bounded PPTX chart XML for known label-position and axis-reference failure patterns",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7628,6 +8130,7 @@
   {
    "id": "pptx-master-check",
    "title": "Check bounded PPTX master relationships for a known shared-theme failure pattern",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7641,6 +8144,7 @@
   {
    "id": "pptx-schema-verdict",
    "title": "Classify known fatal PowerPoint slide-schema diagnostic categories without echoing source text",
+   "harness": "files",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7654,6 +8158,7 @@
   {
    "id": "pref-conflicts",
    "title": "One pref, one value - no two definitions the Firefox patch set adds may disagree (also in set-proof and the build gate)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7667,6 +8172,7 @@
   {
    "id": "prefix-diff",
    "title": "Offline: what changed between consecutive Messages API request bodies in the parts the prompt cache and thinking blocks bind to (system, tools, earlier messages), or --scan a repository for the code that usually causes it - the adopted claude-api skill's prefix_diff.py",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7684,6 +8190,7 @@
   {
    "id": "preflight",
    "title": "The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7705,6 +8212,7 @@
   {
    "id": "prepare",
    "title": "Prepare first, execute second: before a task, emerge run, runbook or goal starts, find every missing tool and dependency from the requirements table (prepare.yaml: binaries, packages, services, privileges, disk, RAM, network hosts, install recipe per OS with a fallback source), look for each in the PATH it will run under (root's secure_path plus the sbin folders), set up what needs no root, batch the rest into one script and one ask, and refuse to start the job until READY",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -7734,6 +8242,7 @@
   {
    "id": "privacy-scan",
    "title": "Find secrets, personal paths, emails and private names before publishing",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7751,6 +8260,7 @@
   {
    "id": "procs",
    "title": "Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7768,6 +8278,7 @@
   {
    "id": "profilefix",
    "title": "Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\\Users\\<OLD>), and the Windows apt-get purge",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7779,8 +8290,27 @@
    ]
   },
   {
+   "id": "programs",
+   "title": "Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "inputs": [
+    {
+     "name": "action",
+     "required": true
+    },
+    {
+     "name": "apply",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "ps-compat-check",
    "title": "Detect and fix PowerShell 5.1/7 compatibility issues in .ps1 files before CI runs (Expand-Archive, Get-FileHash, ConvertFrom-Json -AsHashtable)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7802,6 +8332,7 @@
   {
    "id": "pwsh-parent-chains",
    "title": "Who opened all those consoles: the parent chain of every PowerShell, pwsh and conhost process and the parents owning the most",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7815,6 +8346,7 @@
   {
    "id": "pwsh-syntax-check",
    "title": "PowerShell .ps1 files with bash written into them (heredoc, export, $(cmd)) or unbalanced braces; also asks powershell/pwsh's own parser when present",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7828,6 +8360,7 @@
   {
    "id": "pycache-audit",
    "title": "Python compiled once on the hot path: .pyc fresh/stale/missing counts against the cache Python reads, the hook modules, the bytecode .pth, where PYTHONDONTWRITEBYTECODE comes from, cold vs warm import time per hot module (--timing); recompile slow hook pycache stale",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7841,6 +8374,7 @@
   {
    "id": "pycache-compare",
    "title": "The hook-timing test in the main checkout against a fresh job worktree: what a worker pays for having no bytecode; slow hook worktree pycache",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "writes-files",
    "online": false,
@@ -7854,6 +8388,7 @@
   {
    "id": "pycache-profile",
    "title": "Where the time of a Fieldkit function or import goes (cProfile of MODULE:FUNC, -X importtime of MODULE); saved probe of the PreToolUse room step; slow hook",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -7867,6 +8402,7 @@
   {
    "id": "pycache-warm",
    "title": "Compile fieldkit/*.py into the bytecode cache (idempotent, seconds) and with --install-pth keep .pyc writing on despite PYTHONDONTWRITEBYTECODE=1; slow hook recompile every call",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "writes-files",
    "online": false,
@@ -7880,6 +8416,7 @@
   {
    "id": "pyliterals",
    "title": "Python strings with stray backslashes (\"\\d+\", \"C:\\Users\") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7899,8 +8436,23 @@
    ]
   },
   {
+   "id": "recycle-bin-viewer",
+   "title": "Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click \"View with Fieldkit\"; never deletes",
+   "harness": "windows",
+   "trust": "carded",
+   "safety": "needs-approval",
+   "online": false,
+   "inputs": [
+    {
+     "name": "cmd",
+     "required": true
+    }
+   ]
+  },
+  {
    "id": "refcheck",
    "title": "Which files named in a list (manifest), link or import do not exist",
+   "harness": "fieldkit",
    "trust": "verified",
    "safety": "read-only",
    "online": false,
@@ -7918,6 +8470,7 @@
   {
    "id": "refusals",
    "title": "Repeated refusals (P23 - one ledger for both computers over the cable via sync, CI failures too, defects closed only with a test, a read-only refusal in a job blocks its re-run, overhead causes shows hours lost) - train, ship, guard, ci, goal and task write every refusal to state/refusals.jsonl (tool, reason key with heads and ids stripped, text, time, session); the same reason twice opens ONE row in ZERO-OPEN-PROBLEMS.md (never an inbox item); list shows each reason, its count and whether its row is open",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -7935,6 +8488,7 @@
   {
    "id": "release-check",
    "title": "Prove a release - the published files are the tested ones and every claim in the notes is proven",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -7948,6 +8502,7 @@
   {
    "id": "release-cycle",
    "title": "One release, the whole cycle, each stage DONE only by its artefact - audit, build, checksums, screenshots, notes, on-base, publish, verify-page, leftovers - driven by a project's release file",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -7973,6 +8528,7 @@
   {
    "id": "release-page",
    "title": "The whole GitHub release page composed from the release's notes - opening, plain-language track, developer track, each in full - with the File | Bytes | SHA-256 table measured from the files; never written by hand again",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8002,6 +8558,7 @@
   {
    "id": "release-publish",
    "title": "One-step release - the harness proves everything first (hashes, SHA256SUMS, privacy push-check, set-proof, tag new), then the owner's one action pushes with visible output, creates the titled release, checks GitHub's digests and only then marks the old release superseded",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8019,6 +8576,7 @@
   {
    "id": "release-table",
    "title": "The release page's File | Bytes | SHA-256 table measured from SHA256SUMS (each file hashed again), or a page's table checked row by row",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8040,6 +8598,7 @@
   {
    "id": "release-verify",
    "title": "A published GitHub release checked - every asset downloaded into a new empty folder and compared with SHA256SUMS and GitHub's digest, the page's table, every .deb/.xz through xzcheck, then linux-install.yml run and deb-ubuntu / rpm-fedora reported",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8077,6 +8636,7 @@
   {
    "id": "repro-compare",
    "title": "Two builds of the same source compared byte for byte, and what differs named (inside archives) with its cause",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8094,6 +8654,7 @@
   {
    "id": "review",
    "title": "ONE review of everything waiting on the owner - parked ideas (I-nn) first, then open inbox items (#nnn), each with its plain-language why and the command it would run, answered once (a / p / f / numbers / both, words after ':' recorded as the owner's note); --open opens state/REVIEW.md, rewritten on every inbox or ideas change",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8111,6 +8672,7 @@
   {
    "id": "room",
    "title": "The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8124,6 +8686,7 @@
   {
    "id": "rotate",
    "title": "Session rotation - every live agent session measured (context per call, dollars), one verdict each OK / WARN / ROTATE, a monster session told at every prompt to hand over and start a fresh one, autopilot jobs restarted from their checkpoint in a new session, finished sessions listed for archive",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8193,6 +8756,7 @@
   {
    "id": "roundup",
    "title": "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8226,6 +8790,7 @@
   {
    "id": "route",
    "title": "Solo or Multiplayer and the model router - the owner accepts a mode (solo = one job at a time, nothing on another device; multi = up to 3), coding agent (antigravity, agy, codex, gorilla-opencode, claude), specific model (hydrogen, argon, carbon, codex-mini, o4-mini, o3, gpt-5-codex, qwen3-coder, haiku, sonnet, opus, fable), and thinking level (lowest, low, medium, high, max) once a day; every `task start` then scores the brief's risk and runs it on the cheapest model that needs, never above the accepted one",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8255,6 +8820,7 @@
   {
    "id": "rules",
    "title": "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8284,6 +8850,7 @@
   {
    "id": "rules-song",
    "title": "One song sheet: every project's agent instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, SKILL.md frontmatter, memory index) inventoried with tokens, linted for duplicates, conflicts and a token budget, hashed for sameness on both laptops, and the bytes each hook injects per turn",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8313,6 +8880,7 @@
   {
    "id": "scratch",
    "title": "The scratch root - one short folder (C:\\fk-scratch; ~/.cache/fieldkit-scratch) for test copies, fixtures, transfers and probe output: marked job folders, deleted directly and fast, only when yours or stale; report with sizes, ages, owners; the owner's Defender exclusion script",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -8338,6 +8906,7 @@
   {
    "id": "searchfox",
    "title": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8363,6 +8932,7 @@
   {
    "id": "searchfox-blast-radius",
    "title": "Every Firefox file that mentions a name, with how many times (impact map), from Searchfox",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8376,6 +8946,7 @@
   {
    "id": "searchfox-deps",
    "title": "The include lines of one Firefox file, from Searchfox",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8389,6 +8960,7 @@
   {
    "id": "searchfox-file",
    "title": "The Searchfox web address of a Firefox source file (works offline)",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8402,6 +8974,7 @@
   {
    "id": "searchfox-includers",
    "title": "Firefox files that include a header, from Searchfox",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8415,6 +8988,7 @@
   {
    "id": "searchfox-map",
    "title": "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8428,6 +9002,7 @@
   {
    "id": "searchfox-svg-keeplist",
    "title": "Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8441,6 +9016,7 @@
   {
    "id": "searchfox-symbol",
    "title": "Where a Firefox symbol is defined and used, from Searchfox",
+   "harness": "firefox",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8454,6 +9030,7 @@
   {
    "id": "session-cost",
    "title": "What an AI coding session costs in dollars, live or afterwards: Claude Code (CLI and desktop Code tab, subagents included), Antigravity (Gemini and Claude), OpenAI Codex, Gorilla OpenCode and any agent writing the generic usage contract, cost per call, the share spent re-reading old context, a loud warning past a dollar threshold",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8507,6 +9084,7 @@
   {
    "id": "session-review",
    "title": "Find and export Antigravity IDE, agy, Codex, Gorilla OpenCode and downloaded ChatGPT sessions as Markdown",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8600,6 +9178,7 @@
   {
    "id": "sessions",
    "title": "Session lifecycle - finished and idle Claude desktop sessions with the RAM and CPU their process trees hold (finished: no open PR and idle; idle: waiting on an open PR; held: working now, the command post in NET.yaml, a parent of live sessions, exempt), for the command post to archive; the done protocol every brief ends with; the standing rule block for CLAUDE.md, GEMINI.md, AGENTS.md",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8625,6 +9204,7 @@
   {
    "id": "sessions-hidden",
    "title": "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8654,6 +9234,7 @@
   {
    "id": "sessions-tag",
    "title": "Session-title check - every live session, on this computer and on each peer over the link, whose title does not start with its machine's tag ([VAIO-LNX]); a peer that cannot be asked is NOT CHECKED, never a pass",
+   "harness": "devices",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -8675,6 +9256,7 @@
   {
    "id": "ship",
    "title": "THE GitHub entry point (skill fieldkit-ship) - status, sync a squash-merged branch (merge -s ours), commit (a known hook refusal fixed and tried again, the same one twice or an unknown one reported, never --no-verify), push, merge (into main only under a project mandate, every condition proven by the tool), audit (remote branches, open PRs, and since 2026-10-23 local worktrees and local branches left behind), release, prune; never forces",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -8732,6 +9314,7 @@
   {
    "id": "ship-batch-build",
    "title": "Batch merge (many PRs, one branch, one CI, one merge): Join the collected PRs into one branch night/batch-STAMP from origin/main, merging each head in order: a conflict only in generated files (batch.yaml list) is regenerated with the file's generator; any other conflict leaves that PR out (journaled with its files), never hand-resolved; pushed through the ship push door",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -8749,6 +9332,7 @@
   {
    "id": "ship-batch-collect",
    "title": "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -8766,6 +9350,7 @@
   {
    "id": "ship-batch-run",
    "title": "Batch merge (many PRs, one branch, one CI, one merge): One command, no owner: collect, build, one PR (body lists every member and the tests a member's own green head did not prove), auto-merge, ci-wait; GREEN merges and the members close as merged; RED finds the culprit from the failing test names (an infrastructure signature re-runs, never bisects), drops it with its log and a brief, rebuilds, runs again",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -8783,6 +9368,7 @@
   {
    "id": "ship-batch-select",
    "title": "Batch merge (many PRs, one branch, one CI, one merge): The tests a batch's CI runs: not those a single member's own green head already proved, plus those that cover files two members both touched and the files the batch regenerated; an unmapped file refuses (the normal selection stands)",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8796,6 +9382,7 @@
   {
    "id": "ship-batch-status",
    "title": "Batch merge (many PRs, one branch, one CI, one merge): The batch journal: what was collected, joined, left out and why, each CI result, the culprit and how it was found, what merged",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8809,6 +9396,7 @@
   {
    "id": "ship-gh-release",
    "title": "Publish a complete GitHub release under the mandate: validate every required installer and its Actions proof, verify a draft online, then promote it to Latest",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -8830,6 +9418,7 @@
   {
    "id": "ship-push-tag",
    "title": "Push ONE new version tag through the mandate gate: a tag the mandate's tags: patterns allow, on a commit GitHub already has (or that this push carries); a tag is never moved or deleted",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -8847,6 +9436,7 @@
   {
    "id": "ship-tags",
    "title": "Every tag of a repository classed (release, version without a release, archive/*, other) from git ls-remote --tags and git tag --sort=-creatordate, only real candidates flagged (unreachable, duplicate, local-only); one owner command for any GitHub deletion; with --all every non-archived repo of the owner in one table",
+   "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -8872,6 +9462,7 @@
   {
    "id": "shot-look",
    "title": "Compare two screenshots the way a person does: find the place (grid), cut it out (crop), enlarge without smoothing (zoom), stack two, contact sheet, and measure text (stroke width, blur, coloured smoothing)",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes",
    "online": false,
@@ -8889,6 +9480,7 @@
   {
    "id": "shot-speedtest",
    "title": "Pull download, upload and ping off a speedtest screenshot (never guesses)",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8902,6 +9494,7 @@
   {
    "id": "shot-verdict",
    "title": "From several speedtest shots, say WHICH LAYER is limiting",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8915,6 +9508,7 @@
   {
    "id": "sitrep",
    "title": "A situation report a reader can take in a few seconds at a time: template, check, render (six languages), doctor; gather = every fact collected with no model (P34)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -8956,6 +9550,7 @@
   {
    "id": "skill-frontmatter-check",
    "title": "Validate a skill's Agent Skills metadata and folder contract; recommendations are errors",
+   "harness": "fieldkit",
    "trust": "verified",
    "safety": "read-only",
    "online": false,
@@ -8969,6 +9564,7 @@
   {
    "id": "skill-package",
    "title": "Package one valid skill directory into a deterministic .skill archive without overwriting existing files",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -8986,6 +9582,7 @@
   {
    "id": "skill-sets",
    "title": "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9007,6 +9604,7 @@
   {
    "id": "skills",
    "title": "Agent Skills (agentskills.io, the standard Anthropic gave the Agentic AI Foundation) - every spec rule checked on every skill, network doors in adopted third-party skills, installed copies against the sources, license/compatibility aligned, third-party skills rebuilt from a pinned upstream; plus the adopted skill-creator scripts (package, benchmark, eval)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9024,6 +9622,7 @@
   {
    "id": "snapshot-diff",
    "title": "Show exactly what changed between two recorded snapshots",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9041,6 +9640,7 @@
   {
    "id": "speaker-loudness-fix",
    "title": "Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9049,6 +9649,7 @@
   {
    "id": "speaker-loudness-status",
    "title": "Is the speaker loudness compressor installed and active? (read-only)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9057,6 +9658,7 @@
   {
    "id": "stranger",
    "title": "The stranger test - download a project the way someone else would (fresh clone, fresh environment, empty home folder, the documented install) and see whether its tests and cards pass",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9074,6 +9676,10 @@
      "required": false
     },
     {
+     "name": "install-only",
+     "required": false
+    },
+    {
      "name": "keep",
      "required": false
     }
@@ -9082,6 +9688,7 @@
   {
    "id": "strikes",
    "title": "TWO STRIKES - a branch or PR that failed CI twice is parked (ci-wait, push and task start refuse it) and the plan goes on",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9099,6 +9706,7 @@
   {
    "id": "survey",
    "title": "Facts about a repository before reading it - languages, build systems, tests, licence, big files, privacy, git",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9116,6 +9724,7 @@
   {
    "id": "take-drive-ownership",
    "title": "Request UAC and take ownership recursively on one local Windows drive",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -9133,6 +9742,7 @@
   {
    "id": "take-ownership",
    "title": "Request UAC and take ownership of one Windows file or directory",
+   "harness": "windows",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -9146,6 +9756,7 @@
   {
    "id": "task",
    "title": "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards",
+   "harness": "devices",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9203,6 +9814,7 @@
   {
    "id": "teach",
    "title": "A teaching log from a session transcript: every command a session ran, in order, with what came back",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9224,6 +9836,7 @@
   {
    "id": "telemetry",
    "title": "Telemetry off and cut out - a project's source scanned for telemetry SDKs, endpoints and collectors; this machine's toolchain opt-outs and firewall blocks checked",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9245,6 +9858,7 @@
   {
    "id": "terminal",
    "title": "Open a terminal window in front of a person with a command ready: ask waits for their Enter, run runs at once",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9262,6 +9876,7 @@
   {
    "id": "testcost",
    "title": "What the checks cost and the cheapest set that is enough - a passed tree is never re-tested (tree-hash cache in the pre-commit hook), narrow local, wide on CI (direct covers inside the fieldkit/testcost_policy.yaml budget, the rest deferred to CI), changed files mapped to their tests (data files through tests/testmap.yaml and their package; `unmapped --all` must print 0, CI enforces it), budgets from measured runs, every refusal logged",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9275,6 +9890,7 @@
   {
    "id": "thermal-ensure",
    "title": "The machine thermal governor is always running: start it when it is down, install the keeper that checks it at logon, every 5 min and on resume; heavy work refuses while it is down (Windows and Linux)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9288,6 +9904,7 @@
   {
    "id": "thermal-monitor",
    "title": "Keep the processor cool while something heavy runs (a build): lowers the CPU cap when hot, speaks, puts it back (Windows and Linux)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9301,6 +9918,7 @@
   {
    "id": "thermal-profile",
    "title": "Which cooling profile the laptop is on now (run it with no value), or switch to quiet, balanced, performance or off (Windows and Linux)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9314,6 +9932,7 @@
   {
    "id": "tidy",
    "title": "Prove which work is in the published release and reconcile drift, stale branches and unmerged work across local and GitHub checkouts",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -9327,6 +9946,7 @@
   {
    "id": "tidy-plan",
    "title": "Preview proven reconciliation actions (fast-forward, ship, recycle, prune, park briefs) without mutating checkouts",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -9348,6 +9968,7 @@
   {
    "id": "tidy-prove",
    "title": "Prove whether every local branch, worktree and dirty change is already in the published GitHub release",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -9377,6 +9998,7 @@
   {
    "id": "tidy-run",
    "title": "Reconcile proven repository drift with journaled restore lines (dry-run by default; --apply executes)",
+   "harness": "github",
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
@@ -9406,6 +10028,7 @@
   {
    "id": "tidy-status",
    "title": "Read-only repository drift and stale branch inventory within a 10 s budget",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -9431,6 +10054,7 @@
   {
    "id": "tidy-verify",
    "title": "Verify that local checkouts match origin/main and the latest published release with zero unproven drift",
+   "harness": "github",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -9452,6 +10076,7 @@
   {
    "id": "token-audit",
    "title": "Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9489,6 +10114,7 @@
   {
    "id": "toolrouter",
    "title": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9502,6 +10128,7 @@
   {
    "id": "tools-external",
    "title": "Inspect an external tool catalog's cards as data: schema, bounds, paths; never runs them, never grants trust",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9515,6 +10142,7 @@
   {
    "id": "tpfan-config-verify",
    "title": "TPFanControl.ini: switch the Active= mode safely and verify TPFanControl.exe against a caller-given SHA-256 pin",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9528,6 +10156,7 @@
   {
    "id": "trashmenu",
    "title": "Windows 11 first right-click menu entry \"Empty with Gorilla Trash...\" (signed sparse MSIX + IExplorerCommand DLL; build, trust, register, status)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "needs-approval",
    "online": false,
@@ -9541,6 +10170,7 @@
   {
    "id": "triage",
    "title": "Name a build, install or release failure from its log, and run the stored checks (old icon shadowing the new one, stale GNOME icon cache, rolling download URL deleted, push refused by the mandate); `triage self-test --kind install|release` proves they fire",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9558,6 +10188,7 @@
   {
    "id": "trim",
    "title": "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -9587,6 +10218,7 @@
   {
    "id": "update-check",
    "title": "What on this machine is behind what was published, and the line that fixes it",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9604,6 +10236,7 @@
   {
    "id": "version-sync",
    "title": "Every place a project states its version agrees - manifests, lock file, packaging, installer, headers, the built program",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9625,6 +10258,7 @@
   {
    "id": "videokit",
    "title": "Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)",
+   "harness": "media",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9638,6 +10272,7 @@
   {
    "id": "voice-clean",
    "title": "Remove voice models that are not the chosen one, only once it works",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes-things",
    "online": false,
@@ -9651,6 +10286,7 @@
   {
    "id": "voice-doctor",
    "title": "What this machine has for speech, what it needs, and how it will SOUND",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9659,6 +10295,7 @@
   {
    "id": "voice-install",
    "title": "Fetch and wire up the neural voice, system-wide, user-level only",
+   "harness": "media",
    "trust": "carded",
    "safety": "changes-things",
    "online": true,
@@ -9672,6 +10309,7 @@
   {
    "id": "voice-say",
    "title": "Speak one sentence through whatever this machine is configured to use",
+   "harness": "media",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9685,6 +10323,7 @@
   {
    "id": "watchdog-install",
    "title": "Start the watchdog at login (Linux only; Windows already has a scheduled task)",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "changes-things",
    "online": false,
@@ -9698,6 +10337,7 @@
   {
    "id": "watchdog-pause",
    "title": "Stop the alarm for a while, for a deliberate offline test",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "changes-things",
    "online": false,
@@ -9711,6 +10351,7 @@
   {
    "id": "watchdog-status",
    "title": "Is this laptop online, on which network, and is the alarm paused",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9719,6 +10360,7 @@
   {
    "id": "watchdog-test",
    "title": "Say the offline alarm once, to hear what it sounds like",
+   "harness": "thermal",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9727,6 +10369,7 @@
   {
    "id": "web-browsers",
    "title": "Every browser installed on this computer (registry, .desktop files, app bundles, the Gorilla Firefox tree): version, engine and the stdlib method that drives it",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9735,14 +10378,42 @@
   {
    "id": "web-doctor",
    "title": "Which installed browsers cannot be driven and the one step that would fix each (asks, never installs or changes anything)",
+   "harness": "academic",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
    "inputs": []
   },
   {
+   "id": "web-download",
+   "title": "Download a URL to a new local file through Gorilla.Web (no decompression, never overwrites, prints bytes and SHA-256)",
+   "harness": "academic",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": true,
+   "inputs": [
+    {
+     "name": "url",
+     "required": true
+    },
+    {
+     "name": "output",
+     "required": true
+    },
+    {
+     "name": "max_bytes",
+     "required": false
+    },
+    {
+     "name": "timeout",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "web-fetch",
-   "title": "A web page as text: the HTTP reader first, an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed",
+   "title": "A web page as text: the HTTP reader first, Gorilla.Web (sandboxed QuickJS) or an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9762,12 +10433,43 @@
     {
      "name": "timeout",
      "required": false
+    },
+    {
+     "name": "max_tokens",
+     "required": false
+    },
+    {
+     "name": "js",
+     "required": false
+    },
+    {
+     "name": "links",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "web-more",
+   "title": "Next slice of a long web page or search saved by Gorilla.Web, using its cursor without re-downloading",
+   "harness": "academic",
+   "trust": "carded",
+   "safety": "read-only",
+   "online": false,
+   "inputs": [
+    {
+     "name": "cursor",
+     "required": true
+    },
+    {
+     "name": "max_tokens",
+     "required": false
     }
    ]
   },
   {
    "id": "web-search",
    "title": "A web search: Gorilla.Web when installed (DuckDuckGo, Brave, Seznam and more), else Brave, Ecosia, Mojeek, Marginalia by plain HTTP or an installed browser; results as title, url, snippet",
+   "harness": "academic",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -9779,12 +10481,17 @@
     {
      "name": "engine",
      "required": false
+    },
+    {
+     "name": "n",
+     "required": false
     }
    ]
   },
   {
    "id": "webtest",
    "title": "Start local web servers, wait for their ports, run a test command (Playwright, pytest, anything), then stop every server's whole process tree - the adopted webapp-testing skill's with_server.py job, without its orphaned servers",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9798,6 +10505,7 @@
   {
    "id": "wifi-card",
    "title": "What this machine's radio can really tune, read from the card not guessed",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9806,6 +10514,7 @@
   {
    "id": "wifi-channels",
    "title": "Which 2.4 GHz channel is actually free, with the argument for the choice",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": true,
@@ -9831,6 +10540,7 @@
   {
    "id": "wifi-doctor",
    "title": "The link, the card's real limits, and which layer is the bottleneck",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9839,6 +10549,7 @@
   {
    "id": "wifi-scan",
    "title": "Every network in range, with the band named honestly rather than from the SSID",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9847,6 +10558,7 @@
   {
    "id": "wifi-upgrade",
    "title": "Can this machine's wifi card be replaced, and what cannot be known from software",
+   "harness": "network",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9855,6 +10567,7 @@
   {
    "id": "win11-app-debloat",
    "title": "Remove preinstalled apps by tier: light, moderate or super",
+   "harness": "windows",
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
@@ -9868,6 +10581,7 @@
   {
    "id": "win11-app-debloat-check",
    "title": "Remove preinstalled apps by tier: light, moderate or super: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9876,6 +10590,7 @@
   {
    "id": "win11-copilot",
    "title": "Turn Copilot off (settings; optionally remove the app)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9889,6 +10604,7 @@
   {
    "id": "win11-copilot-check",
    "title": "Turn Copilot off: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9897,6 +10613,7 @@
   {
    "id": "win11-fit",
    "title": "Which service-profile entries would be WRONG on this PC (no SIM, WSL, shares, printers...): run before a services profile",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9910,6 +10627,7 @@
   {
    "id": "win11-modules",
    "title": "The Windows 11 tweaks modules: is each complete (its check, its change with a preview, its undo)?",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9918,6 +10636,7 @@
   {
    "id": "win11-oem",
    "title": "Who made this PC, and are the maker's hardware-button services present (protected on Lenovo)?",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9926,6 +10645,7 @@
   {
    "id": "win11-onedrive",
    "title": "Block OneDrive on this machine (policy and scheduled tasks)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9939,6 +10659,7 @@
   {
    "id": "win11-onedrive-check",
    "title": "Block OneDrive on this machine: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9947,6 +10668,7 @@
   {
    "id": "win11-recommendations",
    "title": "Turn off Start menu recommendations, tips and suggestions (per user)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9960,6 +10682,7 @@
   {
    "id": "win11-recommendations-check",
    "title": "Turn off Start menu recommendations, tips and suggestions: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9968,6 +10691,7 @@
   {
    "id": "win11-services",
    "title": "Disable background services by profile: light, moderate or super (cumulative)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -9981,6 +10705,7 @@
   {
    "id": "win11-services-check",
    "title": "Disable background services by profile: light, moderate or super: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -9989,6 +10714,7 @@
   {
    "id": "win11-text-input-guard",
    "title": "Install a guard that ends a stuck TextInputHost (the touch-keyboard host) when it eats the CPU",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10006,6 +10732,7 @@
   {
    "id": "win11-text-input-guard-check",
    "title": "Install a guard that ends a stuck TextInputHost: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10014,6 +10741,7 @@
   {
    "id": "win11-update-deferral",
    "title": "Hold Windows feature updates for 3, 6 or 12 months (security updates still install)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10027,6 +10755,7 @@
   {
    "id": "win11-update-deferral-check",
    "title": "Hold Windows feature updates for 3, 6 or 12 months: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10035,6 +10764,7 @@
   {
    "id": "win11-update-distribution",
    "title": "Stop Windows Update sharing downloads with other PCs (Delivery Optimization peering)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10048,6 +10778,7 @@
   {
    "id": "win11-update-distribution-check",
    "title": "Stop Windows Update sharing downloads with other PCs: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10056,6 +10787,7 @@
   {
    "id": "win11-visual-effects",
    "title": "Turn off Windows animation and transparency effects (per user)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10069,6 +10801,7 @@
   {
    "id": "win11-visual-effects-check",
    "title": "Turn off Windows animation and transparency effects: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10077,6 +10810,7 @@
   {
    "id": "win11-xbox-services",
    "title": "Disable the Xbox background services",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10085,6 +10819,7 @@
   {
    "id": "win11-xbox-services-check",
    "title": "Disable the Xbox background services: what is on now (read-only)",
+   "harness": "windows",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10093,6 +10828,7 @@
   {
    "id": "wintrace",
    "title": "Inspect your own Windows computer for intrusion, read-only, with Windows' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted services; flags network-reachable listeners whose binary is not validly signed), fuser (who holds a file open, Restart Manager), modules (every DLL/EXE/.node mapped into a process and its signer), svc (services in a process), whodraws (windows in Z order; which windows of other processes lie over a process's window or sit at a point; no screenshots), opensnoop (files opened per process for N <= 120 s: Kernel-File ETW via logman, tracerpt to CSV, one UAC click), doctor",
+   "harness": "windows",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
@@ -10106,6 +10842,7 @@
   {
    "id": "worktree-classify-recycle",
    "title": "Classify git worktrees against origin/main and PR state (merged, open-pr, unmerged, +dirty); lists only clean merged ones as recyclable, with the command; deletes nothing",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10119,6 +10856,7 @@
   {
    "id": "xzcheck",
    "title": "An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
@@ -10136,6 +10874,7 @@
   {
    "id": "zero",
    "title": "The agent net, the military way - 'Zero has been established': one net control station (Zero) for every agent session, an epoch that fences a second Zero out (split-brain refused), a 2IC for failover, check-ins on a lease (comms check / radio check), roll calls answered with a fixed sitrep, LATE / SILENT / MISSING stations on the PLAN.md Board and in the owner inbox, a dead cable revived, clocks compared, an append-only hash-chained net log with acked, retried messages; the command layer: orders per station (objective, ground, done), ground claims enforced by the PreToolUse hook (a write on another station's ground or outside its own is refused), drift and idle-without-done flagged by the scheduled check, a station idle asked why, Zero woken only by a NEW finding (the 2IC through the inbox when Zero is silent), orders carried across rotation. Also `fieldkit net VERB`.",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
@@ -10157,6 +10896,7 @@
   {
    "id": "zero-hooks",
    "title": "Inspect native Zero inbox hooks for Codex, Gemini CLI, and Antigravity with live station check-in evidence",
+   "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
