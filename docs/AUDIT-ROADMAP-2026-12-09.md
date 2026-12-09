@@ -123,7 +123,7 @@ The first pass used a Haiku reader for the screenshots and missed these. Evidenc
 | # | Problem | Root cause (hypothesis where no screenshot) | Fix | Test | Pri |
 |---|---|---|---|---|---|
 | 5.1 | Prompt/status bar duplicated per failed command or `/clear` (screenshot) | Hypothesis: in scrollback mode Bubble Tea's inline renderer tracks the previous frame's line count; `tea.ClearScreen` plus a layout whose height changes (editor height message, `editor.go:582-585`) leaves earlier bar frames in scrollback. The pasted text shows the whole prompt+status block repeated 3 times. **Needs the screenshot to confirm.** | Reproduce with a PTY harness (`tui_shots.py`); make frame height constant across `/clear`; send `ClearScreen` followed by a full repaint before the next frame. | PTY golden test: 5x `/clear` ⇒ exactly one status bar. | P1 |
-| 5.2 | Bold overuse in system messages | Many `.Bold(true)` styles in dialogs (e.g. `internal/tui/components/dialog/context_usage.go:187,229`) and system message renderer. | One style rule: bold only for titles; body regular; add blank lines between blocks. | Snapshot test counting bold runs per message. | P2 |
+| 5.2 | Bold overuse in system messages | Many `.Bold(true)` styles in dialogs (e.g. `internal/tui/components/dialog/context_usage.go:187,229`) and system message renderer. | WITHDRAWN: bold stays; the fix is spacing between blocks, see section S. | Snapshot test counting bold runs per message. | P2 |
 | 5.3 | No space around file-edit diffs | Diff block renders adjacent to the previous/next lines (screenshot-only; pasted text confirms no blank line before `● Edited` and after the `... +N more lines` footer). | Add one blank line before and after the diff block in the message renderer. | Golden test. | P1 |
 | 5.4 | "Details: Tool calls" layout covered by text above | Drill-down body is built from `fit()`-truncated lines (`context_usage.go:184-205`) inside a scroll area whose head lines are not budgeted against height → overlap on small terminals (screenshot needed). | Compute head height first, give the body the rest, clip with a scroll indicator. | Resize test at 80x24 and 169x43 (see macbook-air memory note). | P1 |
 | 5.5 | Needless truncation | `fit()` = `ansi.Truncate(s, w, "...")` (`context_usage.go:138`) with `w` derived from a narrow dialog; item labels are pre-cut by `shortPreview(raw, 48/56)` (`internal/llm/agent/context_usage.go:826,835`) so even a wide screen shows a clipped label; the colour grid is capped `min(50, w-4)` (`context_usage.go:164`). | Make the dialog use the available width (up to terminal width - margin); wrap instead of truncating; pass the full label and truncate at render time only. | Width-parametrised test: 200-col render shows full label. | P1 |
@@ -251,6 +251,55 @@ Also from the owner's text and screenshots:
 **Tests (CI)**: fake-clock unit test: a scripted chunk stream gives the expected rolling rate and phase changes; estimate error against final usage is under a stated bound for a recorded stream; the reading-speed rule (cache known, cache unknown); layout golden at 80, 120 and 200 columns (second line present only while busy, no wrap); the chip shows no tok/s for a 38-token call. Depends on the PR 6 layout work. Priority P1.
 
 **Correction to the first status-bar remark**: the red status bar is not an accident. It is an owner decision (2026-10-28, comment in `status.go`: the mode and speed chips share the red of the empty bar so that "AUTO - approving without asking" stays readable on every terminal). The roadmap's earlier "red only for a real error" is withdrawn; only the meter and chip text change.
+
+## S. Spacing and typography of system messages and edit diffs (replaces the bold advice in 5.2/5.3)
+
+**Correction.** Row 5.2 said "bold only for titles". That is not what the owner asked: bold system messages are good; the problem is that blocks have **no space between them** and melt into a wall. 5.2 is withdrawn; this section replaces it. Bold stays.
+
+**Evidence in the code (scrollback mode, the default the owner uses: "Draw on a separate screen: OFF")**
+- Steps (`Ran`, `Edited`, `Searched`, `Read`) are built by `renderStepGroup` (`internal/tui/components/chat/layout.go:425`) as one-line entries printed one directly under the other; a failed step adds the error tail indented 4 columns (`layout.go:~452`). Nothing separates a step from the diff of the step before it or from the text that follows.
+- The diff block (`layout.go:~570-592`) deliberately **drops every blank line** of the diff (`if strings.TrimSpace(ansi.Strip(l)) == "" { continue }`), truncates every line with "..." at the width, and adds `... +N more lines (/expand to view)`. No blank line is added before or after the block. That is the missing space at the start and the end of the edits that the owner pointed at.
+- The blank-line rule that exists is for reasoning and for user/assistant turns (`printer.go:193-259`, `:345`: "one blank line each side"); the alternate-screen list uses `blockGap = 3` (`list.go:47-49`). The scrollback printer does not apply either to steps and diffs.
+- System messages (toasts) are one-line entries with their own bold colour and an emoji frame, stacked with no gap (second pass).
+
+**Fix (one rule, tested)**
+1. A spacing model for the scrollback printer: one blank line between different block kinds (user text, assistant text, step group, diff, system message, error), none between steps of the same group. Single place: `printer.go` next to `scrollbackBlockKind` (line 364), driven by the block kind.
+2. Diffs: one blank line before and after the block; keep blank context lines of the diff (they are code structure), only collapse more than one in a row; keep the `+N more lines` footer but on its own muted line with a blank line after it; wrap long lines at the width instead of cutting with "..." when width is free.
+3. Hierarchy instead of less bold: bold + colour for the verb and for the title of a system message; the body of a system message in normal weight and muted colour; errors keep bold on the first line only. System messages get a blank line above and below, and consecutive identical ones collapse into one with a count.
+4. Tests: golden output for a transcript with step group, diff, system message, error: exactly one blank line between kinds; a diff with an internal blank line keeps it; width 80 and 200; no trailing blank line stack when two blocks end and begin together. PTY screenshot check with `tui_shots.py`. Priority P1, part of PR 6, and depends on nothing else.
+
+## A. `/arsenal`: the model cannot see the tools on this machine (expands 2.6)
+
+**What is true today (read from the code)**
+- `/arsenal` is a **dialog for the person only** (`internal/tui/components/dialog/arsenal.go`, `arsenal_builtin.go`, data from `internal/arsenal/arsenal.go` and `manifest.json`). It lists what is built in and what can be added, with the exact command. Its page says "Nothing here is installed by this program. It shows you the exact command; you run it."
+- The model is **not told**: a search for `arsenal`, `tesseract` and `imagemagick` in `internal/llm/prompt` finds nothing. The only contact is reactive and aimed at the wrong reader: when `view` meets an image and OCR is missing, or OCR fails, the tool answer says "Run /arsenal to see what else..." (`internal/llm/tools/ocr.go:230`, `view.go:269`). A slash command is something only the user can type, so the model cannot follow that advice.
+- On this machine tesseract and imagemagick are installed ("tesseract - installed") yet the model never learns that, so it does not use them; this is the same discovery failure written in the package header (`arsenal.go`, 2026-08-18: a model said it could not read images while tesseract sat installed).
+- The user is never asked: the dialog only opens when the user types `/arsenal`; there is no first-run or in-context offer. `/context` shows only a count line (`ArsenalCountsLine`).
+
+**Design**
+1. **A tool the model can call**: `arsenal` (or an action of `tool_search`) with `list` (installed here, with one line each: what it does, how to call it), `need <capability>` (e.g. "read text from an image" → tesseract, installed: "call `ocr` / run `tesseract file.png out`"), and `offer <id>` (see 3). Output is capped and one line per entry (existing output-cap rule, `full=true` for more). It reads the same manifest and detection as the dialog, so the two cannot disagree.
+2. **One line in the system prompt**, built at start from detection, not typed: "Installed helpers: tesseract (read text from images), imagemagick (prepare images). Missing helpers you can ask the user to add: powertoys. Call `arsenal` for details." Capped at about 60 tokens; only entries that are installed or featured; kept in the stable prefix of the prompt (it must not change per turn or the cache-prefix fix in 1.2 is lost).
+3. **Ask the user**: when the model needs a capability that is missing (OCR with no tesseract, image work with no imagemagick), the tool returns "missing; the user can add it with `winget install ...`", and the TUI shows one prompt: "The model needs X to do this. Install it now? [y] install with `winget install ...` [n] not now [never]". On yes, Gorilla runs the package manager command shown (nothing hidden, size and time shown, as the arsenal doctrine requires), then re-detects and tells the model it is available. This keeps the package's rule "costs are information, not a gate" and the rule that the user's own package manager does the download only for what the user chose; the change from today is that the offer **comes to the user** instead of waiting for them to type `/arsenal`. "Never" is remembered per entry in settings.
+4. **First-run and discoverability**: a single dismissible offer after the first start (list of missing featured helpers with one-key install), and `/help` and `/settings` entries that say what `/arsenal` and `/settings` are for in one line each (the same discoverability gap the owner named for `/settings`: add a one-line "settings tip" to the first run and to `/help`).
+5. **Plain developer builds**: "This build carries no built-in helpers (a plain developer build). Release builds do." stays, but adds how to embed them (`fieldkit emerge ...`, the `embed_on.go` tag) so a developer can fix it.
+6. Tests: detection mock with tesseract present → the prompt line lists it, `arsenal need ocr` answers "installed"; with it absent the tool returns the offer text and the TUI prompt appears once and obeys "never"; the system prompt line is byte-stable between two turns; `/arsenal` dialog and tool give the same list; install runs only after "y". Priority P0 for 1-2 (cheap, the model finally knows), P1 for 3-4.
+
+**Note on the process (the owner's question).** The misses came from me, not from a reading limit: I answered the long text with one table row per topic and wrote some rows from memory of the headings, then reported "done" without checking each paragraph of the owner's text against the roadmap. The Haiku readers were used only on the 112 KB bug report, the 1.9 MB server log and the screenshots; they did not read the owner's text file. From now on the roadmap carries a checklist that maps **every sentence** of the owner's text file to a row (see "Coverage check" below).
+
+## Coverage check: every observation in the owner's text file and where it is handled
+| Owner's point | Row |
+|---|---|
+| Compaction failed twice; hours of re-reading; no UI answer; silent disconnect | Key finding, 1.1, 1.2, 1.4, 1.6, X1, X5, R2 |
+| Unintended `go build`; commands failing (go test blocked, PowerShell hash rewritten) | 1.3, 1.5, X2, X3 |
+| Persona prompts; bloated tool descriptions; TSCG; tool search | 2.1, 2.2, 2.3, R3 |
+| Irrelevant Fieldkit suggestions; tools not found for such a small prompt | 2.4, 2.5, R2 |
+| `/arsenal` models unaware; user never asked; `/settings` the same | 2.6, A |
+| `/work economy` enforced?; Fieldkit economy with Haiku | 3.1, 3.2 |
+| Slash commands blocked while busy; steer queued; `/help`; `/clear`; audit | 4.1-4.5, command audit, 1.7 |
+| Bold, spacing, diffs, overlap, truncation | S, 5.3, 5.4, 5.5, second pass |
+| Live token meter; cache 0; cryptic session line; Details lists; colour bar | 6.1-6.5, M, R4 |
+| `/find` Romanian default, language labels, query matching; `/fieldkit` command; cards | 7.1-7.3, R1, F2, F3 |
+| Font | F1 |
 
 ## Open questions for the owner
 
