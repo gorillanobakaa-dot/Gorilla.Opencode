@@ -33,6 +33,7 @@ package provider
 import (
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
@@ -97,7 +98,44 @@ func resilientHTTPClient() *http.Client {
 		// from the socket counter in countingDialContext, below every layer that
 		// could inflate them. Without this wrapper nothing calls beginLinkSample
 		// and no measurement is ever recorded.
-		Transport: newLinkSampleTransport(newGzipRequestTransport(newBudgetTransport(transport))),
+		Transport: newLinkSampleTransport(newGzipRequestTransport(newBudgetTransport(newLocalAwareTransport(transport)))),
 		// Deliberately NO Timeout — see the file comment.
 	}
+}
+
+// localAwareTransport sends requests for a model server on this machine or the
+// local network through a copy of the transport whose header wait is
+// config.LocalFirstByteTimeout (plan G1.1): such a server answers only after it
+// has read the whole prompt, which takes minutes on a laptop.
+type localAwareTransport struct {
+	remote, local http.RoundTripper
+}
+
+func newLocalAwareTransport(base *http.Transport) http.RoundTripper {
+	local := base.Clone()
+	local.ResponseHeaderTimeout = config.LocalFirstByteTimeout()
+	return &localAwareTransport{remote: base, local: local}
+}
+
+func (t *localAwareTransport) pick(host string) http.RoundTripper {
+	if isLocalModelHost(host) {
+		return t.local
+	}
+	return t.remote
+}
+
+func (t *localAwareTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return t.pick(req.URL.Hostname()).RoundTrip(req)
+}
+
+// isLocalModelHost: localhost, a loopback or private (LAN) address, or a
+// .local / .lan name. A proxy in the environment does not change this: the
+// model server itself is what reads the prompt.
+func isLocalModelHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".lan") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }

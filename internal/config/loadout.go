@@ -1616,6 +1616,37 @@ func FirstByteTimeout() time.Duration {
 	return CurrentConnProfile().FirstByte
 }
 
+// LocalFirstByteTimeout is FirstByteTimeout for a model server on this machine
+// or the local network (LM Studio, llama.cpp, Ollama).
+//
+// GORILLA OVERRIDE (2026-12-09, qwen.4 trial, plan G1.1): for such a server
+// the wait for headers is not a link fault but prompt reading. LM Studio sends
+// no headers until it has read the whole prompt; at ~25 tok/s a 5K-token prompt
+// takes 3 minutes and a full 32K window over 20. The link profile's 60 s
+// (Unconstrained) cancelled every request of that trial ("Client disconnected.
+// Stopping generation", 8 times), so no answer and no summary ever arrived.
+// A dead local server fails at connect, which the dial timeout still bounds.
+//
+// GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT sets it ("45m"; "0" = unbounded);
+// otherwise an explicit GORILLA_OPENCODE_FIRST_BYTE_TIMEOUT applies to every
+// server; otherwise 30 minutes.
+func LocalFirstByteTimeout() time.Duration {
+	if v := os.Getenv("GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+	}
+	if v := os.Getenv("GORILLA_OPENCODE_FIRST_BYTE_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+	}
+	return LocalFirstByteDefault
+}
+
+// LocalFirstByteDefault: a full 32K-token window read at ~25 tok/s, with room.
+const LocalFirstByteDefault = 30 * time.Minute
+
 // StreamStallTimeout bounds a gap BETWEEN chunks once an answer has started.
 //
 // GORILLA OVERRIDE (2026-08-18): FirstByteTimeout only covers the wait for
