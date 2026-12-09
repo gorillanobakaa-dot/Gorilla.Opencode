@@ -1584,21 +1584,13 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		a.Publish(pubsub.CreatedEvent, event)
 
 		usedProv := sumProv
-		response, err := usedProv.SendMessages(
-			summarizeCtx,
-			msgsWithPrompt,
-			make([]tools.BaseTool, 0),
-		)
+		response, err := streamSummary(summarizeCtx, usedProv, msgsWithPrompt)
 		if err != nil {
 			if fallback := a.prov(); fallback != nil && fallback != usedProv {
 				logging.Warn("summarize provider failed; retrying with active coder model",
 					"summarize_model", usedProv.Model().ID, "fallback_model", fallback.Model().ID, "error", err)
 				usedProv = fallback
-				response, err = usedProv.SendMessages(
-					summarizeCtx,
-					msgsWithPrompt,
-					make([]tools.BaseTool, 0),
-				)
+				response, err = streamSummary(summarizeCtx, usedProv, msgsWithPrompt)
 			}
 		}
 		if err != nil {
