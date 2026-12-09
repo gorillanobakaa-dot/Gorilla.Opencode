@@ -20,7 +20,7 @@ const (
 	ffModernTrueType = 0x36         // FF_MODERN (0x30) | TMPF_TRUETYPE (0x04) | fixed pitch
 	fontWeightNormal = 400
 	defaultWinFont   = "Cascadia Mono"
-	defaultWinSize   = 18
+	defaultWinSize   = 22 // owner decision 2026-12-09: 22 for readability (was 18)
 	lfFacesize       = 32
 )
 
@@ -62,7 +62,7 @@ func preferredWindowsFonts() []string {
 	return out
 }
 
-// preferredWindowsFontSize returns the requested pixel height (default 18),
+// preferredWindowsFontSize returns the requested pixel height (default 22),
 // clamped to a legible console range [10, 48].
 func preferredWindowsFontSize() int16 {
 	if raw := strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")); raw != "" {
@@ -92,7 +92,7 @@ func decodeFaceName(buf [lfFacesize]uint16) string {
 }
 
 // EnsureConsoleFont configures a crisp TrueType monospace font (Cascadia Mono
-// 18 by default) when running inside Windows conhost.exe. Skips cleanly when
+// 22 by default) when running inside Windows conhost.exe. Skips cleanly when
 // running inside Windows Terminal (WT_SESSION set), when redirected/non-TTY, or
 // when GORILLA_NO_FONT_OVERRIDE is set. Returns the applied font name, or "".
 func EnsureConsoleFont() string {
