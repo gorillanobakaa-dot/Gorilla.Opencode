@@ -607,7 +607,12 @@ func (m *editorCmp) send() tea.Cmd {
 		if text != "" && !strings.HasPrefix(text, "/") && agent.QueueUserMessage(m.app.CoderAgent, m.session.ID, text) {
 			m.textarea.Reset()
 			m.rememberSent(text)
-			return util.ReportInfo(fmt.Sprintf("Queued (%d): the agent gets it at its next step. esc cancels the turn.", agent.QueuedCount(m.session.ID)))
+			// GORILLA OVERRIDE (2026-12-09, plan G1.5): straight to the model. An
+			// answer being written is stopped and kept; a running tool finishes first.
+			if agent.SteerNow(m.session.ID) {
+				return util.ReportInfo("Sent: the model gets it now. Its answer so far is kept.")
+			}
+			return util.ReportInfo(fmt.Sprintf("Queued (%d): a tool is running; the model gets it as soon as the tool ends. esc stops the tool.", agent.QueuedCount(m.session.ID)))
 		}
 		return util.ReportWarn("Agent is working. esc cancels it. These work now: /yolo, /plan, /add-dir, /clear, /context and /tasks.")
 	}
