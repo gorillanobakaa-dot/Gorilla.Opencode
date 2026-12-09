@@ -41,8 +41,10 @@ var findList string
 
 // Tool is one catalogue entry: what a model needs to pick and call a tool.
 type Tool struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// Harness is the job the tool belongs to (Fieldkit's fieldkit/desk/domains.yaml).
+	Harness string `json:"harness"`
 	Trust  string `json:"trust"`
 	Safety string `json:"safety"`
 	// Online: the tool goes off the machine (its card has the network effect).
@@ -82,11 +84,9 @@ type engine struct {
 var Load = sync.OnceValues(func() (*engine, error) { return open(findList) })
 
 func open(list string) (*engine, error) {
-	var catalogue struct {
-		Tools []Tool `json:"tools"`
-	}
-	if err := json.Unmarshal(catalogueJSON, &catalogue); err != nil {
-		return nil, fmt.Errorf("catalogue.json: %w", err)
+	catalogue, err := readCatalogue()
+	if err != nil {
+		return nil, err
 	}
 	tools := map[string]*Tool{}
 	for i := range catalogue.Tools {
@@ -124,6 +124,54 @@ func open(list string) (*engine, error) {
 		return nil, err
 	}
 	return e, nil
+}
+
+// Harness is one job's group of tools: its id, what it is for, how many reviewed tools it holds.
+type Harness struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Tools int    `json:"tools"`
+}
+
+type catalogueFile struct {
+	Harnesses []Harness `json:"harnesses"`
+	Tools     []Tool    `json:"tools"`
+}
+
+func readCatalogue() (catalogueFile, error) {
+	var c catalogueFile
+	if err := json.Unmarshal(catalogueJSON, &c); err != nil {
+		return c, fmt.Errorf("catalogue.json: %w", err)
+	}
+	return c, nil
+}
+
+// Harnesses are the groups the catalogue names, one per job (github, windows, files...).
+func Harnesses() ([]Harness, error) {
+	c, err := readCatalogue()
+	return c.Harnesses, err
+}
+
+// HarnessBlock is the short list put in the system prompt: one line per harness, so a model knows what Fieldkit has
+// before it writes a script. The cards themselves come on demand (fieldkit_find, then fieldkit_describe NAME).
+// Empty when the catalogue names no harness or no tool can be called (server and shell both false).
+func HarnessBlock(server, shell bool) string {
+	hs, err := Harnesses()
+	if err != nil || len(hs) == 0 || (!server && !shell) {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("[Fieldkit: the owner's reviewed tools, by job. Before you write a script or do one of these jobs by hand, look here first: ")
+	if server {
+		b.WriteString("fieldkit_find with a few words, then fieldkit_describe with the exact name, then fieldkit_run.")
+	} else {
+		b.WriteString("run `fieldkit find WORDS` in the shell, then `fieldkit find --read ID`.")
+	}
+	b.WriteString("]\n")
+	for _, h := range hs {
+		fmt.Fprintf(&b, "- %s: %s (%d tools)\n", h.ID, h.Title, h.Tools)
+	}
+	return b.String()
 }
 
 // call hands text to one of the module's functions and returns the text it

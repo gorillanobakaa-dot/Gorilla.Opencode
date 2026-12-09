@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/fieldkit"
 	"github.com/opencode-ai/opencode/internal/hostprobe"
 	"github.com/opencode-ai/opencode/internal/howto"
 	"github.com/opencode-ai/opencode/internal/llm/models"
@@ -122,7 +123,25 @@ func CoderPromptFor(model models.Model) string {
 		table = ToolTable()
 	}
 
+	// GORILLA (2026-12-09, G9.11): one line per Fieldkit harness, so the model knows the owner's reviewed tools exist
+	// before it writes a script. The cards come on demand (fieldkit_find, fieldkit_describe), never in the prompt.
+	if table != "" {
+		table += FieldkitHarnessBlock()
+	}
+
 	return fmt.Sprintf("%s\n\n%s\n%s%s\n%s", assembleCoderPrompt(modelID), envInfo, table, lspInfo, deferred)
+}
+
+// FieldkitHarnessBlock is the harness list for this computer: by MCP server when Fieldkit is configured, by the shell
+// when only the fieldkit command is on the PATH, empty when neither.
+func FieldkitHarnessBlock() string {
+	cfg := config.Get()
+	if cfg == nil {
+		return ""
+	}
+	_, server := cfg.MCPServers["fieldkit"]
+	_, err := exec.LookPath("fieldkit")
+	return fieldkit.HarnessBlock(server, err == nil)
 }
 
 // GORILLA OVERRIDE: two 2023-era prompt constants (baseOpenAICoderPrompt at
