@@ -99,6 +99,48 @@ func conhostLauncher(exe string) (target, args string) {
 	return conhost, `"` + exe + `"`
 }
 
+// shortcutLauncher picks what a shortcut starts: Windows Terminal when wt.exe
+// exists, else conhost (conhostLauncher).
+//
+// GORILLA OVERRIDE (2026-12-10, owner approved inbox item 414): conhost draws
+// color emoji monochrome or striped; Windows Terminal draws them. The trade,
+// accepted with that approval: the window belongs to Windows Terminal, so the
+// taskbar button is Windows Terminal's.
+func shortcutLauncher(exe, workDir string) (target, args string) {
+	if wt := windowsTerminal(); wt != "" {
+		// -w new: its own window, never a tab in one already open. -M: maximised,
+		// because WindowStyle on the .lnk does not reach the terminal window.
+		return wt, `-w new -M new-tab --title ` + wtQuote(appDisplayName) +
+			` -d ` + wtQuote(workDir) + ` ` + wtQuote(exe)
+	}
+	return conhostLauncher(exe)
+}
+
+// windowsTerminal is the path of the per-user wt.exe alias, or "" when Windows
+// Terminal is not installed. Lstat, not Stat: the file is an app execution
+// alias, a reparse point that Stat cannot follow.
+func windowsTerminal() string {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return ""
+	}
+	wt := filepath.Join(base, "Microsoft", "WindowsApps", "wt.exe")
+	if st, err := os.Lstat(wt); err != nil || st.IsDir() {
+		return ""
+	}
+	return wt
+}
+
+// wtQuote quotes one wt.exe argument. wt splits commands at ";" even inside
+// quotes, and a trailing backslash would escape the closing quote.
+func wtQuote(s string) string {
+	s = strings.ReplaceAll(s, ";", `\;`)
+	if strings.HasSuffix(s, `\`) {
+		s += `\`
+	}
+	return `"` + s + `"`
+}
+
 // psQuote renders a Go string as a PowerShell single-quoted literal.
 //
 // Single quotes, not double: PowerShell expands $variables and backticks inside
@@ -123,7 +165,8 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	}
 
 	// GORILLA OVERRIDE (2026-09-01): launch through conhost so the app owns its
-	// own window — and therefore its own taskbar icon.
+	// own window — and therefore its own taskbar icon. Since 2026-12-10 this is
+	// the fallback for a machine without wt.exe (see shortcutLauncher).
 	//
 	// Windows 11 defaults the terminal host to Windows Terminal. A console
 	// program started there does not get a window at all: it becomes a TAB
@@ -141,7 +184,6 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	// Git Bash, python, whatever else — is unaffected. Someone who prefers
 	// Windows Terminal can point the shortcut back at the exe directly and get
 	// the old behaviour, icon included in the trade.
-	target, args := conhostLauncher(target)
 
 	// The working directory is the USER'S OWN, not the install directory.
 	// Starting in %LOCALAPPDATA%\Programs meant the first thing the app asked
@@ -151,6 +193,7 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	if workDir == "" {
 		workDir, _ = os.UserHomeDir()
 	}
+	target, args := shortcutLauncher(target, workDir)
 
 	script := strings.Join([]string{
 		"$ErrorActionPreference = 'Stop'",
