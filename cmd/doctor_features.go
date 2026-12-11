@@ -17,7 +17,10 @@ var doctorFeaturesCmd = &cobra.Command{
 	Long: `Reads the checklist rules (internal/featurecheck/rules.yaml) and checks this
 source tree: every surface that names a model must name one the catalogue
 still has, every --new-tool must appear on every tool surface, and saved
-configs must not point at removed models. Exit 3 when anything is stale.`,
+configs must not point at removed models. Then the inventory (Stage B1.4):
+every command, key, AI tool, built-in program, setting and hook event is
+read out of the code and must be on its screen; --list prints each one
+with its result. Exit 3 when anything is stale.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		root, _ := cmd.Flags().GetString("repo")
 		tools, _ := cmd.Flags().GetStringSlice("new-tool")
@@ -41,6 +44,17 @@ configs must not point at removed models. Exit 3 when anything is stale.`,
 		if err != nil {
 			return err
 		}
+		items, missing, err := featurecheck.Inventory(root)
+		if err != nil {
+			return err
+		}
+		found = append(found, missing...)
+		if list, _ := cmd.Flags().GetBool("list"); list {
+			for _, it := range items {
+				fmt.Println(it.Line())
+			}
+			fmt.Printf("%d feature(s) found in the code.\n", len(items))
+		}
 		for _, f := range found {
 			fmt.Println(f)
 		}
@@ -55,6 +69,7 @@ configs must not point at removed models. Exit 3 when anything is stale.`,
 
 func init() {
 	doctorFeaturesCmd.Flags().String("repo", ".", "source tree to check")
+	doctorFeaturesCmd.Flags().Bool("list", false, "print every feature found in the code and the screens that show it")
 	doctorFeaturesCmd.Flags().StringSlice("new-tool", nil, "a new tool name every tool surface must mention")
 	doctorCmd.AddCommand(doctorFeaturesCmd)
 }

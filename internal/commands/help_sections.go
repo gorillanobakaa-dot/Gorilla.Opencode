@@ -10,8 +10,9 @@ package commands
 
 // ExtraGroup names the non-command sections appended to /help.
 const (
-	GroupKeys Group = "Keys"
-	GroupAuto Group = "Happens by itself"
+	GroupKeys  Group = "Keys"
+	GroupAuto  Group = "Happens by itself"
+	GroupTools Group = "Tools the AI can use"
 )
 
 // HelpItem is one entry in the "Keys" or "Happens by itself" /help groups.
@@ -204,4 +205,61 @@ var AutomaticBehaviors = []HelpItem{
 		Summary: "Falls back to an available local model when a headless run's model is unreachable",
 		Detail:  "In non-interactive (-p / ACP) runs, if the configured model cannot be reached, Gorilla OpenCode tries the local models listed in preferredLocalModels before failing.",
 	},
+}
+
+// AITools is the "Tools the AI can use" group of /help (Stage B1.3): every tool
+// the model may call, in plain words. Setting says when it asks first.
+// internal/featurecheck (rules.yaml, kind "tool") fails when a tool in
+// internal/llm/tools or internal/llm/agent has no entry here.
+var AITools = []HelpItem{
+	{Label: "bash", Setting: "asks first (/mode)", Summary: "Runs a shell command on Linux and macOS",
+		Detail: "Runs one command in your project folder and shows its output. Asks before running unless the mode allows it (/mode, Shift+Tab)."},
+	{Label: "powershell", Setting: "asks first (/mode)", Summary: "Runs a PowerShell command on Windows",
+		Detail: "The Windows form of bash: one command in your project folder, with its output. Asks before running unless the mode allows it."},
+	{Label: "view", Setting: "read-only", Summary: "Reads a file with line numbers",
+		Detail: "Reads a text file (or part of a long one) so the AI can quote and change exact lines. Never changes anything."},
+	{Label: "find", Setting: "read-only", Summary: "Searches code and finds files",
+		Detail: "One tool for searching text, finding files by name and listing folders; it replaces grep, glob and ls."},
+	{Label: "edit", Setting: "asks first (/mode)", Summary: "Changes part of a file",
+		Detail: "Replaces exact text in a file, creates a new file or removes content. You see the change before it is made unless the mode allows edits."},
+	{Label: "write", Setting: "asks first (/mode)", Summary: "Writes a whole file",
+		Detail: "Creates a file or replaces its whole content. You see it before it is written unless the mode allows edits."},
+	{Label: "patch", Setting: "asks first (/mode)", Summary: "Changes several files at once",
+		Detail: "Applies one coordinated change across several files, so related edits land together."},
+	{Label: "files", Setting: "asks first for changes", Summary: "Copies, moves, renames, deletes and archives files",
+		Detail: "File-manager work: copy, mirror, move, rename, delete, zip/7z/tar.xz archives, and details such as owner, permissions and hidden files."},
+	{Label: "diagnostics", Setting: "read-only", Summary: "Shows errors and warnings in your code",
+		Detail: "Asks the language servers for the errors and warnings in a file or the whole project."},
+	{Label: "web_fetch", Setting: "asks first (/mode)", Summary: "Opens a web page or document from the internet",
+		Detail: "Fetches one address you gave or the AI needs (documentation, a changelog, an API answer) and reads it as text."},
+	{Label: "web_search", Setting: "asks first (/mode)", Summary: "Searches the web and scholarly sources",
+		Detail: "Searches by keyword before guessing an address or a fact, and returns the results with their addresses."},
+	{Label: "convert", Setting: "asks first only to save (out=)", Summary: "Turns a document into Markdown",
+		Detail: "Reads a local PDF, Word, Excel, PowerPoint, EPUB, HTML, CSV or zip file as Markdown; out= saves it as a new .md file."},
+	{Label: "review", Setting: "asks first (/mode)", Summary: "Runs static analysis and security checks over a folder",
+		Detail: "Runs the code-review and security scanners that are installed over a folder and reports what they find (same as /review)."},
+	{Label: "binary_inspect", Setting: "read-only", Summary: "Looks inside a program without running it",
+		Detail: "Reads an executable or library (ELF, PE, Mach-O): its sections, imports, strings and signatures, never running it."},
+	{Label: "archive", Setting: "asks first to unpack", Summary: "Lists or unpacks what is inside an archive",
+		Detail: "Lists the files inside a zip, tar or similar archive, or unpacks it inside the project after asking; nothing is overwritten."},
+	{Label: "patch_port", Setting: "asks first (/mode)", Summary: "Moves patches between versions of a codebase",
+		Detail: "Forward-ports or back-ports patches from one version of a git tree to another and reports what applied (same as /port)."},
+	{Label: "sparse", Setting: "asks first (/mode)", Summary: "Checks Linux kernel C code with sparse",
+		Detail: "Runs the kernel's semantic checker on one C file and reports what a compiler misses (user/kernel pointers, endianness)."},
+	{Label: "bio_lookup", Setting: "does not ask (public records only)", Summary: "Looks up biology and chemistry records",
+		Detail: "Reads structured records (genes, proteins, compounds) from public databases, not papers about them."},
+	{Label: "windows", Setting: "read-only", Summary: "Reads Windows system facts",
+		Detail: "Reads registry values, services, the event log, scheduled tasks and hardware facts on Windows. Read-only, so it does not ask."},
+	{Label: "peers", Setting: "read-only", Summary: "Lists the other Gorilla OpenCode sessions on this computer",
+		Detail: "Shows the other sessions running under your user on this computer (same as /peers)."},
+	{Label: "send_message", Setting: "asks first", Summary: "Sends a short note to another session on this computer",
+		Detail: "Sends a short text to another Gorilla OpenCode session named by peers (same as /message). You see it before it goes."},
+	{Label: "usage", Setting: "read-only", Summary: "Says what this session has cost so far",
+		Detail: "Reports the cost of this session and how much allowance or balance is left (same as /usage)."},
+	{Label: "tool_search", Setting: "read-only", Summary: "Loads a tool the AI does not have yet",
+		Detail: "Some tools are listed by name only to save tokens; this loads one when it is needed (see /context)."},
+	{Label: "agent", Setting: "helpers (/helpers)", Summary: "Starts a helper AI in its own session",
+		Detail: "Hands one part of the job to a helper with its own role and tools; its answer comes back to the main conversation (see /helpers)."},
+	{Label: "research", Setting: "costs tokens; says so first", Summary: "Investigates a question with several helpers",
+		Detail: "Sends several helpers at one question from fixed angles and merges what they find (same as /research)."},
 }

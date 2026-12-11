@@ -88,6 +88,16 @@ jobs:
       - name: vet
         run: go vet ./...
 
+      # Stage B1.5 (P53 plan): the feature checklist runs on EVERY pull request, whatever the diff touches. The
+      # selector picks packages by changed files, and a new command, key, AI tool, built-in program, setting, hook
+      # event or helper role in one package leaves a screen in another behind, so it could merge hidden. The full
+      # suite (main, tags, the release recipe's test stage) runs these tests anyway.
+      - name: feature checklist (every feature is on its screen)
+        if: steps.select.outputs.mode != 'all'
+        run: >-
+          bash .github/scripts/go-test-annotate.sh ./internal/featurecheck/ ./internal/commands/ ./internal/config/
+          -count=1 -run '^(TestTheRealTreeShowsEveryFeature|TestEachKindFails.*|TestEvery.*|TestCommandsDocIsUpToDate|TestSettingsDocIsCurrent)$'
+
       # The script tees the output and turns each failure into an annotation:
       # annotations are public, the step log needs a login. Keep it.
       - name: test full Go suite

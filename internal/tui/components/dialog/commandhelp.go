@@ -182,6 +182,7 @@ func (m *commandHelpCmp) rebuild() {
 	}
 	appendItems(commands.GroupKeys, commands.Keys)
 	appendItems(commands.GroupAuto, commands.AutomaticBehaviors)
+	appendItems(commands.GroupTools, commands.AITools)
 }
 
 func (m *commandHelpCmp) selectable(i int) bool {
