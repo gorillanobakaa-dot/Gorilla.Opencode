@@ -500,6 +500,80 @@ Explains editor mode: Gorilla OpenCode working inside a code editor that speaks 
 
 Shows where this conversation stands: the last thing that worked, the last thing that failed and why, the files written, whether a build or test was attempted and how it ended, the folders and permission mode in force, and the next action. Every line is read from the recorded tool calls and their results, so it cannot claim work that was never run. Opening it changes nothing.
 
+## Keys
+
+Keyboard shortcuts, the same list as the Keys group of `/help`.
+
+| | What it does | Setting |
+|---|---|---|
+| `Enter` | Send your message. Submits the text in the input box to the model. Use Shift+Enter or Ctrl+J for a newline without sending. | - |
+| `Esc` | Cancel the current run or close a dialog. Stops an in-flight reply or tool call, closes an open dialog, or cancels attachment delete mode. | - |
+| `Ctrl+N` | Start a new session. Opens a fresh conversation in the current folder without closing the window. | - |
+| `Ctrl+S` | Switch to another session. Opens the session picker so you can resume an earlier conversation. | - |
+| `Ctrl+O` | Switch model. Opens the model picker (same as /model) so you can change provider or model mid-session. | - |
+| `Ctrl+K` | Open the command palette. Lists available actions and custom commands you can run with Enter. | - |
+| `? / F1` | Open or close /help. Press ? on an empty prompt or F1 anywhere to toggle this help reference. | - |
+| `Shift+Tab` | Cycle permission mode. Switches between ask, auto-edit, plan and yolo permission modes (same as /mode). | - |
+| `Ctrl+A` | Copy the whole conversation. Copies the entire transcript to your system clipboard. | - |
+| `Ctrl+F` | Attach files to your message. Opens the file picker to attach images or files to the next prompt. | - |
+| `Ctrl+V` | Attach a picture from the clipboard. Pastes an image from the system clipboard as an attachment (Windows, Linux Wayland/X11). Right-click never attaches a picture. | - |
+| `Ctrl+G` | Open or close step details. Toggles a dedicated view showing full thoughts, commands, and errors for recent steps. Ctrl+O stays model choice; /expand stays available. | - |
+| `@` | Complete a file path. Opens the file completion popup while typing a message. | - |
+| `Ctrl+E` | Compose in your external editor. Opens $EDITOR so you can write a long prompt and return it to the input box. | - |
+| `Ctrl+R` | Delete an attachment (Ctrl+R+i or Ctrl+R+R). Press Ctrl+R followed by an attachment number to remove one attachment, or Ctrl+R then R to remove all attachments. | - |
+| `Ctrl+L` | View internal logs. Opens the log viewer to inspect recent errors, API calls and diagnostics. | - |
+| `Ctrl+T` | Switch colour theme. Opens the colour theme picker so you can change the palette. | - |
+| `Ctrl+Y` | Toggle text selection mode. Pauses mouse capture so you can select and copy text directly with the mouse. | - |
+| `PgUp / PgDn` | Scroll conversation by page (or Ctrl+U / Ctrl+D for half page). Scrolls the transcript up or down when viewing inside the alternate screen viewport. | - |
+| `Ctrl+C` | Quit Gorilla OpenCode. Opens the quit confirmation (or exits immediately on a second press). | - |
+
+## Happens by itself
+
+What Gorilla OpenCode does without being asked, and the setting that controls each.
+
+| | What it does | Setting |
+|---|---|---|
+| `Automatic summary` | Summarizes a long conversation (including between tool steps) and keeps the same session. When the conversation reaches the lower of 85% of the usable window and autoCompactMaxTokens (default: 150,000), Gorilla OpenCode summarizes it between tool steps or after a reply, prints 'summarized from X to Y tokens, same session, work continues', and continues working in the same session. Controlled by autoCompact (default: on) and autoCompactMaxTokens in config.json; run /compact to trigger it early. | autoCompact, autoCompactMaxTokens (config.json) / /compact |
+| `Old tool output left out` | Trims stale tool results from older turns to save tokens. Large outputs from earlier tool calls are pruned from what is re-sent to the model while keeping your transcript intact on disk. Adjust context components and limits in /context. | loadout / /context |
+| `Compact two-column layout` | Groups finished steps into single lines and hides succeeded tool bodies. Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view. | fullView (config.json) / /fullview |
+| `Scrollback vs alternate screen` | Writes finished turns into your terminal's real scrollback. By default alternateScreen is off so mouse wheel, Select-All and terminal search work natively. Turn alternateScreen on in /settings to use the full-screen viewport. | alternateScreen (config.json) / /settings |
+| `Project instructions auto-load` | Reads project instruction files in your own repositories. Automatically loads trusted instruction files listed in contextPaths when working in a repository owned by you. Untrusted repositories are skipped for safety. | contextPaths (config.json) |
+| `Session cost warnings` | Warns in the status bar each time session spend crosses the threshold. Highlights the cost chip and warns once per multiple of costWarnUSD (default: $5; set costWarnUSD to 0 in config.json to disable). | costWarnUSD (config.json) |
+| `Show thinking & tool calls` | Controls what is displayed in the transcript without extra API cost. Reasoning display, tool-call lines and per-message timestamps are on by default (cost: free). Asking the model to generate extra reasoning (extras-reasoning-generate) is off by default because it spends tokens. | extras-reasoning-show, extras-toolcalls-show, extras-timestamps-show (/settings) |
+| `Local fallback models (headless)` | Falls back to an available local model when a headless run's model is unreachable. In non-interactive (-p / ACP) runs, if the configured model cannot be reached, Gorilla OpenCode tries the local models listed in preferredLocalModels before failing. | preferredLocalModels (config.json) |
+
+## Tools the AI can use
+
+Every tool the AI may call. You do not type these: the AI picks them, and the Setting column says when it asks you first.
+
+| | What it does | Setting |
+|---|---|---|
+| `bash` | Runs a shell command on Linux and macOS. Runs one command in your project folder and shows its output. Asks before running unless the mode allows it (/mode, Shift+Tab). | asks first (/mode) |
+| `powershell` | Runs a PowerShell command on Windows. The Windows form of bash: one command in your project folder, with its output. Asks before running unless the mode allows it. | asks first (/mode) |
+| `view` | Reads a file with line numbers. Reads a text file (or part of a long one) so the AI can quote and change exact lines. Never changes anything. | read-only |
+| `find` | Searches code and finds files. One tool for searching text, finding files by name and listing folders; it replaces grep, glob and ls. | read-only |
+| `edit` | Changes part of a file. Replaces exact text in a file, creates a new file or removes content. You see the change before it is made unless the mode allows edits. | asks first (/mode) |
+| `write` | Writes a whole file. Creates a file or replaces its whole content. You see it before it is written unless the mode allows edits. | asks first (/mode) |
+| `patch` | Changes several files at once. Applies one coordinated change across several files, so related edits land together. | asks first (/mode) |
+| `files` | Copies, moves, renames, deletes and archives files. File-manager work: copy, mirror, move, rename, delete, zip/7z/tar.xz archives, and details such as owner, permissions and hidden files. | asks first for changes |
+| `diagnostics` | Shows errors and warnings in your code. Asks the language servers for the errors and warnings in a file or the whole project. | read-only |
+| `web_fetch` | Opens a web page or document from the internet. Fetches one address you gave or the AI needs (documentation, a changelog, an API answer) and reads it as text. | asks first (/mode) |
+| `web_search` | Searches the web and scholarly sources. Searches by keyword before guessing an address or a fact, and returns the results with their addresses. | asks first (/mode) |
+| `convert` | Turns a document into Markdown. Reads a local PDF, Word, Excel, PowerPoint, EPUB, HTML, CSV or zip file as Markdown; out= saves it as a new .md file. | asks first only to save (out=) |
+| `review` | Runs static analysis and security checks over a folder. Runs the code-review and security scanners that are installed over a folder and reports what they find (same as /review). | asks first (/mode) |
+| `binary_inspect` | Looks inside a program without running it. Reads an executable or library (ELF, PE, Mach-O): its sections, imports, strings and signatures, never running it. | read-only |
+| `archive` | Lists or unpacks what is inside an archive. Lists the files inside a zip, tar or similar archive, or unpacks it inside the project after asking; nothing is overwritten. | asks first to unpack |
+| `patch_port` | Moves patches between versions of a codebase. Forward-ports or back-ports patches from one version of a git tree to another and reports what applied (same as /port). | asks first (/mode) |
+| `sparse` | Checks Linux kernel C code with sparse. Runs the kernel's semantic checker on one C file and reports what a compiler misses (user/kernel pointers, endianness). | asks first (/mode) |
+| `bio_lookup` | Looks up biology and chemistry records. Reads structured records (genes, proteins, compounds) from public databases, not papers about them. | does not ask (public records only) |
+| `windows` | Reads Windows system facts. Reads registry values, services, the event log, scheduled tasks and hardware facts on Windows. Read-only, so it does not ask. | read-only |
+| `peers` | Lists the other Gorilla OpenCode sessions on this computer. Shows the other sessions running under your user on this computer (same as /peers). | read-only |
+| `send_message` | Sends a short note to another session on this computer. Sends a short text to another Gorilla OpenCode session named by peers (same as /message). You see it before it goes. | asks first |
+| `usage` | Says what this session has cost so far. Reports the cost of this session and how much allowance or balance is left (same as /usage). | read-only |
+| `tool_search` | Loads a tool the AI does not have yet. Some tools are listed by name only to save tokens; this loads one when it is needed (see /context). | read-only |
+| `agent` | Starts a helper AI in its own session. Hands one part of the job to a helper with its own role and tools; its answer comes back to the main conversation (see /helpers). | helpers (/helpers) |
+| `research` | Investigates a question with several helpers. Sends several helpers at one question from fixed angles and merges what they find (same as /research). | costs tokens; says so first |
+
 ---
 
 *This page is generated. If a command is missing from it, that is a bug in
