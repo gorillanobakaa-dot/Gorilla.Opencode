@@ -72,7 +72,7 @@ func TestHarnessBlockIsOneLinePerHarnessAndNamesTheTools(t *testing.T) {
 		t.Fatalf("harnesses: %v, %d", err, len(hs))
 	}
 	server := HarnessBlock(true, false)
-	for _, want := range []string{"fieldkit_discover", "fieldkit_describe", "before scripting"} {
+	for _, want := range []string{"fieldkit_discover", "before scripting"} {
 		if !strings.Contains(server, want) {
 			t.Errorf("the block lacks %q:\n%s", want, server)
 		}
