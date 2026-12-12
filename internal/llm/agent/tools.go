@@ -61,6 +61,17 @@ func CoderAgentTools(
 				deferredIDs[id] = true
 			}
 		}
+		// A row whose tool was not built at all (diagnostics without a language
+		// server) is not sent either, so the up-front figure must not charge it.
+		built := map[string]bool{}
+		for _, t := range snapshot {
+			built[t.Info().Name] = true
+		}
+		for name, id := range builtinToolLoadoutIDs {
+			if !built[name] {
+				deferredIDs[id] = true
+			}
+		}
 		config.SetDeferredComponents(deferredIDs, len(block)/4)
 	} else {
 		// Cleared, not left behind: advertising tools that are all loaded
@@ -311,7 +322,7 @@ func PlanAgentTools(lspClients map[string]*lsp.Client, permissions permission.Se
 //
 // Called from both CoderAgentTools and CalibrateLoadout. Either alone would
 // leave the figure depending on which ran first.
-func registerDeferredComponents() {
+func registerDeferredComponents(notSent ...string) {
 	if !config.LoadoutEnabled(config.ToolSearchComponentID) {
 		config.SetDeferredComponents(nil, 0)
 		return
@@ -321,6 +332,11 @@ func registerDeferredComponents() {
 		if id, ok := loadoutIDForTool(name); ok {
 			ids[id] = true
 		}
+	}
+	// Rows whose tool is not built at all (diagnostics without a language
+	// server) are not sent either: the up-front figure must not charge for them.
+	for _, id := range notSent {
+		ids[id] = true
 	}
 	config.SetDeferredComponents(ids, len(prompt.DeferredCatalogue())/4)
 }

@@ -3,7 +3,6 @@ package prompt
 // GORILLA (2026-10-27, job 06): the model knows its machine and its tools.
 
 import (
-	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -17,16 +16,13 @@ func TestTheEnvironmentBlockCarriesTheProbe(t *testing.T) {
 	loadCfg(t)
 	got := getEnvironmentInfo(models.Model{})
 	env := got[strings.Index(got, "<env>"):strings.Index(got, "</env>")]
-	for _, l := range hostprobe.Get().Lines() {
+	for _, l := range hostprobe.Get().LeanLines() {
 		if !strings.Contains(env, l) {
 			t.Errorf("<env> lacks the probe line %q:\n%s", l, env)
 		}
 	}
-	if !strings.Contains(env, fmt.Sprintf("CPUs: %d logical", runtime.NumCPU())) {
-		t.Errorf("<env> lacks the CPU count:\n%s", env)
-	}
 	if runtime.GOOS == "windows" {
-		for _, want := range []string{"Platform: windows", "PowerShell", "robocopy /MT:n takes 1-128", "Embedded toolbox", "action=howto"} {
+		for _, want := range []string{"OS: ", "PowerShell"} {
 			if !strings.Contains(env, want) {
 				t.Errorf("Windows <env> lacks %q:\n%s", want, env)
 			}
@@ -42,7 +38,7 @@ func TestTheCoderPromptCarriesTheToolTable(t *testing.T) {
 	if !strings.Contains(got, "YOUR TOOLS") || !strings.Contains(got, "Runs things") {
 		t.Fatalf("the tool table is not in the coder prompt")
 	}
-	if strings.Index(got, "YOUR TOOLS") < strings.Index(got, "</project_summary>") {
+	if strings.Index(got, "YOUR TOOLS") < strings.Index(got, "</env>") {
 		t.Error("the tool table sits inside the environment block")
 	}
 }

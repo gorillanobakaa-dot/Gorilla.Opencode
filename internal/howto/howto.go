@@ -13,6 +13,7 @@
 package howto
 
 import (
+	"fmt"
 	"embed"
 	"sort"
 	"strings"
@@ -91,5 +92,10 @@ func promptLineFor(f hostprobe.Facts) string {
 	if len(a) == 0 {
 		return ""
 	}
-	return "How-to cards (read one with the files tool: action=howto, path=NAME): " + strings.Join(a, ", ")
+	// P54: three names and a count; action=howto with an unknown name lists the
+	// rest, so the line stays short however many cards a machine has.
+	if len(a) > 2 {
+		return fmt.Sprintf("Cards (files action=howto): %s, +%d more", strings.Join(a[:2], ", "), len(a)-2)
+	}
+	return "Cards (files action=howto): " + strings.Join(a, ", ")
 }

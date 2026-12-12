@@ -192,7 +192,7 @@ const fieldkitGrantPrefix = "fieldkit run "
 
 // fieldkitDiscoverBrief is the whole description of the one eager Fieldkit stub:
 // under 30 words.
-const fieldkitDiscoverBrief = "Search Fieldkit's reviewed tools in plain words; returns up to 8 names. Check here before writing a script. Then describe NAME, then run NAME."
+const fieldkitDiscoverBrief = "Search Fieldkit's reviewed tools in plain words (up to 8). Then describe NAME, then run NAME."
 
 func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolResponse, error) {
 	sessionID, messageID := tools.GetContextValues(ctx)

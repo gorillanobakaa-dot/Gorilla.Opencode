@@ -27,14 +27,16 @@ func TestTheRenderedSystemPromptKnowsItsToolsAndMachine(t *testing.T) {
 	// gets is in it (or, when deferred, in the deferred catalogue), one line each.
 	set := CoderAgentTools(nil, nil, nil, nil, nil)
 	deferral := config.LoadoutEnabled(config.ToolSearchComponentID)
-	if !strings.Contains(got, "YOUR TOOLS") {
+	if !deferral && !strings.Contains(got, "YOUR TOOLS") {
 		t.Fatalf("no tool table in the prompt:\n%s", got)
 	}
 	for _, tl := range set {
 		name := tl.Info().Name
-		if deferral && tools.IsDeferrable(name) {
-			if !strings.Contains(got, "  "+name) {
-				t.Errorf("deferred tool %s is in neither the table nor the catalogue", name)
+		if deferral {
+			// P54: loaded tools carry their schema, so there is no table; every
+			// withheld tool is one name in the not-loaded list (constant cost).
+			if tools.IsDeferrable(name) && !strings.Contains(got, name) {
+				t.Errorf("deferred tool %s is not named in the not-loaded list", name)
 			}
 			continue
 		}
@@ -44,26 +46,13 @@ func TestTheRenderedSystemPromptKnowsItsToolsAndMachine(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(got, fmt.Sprintf("CPUs: %d logical", runtime.NumCPU())) {
-		t.Error("no CPU count in the rendered prompt")
-	}
 	if runtime.GOOS == "windows" {
 		for _, want := range []string{
-			"Platform: windows", "Shell (the bash tool): ", "PowerShell", "robocopy /MT:n takes 1-128",
-			"Embedded toolbox", "How-to cards", "robocopy, powershell-files",
+			"OS: ", "Shell: ", "PowerShell",
 		} {
 			if !strings.Contains(got, want) {
 				t.Errorf("rendered Windows prompt lacks %q", want)
 			}
-		}
-		bash := ""
-		for _, l := range strings.Split(got, "\n") {
-			if strings.HasPrefix(l, "  bash ") {
-				bash = l
-			}
-		}
-		if !strings.Contains(bash, "PowerShell") || !strings.Contains(bash, "not bash") {
-			t.Errorf("on Windows the bash tool's line must say PowerShell and its edition: %q", bash)
 		}
 		for _, linuxOnly := range []string{"ext4", "distro package"} {
 			if strings.Contains(got, linuxOnly) {

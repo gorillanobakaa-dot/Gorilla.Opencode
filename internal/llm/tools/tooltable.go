@@ -63,18 +63,22 @@ func firstSentence(s string) string {
 // ToolTableBlock is the "Your tools" block. deferral says whether withheld
 // tools are left to the deferred catalogue.
 func ToolTableBlock(all []BaseTool, deferral bool) string {
+	if deferral {
+		// P54: with deferral the loaded tools already carry a schema with a
+		// description, and every other tool is named in the not-loaded list, so
+		// a table would make the request pay for the same tools twice. The
+		// shell's edition is in the environment block ("Shell (bash tool): ...").
+		return ""
+	}
 	var b strings.Builder
 	n := 0
 	for _, t := range all {
 		name := t.Info().Name
-		if deferral && IsDeferrable(name) {
-			continue
-		}
 		if n == 0 {
 			// GORILLA FIX (2026-10-27, job 07): "what tools do you have?" was
 			// answered by calling an MCP server's tool that counts ITS tools
 			// (Fieldkit readiness: "1,499 tools"). The answer is this table.
-			b.WriteString("YOUR TOOLS (loaded now; call them by these names; asked what tools you have, answer from this list)\n")
+			b.WriteString("YOUR TOOLS (loaded; asked what tools you have, answer from this list)\n")
 		}
 		n++
 		fmt.Fprintf(&b, "  %-14s %s\n", name, ToolSummary(t))

@@ -208,6 +208,40 @@ func (f Facts) Lines() []string {
 	return l
 }
 
+// LeanLines is the part of Lines that rides every first request (P54, 800-token
+// budget): OS and shell only. Everything else (Windows switches, the MSVC build
+// recipe, PowerToys, Sysinternals, the toolbox) is in the how-to cards and in
+// Lines, one tool call away.
+func (f Facts) LeanLines() []string {
+	var l []string
+	name := f.OSName
+	if name == "" {
+		name = f.OS
+	}
+	if i := strings.Index(name, " (build"); i > 0 {
+		name = name[:i]
+	}
+	first := fmt.Sprintf("OS: %s, %s", name, f.Arch)
+	if f.Admin == "yes" {
+		first += "; administrator"
+	}
+	l = append(l, first)
+	if f.Shell != "" {
+		sh := f.Shell
+		if i := strings.Index(sh, " ("); i > 0 {
+			sh = sh[:i]
+		}
+		// "5.1.26100.9818" -> "5.1": the build number is not a decision input.
+		if i := strings.Index(sh, "."); i > 0 {
+			if j := strings.Index(sh[i+1:], "."); j > 0 {
+				sh = sh[:i+1+j]
+			}
+		}
+		l = append(l, "Shell: "+sh)
+	}
+	return l
+}
+
 // without returns list minus the entry that names the same program as shell.
 func without(list []string, shell string) []string {
 	var out []string
@@ -242,4 +276,14 @@ func sortedUnique(in []string) []string {
 		}
 	}
 	return out
+}
+
+// SetForTest replaces the probed facts for the rest of the process, or until the
+// returned function is called. The budget tests pin one fixed machine so that
+// the size of the first request does not depend on the runner they happen on.
+func SetForTest(f Facts) (restore func()) {
+	once.Do(func() {})
+	prev := cached
+	cached = f
+	return func() { cached = prev }
 }

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/hostprobe"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
@@ -19,16 +20,13 @@ import (
 
 // firstRequestMaxTokens is the single ceiling for the real first-turn wire
 // request (system prompt + always-sent tool schemas + "yo", default switches).
-// Set to measured (7827) + 3% = 8062 after Order 17 Part 1, and lowered after
-// each subsequent reduction part.
-//
-// P54 (2026-12-12): staged. The target is 2,500 (finalFirstRequestTokens); the
-// tool list is already constant, and the system prompt cut that closes the gap
-// is the third small PR. This ceiling only ever goes down.
-const firstRequestMaxTokens = 5000
+// Owner order 2026-12-12 (P54): 800 tokens. Budget: system prompt and
+// environment 350, the four always-sent schemas 400, the rest 100.
+const firstRequestMaxTokens = 800
 
-// finalFirstRequestTokens is the owner's order: prompt plus tools, at most.
-const finalFirstRequestTokens = 2500
+// fixtureMaxTokens is the ceiling with ALL of Fieldkit's 1,419 tools behind 10
+// MCP servers: the same request plus the ten server names, at most 400 more.
+const fixtureMaxTokens = firstRequestMaxTokens + 400
 
 type toolWireSize struct {
 	Name   string
@@ -53,6 +51,11 @@ type firstRequestBreakdown struct {
 // The result no longer depends on the machine the test runs on.
 func hermeticMachine(t *testing.T, withFieldkit bool) {
 	t.Helper()
+	// One fixed machine in the environment block, whatever runner this is.
+	t.Cleanup(hostprobe.SetForTest(hostprobe.Facts{
+		OS: "windows", OSName: "Windows 11 Pro 24H2", Arch: "amd64", CPUs: 16,
+		Shell: "Windows PowerShell 5.1.26100.9818 (powershell.exe)", Git: true, MSVC: "Build Tools 2022", Terminal: true,
+	}))
 	names := []string{"fieldkit"}
 	if runtime.GOOS == "windows" {
 		names = []string{"fieldkit.exe", "fieldkit.cmd", "fieldkit.bat", "fieldkit.com"}
