@@ -209,18 +209,11 @@ func bashDescription() string {
 
 	return lead + fmt.Sprintf(`Executes a given %s command in a persistent shell session with optional timeout, ensuring proper handling and security measures.
 
-Before executing the command, please follow these steps:
+Before creating files or folders, use the find tool to check the parent folder exists.
 
-1. Directory Verification:
- - If the command will create new directories or files, first use the find tool to verify the parent directory exists and is the correct location
- - For example, before running "mkdir foo/bar", first use find (path="foo") to check that "foo" exists and is the intended parent directory
+Security: some commands are banned (%s). They are raw network fetchers and browsers that bypass the permission-gated web tools; use the websearch tool to search and the fetch tool to read a URL. A banned command returns an error; explain it to the User.
 
-2. Security Check:
- - For security and to limit the threat of a prompt injection attack, some commands are limited or banned. If you use a disallowed command, you will receive an error message explaining the restriction. Explain the error to the User.
- - Verify that the command is not one of the banned commands: %s.
- - WHY those are banned, so you can explain it when asked: they are raw network fetchers and browsers. Run from a shell they bypass the audited, permission-gated web tools, which is exactly what a prompt-injection attack needs. Nothing is lost: use the websearch tool to search (it drives lynx + a private SearxNG under the hood) and the fetch tool to read a URL. Banned in the shell ≠ absent from the product.
-
-3. Output: over %d characters it is truncated; errors are included.
+Output: over %d characters it is truncated; errors are included.
 
 Usage notes:
 - The command argument is required.
