@@ -20,8 +20,10 @@ func TestWTFragmentCarriesFont(t *testing.T) {
 	}
 	var f struct {
 		Profiles []struct {
-			Name string
-			Font struct {
+			Name    string
+			AA      string `json:"antialiasingMode"`
+			Intense string `json:"intenseTextStyle"`
+			Font    struct {
 				Face   string
 				Size   int
 				Weight string
@@ -32,6 +34,9 @@ func TestWTFragmentCarriesFont(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := f.Profiles[0]
+	if p.AA != "cleartype" || p.Intense != "bright" {
+		t.Errorf("text not crisp: %+v", p)
+	}
 	if !strings.Contains(p.Name, "Gorilla") || p.Font.Face != "Cascadia Mono" || p.Font.Size != 22 || p.Font.Weight != "normal" {
 		t.Errorf("bad profile %+v", p)
 	}

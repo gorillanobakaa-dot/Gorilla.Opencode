@@ -23,6 +23,9 @@ func wtFragmentJSON(exe, face string, size int) []byte {
 			"name":        "Gorilla OpenCode",
 			"guid":        wtProfileGUID,
 			"commandline": `"` + exe + `"`,
+			// Crisp text: ClearType, and bold drawn bright, not thicker.
+			"antialiasingMode": "cleartype",
+			"intenseTextStyle": "bright",
 			"font": map[string]any{
 				"face":   face,
 				"size":   size,
