@@ -25,7 +25,7 @@ func leanShell() string {
 		if hostprobe.IsPowerShell7() {
 			chain = "chain with ';' or '&&'"
 		}
-		return "Run one PowerShell command (not bash); " + chain + ". 60 s default: pass timeout (ms). view and find, not cat or grep."
+		return "Run one PowerShell command; " + chain + ". 60 s default: pass timeout (ms). view and find, not cat or grep."
 	}
 	return "Run one shell command. 60 s default: pass timeout (ms). view and find, not cat or grep."
 }
@@ -34,7 +34,7 @@ func leanShell() string {
 // full text is in the tool's description, which tool_search returns on demand
 // (query="help:NAME"): console and input are for the rare command that asks a
 // question, max_results for a search that wants more than the default.
-var leanDrop = map[string]bool{"console": true, "input": true, "max_results": true}
+var leanDrop = map[string]bool{"console": true, "input": true, "max_results": true, "workdir": true}
 
 // leanWire is a tool with a lean description and no per-property prose.
 type leanWire struct {

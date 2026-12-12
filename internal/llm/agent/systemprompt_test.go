@@ -46,12 +46,9 @@ func TestTheRenderedSystemPromptKnowsItsToolsAndMachine(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(got, fmt.Sprintf("CPUs: %d logical", runtime.NumCPU())) {
-		t.Error("no CPU count in the rendered prompt")
-	}
 	if runtime.GOOS == "windows" {
 		for _, want := range []string{
-			"OS: ", "Shell: ", "PowerShell", "Cards (files action=howto", "everyday, robocopy",
+			"OS: ", "Shell: ", "PowerShell",
 		} {
 			if !strings.Contains(got, want) {
 				t.Errorf("rendered Windows prompt lacks %q", want)

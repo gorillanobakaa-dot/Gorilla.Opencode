@@ -3,7 +3,6 @@ package prompt
 // GORILLA (2026-10-27, job 06): the model knows its machine and its tools.
 
 import (
-	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -22,11 +21,8 @@ func TestTheEnvironmentBlockCarriesTheProbe(t *testing.T) {
 			t.Errorf("<env> lacks the probe line %q:\n%s", l, env)
 		}
 	}
-	if !strings.Contains(env, fmt.Sprintf("CPUs: %d logical", runtime.NumCPU())) {
-		t.Errorf("<env> lacks the CPU count:\n%s", env)
-	}
 	if runtime.GOOS == "windows" {
-		for _, want := range []string{"OS: ", "PowerShell", "action=howto"} {
+		for _, want := range []string{"OS: ", "PowerShell"} {
 			if !strings.Contains(env, want) {
 				t.Errorf("Windows <env> lacks %q:\n%s", want, env)
 			}

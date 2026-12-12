@@ -106,7 +106,11 @@ func CalibrateLoadout(
 	//
 	// Calibration runs at startup and already walks every tool, so doing it here
 	// too removes the ordering dependency entirely.
-	registerDeferredComponents()
+	if len(lspClients) == 0 {
+		registerDeferredComponents("tool.diagnostics")
+	} else {
+		registerDeferredComponents()
+	}
 	// GORILLA OVERRIDE: measure diagnostics unconditionally. This was guarded on
 	// having LSP clients, but the tool's SCHEMA is static — the clients only affect
 	// what it returns at call time, not what it costs to declare. With every

@@ -209,9 +209,9 @@ func (f Facts) Lines() []string {
 }
 
 // LeanLines is the part of Lines that rides every first request (P54, 800-token
-// budget): OS, shell, CPUs and the installed program names. The rest (Windows
-// switches, the MSVC build recipe, PowerToys, Sysinternals, the toolbox) is in
-// the how-to cards and in Lines, one tool call away.
+// budget): OS and shell only. Everything else (Windows switches, the MSVC build
+// recipe, PowerToys, Sysinternals, the toolbox) is in the how-to cards and in
+// Lines, one tool call away.
 func (f Facts) LeanLines() []string {
 	var l []string
 	name := f.OSName
@@ -239,7 +239,6 @@ func (f Facts) LeanLines() []string {
 		}
 		l = append(l, "Shell: "+sh)
 	}
-	l = append(l, fmt.Sprintf("CPUs: %d logical", f.CPUs))
 	return l
 }
 

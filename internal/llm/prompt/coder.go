@@ -16,7 +16,6 @@ import (
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/fieldkit"
 	"github.com/opencode-ai/opencode/internal/hostprobe"
-	"github.com/opencode-ai/opencode/internal/howto"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/osutil"
 )
@@ -216,11 +215,8 @@ func machineLines() string {
 		b.WriteString(l)
 		b.WriteString("\n")
 	}
-	// P54: the helper rows and the long per-tool notes are in the how-to cards.
-	if l := howto.PromptLine(); l != "" {
-		b.WriteString(l)
-		b.WriteString("\n")
-	}
+	// P54: the how-to cards are not listed here (800-token budget); the files
+	// tool lists them on demand (action=howto) and its error names them.
 	return b.String()
 }
 
