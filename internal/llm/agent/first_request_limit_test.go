@@ -244,3 +244,22 @@ func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
 		t.Errorf("failure text missing shell tool (bash/powershell):\n%s", msg)
 	}
 }
+
+// The loadout screen quotes the real first request, not a sum of rows (owner,
+// 2026-12-12: 5,208 on screen, 3.1K counted by the server). Within 10%.
+func TestP54_TheLoadoutScreenFigureMatchesTheRealFirstRequest(t *testing.T) {
+	hermeticMachine(t, true)
+	b := measureFirstRequest(t)
+	CalibrateLoadout(nil, nil, nil, nil, nil)
+	got, ok := config.MeasuredFirstRequestTokens()
+	if !ok {
+		t.Fatal("no measured first-request figure after calibration")
+	}
+	diff := got - b.TotalTokens
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff*10 > b.TotalTokens {
+		t.Fatalf("screen says %d tokens, the real first request is %d (more than 10%% apart)", got, b.TotalTokens)
+	}
+}
