@@ -377,11 +377,11 @@ func TestPromptOutputsAreByteIdentical(t *testing.T) {
 		// Windows, "Windows builds (MSVC, PowerShell, robocopy)" (+26 bytes). The
 		// ext4 and distro-package lines are gated os.linux, but they sit behind
 		// prompt.localtools, default OFF, so they are not in this count.
-		// 3904 -> 1116 on 2026-12-12 (P54, owner order: first request at most 800
+		// 3904 -> 1091 on 2026-12-12 (P54, owner order: first request at most 800
 		// tokens). The prompt keeps the rules that change behavior on every turn;
 		// the rest is on demand. The sections and the tests that name them stay.
 		{"base coder (kept as a control — this file was already embedded)",
-			BaseCoderPrompt(models.ProviderLocal), 1116, "simple question, direct answer"},
+			BaseCoderPrompt(models.ProviderLocal), 1091, "simple question, direct answer"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if len(tc.got) != tc.wantSize {

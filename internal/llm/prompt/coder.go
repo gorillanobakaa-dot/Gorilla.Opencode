@@ -160,7 +160,7 @@ func FieldkitHarnessBlock() string {
 // links. Now: depth-1 listing (capped) + short git status. The agent still
 // has the find tool for deep exploration on demand.
 const (
-	maxTopLevelEntries = 8
+	maxTopLevelEntries = 5
 	maxGitStatusLines  = 10
 	// GORILLA OVERRIDE: extra /add-dir roots get a shallower listing than the
 	// primary. Budget ~40-60 tokens per added root in a block that ships every
