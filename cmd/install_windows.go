@@ -31,6 +31,7 @@ import (
 	"strings"
 
 	"github.com/opencode-ai/opencode/internal/osutil"
+	"github.com/opencode-ai/opencode/internal/version"
 )
 
 const (
@@ -275,6 +276,11 @@ func removeFromUserPath(dir string) {
 }
 
 func platformInstall() error {
+	// GORILLA (2026-12-12): a developer build (+dirty, unstamped) never reaches
+	// an owner install by accident.
+	if version.IsDeveloper() && os.Getenv("GORILLA_ALLOW_DEV_INSTALL") == "" {
+		return fmt.Errorf("%s", version.InstallRefusal)
+	}
 	dir := installDir()
 	exePath := filepath.Join(dir, appExeName)
 	icoPath := filepath.Join(dir, appIcoName)

@@ -271,6 +271,18 @@ Where this program keeps its database and logs. One folder for the whole machine
 
 ## Appearance
 
+### Text size
+
+How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).
+
+- **Setting:** `display.fontSize`
+- **Type:** number
+- **Accepts:** 10-48
+- **Default:** `22`
+- **Unit:** points
+- **Read-only:** set with GORILLA_FONT_SIZE before starting; in Windows Terminal it comes from the Gorilla OpenCode profile, which the program refreshes at each start
+
+
 ### Colour scheme
 
 How the program looks. Cosmetic only — changes nothing about what the AI does or costs.

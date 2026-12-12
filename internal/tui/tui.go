@@ -1504,6 +1504,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.modelDialog.Init()
 		a.modelDialog.SwitchToProvider(dialog.ProviderAvailableNow)
 		a.showModelDialog = true
+		// Said once, in one plain line; later opens just show the picker, whose
+		// header carries the reason (owner, 2026-12-12).
+		if config.SaidBefore("model-choice-pending") {
+			return a, nil
+		}
 		return a, util.ReportWarn(config.PendingChoiceSummary() + " - pick the model to use; nothing is sent until you do")
 
 	case dialog.ModelSelectedMsg:
@@ -1895,7 +1900,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// The doctor first (offline, instant): the list about to be shown
 			// must not offer the agent's own model as retired, or rows that read
 			// the same, without saying so.
-			notes := config.DoctorSummary(config.RunModelDoctor(config.CacheBase(), a.doctorSetAgent))
+			notes := config.NotesNotYetSaid(config.DoctorSummary(config.RunModelDoctor(config.CacheBase(), a.doctorSetAgent)))
 			a.modelDialog.Init()
 			a.showModelDialog = true
 			if len(notes) > 0 {

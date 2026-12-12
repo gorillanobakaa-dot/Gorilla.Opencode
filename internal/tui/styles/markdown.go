@@ -67,43 +67,43 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			StylePrimitive: ansi.StylePrimitive{
 				BlockSuffix: "\n",
 				Color:       stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:        boolPtr(true),
+				Bold:        boolPtr(false),
 			},
 		},
 		H1: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		H2: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		H3: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		H4: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		H5: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		H6: ansi.StyleBlock{
 			StylePrimitive: ansi.StylePrimitive{
 				Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),
-				Bold:  boolPtr(true),
+				Bold:  boolPtr(false),
 			},
 		},
 		Strikethrough: ansi.StylePrimitive{
@@ -115,7 +115,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			Italic: boolPtr(true),
 		},
 		Strong: ansi.StylePrimitive{
-			Bold:  boolPtr(true),
+			Bold:  boolPtr(false),
 			Color: stringPtr(adaptiveColorToString(t.MarkdownStrong())),
 		},
 		HorizontalRule: ansi.StylePrimitive{
@@ -141,7 +141,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 		},
 		LinkText: ansi.StylePrimitive{
 			Color: stringPtr(adaptiveColorToString(t.MarkdownLinkText())),
-			Bold:  boolPtr(true),
+			Bold:  boolPtr(false),
 		},
 		Image: ansi.StylePrimitive{
 			Color:     stringPtr(adaptiveColorToString(t.MarkdownImage())),
@@ -243,7 +243,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 				},
 				GenericStrong: ansi.StylePrimitive{
 					Color: stringPtr(adaptiveColorToString(t.MarkdownStrong())),
-					Bold:  boolPtr(true),
+					Bold:  boolPtr(false),
 				},
 				GenericSubheading: ansi.StylePrimitive{
 					Color: stringPtr(adaptiveColorToString(t.MarkdownHeading())),

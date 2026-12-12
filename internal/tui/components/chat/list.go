@@ -101,6 +101,8 @@ type messagesCmp struct {
 	// single phase — it fires once when the wait first crosses the threshold,
 	// and resets when the phase changes.
 	coldStartWarned bool
+	// meter is the live token counter in the status bar (livemeter.go).
+	meter       liveMeter
 	attachments     viewport.Model
 	// GORILLA OVERRIDE: throttle streaming re-renders (see below).
 	lastStreamRender time.Time
@@ -326,7 +328,9 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// sentence is safe (the footer is one row and cannot hold it). This is
 		// the human-facing twin of config.FirstByteTimeout: that bounds the
 		// silent wait, this explains it while it lasts.
-		if !m.coldStartWarned && shouldColdStartWarn(m.taskLabel, m.elapsedInPhase()) {
+		// A waiting line is never printed once words have arrived: it would be
+		// stamped after the reply it is no longer true for.
+		if th, an := m.turnChars(); th+an == 0 && !m.coldStartWarned && shouldColdStartWarn(m.taskLabel, m.elapsedInPhase()) {
 			m.coldStartWarned = true
 			// Echo: the sentence is longer than the status bar can show, and the
 			// half it drops is the half that tells the user what to do — so it also
@@ -354,6 +358,7 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.taskLabel = ""
 		m.taskSince = time.Time{}
 		m.coldStartWarned = false
+		m.meter.Reset()
 	}
 	return m, tea.Batch(cmds...)
 }
@@ -803,6 +808,9 @@ func (m *messagesCmp) working() string {
 		// its own honest label.
 		label := m.workingLabel(task, m.elapsedInPhase())
 		if label != "" {
+			if mt := m.meterText(); mt != "" {
+				label = ansi.Truncate(label+" | "+mt, m.width-4, "")
+			}
 			text += baseStyle.
 				Width(m.width).
 				Foreground(t.Primary()).
@@ -946,4 +954,24 @@ func NewMessagesCmp(app *app.App) tea.Model {
 		reasonedLines:   make(map[string]int),
 		reasoningOpened: make(map[string]bool),
 	}
+}
+
+// meterText feeds the live meter with what the model has sent so far in this turn.
+func (m *messagesCmp) meterText() string {
+	think, answer := m.turnChars()
+	return m.meter.Observe(time.Now(), think, answer)
+}
+
+// turnChars counts the thinking and answer characters received in this turn.
+func (m *messagesCmp) turnChars() (think, answer int) {
+	for i := len(m.messages) - 1; i >= 0; i-- {
+		if m.messages[i].Role == message.User {
+			break
+		}
+		if m.messages[i].Role == message.Assistant {
+			think += len(m.messages[i].ReasoningContent().Thinking)
+			answer += len(m.messages[i].Content().Text)
+		}
+	}
+	return think, answer
 }

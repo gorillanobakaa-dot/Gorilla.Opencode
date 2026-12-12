@@ -850,6 +850,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		if event.Type == provider.EventComplete && event.Response != nil {
 			s := clock.speed(event.Response.Usage)
 			noteLastSpeed(sessionID, s)
+			if note := slowLocalNotice(sessionID, a.prov().Model().ID, s); note != "" {
+				logging.WarnPersist(note, logging.PersistTimeArg, 60*time.Second)
+			}
 			evCtx = withSpeed(ctx, s)
 			logging.Info("model call speed", "session", sessionID, "speed", s.Summary())
 		}

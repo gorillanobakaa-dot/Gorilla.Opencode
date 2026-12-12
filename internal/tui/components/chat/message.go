@@ -71,7 +71,7 @@ func renderMessageFlat(msg string, isUser bool, width int, info ...string) strin
 		// re-indents it and styles stray punctuation as formatting, so what you see
 		// is not quite what you typed. A prefix per line keeps a multi-line question
 		// visually attached to itself.
-		style := lipgloss.NewStyle().Bold(true).Foreground(t.Secondary())
+		style := lipgloss.NewStyle().Foreground(t.Secondary())
 		lines := strings.Split(strings.TrimRight(msg, "\n"), "\n")
 		for i, l := range lines {
 			// Wrap at word boundaries before the hard wrap below. Without it a
