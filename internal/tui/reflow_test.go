@@ -24,28 +24,20 @@ func TestExtraRowsCountsWhatTheTerminalRewrapped(t *testing.T) {
 	}
 }
 
-func TestTheRepairIsSentOnceAndOnlyWhereTheTerminalRewraps(t *testing.T) {
+func TestTheRepairIsReturnedOnlyWhereTheTerminalRewraps(t *testing.T) {
 	f := &frameTracker{}
 	old := strings.Repeat("─", 138) + "\n >\n status"
-	f.frame(old, 138)
-
-	f.resized(80, false)
-	if got := f.frame("─────\n >\n status", 80); strings.HasPrefix(got, "\x1b[") {
-		t.Fatalf("a terminal that does not rewrap got a cursor move, which would erase real lines: %q", got[:10])
+	if got := f.frame(old, 138); got != old {
+		t.Fatalf("the frame must be returned unchanged, got %q", got)
 	}
-
-	f.frame(old, 138)
-	f.resized(80, true)
-	next := "─────\n >\n status"
-	got := f.frame(next, 80)
-	if !strings.HasPrefix(got, "\x1b[1A") {
-		t.Fatalf("after a shrink the frame must start by moving up over the rewrapped row: %q", got)
+	if got := f.resized(80, false); got != "" {
+		t.Fatalf("a terminal that does not rewrap got a cursor move, which would erase real lines: %q", got)
 	}
-	if again := f.frame(next, 80); again != got {
-		t.Errorf("the same first line must keep the same prefix (the renderer skips it unchanged)")
+	if got := f.resized(80, true); !strings.HasPrefix(got, "\x1b[1A") {
+		t.Fatalf("after a shrink the repair must move up over the rewrapped row: %q", got)
 	}
-	if changed := f.frame("other first line\n >\n status", 80); strings.HasPrefix(changed, "\x1b[") {
-		t.Errorf("once the first line changes, the prefix must be gone, or it would move up again")
+	if got := f.resized(200, true); got != "" {
+		t.Fatalf("growing the window must not move up: %q", got)
 	}
 }
 

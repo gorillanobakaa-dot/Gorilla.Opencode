@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/session"
@@ -103,7 +104,7 @@ type messagesCmp struct {
 	coldStartWarned bool
 	// meter is the live token counter in the status bar (livemeter.go).
 	meter       liveMeter
-	attachments     viewport.Model
+	attachments viewport.Model
 	// GORILLA OVERRIDE: throttle streaming re-renders (see below).
 	lastStreamRender time.Time
 	// GORILLA OVERRIDE: scrollback mode. When the alternate screen is off — the
@@ -959,7 +960,7 @@ func NewMessagesCmp(app *app.App) tea.Model {
 // meterText feeds the live meter with what the model has sent so far in this turn.
 func (m *messagesCmp) meterText() string {
 	think, answer := m.turnChars()
-	return m.meter.Observe(time.Now(), think, answer)
+	return m.meter.ObserveWith(time.Now(), think, answer, provider.CurrentProgress())
 }
 
 // turnChars counts the thinking and answer characters received in this turn.

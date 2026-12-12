@@ -404,6 +404,13 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 	think := newThinkBudget(o.providerOptions.model.ID, modelID, local)
 
 	go func() {
+		defer progressEnd()
+		// GORILLA (P54): prompt size guessed from the request body (four bytes a
+		// token); replaced by the endpoint's own figures when it streams them.
+		estPrompt := 0
+		if body, err := json.Marshal(params); err == nil {
+			estPrompt = len(body) / 4
+		}
 		// GORILLA (P22): before a request, until it has applied once for this model.
 		ensureTuned(ctx, o.providerOptions.model.ID, modelID)
 		for {
@@ -419,6 +426,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 			// stopping — headers arrived, so no header timeout can fire, and the
 			// read blocks forever. Armed by the first chunk, reset by every
 			// chunk after it. See stallguard.go.
+			progressBegin(estPrompt)
 			streamCtx, guard := newStallGuard(ctx, config.StreamStallTimeout())
 			openaiStream := o.client.Chat.Completions.NewStreaming(
 				streamCtx,
@@ -452,8 +460,10 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 				guard.Progress()
 				chunk := openaiStream.Current()
 				acc.AddChunk(chunk)
+				progressChunk(chunk.RawJSON())
 				if chunk.Usage.PromptTokens > 0 || chunk.Usage.CompletionTokens > 0 {
 					streamUsage = chunk.Usage
+					progressUsage(int(chunk.Usage.CompletionTokens))
 				}
 
 				for _, choice := range chunk.Choices {
@@ -473,6 +483,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 							Content: r,
 						}
 						think.add(r)
+						progressDelta(time.Now())
 					}
 					if choice.Delta.Content != "" {
 						eventChan <- ProviderEvent{
@@ -480,6 +491,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 							Content: choice.Delta.Content,
 						}
 						currentContent += choice.Delta.Content
+						progressDelta(time.Now())
 					}
 					if len(choice.Delta.ToolCalls) > 0 {
 						think.acted()
