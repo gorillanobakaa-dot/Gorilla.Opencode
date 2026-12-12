@@ -96,7 +96,20 @@ func decodeFaceName(buf [lfFacesize]uint16) string {
 // running inside Windows Terminal (WT_SESSION set), when redirected/non-TTY, or
 // when GORILLA_NO_FONT_OVERRIDE is set. Returns the applied font name, or "".
 func EnsureConsoleFont() string {
-	if os.Getenv("GORILLA_NO_FONT_OVERRIDE") != "" || os.Getenv("WT_SESSION") != "" {
+	if os.Getenv("GORILLA_NO_FONT_OVERRIDE") != "" {
+		return ""
+	}
+	if os.Getenv("WT_SESSION") != "" {
+		// Windows Terminal owns its font: ship/refresh the "Gorilla OpenCode"
+		// profile fragment (see consolefont_wt.go). Nothing is applied to
+		// the running window, so nothing is reported as applied.
+		if base, exe := os.Getenv("LOCALAPPDATA"), ""; base != "" {
+			exe, _ = os.Executable()
+			faces := preferredWindowsFonts()
+			if exe != "" && len(faces) > 0 {
+				_, _ = writeWTFragment(base, exe, faces[0], int(preferredWindowsFontSize()))
+			}
+		}
 		return ""
 	}
 	h, _, _ := procGetStdHandle.Call(stdOutputHandle)

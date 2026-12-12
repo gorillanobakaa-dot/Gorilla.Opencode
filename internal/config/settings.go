@@ -238,6 +238,26 @@ var Settings = []Setting{
 	agentMaxTokensSetting(AgentTask, "Helper AI reply length",
 		"How much room a helper sub-agent gets for its answer."),
 	{
+		ID:          "display.fontSize",
+		Group:       GroupAppearance,
+		Name:        "Text size",
+		Layman:      "How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).",
+		Kind:        KindInt,
+		Default:     22,
+		Min:         10,
+		Max:         48,
+		Unit:        "points",
+		ReadOnly:    true,
+		ReadOnlyWhy: "set with GORILLA_FONT_SIZE before starting; in Windows Terminal it comes from the Gorilla OpenCode profile, which the program refreshes at each start",
+		Get: func() any {
+			var n int
+			if _, err := fmt.Sscanf(strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")), "%d", &n); err == nil && n >= 10 && n <= 48 {
+				return n
+			}
+			return 22
+		},
+	},
+	{
 		ID:          "agents.title.maxTokens",
 		Group:       GroupConversation,
 		Name:        "Session title length",
