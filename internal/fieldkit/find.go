@@ -161,17 +161,30 @@ func HarnessBlock(server, shell bool) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("[Fieldkit: the owner's reviewed tools, by job. Before you write a script or do one of these jobs by hand, look here first: ")
+	b.WriteString("[Fieldkit tools. Before you write a script, look here first: ")
 	if server {
-		b.WriteString("fieldkit_find with a few words, then fieldkit_describe with the exact name, then fieldkit_run.")
+		b.WriteString("fieldkit_find WORDS, fieldkit_describe NAME, fieldkit_run.")
 	} else {
 		b.WriteString("run `fieldkit find WORDS` in the shell, then `fieldkit find --read ID`.")
 	}
 	b.WriteString("]\n")
 	for _, h := range hs {
-		fmt.Fprintf(&b, "- %s: %s (%d tools)\n", h.ID, h.Title, h.Tools)
+		fmt.Fprintf(&b, "- %s: %s\n", h.ID, shortTitle(h.Title))
 	}
 	return b.String()
+}
+
+// shortTitle keeps a harness title to its first few words: this line ships every turn.
+func shortTitle(t string) string {
+	if i := strings.Index(t, " ("); i > 0 {
+		t = t[:i]
+	}
+	if len(t) > 32 {
+		if i := strings.LastIndex(t[:32], " "); i > 0 {
+			t = t[:i]
+		}
+	}
+	return t
 }
 
 // call hands text to one of the module's functions and returns the text it

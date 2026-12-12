@@ -3,6 +3,9 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -34,6 +37,40 @@ type firstRequestBreakdown struct {
 	ToolsBytes    int
 	ToolsTokens   int
 	PerTool       []toolWireSize
+}
+
+// hermeticMachine fixes the one thing the budget depends on that CI and a real
+// Fieldkit install disagree about: whether the `fieldkit` command is on PATH.
+// With it, the prompt carries the harness block and the shell tool carries the
+// recycle line (the worst case a real install brings). Without it, neither.
+// The result no longer depends on the machine the test runs on.
+func hermeticMachine(t *testing.T, withFieldkit bool) {
+	t.Helper()
+	names := []string{"fieldkit"}
+	if runtime.GOOS == "windows" {
+		names = []string{"fieldkit.exe", "fieldkit.cmd", "fieldkit.bat", "fieldkit.com"}
+	}
+	var keep []string
+	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
+		found := false
+		for _, n := range names {
+			if _, err := os.Stat(filepath.Join(d, n)); err == nil {
+				found = true
+			}
+		}
+		if !found {
+			keep = append(keep, d)
+		}
+	}
+	if withFieldkit {
+		dir := t.TempDir()
+		stub := filepath.Join(dir, names[0])
+		if err := os.WriteFile(stub, []byte("stub"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		keep = append([]string{dir}, keep...)
+	}
+	t.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 }
 
 func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstRequestBreakdown {
@@ -124,6 +161,20 @@ func checkFirstRequestLimit(b firstRequestBreakdown, limit int) error {
 // with default switches using the program's own request builder and fails if it
 // exceeds firstRequestMaxTokens, listing each tool's size in the failure text.
 func TestOrder17_Part2_FirstRequestWithinLimit(t *testing.T) {
+	for _, full := range []bool{false, true} {
+		name := "ci-baseline"
+		if full {
+			name = "full-machine-fieldkit-installed"
+		}
+		t.Run(name, func(t *testing.T) {
+			hermeticMachine(t, full)
+			assertWithinLimit(t)
+		})
+	}
+}
+
+func assertWithinLimit(t *testing.T) {
+	t.Helper()
 	b := measureFirstRequest(t)
 	t.Logf("first request: %d tokens (%d bytes) | prompt=%d tokens | tools=%d tokens (%d tools)",
 		b.TotalTokens, b.TotalBytes, b.PromptTokens, b.ToolsTokens, len(b.PerTool))
@@ -138,6 +189,7 @@ func TestOrder17_Part2_FirstRequestWithinLimit(t *testing.T) {
 // TestOrder17_Part2_FirstRequestLimitCanFail proves that the growth guard fails
 // and reports per-tool sizes when the request exceeds the limit.
 func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
+	hermeticMachine(t, true)
 	b := measureFirstRequest(t)
 	err := checkFirstRequestLimit(b, b.TotalTokens-1)
 	if err == nil {

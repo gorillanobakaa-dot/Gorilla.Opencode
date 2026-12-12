@@ -86,7 +86,7 @@ func TestHarnessBlockIsOneLinePerHarnessAndNamesTheTools(t *testing.T) {
 	if HarnessBlock(false, false) != "" {
 		t.Error("a computer with no Fieldkit must get no block")
 	}
-	if len(server) > 2500 {
+	if len(server) > 800 {
 		t.Errorf("the block is %d bytes; it ships every turn and must stay short", len(server))
 	}
 }
