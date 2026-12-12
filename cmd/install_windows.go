@@ -107,11 +107,14 @@ func conhostLauncher(exe string) (target, args string) {
 // color emoji monochrome or striped; Windows Terminal draws them. The trade,
 // accepted with that approval: the window belongs to Windows Terminal, so the
 // taskbar button is Windows Terminal's.
+//
+// -p names the fragment's profile (internal/tui/consolefont_wt.go): without it
+// Windows Terminal opens its default profile, and the large crisp font is never used.
 func shortcutLauncher(exe, workDir string) (target, args string) {
 	if wt := windowsTerminal(); wt != "" {
 		// -w new: its own window, never a tab in one already open. -M: maximised,
 		// because WindowStyle on the .lnk does not reach the terminal window.
-		return wt, `-w new -M new-tab --title ` + wtQuote(appDisplayName) +
+		return wt, `-w new -M new-tab -p ` + wtQuote(appDisplayName) + ` --title ` + wtQuote(appDisplayName) +
 			` -d ` + wtQuote(workDir) + ` ` + wtQuote(exe)
 	}
 	return conhostLauncher(exe)

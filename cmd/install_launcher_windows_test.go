@@ -27,6 +27,9 @@ func TestShortcutLauncherUsesWindowsTerminalWhenPresent(t *testing.T) {
 	if !strings.HasSuffix(args, ` "C:\a b\gorilla-opencode.exe"`) {
 		t.Fatalf("the exe is not the last, quoted argument: %q", args)
 	}
+	if !strings.Contains(args, `-p "Gorilla OpenCode"`) {
+		t.Fatalf("profile not selected: %q", args)
+	}
 	if !strings.Contains(args, `-d "C:\Users\x\;y"`) {
 		t.Fatalf("working directory missing or ; not escaped: %q", args)
 	}
