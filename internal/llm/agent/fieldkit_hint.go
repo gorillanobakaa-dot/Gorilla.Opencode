@@ -8,6 +8,7 @@ package agent
 import (
 	"os/exec"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/opencode-ai/opencode/internal/config"
@@ -28,7 +29,11 @@ func fieldkitHint(sessionID, request string) string {
 	}
 	_, server := cfg.MCPServers["fieldkit"]
 	_, err := exec.LookPath("fieldkit")
-	hint, err := fieldkit.Hint(request, server, err == nil)
+	seen := hintsSeen(sessionID)
+	hint, used, err := fieldkit.HintExcept(request, server, err == nil, seen)
+	for _, k := range used {
+		seen[k] = true // never the same tool twice in one conversation
+	}
 	if err != nil {
 		logging.Warn("the Fieldkit search failed; no hint", "error", err)
 	}
@@ -65,4 +70,22 @@ func hasSearchIntent(request string) bool {
 		}
 	}
 	return false
+}
+
+var (
+	seenMu    sync.Mutex
+	seenHints = map[string]map[string]bool{}
+)
+
+// hintsSeen is the set of hint entries already sent in this conversation.
+// One message at a time is built per session, so the set has one writer.
+func hintsSeen(sessionID string) map[string]bool {
+	seenMu.Lock()
+	defer seenMu.Unlock()
+	m := seenHints[sessionID]
+	if m == nil {
+		m = map[string]bool{}
+		seenHints[sessionID] = m
+	}
+	return m
 }

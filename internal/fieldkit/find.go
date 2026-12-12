@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
@@ -45,8 +46,8 @@ type Tool struct {
 	Title string `json:"title"`
 	// Harness is the job the tool belongs to (Fieldkit's fieldkit/desk/domains.yaml).
 	Harness string `json:"harness"`
-	Trust  string `json:"trust"`
-	Safety string `json:"safety"`
+	Trust   string `json:"trust"`
+	Safety  string `json:"safety"`
 	// Online: the tool goes off the machine (its card has the network effect).
 	Online bool `json:"online"`
 	Inputs []struct {
@@ -229,12 +230,28 @@ func Find(message string) ([]Hit, error) {
 // name, and how to use it. Empty when nothing fits. server: Fieldkit's MCP
 // tools can be called. shell: the fieldkit command is on this computer.
 func Hint(message string, server, shell bool) (string, error) {
-	if !server && !shell {
-		return "", nil
+	h, _, err := HintExcept(message, server, shell, nil)
+	return h, err
+}
+
+// HintExcept is Hint without the things in seen (keys "kind:name"), which the
+// model already got in this conversation; it also returns the keys it used.
+// No hint at all unless the message has a task word (see hasTaskWord).
+func HintExcept(message string, server, shell bool, seen map[string]bool) (string, []string, error) {
+	if (!server && !shell) || !hasTaskWord(message) {
+		return "", nil, nil
 	}
-	hits, err := Find(message)
+	found, err := Find(message)
 	if err != nil {
-		return "", err
+		return "", nil, err
+	}
+	var hits []Hit
+	var used []string
+	for _, h := range found {
+		if k := h.Kind + ":" + h.Name; !seen[k] {
+			hits = append(hits, h)
+			used = append(used, k)
+		}
 	}
 	var rows strings.Builder
 	calls := false // a line that needs the server
@@ -254,7 +271,7 @@ func Hint(message string, server, shell bool) (string, error) {
 		}
 	}
 	if rows.Len() == 0 {
-		return "", nil
+		return "", nil, nil
 	}
 	head := "[Gorilla: Fieldkit tools that match this request. Prefer one of these to guessing or doing it by hand"
 	if calls {
@@ -265,7 +282,33 @@ func Hint(message string, server, shell bool) (string, error) {
 	if strings.Contains(rows.String(), "Read first: `") {
 		head += ". Where a line says Read first, run that command in the shell: it explains and changes nothing"
 	}
-	return head + ".]\n" + rows.String(), nil
+	return head + ".]\n" + rows.String(), used, nil
+}
+
+// chatWords are words that carry no task: articles, pronouns, "to be", question
+// words and the small talk of a conversation ("are you sure?"). A message made
+// only of these names nothing to look up; the search's fuzzy match must not
+// answer it with unrelated tools (owner, 2026-12-12).
+var chatWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`a an the and or but so if then than that this these those it its is are was were be been being am do does did done have has had having can could will would shall should may might must i me my mine we us our you your he him his she her they them their what who whom whose which when where why how not no yes yeah yep ok okay sure really truly certain certainly right wrong correct just only also very too much many more most some any all of to in on at by for with from as about into out up down off over again once there here now still even ever never always maybe perhaps think thought mean means meant say said says tell told ask asked know knew thanks thank please hello hi hey yo sup bye good great nice fine well cool wow hmm huh oh ah lol da nu bine multumesc salut sunt esti este suntem sigur sigura chiar de la in pe cu si sau dar ce cine cum unde cand`) {
+		m[w] = true
+	}
+	return m
+}()
+
+// hasTaskWord is true when the message holds a word that is not small talk.
+// Names, nouns and verbs of a task pass; "are you sure?" does not.
+func hasTaskWord(message string) bool {
+	words := strings.FieldsFunc(strings.ToLower(message), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	for _, w := range words {
+		if len(w) >= 3 && !chatWords[w] {
+			return true
+		}
+	}
+	return false
 }
 
 func facts(t *Tool, online string) string {
