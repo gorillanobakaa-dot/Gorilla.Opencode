@@ -164,7 +164,7 @@ func HarnessBlock(server, shell bool) string {
 	// P54: ONE constant line, however many harnesses and tools Fieldkit grows
 	// to. The list of harnesses is behind discover, not in every request.
 	if server {
-		return "[Fieldkit: before scripting, fieldkit_discover WORDS, then fieldkit_describe NAME]\n"
+		return "[Fieldkit: fieldkit_discover WORDS, fieldkit_describe NAME, before scripting]\n"
 	}
 	return "[Fieldkit: before scripting, run `fieldkit find WORDS`]\n"
 }

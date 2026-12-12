@@ -175,7 +175,7 @@ func globalRulesPointer() string {
 	if err != nil || strings.TrimSpace(string(raw)) == "" {
 		return ""
 	}
-	return "Global rules (read when needed): " + p
+	return "Global rules, if needed: " + p
 }
 
 // GlobalRulesTokens reports the cost (bytes/4) of the pointer line that stands

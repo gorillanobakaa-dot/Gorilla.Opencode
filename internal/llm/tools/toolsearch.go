@@ -690,7 +690,7 @@ func DeferredCatalogueBlock(all []BaseTool) string {
 	// P54 (800-token budget): names only. Descriptions and parameters arrive with
 	// the tool when the model asks for it, so the list costs a few words per tool
 	// and one word per MCP server, however many tools a server holds.
-	b.WriteString("NOT LOADED: ")
+	b.WriteString("NOT LOADED (" + ToolSearchToolName + "): ")
 	names := make([]string, 0, len(deferred)+len(servers))
 	for _, t := range deferred {
 		names = append(names, t.Info().Name)
