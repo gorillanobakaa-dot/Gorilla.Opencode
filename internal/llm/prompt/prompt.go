@@ -52,6 +52,10 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 		// Add context from project-specific instruction files if they exist
 		contextContent := getContextFromPaths()
 		logging.Debug("Context content", "Context", contextContent)
+		// The global rules are one line, outside the project wrapper below.
+		if line := globalRulesPointer(); line != "" {
+			basePrompt += "\n" + line
+		}
 		if contextContent != "" {
 			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
 		}
@@ -110,9 +114,6 @@ func getContextFromPaths() string {
 	// GORILLA (Order 17 Part 6.3): read the user's global rules file under
 	// ConfigBase() once before project files, gated by its own /context switch.
 	// If the file does not exist, nothing changes.
-	if line := globalRulesPointer(); line != "" {
-		parts = append(parts, line)
-	}
 	for _, root := range config.Roots() {
 		paths := cfg.ContextPaths
 
@@ -174,7 +175,7 @@ func globalRulesPointer() string {
 	if err != nil || strings.TrimSpace(string(raw)) == "" {
 		return ""
 	}
-	return "Global rules: " + p + " (read when a task needs them)."
+	return "Global rules (read when needed): " + p
 }
 
 // GlobalRulesTokens reports the cost (bytes/4) of the pointer line that stands

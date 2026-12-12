@@ -99,7 +99,7 @@ func TestOrder17_Part6_3_GlobalRulesReadOnceBeforeProjectAndSwitchable(t *testin
 	if strings.Contains(withGlobal, sentinel) {
 		t.Fatal("the global rules text must not be in the prompt, only a pointer to the file")
 	}
-	if count := strings.Count(withGlobal, "Global rules: "+globalPath); count != 1 {
+	if count := strings.Count(withGlobal, "Global rules (read when needed): "+globalPath); count != 1 {
 		t.Fatalf("expected one pointer to the global rules, got %d", count)
 	}
 
@@ -107,7 +107,7 @@ func TestOrder17_Part6_3_GlobalRulesReadOnceBeforeProjectAndSwitchable(t *testin
 	setLoadoutBoolForTest(t, "prompt.global_rules", false)
 	prompt.InvalidateContextCache()
 	withoutGlobal := prompt.GetAgentPrompt(config.AgentCoder, "")
-	if strings.Contains(withoutGlobal, "Global rules: ") {
+	if strings.Contains(withoutGlobal, "Global rules (read when needed)") {
 		t.Fatal("global rules still present when prompt.global_rules switch is OFF")
 	}
 }

@@ -28,6 +28,9 @@ const firstRequestMaxTokens = 800
 // MCP servers: the same request plus the ten server names, at most 400 more.
 const fixtureMaxTokens = firstRequestMaxTokens + 400
 
+// realGlobalRulesPath is where the owner's global rules file really is.
+const realGlobalRulesPath = `C:\Users\gorilla1\.gorilla-opencode\AGENTS.md`
+
 type toolWireSize struct {
 	Name   string
 	Bytes  int
@@ -130,6 +133,10 @@ func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstReques
 	wireTools := withAdvertisedShell(visible)
 	wireTools = append(wireTools, extraTools...)
 	sysPrompt := prompt.GetAgentPrompt(config.AgentCoder, "")
+	// The test's config folder is a long temp path; the owner's is
+	// C:\Users\gorilla1\.gorilla-opencode. Count the pointer at the real length,
+	// like hermeticMachine fixes the host facts.
+	sysPrompt = strings.ReplaceAll(sysPrompt, prompt.GlobalRulesPath(), realGlobalRulesPath)
 	msgs := []message.Message{
 		{
 			Role:  message.User,
