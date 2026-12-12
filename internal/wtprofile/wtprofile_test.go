@@ -1,4 +1,4 @@
-package tui
+package wtprofile
 
 import (
 	"encoding/json"
@@ -8,14 +8,14 @@ import (
 
 func TestWTFragmentCarriesFont(t *testing.T) {
 	dir := t.TempDir()
-	wrote, err := writeWTFragment(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 22)
+	wrote, err := Write(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 22)
 	if err != nil || !wrote {
 		t.Fatalf("wrote=%v err=%v", wrote, err)
 	}
-	if wrote, _ := writeWTFragment(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 22); wrote {
+	if wrote, _ := Write(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 22); wrote {
 		t.Error("rewrote an unchanged fragment")
 	}
-	if wrote, _ := writeWTFragment(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 24); !wrote {
+	if wrote, _ := Write(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 24); !wrote {
 		t.Error("did not update on a new size")
 	}
 	var f struct {
@@ -30,7 +30,7 @@ func TestWTFragmentCarriesFont(t *testing.T) {
 			}
 		}
 	}
-	if err := json.Unmarshal(wtFragmentJSON("g", "Cascadia Mono", 22), &f); err != nil {
+	if err := json.Unmarshal(FragmentJSON("g", "Cascadia Mono", 22), &f); err != nil {
 		t.Fatal(err)
 	}
 	p := f.Profiles[0]

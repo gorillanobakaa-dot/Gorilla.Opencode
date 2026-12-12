@@ -7,6 +7,7 @@
 package tui
 
 import (
+	"github.com/opencode-ai/opencode/internal/wtprofile"
 	"os"
 	"strconv"
 	"strings"
@@ -101,13 +102,13 @@ func EnsureConsoleFont() string {
 	}
 	if os.Getenv("WT_SESSION") != "" {
 		// Windows Terminal owns its font: ship/refresh the "Gorilla OpenCode"
-		// profile fragment (see consolefont_wt.go). Nothing is applied to
+		// profile fragment (see internal/wtprofile). Nothing is applied to
 		// the running window, so nothing is reported as applied.
 		if base, exe := os.Getenv("LOCALAPPDATA"), ""; base != "" {
 			exe, _ = os.Executable()
 			faces := preferredWindowsFonts()
 			if exe != "" && len(faces) > 0 {
-				_, _ = writeWTFragment(base, exe, faces[0], int(preferredWindowsFontSize()))
+				_, _ = wtprofile.Write(base, exe, faces[0], int(preferredWindowsFontSize()))
 			}
 		}
 		return ""
@@ -144,4 +145,14 @@ func EnsureConsoleFont() string {
 		}
 	}
 	return ""
+}
+
+// WriteWTProfile writes the "Gorilla OpenCode" Windows Terminal profile
+// fragment under base (the Local AppData folder) for the exe at exe. The
+// installer calls it before it creates the shortcut, so the very first click
+// finds the profile. Same font and size the running program would write.
+func WriteWTProfile(base, exe string) error {
+	faces := preferredWindowsFonts()
+	_, err := wtprofile.Write(base, exe, faces[0], int(preferredWindowsFontSize()))
+	return err
 }
