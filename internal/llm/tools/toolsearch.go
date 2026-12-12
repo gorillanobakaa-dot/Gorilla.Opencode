@@ -83,6 +83,14 @@ var deferredByDefault = map[string]bool{
 	UsageToolName:       true,
 	WindowsToolName:     true,
 	"research":          true,
+	// GORILLA (2026-12-12, P54): the cost of the tool list is CONSTANT. Only
+	// bash, edit and view (and tool_search) carry a schema on every turn;
+	// everything else, find, write, patch and files included, is a stub (one
+	// catalogue line) until the model asks for it.
+	FindToolName:  true,
+	WriteToolName: true,
+	PatchToolName: true,
+	FilesToolName: true,
 }
 
 // mcpDeferred holds MCP tool names: every MCP tool is deferred, since one
@@ -90,12 +98,30 @@ var deferredByDefault = map[string]bool{
 var (
 	mcpDeferredMu sync.RWMutex
 	mcpDeferred   = map[string]bool{}
+	// mcpServerOf maps a deferred MCP tool name to its server, so the catalogue
+	// can carry ONE line per server instead of one per tool (P54).
+	mcpServerOf = map[string]string{}
 )
 
 // MarkMCPDeferrable registers an MCP tool name as deferred.
-func MarkMCPDeferrable(name string) {
+func MarkMCPDeferrable(name string) { MarkMCPServerTool("", name) }
+
+// MarkMCPServerTool registers an MCP tool as deferred and records its server.
+func MarkMCPServerTool(server, name string) {
 	mcpDeferredMu.Lock()
 	mcpDeferred[name] = true
+	if server != "" {
+		mcpServerOf[name] = server
+	}
+	mcpDeferredMu.Unlock()
+}
+
+// MarkMCPEager makes an MCP tool a stub that is always sent (Fieldkit's
+// discover): it is the one entry the model needs on every turn.
+func MarkMCPEager(name string) {
+	mcpDeferredMu.Lock()
+	delete(mcpDeferred, name)
+	delete(mcpServerOf, name)
 	mcpDeferredMu.Unlock()
 }
 
@@ -201,6 +227,27 @@ func IsDeferrable(name string) bool {
 	mcpDeferredMu.RLock()
 	defer mcpDeferredMu.RUnlock()
 	return mcpDeferred[name]
+}
+
+// IsDeferrableLocked is IsDeferrable for a caller already holding mcpDeferredMu.
+func IsDeferrableLocked(name string) bool {
+	if NeverDeferred[name] {
+		return false
+	}
+	return deferredByDefault[name] || mcpDeferred[name]
+}
+
+// stubWords caps a stub line: name plus about twelve words, no schema.
+const stubWords = 12
+
+// StubLine is the one-line stub of a tool: its first sentence cut to about
+// twelve words.
+func StubLine(t BaseTool) string {
+	w := strings.Fields(firstSentence(firstParagraph(t.Info().Description)))
+	if len(w) > stubWords {
+		w = append(w[:stubWords], "...")
+	}
+	return strings.Join(w, " ")
 }
 
 // VisibleTools filters a toolset down to what this session should actually be
@@ -405,9 +452,14 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 
 func catalogueListing(candidates []BaseTool) string {
 	var b strings.Builder
-	for _, c := range candidates {
-		info := c.Info()
-		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 90))
+	// Capped: the answer must not grow with the number of tools (P54).
+	const maxListed = 25
+	for i, c := range candidates {
+		if i == maxListed {
+			fmt.Fprintf(&b, "  ... and %d more; search by keyword\n", len(candidates)-maxListed)
+			break
+		}
+		fmt.Fprintf(&b, "  %-14s %s\n", c.Info().Name, StubLine(c))
 	}
 	return b.String()
 }
@@ -597,12 +649,21 @@ func tokenise(s string) []string {
 // idea what to search for, and either never searches or searches blindly.
 func DeferredCatalogueBlock(all []BaseTool) string {
 	var deferred []BaseTool
+	servers := map[string]int{}
+	mcpDeferredMu.RLock()
 	for _, t := range all {
-		if IsDeferrable(t.Info().Name) {
-			deferred = append(deferred, t)
+		name := t.Info().Name
+		if !IsDeferrableLocked(name) {
+			continue
 		}
+		if srv := mcpServerOf[name]; srv != "" {
+			servers[srv]++
+			continue
+		}
+		deferred = append(deferred, t)
 	}
-	if len(deferred) == 0 {
+	mcpDeferredMu.RUnlock()
+	if len(deferred) == 0 && len(servers) == 0 {
 		return ""
 	}
 	sort.Slice(deferred, func(i, j int) bool {
@@ -610,12 +671,20 @@ func DeferredCatalogueBlock(all []BaseTool) string {
 	})
 	var b strings.Builder
 	b.WriteString("TOOLS YOU CAN LOAD BUT DO NOT HAVE YET\n\n")
-	b.WriteString("These exist. Their parameters are not loaded, so you cannot call them " +
-		"directly — use the " + ToolSearchToolName + " tool first and they become available " +
-		"for the rest of this conversation.\n\n")
+	b.WriteString("Their parameters are not loaded: call " + ToolSearchToolName +
+		" (query=\"select:name\" or keywords) first, then call them.\n\n")
 	for _, t := range deferred {
-		info := t.Info()
-		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 40))
+		fmt.Fprintf(&b, "  %-14s %s\n", t.Info().Name, StubLine(t))
+	}
+	// One line per MCP server, however many tools it holds: the cost of the
+	// list must not grow with the tools (P54).
+	names := make([]string, 0, len(servers))
+	for srv := range servers {
+		names = append(names, srv)
+	}
+	sort.Strings(names)
+	for _, srv := range names {
+		fmt.Fprintf(&b, "  %-14s MCP server, %d tools; search by its name\n", srv, servers[srv])
 	}
 	b.WriteString("\nNever tell the user a capability is missing without searching for it first.\n")
 

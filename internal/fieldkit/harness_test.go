@@ -72,13 +72,13 @@ func TestHarnessBlockIsOneLinePerHarnessAndNamesTheTools(t *testing.T) {
 		t.Fatalf("harnesses: %v, %d", err, len(hs))
 	}
 	server := HarnessBlock(true, false)
-	for _, want := range []string{"fieldkit_find", "fieldkit_describe", "Before you write a script"} {
+	for _, want := range []string{"fieldkit_discover", "fieldkit_describe", "before you write a script"} {
 		if !strings.Contains(server, want) {
 			t.Errorf("the block lacks %q:\n%s", want, server)
 		}
 	}
-	if got := strings.Count(server, "\n- "); got != len(hs) {
-		t.Errorf("%d harness lines, want %d", got, len(hs))
+	if got := strings.Count(server, "\n"); got != 1 {
+		t.Errorf("%d lines, want exactly one constant line however many harnesses (%d) exist", got, len(hs))
 	}
 	if !strings.Contains(HarnessBlock(false, true), "fieldkit find WORDS") {
 		t.Error("the shell form does not name the command")
@@ -86,7 +86,7 @@ func TestHarnessBlockIsOneLinePerHarnessAndNamesTheTools(t *testing.T) {
 	if HarnessBlock(false, false) != "" {
 		t.Error("a computer with no Fieldkit must get no block")
 	}
-	if len(server) > 800 {
+	if len(server) > 600 { // about 150 tokens at most
 		t.Errorf("the block is %d bytes; it ships every turn and must stay short", len(server))
 	}
 }
