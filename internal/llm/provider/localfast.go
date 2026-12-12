@@ -33,7 +33,12 @@ func localPromptCache(id models.ModelID) []option.RequestOption {
 	if !models.IsOnMachine(id) {
 		return nil
 	}
-	return []option.RequestOption{option.WithJSONSet("cache_prompt", true)}
+	// return_progress (P54): llama.cpp then streams how much of the prompt it has
+	// read (prompt_progress), which the status bar shows. Ignored where unknown.
+	return []option.RequestOption{
+		option.WithJSONSet("cache_prompt", true),
+		option.WithJSONSet("return_progress", true),
+	}
 }
 
 // tunedOnce holds, per model name, the state of its tuning. Only an applied

@@ -3,6 +3,8 @@ package chat
 import (
 	"fmt"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 )
 
 // liveMeter is the status-bar counter shown while the model works: thinking
@@ -10,8 +12,10 @@ import (
 // Before the first word it shows only the time so far, in calm words: slow is
 // not stuck, so it never says "stuck".
 //
-// Counts are estimates from received characters (about four per token) until
-// the provider reports real usage on the finished answer.
+// The figures come from what the endpoint streams (provider.CurrentProgress):
+// prompt tokens read out of the total, tokens generated and the speed. Where an
+// endpoint reports nothing the count is an estimate, marked "~": received
+// characters (about four per token) or the size of the request.
 type liveMeter struct {
 	start     time.Time // when the wait began
 	firstAt   time.Time // when the first character arrived
@@ -32,6 +36,11 @@ func (l *liveMeter) Reset() { *l = liveMeter{} }
 
 // Observe feeds the characters received so far and returns the text to show.
 func (l *liveMeter) Observe(now time.Time, thinkChars, answerChars int) string {
+	return l.ObserveWith(now, thinkChars, answerChars, provider.Progress{})
+}
+
+// ObserveWith is Observe plus the endpoint's own progress reading.
+func (l *liveMeter) ObserveWith(now time.Time, thinkChars, answerChars int, snap provider.Progress) string {
 	if l.start.IsZero() {
 		l.start = now
 	}
@@ -40,7 +49,7 @@ func (l *liveMeter) Observe(now time.Time, thinkChars, answerChars int) string {
 		// Waiting for the first word: elapsed time only.
 		if now.Sub(l.shownAt) >= meterRefresh || l.text == "" {
 			l.shownAt = now
-			l.text = fmt.Sprintf("waiting for first word, %s so far", meterDur(now.Sub(l.start)))
+			l.text = waitText(snap, now.Sub(l.start))
 		}
 		return l.text
 	}
@@ -56,6 +65,9 @@ func (l *liveMeter) Observe(now time.Time, thinkChars, answerChars int) string {
 			l.rate = float64(estTokens(total)) / d
 		}
 		l.text = l.format()
+		if snap.Active && snap.Generated > 0 {
+			l.text = streamText(snap, l.rate)
+		}
 	}
 	return l.text
 }
@@ -64,6 +76,46 @@ func (l *liveMeter) format() string {
 	s := fmt.Sprintf("~%d thinking, ~%d answer", l.think, l.answer)
 	if l.rate > 0 {
 		s += fmt.Sprintf(", ~%.1f tok/s", l.rate)
+	}
+	return s
+}
+
+// waitText is the status while no word has arrived: how far the model has read
+// the prompt when the endpoint says, else a marked estimate of the prompt size,
+// else only the time.
+func waitText(snap provider.Progress, waited time.Duration) string {
+	d := meterDur(waited)
+	switch {
+	case snap.Active && snap.PromptExact && snap.PromptTotal > 0 && snap.PromptDone >= 0:
+		return fmt.Sprintf("reading prompt %d/%d (%d%%), %s", snap.PromptDone, snap.PromptTotal,
+			snap.PromptDone*100/snap.PromptTotal, d)
+	case snap.Active && snap.PromptTotal > 0:
+		return fmt.Sprintf("reading prompt ~%d tokens, %s so far", snap.PromptTotal, d)
+	}
+	return fmt.Sprintf("waiting for first word, %s so far", d)
+}
+
+// streamText is the status while words arrive, from the endpoint's reading.
+func streamText(snap provider.Progress, fallbackRate float64) string {
+	mark := "~"
+	if snap.GenExact {
+		mark = ""
+	}
+	rate := snap.TokPerSec
+	if rate <= 0 {
+		rate = fallbackRate
+	}
+	s := ""
+	if snap.PromptTotal > 0 {
+		pm := "~"
+		if snap.PromptExact {
+			pm = ""
+		}
+		s = fmt.Sprintf("prompt %s%d, ", pm, snap.PromptTotal)
+	}
+	s += fmt.Sprintf("%s%d tokens", mark, snap.Generated)
+	if rate > 0 {
+		s += fmt.Sprintf(", %s%.1f tok/s", mark, rate)
 	}
 	return s
 }

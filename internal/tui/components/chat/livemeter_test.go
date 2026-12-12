@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
 	"strings"
 	"testing"
@@ -43,5 +44,33 @@ func TestTurnCharsCountsOnlyThisTurn(t *testing.T) {
 	th, an := m.turnChars()
 	if th != 4 || an != 0 {
 		t.Fatalf("got %d,%d", th, an)
+	}
+}
+
+func TestLiveMeterShowsPromptProgressThenTokens(t *testing.T) {
+	var l liveMeter
+	t0 := time.Unix(2000, 0)
+	// the endpoint reports how much of the prompt it has read
+	snap := provider.Progress{Active: true, PromptTotal: 3000, PromptDone: 1500, PromptExact: true}
+	if got := l.ObserveWith(t0.Add(130*time.Second), 0, 0, snap); !strings.Contains(got, "1500/3000 (50%)") {
+		t.Fatalf("prompt progress missing: %q", got)
+	}
+	// an endpoint that reports nothing: an estimate, marked ~
+	var e liveMeter
+	est := provider.Progress{Active: true, PromptTotal: 900, PromptDone: -1}
+	if got := e.ObserveWith(t0, 0, 0, est); !strings.Contains(got, "~900") {
+		t.Fatalf("estimate not marked: %q", got)
+	}
+	// words arriving: counted deltas are ~, reported timings are exact
+	var g liveMeter
+	counted := provider.Progress{Active: true, PromptTotal: 3000, PromptExact: true, Generated: 20, TokPerSec: 9.1}
+	g.ObserveWith(t0, 40, 40, counted)
+	if got := g.ObserveWith(t0.Add(2*time.Second), 400, 400, counted); !strings.Contains(got, "~20 tokens") || !strings.Contains(got, "~9.1 tok/s") || !strings.Contains(got, "prompt 3000") {
+		t.Fatalf("counted: %q", got)
+	}
+	exact := counted
+	exact.GenExact = true
+	if got := g.ObserveWith(t0.Add(4*time.Second), 800, 800, exact); strings.Contains(got, "~20") || !strings.Contains(got, "20 tokens, 9.1 tok/s") {
+		t.Fatalf("exact: %q", got)
 	}
 }
