@@ -950,6 +950,33 @@ func SetDeferredComponents(ids map[string]bool, indexTokens int) {
 	loadoutMu.Unlock()
 }
 
+// firstRequestMeter builds the REAL first request and counts it (set by the
+// agent package, which owns the tools and the prompt).
+var firstRequestMeter func() int
+
+// SetFirstRequestMeter registers the counter of the real first request.
+func SetFirstRequestMeter(f func() int) {
+	tokenOverrideMu.Lock()
+	firstRequestMeter = f
+	tokenOverrideMu.Unlock()
+}
+
+// MeasuredFirstRequestTokens is the size of the first request as it goes on the
+// wire now (system prompt plus the schemas actually sent), or false before the
+// agent has registered its counter. The context screen quotes this, not the sum
+// of its rows: the rows price every tool at full schema, and the request sends
+// stubs (owner, 2026-12-12: screen said 5,208, the server counted 3.1K).
+func MeasuredFirstRequestTokens() (int, bool) {
+	tokenOverrideMu.RLock()
+	f := firstRequestMeter
+	tokenOverrideMu.RUnlock()
+	if f == nil {
+		return 0, false
+	}
+	n := f()
+	return n, n > 0
+}
+
 // LoadoutBaseTokens is the fixed, non-switchable overhead (base prompt).
 func LoadoutBaseTokens() int {
 	tokenOverrideMu.RLock()

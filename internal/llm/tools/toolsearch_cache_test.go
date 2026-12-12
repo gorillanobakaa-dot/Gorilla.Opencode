@@ -105,3 +105,20 @@ func TestTheStableSetAloneCanStillDoTheJob(t *testing.T) {
 		t.Fatal("nothing at all is visible")
 	}
 }
+
+// Discovery order, not catalogue order: finding patch_port first and review
+// second must leave patch_port where it was (P54, local prefix cache).
+func TestDiscoveredToolsKeepTheOrderTheyWereFoundIn(t *testing.T) {
+	const sid = "cache-found-order"
+	ForgetSession(sid)
+	defer ForgetSession(sid)
+	all := []BaseTool{NewViewTool(nil), NewReviewTool(nil), NewEditTool(nil, nil, nil), NewPatchPortTool(nil), NewBashTool(nil)}
+
+	MarkDiscovered(sid, PatchPortToolName)
+	first := namesOf(VisibleTools(all, sid, true))
+	MarkDiscovered(sid, ReviewToolName)
+	second := namesOf(VisibleTools(all, sid, true))
+	if !equal(second[:len(first)], first) || second[len(second)-1] != ReviewToolName {
+		t.Errorf("a later discovery moved an earlier one: %v -> %v", first, second)
+	}
+}

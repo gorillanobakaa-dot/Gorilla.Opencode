@@ -538,10 +538,17 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	// it becomes if it loads every withheld tool. Real usage sits between them
 	// and climbs through a session.
 	upfront, ceiling := config.LoadoutTokenRange()
+	// What the first request really weighs, counted from the request itself.
+	if n, ok := config.MeasuredFirstRequestTokens(); ok {
+		upfront = n
+		if ceiling < upfront {
+			ceiling = upfront
+		}
+	}
 	total := upfront
 	header := base.Foreground(t.Primary()).Bold(true).Width(w).
 		Render(fitLine("Context loadout — what every turn costs"))
-	costLine := fmt.Sprintf("~%s tokens sent on EVERY turn, even to say \"yo\"%s.",
+	costLine := fmt.Sprintf("~%s tokens in the first request, even to say \"yo\"%s.",
 		commaInt(total), loadoutCostSuffix())
 	if ceiling > upfront {
 		// The RANGE goes first, before anything that can be truncated.
@@ -551,7 +558,7 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		// was cut at "rising to". So the flattering number survived and the
 		// caveat was the part that vanished, which is precisely backwards for a
 		// screen whose job is to tell someone what they are about to spend.
-		costLine = fmt.Sprintf("~%s-%s tokens sent on EVERY turn, even to say \"yo\"%s "+
+		costLine = fmt.Sprintf("~%s-%s tokens in the first request, even to say \"yo\"%s "+
 			"(the low figure until the model loads a deferred tool, the high one after).",
 			commaInt(upfront), commaInt(ceiling), loadoutCostSuffix())
 	}

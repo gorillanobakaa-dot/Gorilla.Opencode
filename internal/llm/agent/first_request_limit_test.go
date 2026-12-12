@@ -83,9 +83,36 @@ func hermeticMachine(t *testing.T, withFieldkit bool) {
 	t.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 }
 
+// realUserShape makes the isolated machine look like the owner's: a big global
+// rules file in the config folder (the real one was ~2,060 tokens) and the
+// Fieldkit MCP server configured. The owner's real first request was ~3,100
+// tokens while a gate on a bare fixture said 725 (report 2026-12-12).
+func realUserShape(t *testing.T) {
+	t.Helper()
+	p := prompt.GlobalRulesPath()
+	if p == "" {
+		t.Fatal("no global rules path")
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rules := strings.Repeat("Rule: never weaken a guard; run fieldkit for every build and push. ", 130) // ~8.7 KB, 2,100+ tokens
+	if err := os.WriteFile(p, []byte(rules), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if cfg := config.Get(); cfg != nil {
+		old := cfg.MCPServers
+		t.Cleanup(func() { cfg.MCPServers = old })
+		cfg.MCPServers = map[string]config.MCPServer{"fieldkit": {}}
+	}
+	prompt.InvalidateContextCache()
+	t.Cleanup(prompt.InvalidateContextCache)
+}
+
 func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstRequestBreakdown {
 	t.Helper()
 	isolateConfigDir(t)
+	realUserShape(t)
 	restoreLoadoutComponents(t)
 	prevLoaded := mcpLoaded
 	mcpLoaded = true
