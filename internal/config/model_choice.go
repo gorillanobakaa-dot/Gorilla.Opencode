@@ -199,7 +199,8 @@ func holdAgentForChoice(name AgentName, agent Agent, reason string) error {
 	pendingMu.Unlock()
 	// A run without a screen says it once, in ChooseForRunWithoutScreen,
 	// with what was done about it.
-	if !runWithoutScreen {
+	// One line for all held agents, not one per agent (owner, 2026-12-12).
+	if !runWithoutScreen && !SaidBefore("held-note-stderr") {
 		fmt.Fprintf(os.Stderr, "note: agent %q model %q is unusable (%s); nothing is sent until a model is chosen\n",
 			name, agent.Model, why)
 	}

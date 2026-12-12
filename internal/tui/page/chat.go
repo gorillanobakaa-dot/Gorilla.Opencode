@@ -431,8 +431,12 @@ func (p *chatPage) sendMessage(text string, attachments []message.Attachment) te
 	// replaced behind the person's back (config/model_choice.go). Until a
 	// model is picked, a send opens the picker and sends nothing.
 	if config.ModelChoicePending() {
+		open := util.CmdHandler(dialog.OpenModelChoiceMsg{})
+		if config.SaidBefore("model-choice-nothing-sent") {
+			return open
+		}
 		return tea.Batch(
-			util.CmdHandler(dialog.OpenModelChoiceMsg{}),
+			open,
 			util.ReportWarn("Nothing was sent: "+config.PendingChoiceSummary()+". Pick a model, then send again."),
 		)
 	}
