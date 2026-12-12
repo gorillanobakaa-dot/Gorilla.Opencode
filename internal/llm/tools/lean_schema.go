@@ -14,7 +14,7 @@ import (
 // or refuses anything: the permission gate does that, whatever the model read.
 
 const (
-	leanEdit = `Replace one exact, unique old_string with new_string in file_path. Empty old_string creates, empty new_string deletes.`
+	leanEdit = `Replace unique old_string with new_string in file_path; empty old_string creates, empty new_string deletes.`
 	leanView = `Read a file with line numbers (offset, limit). OCRs images.`
 	leanTool = `Load a tool: query is select:NAME or keywords; help:NAME gives docs.`
 )
