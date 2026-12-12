@@ -144,6 +144,10 @@ var NeverDeferred = map[string]bool{
 var (
 	discoveredMu sync.RWMutex
 	discovered   = map[string]map[string]bool{}
+	// discoveredOrder is the order each session found its tools in: the tools
+	// array grows at its END in that order, so a later discovery never moves an
+	// earlier one and the local server's cached prefix survives (P54).
+	discoveredOrder = map[string][]string{}
 )
 
 // MarkDiscovered records that a session may now use a tool.
@@ -159,6 +163,9 @@ func MarkDiscovered(sessionID string, names ...string) {
 		discovered[sessionID] = set
 	}
 	for _, n := range names {
+		if !set[n] {
+			discoveredOrder[sessionID] = append(discoveredOrder[sessionID], n)
+		}
 		set[n] = true
 	}
 }
@@ -182,6 +189,7 @@ func DiscoveredCount(sessionID string) int {
 func ForgetSession(sessionID string) {
 	discoveredMu.Lock()
 	delete(discovered, sessionID)
+	delete(discoveredOrder, sessionID)
 	discoveredMu.Unlock()
 	lastQueryMu.Lock()
 	delete(lastQuery, sessionID)
@@ -278,17 +286,26 @@ func VisibleTools(all []BaseTool, sessionID string, enabled bool) []BaseTool {
 		return all
 	}
 	stable := make([]BaseTool, 0, len(all))
-	found := make([]BaseTool, 0, 4)
+	foundBy := map[string]BaseTool{}
 	for _, t := range all {
 		name := t.Info().Name
 		switch {
 		case !IsDeferrable(name):
 			stable = append(stable, t)
 		case IsDiscovered(sessionID, name):
-			found = append(found, t)
+			foundBy[name] = t
 		}
 	}
-	return append(stable, found...)
+	// In the order the session discovered them, not the catalogue's.
+	discoveredMu.RLock()
+	order := append([]string(nil), discoveredOrder[sessionID]...)
+	discoveredMu.RUnlock()
+	for _, name := range order {
+		if t, ok := foundBy[name]; ok {
+			stable = append(stable, t)
+		}
+	}
+	return stable
 }
 
 // StableToolCount reports how many of a visible set are the always-present

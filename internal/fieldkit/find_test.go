@@ -208,3 +208,31 @@ func TestFindingIsFast(t *testing.T) {
 		t.Errorf("one search took %v at best", best)
 	}
 }
+
+// Owner, 2026-12-12: "are you sure?" got hints for ship ci-wait, laptop-sound
+// and orchestrate-load, and they were shown on screen.
+func TestSmallTalkGetsNoHint(t *testing.T) {
+	for _, m := range []string{"are you sure?", "yo", "Xi Jinping is a panda", "yes", "really?", "what do you mean?", "ok thanks"} {
+		if h := hint(t, m, true, true); h != "" {
+			t.Errorf("%q was offered:\n%s", m, h)
+		}
+	}
+	if h := hint(t, "check the HDMI output", true, true); !strings.Contains(h, "- hdmi-") {
+		t.Errorf("an HDMI request got:\n%s", h)
+	}
+}
+
+func TestAHintIsNotRepeated(t *testing.T) {
+	const m = "Is my laptop's TV connected over HDMI right now?"
+	seen := map[string]bool{}
+	first, used, err := HintExcept(m, true, true, seen)
+	if err != nil || first == "" || len(used) == 0 {
+		t.Fatalf("first: %q %v %v", first, used, err)
+	}
+	for _, k := range used {
+		seen[k] = true
+	}
+	if again, _, _ := HintExcept(m, true, true, seen); again != "" {
+		t.Errorf("repeated:\n%s", again)
+	}
+}

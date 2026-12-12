@@ -7,10 +7,14 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
+	"strings"
+	"sync"
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/history"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/lsp"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -135,4 +139,54 @@ func CalibrateLoadout(
 	config.SetLoadoutTokens("prompt.localtools", prompt.GatedLineTokens("prompt.localtools"))
 	config.SetLoadoutTokens("prompt.restraint", prompt.GatedLineTokens("prompt.restraint"))
 	config.SetLoadoutTokens("prompt.lsp", len(prompt.LSPInfoBlock())/4)
+	config.SetFirstRequestMeter(newFirstRequestMeter(permissions, sessions, messages, history, lspClients))
+}
+
+// newFirstRequestMeter counts the real first request: the system prompt and the
+// tool list exactly as the agent puts them on the wire for a one-word message.
+// The answer is kept until a switch, the prompt's inputs or the MCP load change.
+func newFirstRequestMeter(
+	permissions permission.Service,
+	sessions session.Service,
+	messages message.Service,
+	history history.Service,
+	lspClients map[string]*lsp.Client,
+) func() int {
+	var mu sync.Mutex
+	var lastKey string
+	var last int
+	return func() int {
+		defer func() { _ = recover() }()
+		var key strings.Builder
+		for _, c := range config.LoadoutComponents {
+			if config.LoadoutEnabled(c.ID) {
+				key.WriteString(c.ID)
+				key.WriteByte(',')
+			}
+		}
+		fmt.Fprintf(&key, "|%v|%d|%s", mcpLoaded, prompt.GlobalRulesTokens(), config.CoderModelID())
+		mu.Lock()
+		defer mu.Unlock()
+		if k := key.String(); k == lastKey && last > 0 {
+			return last
+		} else {
+			lastKey = k
+		}
+		last = measureFirstRequestTokens(CoderAgentTools(permissions, sessions, messages, history, lspClients))
+		return last
+	}
+}
+
+// measureFirstRequestTokens is the size of the first request over this tool list.
+func measureFirstRequestTokens(all []tools.BaseTool) int {
+	const sid = "loadout-first-request-meter"
+	defer tools.ForgetSession(sid)
+	wire := withAdvertisedShell((&agent{tools: all}).visibleTools(sid))
+	sys := prompt.GetAgentPrompt(config.AgentCoder, "")
+	msgs := []message.Message{{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: "yo"}}}}
+	payload, err := provider.MarshalChatGPTRequest("gpt-6-luna", sys, msgs, wire)
+	if err != nil {
+		return 0
+	}
+	return (len(payload) + 3) / 4
 }

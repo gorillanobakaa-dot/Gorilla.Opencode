@@ -392,7 +392,7 @@ func listTopLevelBrief(dir string, limit int) string {
 		}
 	}
 	if len(dirs)+len(files) == 0 {
-		return "(empty or only hidden entries)"
+		return "(empty)"
 	}
 	sort.Strings(dirs)
 	files = collapseVersionFamilies(files)

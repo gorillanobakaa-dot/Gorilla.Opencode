@@ -14,9 +14,9 @@ import (
 // or refuses anything: the permission gate does that, whatever the model read.
 
 const (
-	leanEdit = `Replace one exact, unique old_string with new_string in file_path. Empty old_string creates, empty new_string deletes.`
-	leanView = `Read a file with line numbers (offset, limit). OCRs images.`
-	leanTool = `Load a tool: query is select:NAME or keywords; help:NAME gives docs.`
+	leanEdit = `Replace unique old_string by new_string in file_path; empty old creates, empty new deletes.`
+	leanView = `Read a file with line numbers. OCRs images.`
+	leanTool = `Load tools: query select:NAME or keywords; help:NAME for docs.`
 )
 
 func leanShell() string {
@@ -25,9 +25,9 @@ func leanShell() string {
 		if hostprobe.IsPowerShell7() {
 			chain = "chain with ';' or '&&'"
 		}
-		return "Run one PowerShell command; " + chain + ". 60 s default: pass timeout (ms). view and find, not cat or grep."
+		return "Run one PowerShell command; " + chain + ". timeout in ms (60 s default). view and find, not cat or grep."
 	}
-	return "Run one shell command. 60 s default: pass timeout (ms). view and find, not cat or grep."
+	return "Run one shell command. timeout in ms (60 s default). view and find, not cat or grep."
 }
 
 // leanDrop are optional parameters left off the always-sent schemas. Their

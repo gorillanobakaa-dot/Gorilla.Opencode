@@ -52,6 +52,10 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 		// Add context from project-specific instruction files if they exist
 		contextContent := getContextFromPaths()
 		logging.Debug("Context content", "Context", contextContent)
+		// The global rules are one line, outside the project wrapper below.
+		if line := globalRulesPointer(); line != "" {
+			basePrompt += "\n" + line
+		}
 		if contextContent != "" {
 			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
 		}
@@ -110,15 +114,6 @@ func getContextFromPaths() string {
 	// GORILLA (Order 17 Part 6.3): read the user's global rules file under
 	// ConfigBase() once before project files, gated by its own /context switch.
 	// If the file does not exist, nothing changes.
-	if config.LoadoutEnabled("prompt.global_rules") {
-		if globalPath := GlobalRulesPath(); globalPath != "" {
-			if raw, err := os.ReadFile(globalPath); err == nil {
-				if trimmed := strings.TrimSpace(string(raw)); trimmed != "" {
-					parts = append(parts, fmt.Sprintf("# From:%s\n%s", globalPath, trimmed))
-				}
-			}
-		}
-	}
 	for _, root := range config.Roots() {
 		paths := cfg.ContextPaths
 
@@ -164,22 +159,29 @@ func GlobalRulesPath() string {
 	return filepath.Join(base, config.AgentsFile)
 }
 
-// GlobalRulesTokens reports the measured token cost (bytes/4) of the user's
-// global rules file, or 0 when the file does not exist or is empty.
-func GlobalRulesTokens() int {
+// globalRulesPointer is the ONE line the request carries for the user's global
+// rules file: where it is, read on demand. The file itself is never spliced in
+// (owner, 2026-12-12: 2,060 tokens of rules rode every first request). Empty
+// when the switch is off or the file is missing or empty.
+func globalRulesPointer() string {
+	if !config.LoadoutEnabled("prompt.global_rules") {
+		return ""
+	}
 	p := GlobalRulesPath()
 	if p == "" {
-		return 0
+		return ""
 	}
 	raw, err := os.ReadFile(p)
-	if err != nil {
-		return 0
+	if err != nil || strings.TrimSpace(string(raw)) == "" {
+		return ""
 	}
-	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" {
-		return 0
-	}
-	return (len(trimmed) + 3) / 4
+	return "Global rules: " + p
+}
+
+// GlobalRulesTokens reports the cost (bytes/4) of the pointer line that stands
+// for the user's global rules file, or 0 when there is no such file.
+func GlobalRulesTokens() int {
+	return (len(globalRulesPointer()) + 3) / 4
 }
 
 // processContextPaths reads every context file found under workDir for the given

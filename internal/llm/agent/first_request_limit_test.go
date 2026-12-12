@@ -28,6 +28,9 @@ const firstRequestMaxTokens = 800
 // MCP servers: the same request plus the ten server names, at most 400 more.
 const fixtureMaxTokens = firstRequestMaxTokens + 400
 
+// realGlobalRulesPath is where the owner's global rules file really is.
+const realGlobalRulesPath = `C:\Users\gorilla1\.gorilla-opencode\AGENTS.md`
+
 type toolWireSize struct {
 	Name   string
 	Bytes  int
@@ -83,9 +86,36 @@ func hermeticMachine(t *testing.T, withFieldkit bool) {
 	t.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 }
 
+// realUserShape makes the isolated machine look like the owner's: a big global
+// rules file in the config folder (the real one was ~2,060 tokens) and the
+// Fieldkit MCP server configured. The owner's real first request was ~3,100
+// tokens while a gate on a bare fixture said 725 (report 2026-12-12).
+func realUserShape(t *testing.T) {
+	t.Helper()
+	p := prompt.GlobalRulesPath()
+	if p == "" {
+		t.Fatal("no global rules path")
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rules := strings.Repeat("Rule: never weaken a guard; run fieldkit for every build and push. ", 130) // ~8.7 KB, 2,100+ tokens
+	if err := os.WriteFile(p, []byte(rules), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if cfg := config.Get(); cfg != nil {
+		old := cfg.MCPServers
+		t.Cleanup(func() { cfg.MCPServers = old })
+		cfg.MCPServers = map[string]config.MCPServer{"fieldkit": {}}
+	}
+	prompt.InvalidateContextCache()
+	t.Cleanup(prompt.InvalidateContextCache)
+}
+
 func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstRequestBreakdown {
 	t.Helper()
 	isolateConfigDir(t)
+	realUserShape(t)
 	restoreLoadoutComponents(t)
 	prevLoaded := mcpLoaded
 	mcpLoaded = true
@@ -103,6 +133,10 @@ func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstReques
 	wireTools := withAdvertisedShell(visible)
 	wireTools = append(wireTools, extraTools...)
 	sysPrompt := prompt.GetAgentPrompt(config.AgentCoder, "")
+	// The test's config folder is a long temp path; the owner's is
+	// C:\Users\gorilla1\.gorilla-opencode. Count the pointer at the real length,
+	// like hermeticMachine fixes the host facts.
+	sysPrompt = strings.ReplaceAll(sysPrompt, prompt.GlobalRulesPath(), realGlobalRulesPath)
 	msgs := []message.Message{
 		{
 			Role:  message.User,
@@ -215,5 +249,24 @@ func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
 	}
 	if !strings.Contains(msg, "bash") && !strings.Contains(msg, "powershell") {
 		t.Errorf("failure text missing shell tool (bash/powershell):\n%s", msg)
+	}
+}
+
+// The loadout screen quotes the real first request, not a sum of rows (owner,
+// 2026-12-12: 5,208 on screen, 3.1K counted by the server). Within 10%.
+func TestP54_TheLoadoutScreenFigureMatchesTheRealFirstRequest(t *testing.T) {
+	hermeticMachine(t, true)
+	b := measureFirstRequest(t)
+	CalibrateLoadout(nil, nil, nil, nil, nil)
+	got, ok := config.MeasuredFirstRequestTokens()
+	if !ok {
+		t.Fatal("no measured first-request figure after calibration")
+	}
+	diff := got - b.TotalTokens
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff*10 > b.TotalTokens {
+		t.Fatalf("screen says %d tokens, the real first request is %d (more than 10%% apart)", got, b.TotalTokens)
 	}
 }

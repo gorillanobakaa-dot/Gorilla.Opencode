@@ -95,6 +95,7 @@ func prepareConstantBudget(t *testing.T) {
 	t.Helper()
 	hermeticMachine(t, true)
 	isolateConfigDir(t)
+	realUserShape(t)
 	restoreLoadoutComponents(t)
 	prev := mcpLoaded
 	mcpLoaded = true
