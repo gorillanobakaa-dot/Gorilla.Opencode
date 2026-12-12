@@ -181,15 +181,15 @@ func (a *agent) getTools() []tools.BaseTool {
 func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
 	sent := a.chosenTools(sessionID)
 	switch strings.ToUpper(strings.TrimSpace(os.Getenv("GORILLA_SCHEMA_VARIANT"))) {
-	case "C":
-		return tools.WithCompactSchemas(sent)
+	case "FULL":
+		return sent
 	case "B":
 		return tools.WithBriefDescriptions(sent)
 	}
-	if smallProfileOn() || config.LocalTrimActive() {
-		return tools.WithBriefDescriptions(sent)
-	}
-	return sent
+	// P54: the three always-sent tools go out minimal for EVERY provider, not
+	// only local ones: brief descriptions and no per-property prose. Long help
+	// is one tool_search call away (query="help:<name>").
+	return tools.WithCompactSchemas(sent)
 }
 
 // chosenTools is which tools are sent.

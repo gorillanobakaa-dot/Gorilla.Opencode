@@ -21,7 +21,14 @@ import (
 // request (system prompt + always-sent tool schemas + "yo", default switches).
 // Set to measured (7827) + 3% = 8062 after Order 17 Part 1, and lowered after
 // each subsequent reduction part.
-const firstRequestMaxTokens = 8062
+//
+// P54 (2026-12-12): staged. The target is 2,500 (finalFirstRequestTokens); the
+// tool list is already constant, and the system prompt cut that closes the gap
+// is the third small PR. This ceiling only ever goes down.
+const firstRequestMaxTokens = 5000
+
+// finalFirstRequestTokens is the owner's order: prompt plus tools, at most.
+const finalFirstRequestTokens = 2500
 
 type toolWireSize struct {
 	Name   string
@@ -87,7 +94,9 @@ func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstReques
 	tools.ForgetSession(sid)
 	t.Cleanup(func() { tools.ForgetSession(sid) })
 
-	visible := tools.VisibleTools(all, sid, true)
+	// The program's own wire filter: stubs for everything but the three
+	// always-sent tools, minimal schemas (P54).
+	visible := (&agent{tools: all}).visibleTools(sid)
 	wireTools := withAdvertisedShell(visible)
 	wireTools = append(wireTools, extraTools...)
 	sysPrompt := prompt.GetAgentPrompt(config.AgentCoder, "")
@@ -196,7 +205,7 @@ func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
 		t.Fatalf("expected checkFirstRequestLimit to fail when limit (%d) < total (%d)", b.TotalTokens-1, b.TotalTokens)
 	}
 	msg := err.Error()
-	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "find", "edit", "view"} {
+	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "tool_search", "edit", "view"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("failure text missing %q:\n%s", want, msg)
 		}

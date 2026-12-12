@@ -160,18 +160,12 @@ func HarnessBlock(server, shell bool) string {
 	if err != nil || len(hs) == 0 || (!server && !shell) {
 		return ""
 	}
-	var b strings.Builder
-	b.WriteString("[Fieldkit tools. Before you write a script, look here first: ")
+	// P54: ONE constant line, however many harnesses and tools Fieldkit grows
+	// to. The list of harnesses is behind discover, not in every request.
 	if server {
-		b.WriteString("fieldkit_find WORDS, fieldkit_describe NAME, fieldkit_run.")
-	} else {
-		b.WriteString("run `fieldkit find WORDS` in the shell, then `fieldkit find --read ID`.")
+		return "[Fieldkit: before you write a script, call fieldkit_discover WORDS, then fieldkit_describe NAME, fieldkit_run.]\n"
 	}
-	b.WriteString("]\n")
-	for _, h := range hs {
-		fmt.Fprintf(&b, "- %s: %s\n", h.ID, shortTitle(h.Title))
-	}
-	return b.String()
+	return "[Fieldkit: before you write a script, run `fieldkit find WORDS` in the shell, then `fieldkit find --read ID`.]\n"
 }
 
 // shortTitle keeps a harness title to its first few words: this line ships every turn.

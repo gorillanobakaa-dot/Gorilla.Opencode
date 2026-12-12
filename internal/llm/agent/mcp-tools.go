@@ -190,8 +190,16 @@ func mcpGrantKey(server, tool string, cfg config.MCPServer, input string) string
 // fieldkitGrantPrefix must match the prefix permission.SessionScope reads.
 const fieldkitGrantPrefix = "fieldkit run "
 
+// fieldkitDiscoverBrief is the whole description of the one eager Fieldkit stub:
+// under 30 words.
+const fieldkitDiscoverBrief = "Search Fieldkit's reviewed tools in plain words; returns up to 8 names. Check here before writing a script. Then describe NAME, then run NAME."
+
 func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolResponse, error) {
 	sessionID, messageID := tools.GetContextValues(ctx)
+	if b.mcpName == "fieldkit" && b.tool.Name == "discover" {
+		// The answer names tools to describe and run: load those two now.
+		tools.MarkDiscovered(sessionID, "fieldkit_describe", "fieldkit_run")
+	}
 	if sessionID == "" || messageID == "" {
 		return tools.ToolResponse{}, fmt.Errorf("session ID and message ID are required for creating a new file")
 	}
@@ -286,7 +294,14 @@ func runLocalTool(ctx context.Context, c MCPClient, sessionID, serverName, toolN
 }
 
 func NewMcpTool(name string, tool mcp.Tool, permissions permission.Service, mcpConfig config.MCPServer) tools.BaseTool {
-	tools.MarkMCPDeferrable(fmt.Sprintf("%s_%s", name, tool.Name))
+	wire := fmt.Sprintf("%s_%s", name, tool.Name)
+	tools.MarkMCPServerTool(name, wire)
+	if name == "fieldkit" && tool.Name == "discover" {
+		// P54: Fieldkit enters through its own finder, and discover is the one
+		// eager stub: a short description, the rest is behind describe and run.
+		tools.MarkMCPEager(wire)
+		tool.Description = fieldkitDiscoverBrief
+	}
 	return &mcpTool{
 		mcpName:     name,
 		tool:        tool,

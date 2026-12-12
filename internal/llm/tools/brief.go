@@ -69,7 +69,7 @@ func bashBrief() string {
 	} else {
 		b.WriteString("Run one " + hostprobe.ShellEdition(shell.ShellPath()) + " command.\n")
 	}
-	b.WriteString(`- Read files with view, search and list with find, change files with edit or write; not with the shell.
+	b.WriteString(`- Read files with view, change them with edit; search, list and write need tool_search select:find / select:write first; not the shell.
 - For the project in workdir: "project info", "project git", "project deps", "project build", "project test". The right command is chosen for you.
 - Set workdir instead of cd. One line. State stays between commands.
 - Stopped after 60 s: for a build or a test pass timeout in milliseconds, up to 600000.

@@ -23,13 +23,13 @@ func TestDiscoveredToolsAreAppendedSoThePrefixIsStable(t *testing.T) {
 	all := []BaseTool{
 		NewViewTool(nil),            // stable
 		NewReviewTool(nil),          // deferrable
-		NewFindTool(),               // stable
+		NewEditTool(nil, nil, nil),               // stable
 		NewPatchPortTool(nil),       // deferrable
-		NewWriteTool(nil, nil, nil), // stable
+		NewBashTool(nil), // stable
 	}
 
 	before := namesOf(VisibleTools(all, sid, true))
-	if want := []string{"view", "find", "write"}; !equal(before, want) {
+	if want := []string{"view", "edit", "bash"}; !equal(before, want) {
 		t.Fatalf("stable set = %v, want %v", before, want)
 	}
 
@@ -61,11 +61,11 @@ func TestStableToolCountStopsAtTheFirstDeferrable(t *testing.T) {
 	defer ForgetSession(sid)
 
 	all := []BaseTool{
-		NewViewTool(nil), NewFindTool(), NewReviewTool(nil), NewPatchPortTool(nil),
+		NewViewTool(nil), NewEditTool(nil, nil, nil), NewReviewTool(nil), NewPatchPortTool(nil),
 	}
 	visible := VisibleTools(all, sid, true)
 	if got := StableToolCount(visible); got != 2 {
-		t.Errorf("StableToolCount = %d, want 2 (view, find)", got)
+		t.Errorf("StableToolCount = %d, want 2 (view, edit)", got)
 	}
 
 	MarkDiscovered(sid, ReviewToolName)
@@ -92,11 +92,11 @@ func TestTheStableSetAloneCanStillDoTheJob(t *testing.T) {
 	defer ForgetSession(sid)
 
 	all := []BaseTool{
-		NewViewTool(nil), NewFindTool(), NewWriteTool(nil, nil, nil),
+		NewViewTool(nil), NewEditTool(nil, nil, nil), NewBashTool(nil),
 		NewReviewTool(nil), NewBioDataTool(nil),
 	}
 	got := namesOf(VisibleTools(all, sid, true))
-	for _, need := range []string{"view", "find", "write"} {
+	for _, need := range []string{"view", "edit", "bash"} {
 		if !containsName(got, need) {
 			t.Errorf("%s is missing from the stable set; a model that never searches could not work", need)
 		}

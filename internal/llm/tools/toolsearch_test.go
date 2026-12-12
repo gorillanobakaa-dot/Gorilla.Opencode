@@ -36,7 +36,7 @@ func TestTheSearchToolIsNeverDeferred(t *testing.T) {
 // that has to search before it can edit a file is worse than one that costs
 // more.
 func TestEverydayToolsAreNeverDeferred(t *testing.T) {
-	for _, name := range []string{"bash", "edit", "view", "write", "find", "patch"} {
+	for _, name := range []string{"bash", "edit", "view"} {
 		if IsDeferrable(name) {
 			t.Errorf("%s is deferred; the agent could not work without searching first", name)
 		}
