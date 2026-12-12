@@ -25,6 +25,8 @@ package cmd
 
 import (
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/tui"
+	"github.com/opencode-ai/opencode/internal/wtprofile"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,7 +37,7 @@ import (
 )
 
 const (
-	appDisplayName = "Gorilla OpenCode"
+	appDisplayName = wtprofile.Name
 	appExeName     = appBinName + ".exe"
 	appIcoName     = appBinName + ".ico"
 )
@@ -312,6 +314,14 @@ func platformInstall() error {
 	// The shortcut points at the EXE, not at "exe launch". Double-clicking a
 	// console program is how a terminal app is opened on Windows, and cobra's
 	// mousetrap guard is already disabled in main.go for exactly this.
+	// The Windows Terminal profile must exist BEFORE the first click, or wt.exe
+	// falls back to its default profile (small, thick font). Upgrades rewrite it.
+	// Not fatal: without it the shortcut still opens, in the default profile.
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		if err := tui.WriteWTProfile(base, exePath); err != nil {
+			fmt.Println("note: could not write the Windows Terminal profile:", err)
+		}
+	}
 	desc := "Terminal AI coding agent - bring your own API keys"
 	if err := createShortcut(desktopShortcut(), exePath, icoPath, desc); err != nil {
 		return err

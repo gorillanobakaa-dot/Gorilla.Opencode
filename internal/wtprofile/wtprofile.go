@@ -1,4 +1,4 @@
-package tui
+package wtprofile
 
 import (
 	"encoding/json"
@@ -14,14 +14,18 @@ import (
 // Terminal's profile list at its next start; nothing in the user's own
 // settings.json is edited.
 
-const wtProfileGUID = "{6f1a9c52-3d7e-4b0a-9a55-6f0c6a7e4d21}"
+// Name is the profile name: the shortcut passes it to wt.exe -p, so both sides
+// read this one constant.
+const Name = "Gorilla OpenCode"
 
-// wtFragmentJSON builds the fragment text.
-func wtFragmentJSON(exe, face string, size int) []byte {
+const profileGUID = "{6f1a9c52-3d7e-4b0a-9a55-6f0c6a7e4d21}"
+
+// FragmentJSON builds the fragment text.
+func FragmentJSON(exe, face string, size int) []byte {
 	frag := map[string]any{
 		"profiles": []map[string]any{{
-			"name":        "Gorilla OpenCode",
-			"guid":        wtProfileGUID,
+			"name":        Name,
+			"guid":        profileGUID,
 			"commandline": `"` + exe + `"`,
 			// Crisp text: ClearType, and bold drawn bright, not thicker.
 			"antialiasingMode": "cleartype",
@@ -37,12 +41,12 @@ func wtFragmentJSON(exe, face string, size int) []byte {
 	return append(b, '\n')
 }
 
-// writeWTFragment writes the fragment under base only when it differs, and
+// Write writes the fragment under base only when it differs, and
 // reports whether it wrote. base is the Local AppData folder.
-func writeWTFragment(base, exe, face string, size int) (bool, error) {
+func Write(base, exe, face string, size int) (bool, error) {
 	dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "GorillaOpenCode")
 	path := filepath.Join(dir, "gorilla-opencode.json")
-	want := wtFragmentJSON(exe, face, size)
+	want := FragmentJSON(exe, face, size)
 	if have, err := os.ReadFile(path); err == nil && string(have) == string(want) {
 		return false, nil
 	}
