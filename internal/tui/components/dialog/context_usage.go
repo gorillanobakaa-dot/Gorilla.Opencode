@@ -239,6 +239,11 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			}
 		}
 
+		if rep.ToolsAvailable > 0 {
+			body = append(body, "")
+			body = append(body, fit(base.Foreground(t.TextMuted()).Render(agent.ToolsCostLine(rep))))
+		}
+
 		// Deferred tools apart (NOT in the sum).
 		if rep.DeferredTokens > 0 {
 			body = append(body, "")

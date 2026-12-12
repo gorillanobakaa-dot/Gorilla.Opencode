@@ -99,6 +99,12 @@ type ContextUsageReport struct {
 	DeferredMCP     []ContextUsagePart
 	DeferredTokens  int
 
+	// P54: the cost of the tool list in one line for the owner: how many tools
+	// exist, how many send a schema now, and what those schemas cost.
+	ToolsAvailable    int
+	ToolsLoaded       int
+	ToolsLoadedTokens int
+
 	// "Who spends the most"
 	TopItems      []TopContextItem
 	RepeatedReads []RepeatedFileRead
@@ -611,6 +617,9 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		DeferredBuiltIn:      deferredBuiltIn,
 		DeferredMCP:          deferredMCP,
 		DeferredTokens:       sumParts(deferredBuiltIn) + sumParts(deferredMCP),
+		ToolsAvailable:       len(in.AllTools),
+		ToolsLoaded:          len(builtinParts) + len(mcpParts),
+		ToolsLoadedTokens:    sumParts(builtinParts) + sumParts(mcpParts),
 		TopItems:             topItems,
 		RepeatedReads:        repeated,
 		SessionSpend:         spend,
@@ -769,6 +778,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		}
 	}
 
+	if rep.ToolsAvailable > 0 {
+		fmt.Fprintf(&b, "\n%s\n", ToolsCostLine(rep))
+	}
 	if rep.DeferredTokens > 0 {
 		fmt.Fprintf(&b, "\nDeferred (not loaded yet, not in sum): ~%d tokens (%d built-in, %d MCP)\n",
 			rep.DeferredTokens, len(rep.DeferredBuiltIn), len(rep.DeferredMCP))
@@ -841,6 +853,11 @@ func shortPreview(s string, maxLen int) string {
 		return s[:maxLen-3] + "..."
 	}
 	return s
+}
+
+// ToolsCostLine is the one line that shows the owner what the tool list costs.
+func ToolsCostLine(rep ContextUsageReport) string {
+	return fmt.Sprintf("tools: %d available, %d loaded, %d tokens", rep.ToolsAvailable, rep.ToolsLoaded, rep.ToolsLoadedTokens)
 }
 
 func sumParts(parts []ContextUsagePart) int {

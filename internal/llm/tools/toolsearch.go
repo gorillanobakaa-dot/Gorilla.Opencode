@@ -670,23 +670,24 @@ func DeferredCatalogueBlock(all []BaseTool) string {
 		return deferred[i].Info().Name < deferred[j].Info().Name
 	})
 	var b strings.Builder
-	b.WriteString("TOOLS YOU CAN LOAD BUT DO NOT HAVE YET\n\n")
-	b.WriteString("Their parameters are not loaded: call " + ToolSearchToolName +
-		" (query=\"select:name\" or keywords) first, then call them.\n\n")
+	// P54 (800-token budget): names only. Descriptions and parameters arrive with
+	// the tool when the model asks for it, so the list costs a few words per tool
+	// and one word per MCP server, however many tools a server holds.
+	b.WriteString("NOT LOADED (search with " + ToolSearchToolName + " before calling one missing): ")
+	names := make([]string, 0, len(deferred)+len(servers))
 	for _, t := range deferred {
-		fmt.Fprintf(&b, "  %-14s %s\n", t.Info().Name, StubLine(t))
+		names = append(names, t.Info().Name)
 	}
-	// One line per MCP server, however many tools it holds: the cost of the
-	// list must not grow with the tools (P54).
-	names := make([]string, 0, len(servers))
+	srvs := make([]string, 0, len(servers))
 	for srv := range servers {
-		names = append(names, srv)
+		srvs = append(srvs, srv)
 	}
-	sort.Strings(names)
-	for _, srv := range names {
-		fmt.Fprintf(&b, "  %-14s MCP server, %d tools; search by its name\n", srv, servers[srv])
+	sort.Strings(srvs)
+	for _, srv := range srvs {
+		names = append(names, fmt.Sprintf("%s (MCP, %d)", srv, servers[srv]))
 	}
-	b.WriteString("\nNever tell the user a capability is missing without searching for it first.\n")
+	b.WriteString(strings.Join(names, ", "))
+	b.WriteString("\n")
 
 	// REMOVED 2026-09-03, because it was measured and did nothing.
 	//

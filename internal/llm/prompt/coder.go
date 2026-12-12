@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -125,7 +124,7 @@ func CoderPromptFor(model models.Model) string {
 
 	// GORILLA (2026-12-09, G9.11): one line per Fieldkit harness, so the model knows the owner's reviewed tools exist
 	// before it writes a script. The cards come on demand (fieldkit_find, fieldkit_describe), never in the prompt.
-	if table != "" {
+	if config.LoadoutEnabled("prompt.env") && config.ProfileKeeps(modelID, "tooltable") {
 		table += FieldkitHarnessBlock()
 	}
 
@@ -173,7 +172,6 @@ func getEnvironmentInfo(model models.Model) string {
 	roots := config.Roots()
 	cwd := roots[0]
 	isGit := isGitRepo(cwd)
-	platform := runtime.GOOS
 	summary := projectSummary(cwd, isGit)
 	modelLine := modelEnvLine(model)
 
@@ -197,16 +195,12 @@ func getEnvironmentInfo(model models.Model) string {
 		extra = b.String()
 	}
 
-	return fmt.Sprintf(`Here is useful information about the environment you are running in:
-<env>
-Working directory: %s
-Is directory a git repo: %s
-Platform: %s
-%s%s%s</env>
-<project_summary>
+	return fmt.Sprintf(`<env>
+Working directory: %s%s
+%s%s%sTop level:
 %s
-</project_summary>
-%s`, cwd, boolToYesNo(isGit), platform, machineLines(), modelLine, userDirs(), summary, extra)
+</env>
+%s`, cwd, gitMark(isGit), machineLines(), modelLine, userDirs(), summary, extra)
 }
 
 // machineLines is the startup probe (internal/hostprobe) and the how-to card
@@ -218,14 +212,11 @@ Platform: %s
 // process and cached, so the block stays byte-identical between renders.
 func machineLines() string {
 	var b strings.Builder
-	for _, l := range hostprobe.Get().Lines() {
+	for _, l := range hostprobe.Get().LeanLines() {
 		b.WriteString(l)
 		b.WriteString("\n")
 	}
-	if l := hostprobe.Get().HelperBlock(); l != "" {
-		b.WriteString(l)
-		b.WriteString("\n")
-	}
+	// P54: the helper rows and the long per-tool notes are in the how-to cards.
 	if l := howto.PromptLine(); l != "" {
 		b.WriteString(l)
 		b.WriteString("\n")
@@ -242,9 +233,9 @@ func modelEnvLine(model models.Model) string {
 		return ""
 	}
 	if model.Name != "" && model.Name != id {
-		return fmt.Sprintf("Model: you are %s (%s). State this id, not a guess, when asked which model you are.\n", id, model.Name)
+		return fmt.Sprintf("Model: you are %s (%s).\n", id, model.Name)
 	}
-	return fmt.Sprintf("Model: you are %s. State this id, not a guess, when asked which model you are.\n", id)
+	return fmt.Sprintf("Model: you are %s.\n", id)
 }
 
 // configuredModel is the model the config assigns to an agent, or a bare id
@@ -355,7 +346,7 @@ func isGitRepo(dir string) bool {
 // status snippet (max maxGitStatusLines). No recursive walk.
 func projectSummary(cwd string, isGit bool) string {
 	var b strings.Builder
-	b.WriteString("Top-level (depth 1, not a full tree — use the find tool for deeper paths):\n")
+	
 	b.WriteString(listTopLevelBrief(cwd, maxTopLevelEntries))
 	// GORILLA OVERRIDE (2026-09-01): the branch NAME stays; `git status` goes.
 	//
@@ -642,4 +633,12 @@ func DeferredCatalogue() string {
 	deferredCatalogueMu.RLock()
 	defer deferredCatalogueMu.RUnlock()
 	return deferredCatalogue
+}
+
+// gitMark is the short tail of the working-directory line.
+func gitMark(isGit bool) string {
+	if isGit {
+		return " (git repo)"
+	}
+	return ""
 }

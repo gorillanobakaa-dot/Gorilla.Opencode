@@ -118,8 +118,8 @@ func TestP54_AllFieldkitAndTenServersCostNoMoreThanTheBareRequest(t *testing.T) 
 	if bad := eagerViolations(sent); len(bad) > 0 {
 		t.Fatalf("these tools send their schema eagerly: %v", bad)
 	}
-	if tokens > firstRequestMaxTokens {
-		t.Fatalf("first request %d tokens > %d", tokens, firstRequestMaxTokens)
+	if tokens > fixtureMaxTokens {
+		t.Fatalf("first request %d tokens > %d", tokens, fixtureMaxTokens)
 	}
 	// Ten server lines are the whole price of ten servers.
 	if tokens-bareTokens > 400 {

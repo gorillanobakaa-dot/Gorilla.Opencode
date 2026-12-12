@@ -189,7 +189,7 @@ func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
 	// P54: the three always-sent tools go out minimal for EVERY provider, not
 	// only local ones: brief descriptions and no per-property prose. Long help
 	// is one tool_search call away (query="help:<name>").
-	return tools.WithCompactSchemas(sent)
+	return tools.WithLeanSchemas(sent)
 }
 
 // chosenTools is which tools are sent.
