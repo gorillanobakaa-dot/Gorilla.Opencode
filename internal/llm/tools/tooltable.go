@@ -17,7 +17,7 @@ import (
 // first sentence only, capped.
 
 // toolTableLineMax caps one line's summary, in characters.
-const toolTableLineMax = 40
+const toolTableLineMax = 72
 
 // Summarizer is a tool whose one-line summary is not the first sentence of its
 // description (bash: the edition of PowerShell it drives matters more than the

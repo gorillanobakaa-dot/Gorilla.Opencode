@@ -101,7 +101,7 @@ func TestPromptsDialogRendersBothViews(t *testing.T) {
 	lines = renderAt(t, m, 120, 40)
 	assertUniformWidth(t, "prompts/sections", lines)
 	joined = strings.Join(lines, "\n")
-	for _, want := range []string{"sections", "honesty", "build discipline", "BEHAVIOURAL control"} {
+	for _, want := range []string{"sections", "honesty", "verification", "BEHAVIOURAL control"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("prompts sections view missing %q:\n%s", want, joined)
 		}
