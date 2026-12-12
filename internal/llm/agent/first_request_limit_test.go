@@ -205,7 +205,7 @@ func TestOrder17_Part2_FirstRequestLimitCanFail(t *testing.T) {
 		t.Fatalf("expected checkFirstRequestLimit to fail when limit (%d) < total (%d)", b.TotalTokens-1, b.TotalTokens)
 	}
 	msg := err.Error()
-	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "find", "edit", "view"} {
+	for _, want := range []string{"first request exceeds limit", "Per-tool wire schema size:", "tool_search", "edit", "view"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("failure text missing %q:\n%s", want, msg)
 		}
