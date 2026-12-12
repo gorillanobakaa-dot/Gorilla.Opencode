@@ -38,12 +38,6 @@ import (
 type frameTracker struct {
 	lines []string
 	width int
-	// prefix is put in front of the first line of the next frames, and line0 is
-	// the first line it was computed for. Once the first line changes, the
-	// renderer rewrites it without the prefix; while it is unchanged the renderer
-	// skips it, so the prefix is sent exactly once.
-	prefix string
-	line0  string
 }
 
 // extraRows is how many more rows than logical lines the frame `lines`, drawn at
@@ -91,34 +85,32 @@ func terminalRewraps() bool {
 	return false
 }
 
-// resized is called with the new width before the next frame is drawn.
-func (f *frameTracker) resized(width int, rewraps bool) {
+// resized is called with the new width. It returns the repair to print
+// (empty when none is needed): move up over the extra rows the terminal made of
+// the old frame and erase from there.
+//
+// GORILLA FIX (2026-12-12, P54): this used to ride in front of the next FRAME
+// and be repainted with it. The renderer writes queued printed lines first and
+// the frame after them, so a reply printed right after a resize put the "move
+// up" below its own lines and erased the last of them: the owner's answer
+// vanished from "The Kung Fu Panda headlines..." onwards. The repair is now a
+// printed line itself (tea.Println), which the renderer writes before anything
+// else, right where the old frame began. It costs one blank row per shrink.
+func (f *frameTracker) resized(width int, rewraps bool) string {
 	if f == nil {
-		return
+		return ""
 	}
 	if n := extraRows(f.lines, f.width, width); n > 0 && rewraps {
-		f.prefix = fmt.Sprintf("\x1b[%dA%s", n, ansi.EraseScreenBelow)
-		f.line0 = ""
+		return fmt.Sprintf("\x1b[%dA%s", n, ansi.EraseScreenBelow)
 	}
+	return ""
 }
 
-// frame records the frame about to be drawn and returns it with the repair
-// prefix when one is pending.
+// frame records the frame about to be drawn.
 func (f *frameTracker) frame(view string, width int) string {
 	if f == nil {
 		return view
 	}
-	lines := strings.Split(view, "\n")
-	f.lines, f.width = lines, width
-	if f.prefix == "" {
-		return view
-	}
-	if f.line0 == "" {
-		f.line0 = lines[0]
-	}
-	if lines[0] != f.line0 {
-		f.prefix, f.line0 = "", ""
-		return view
-	}
-	return f.prefix + view
+	f.lines, f.width = strings.Split(view, "\n"), width
+	return view
 }

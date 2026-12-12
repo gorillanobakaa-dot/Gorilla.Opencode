@@ -865,7 +865,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		msg.Height -= statusHeight
 		if a.scrollback {
-			a.frames.resized(msg.Width, terminalRewraps())
+			if repair := a.frames.resized(msg.Width, terminalRewraps()); repair != "" {
+				cmds = append(cmds, tea.Println("\r"+repair))
+			}
 		}
 		msg.Width = usableWidth(msg.Width)
 		a.width, a.height = msg.Width, msg.Height

@@ -28,8 +28,10 @@ func (m resizeProbe) Init() tea.Cmd { return nil }
 func (m resizeProbe) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.frames.resized(msg.Width, true)
 		m.w = msg.Width
+		if repair := m.frames.resized(msg.Width, true); repair != "" {
+			return m, tea.Println("\r" + repair) // as tui.go does
+		}
 	case printMsg:
 		var cmds []tea.Cmd
 		for _, l := range msg {
