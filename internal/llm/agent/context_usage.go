@@ -791,7 +791,7 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		fmt.Fprintf(&b, "Last summary: not yet\n")
 	}
 
-	b.WriteString("\nCategories:\n")
+	b.WriteString("\nCategories (" + TokenHint + "):\n")
 	for _, c := range rep.Categories {
 		prefix := "~"
 		if c.ID == "not_explained" {
@@ -801,6 +801,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 			fmt.Fprintf(&b, "  %-34s %s%7d  (%5.1f%%)\n", c.Name, prefix, c.Tokens, c.Percent)
 		} else {
 			fmt.Fprintf(&b, "  %-34s %s%7d\n", c.Name, prefix, c.Tokens)
+		}
+		if help := CategoryHelp(c.ID); help != "" {
+			fmt.Fprintf(&b, "      %s\n", help)
 		}
 	}
 
@@ -909,6 +912,32 @@ func SessionLines(s SessionSpendSummary) []string {
 	}
 	return lines
 }
+
+// TokenHint explains the unit once, next to the figures.
+const TokenHint = "1 token is about 4 characters."
+
+// categoryHelp is one plain sentence per category (audit R4). Every category id
+// that BuildContextUsage adds has one: TestEveryCategoryHasHelp checks it.
+var categoryHelp = map[string]string{
+	"system_prompt":    "The standing rules sent with every request; you pay for them every time.",
+	"rules_memory":     "Your project's rules and memory files, sent with every request.",
+	"env_tool_table":   "Facts about this computer and the list of tools.",
+	"builtin_tools":    "What each built-in tool is called and how to call it.",
+	"mcp_tools":        "Tools from connected servers (for example Fieldkit).",
+	"mcp_instructions": "Instructions the connected servers ask the model to follow.",
+	"summary":          "A short summary that replaced the older part of the conversation.",
+	"program_hooks":    "Text added by Gorilla or your hooks, for example a steering note.",
+	"user":             "What you have typed so far; the biggest ones are first.",
+	"assistant":        "What the model has answered so far; the biggest ones are first.",
+	"tool_calls":       "What the model asked tools to do so far; the biggest ones are first.",
+	"tool_results":     "What the tools returned so far; the biggest ones are first.",
+	"not_explained":    "The server counted more than the parts above add up to.",
+	"output_reserve":   "Room held back so the model can reply.",
+	"free_space":       "What is left before the conversation must be summarised.",
+}
+
+// CategoryHelp is the sentence for one category id, empty for an unknown id.
+func CategoryHelp(id string) string { return categoryHelp[id] }
 
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
 func ToolsCostLine(rep ContextUsageReport) string {

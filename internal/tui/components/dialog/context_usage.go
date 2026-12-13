@@ -85,10 +85,8 @@ func (m *loadoutDialogCmp) updateUsageKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		if m.usageDrillIdx < 0 && m.usageSelected >= 0 && m.usageSelected < len(m.usageReport.Categories) {
-			if len(m.usageReport.Categories[m.usageSelected].Parts) > 0 {
-				m.usageDrillIdx = m.usageSelected
-				m.usageScroll = 0
-			}
+			m.usageDrillIdx = m.usageSelected
+			m.usageScroll = 0
 		}
 		return m, nil
 	}
@@ -190,6 +188,9 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 		cat := rep.Categories[m.usageDrillIdx]
 		body = append(body, fit(base.Foreground(t.Primary()).Bold(true).Render(
 			fmt.Sprintf("Details: %s (~%s tokens) — Esc to go back", cat.Name, commaInt(cat.Tokens)))))
+		for _, part := range strings.Split(ansi.Wordwrap(agent.CategoryHelp(cat.ID)+" "+agent.TokenHint, w, ""), "\n") {
+			body = append(body, base.Foreground(t.TextMuted()).Render(part))
+		}
 		body = append(body, "")
 		for i, p := range cat.Parts {
 			line := fmt.Sprintf("  %2d. %-36s ~%7s tok", i+1, p.Name, commaInt(p.Tokens))
