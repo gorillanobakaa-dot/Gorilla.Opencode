@@ -274,25 +274,12 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			}
 		}
 
-		// Session totals.
+		// Session totals, wrapped so no word is cut.
 		body = append(body, "")
-		if !rep.SessionSpend.UsageReported {
-			body = append(body, fit(base.Foreground(t.TextMuted()).Render("This session: no provider usage reported yet.")))
-		} else {
-			costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
-			if rep.SessionSpend.IsSubscription {
-				costStr = "quota"
+		for _, line := range agent.SessionLines(rep.SessionSpend) {
+			for _, part := range strings.Split(ansi.Wordwrap(line, w, ""), "\n") {
+				body = append(body, base.Foreground(t.Text()).Render(part))
 			}
-			num := func(n int64) string { return commaInt(int(n)) }
-			body = append(body, fit(base.Foreground(t.Text()).Render(fmt.Sprintf(
-				"This session: %d req | new %s | cache read %s | cache write %s | thinking %s | cost %s",
-				rep.SessionSpend.Requests,
-				commaInt(int(rep.SessionSpend.NewInput)),
-				agent.CacheFigure(rep.SessionSpend.CacheRead, rep.SessionSpend.CacheReadReported, num),
-				agent.CacheFigure(rep.SessionSpend.CacheWrite, rep.SessionSpend.CacheWriteReported, num),
-				commaInt(int(rep.SessionSpend.Thinking)),
-				costStr,
-			))))
 		}
 
 		// Helpers apart.

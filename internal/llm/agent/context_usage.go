@@ -75,6 +75,9 @@ type SessionSpendSummary struct {
 	// A count of 0 is a real zero only when the server reports the figure.
 	CacheReadReported  bool
 	CacheWriteReported bool
+
+	OnMachine     bool // the model runs on this computer
+	ResentPercent int  // share of this session's input that was sent again
 }
 
 // NotReported is printed instead of 0 for a figure the server never sends.
@@ -580,6 +583,9 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		// Only Anthropic bills and reports cache writes; an OpenAI-compatible
 		// "cached_tokens" field says nothing about writes.
 		CacheWriteReported: in.LastUsage.CacheReported && in.Model.Provider == models.ProviderAnthropic,
+
+		OnMachine:     models.IsOnMachine(in.Model.ID),
+		ResentPercent: int(100*in.Session.ResentShare() + 0.5),
 	}
 
 	// 7. Advice (1-2 lines with real numbers; advice only, never auto-switches).
@@ -819,20 +825,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		}
 	}
 
-	b.WriteString("\nThis session: ")
-	if !rep.SessionSpend.UsageReported {
-		b.WriteString("no provider usage reported yet\n")
-	} else {
-		costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
-		if rep.SessionSpend.IsSubscription {
-			costStr = "quota"
-		}
-		num := func(n int64) string { return fmt.Sprintf("%d", n) }
-		fmt.Fprintf(&b, "%d requests | new %d | cache read %s | cache write %s | thinking %d | cost %s\n",
-			rep.SessionSpend.Requests, rep.SessionSpend.NewInput,
-			CacheFigure(rep.SessionSpend.CacheRead, rep.SessionSpend.CacheReadReported, num),
-			CacheFigure(rep.SessionSpend.CacheWrite, rep.SessionSpend.CacheWriteReported, num),
-			rep.SessionSpend.Thinking, costStr)
+	b.WriteString("\n")
+	for _, line := range SessionLines(rep.SessionSpend) {
+		b.WriteString(line + "\n")
 	}
 
 	if len(rep.Helpers) > 0 {
@@ -876,6 +871,43 @@ func shortPreview(s string, maxLen int) string {
 		return s[:maxLen-3] + "..."
 	}
 	return s
+}
+
+// SessionLines says in plain words what this session sent and what it cost.
+// Token figures are those of the newest request: that is what the server
+// reports, so it is what the words say.
+func SessionLines(s SessionSpendSummary) []string {
+	if !s.UsageReported {
+		return []string{"This session: the server has not reported any usage yet."}
+	}
+	reused := CacheFigure(s.CacheRead, s.CacheReadReported, commas) + " tokens"
+	if s.CacheRead == 0 && !s.CacheReadReported {
+		reused = "not reported by this server (so this is not zero)"
+	}
+	saved := ""
+	if s.CacheWrite > 0 || s.CacheWriteReported {
+		saved = " Saved in the cache for next time: " + commas(s.CacheWrite) + " tokens."
+	}
+	thinking := NotReported
+	if s.Thinking > 0 {
+		thinking = commas(s.Thinking)
+	}
+	cost := fmt.Sprintf("$%.4f so far.", s.CostUSD)
+	switch {
+	case s.OnMachine:
+		cost = "free, the model runs on this computer."
+	case s.IsSubscription:
+		cost = "covered by your plan (no per-token charge)."
+	}
+	lines := []string{
+		fmt.Sprintf("This session: %d requests. Cost: %s", s.Requests, cost),
+		fmt.Sprintf("Last request: new text sent: %s tokens. Earlier text the server re-used from its cache: %s.%s Thinking tokens: %s.",
+			commas(s.NewInput), reused, saved, thinking),
+	}
+	if s.ResentPercent > 0 {
+		lines = append(lines, fmt.Sprintf("%d%% of what was sent was the earlier conversation sent again; /compact or /clear cuts that.", s.ResentPercent))
+	}
+	return lines
 }
 
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
