@@ -139,9 +139,13 @@ func SkipHidden(path string) bool {
 		"jspm_packages":    true,
 	}
 
-	parts := strings.Split(path, string(os.PathSeparator))
-	for _, part := range parts {
+	parts := strings.Split(filepath.ToSlash(path), "/")
+	for i, part := range parts {
 		if commonIgnoredDirs[part] {
+			return true
+		}
+		// G0.3: ".claude/worktrees/<name>" holds whole copies of the repository.
+		if part == ".claude" && i+1 < len(parts) && parts[i+1] == "worktrees" {
 			return true
 		}
 	}
