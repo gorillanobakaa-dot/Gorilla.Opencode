@@ -34,6 +34,10 @@ func summarizeHistory(ctx context.Context, p summaryModel, history []message.Mes
 	budget := UsableWindow(p.Model()) - summaryOverhead
 	carried := ""
 	rest := history
+	// One huge output is clipped first, so it does not cost a request of its own.
+	if budget > 0 {
+		rest = clipParts(history, budget/2)
+	}
 	var spent provider.TokenUsage
 	for {
 		var head []message.Message
@@ -107,7 +111,11 @@ func clipMessages(msgs []message.Message, budget int) []message.Message {
 	if pieces == 0 {
 		return msgs
 	}
-	share := budget / pieces
+	return clipParts(msgs, budget/pieces)
+}
+
+// clipParts limits every text and tool output to share tokens.
+func clipParts(msgs []message.Message, share int) []message.Message {
 	out := make([]message.Message, len(msgs))
 	for i, m := range msgs {
 		parts := make([]message.ContentPart, len(m.Parts))
