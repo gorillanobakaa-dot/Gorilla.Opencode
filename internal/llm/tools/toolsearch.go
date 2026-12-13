@@ -348,11 +348,11 @@ func NewToolSearchTool(catalogue func() []BaseTool) BaseTool {
 func (t *toolSearchTool) Info() ToolInfo {
 	return ToolInfo{
 		Name:        ToolSearchToolName,
-		Description: `Load a tool you do not have yet; the listed names cannot be called until loaded. query: "select:name1,name2" or keywords. Search before saying a tool is unavailable.`,
+		Description: `Load a listed tool before calling it. Search before saying a tool is unavailable.`,
 		Parameters: map[string]any{
 			"query": map[string]any{
 				"type":        "string",
-				"description": "Tool names as \"select:a,b\", or keywords describing what you need to do.",
+				"description": "\"select:a,b\" or keywords.",
 			},
 			"max_results": map[string]any{
 				"type":        "number",
