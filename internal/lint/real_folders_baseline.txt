@@ -1,0 +1,4 @@
+internal/config/roots_test.go
+internal/llm/tools/files_test.go
+internal/llm/tools/forensics_test.go
+internal/tui/components/dialog/zz_configtest_main_test.go
