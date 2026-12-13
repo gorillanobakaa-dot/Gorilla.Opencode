@@ -219,6 +219,9 @@ def _preset_help():
 
 EXCLUDE_GLOBS = [
     ".git", ".hg", ".svn", "node_modules", "__pycache__",
+    # G0.3: agent worktrees are whole copies of the repository; searching them
+    # returned every hit twice (or from a stale copy).
+    ".claude/worktrees",
     ".mozbuild", "venv", ".venv", "vector_env",
     # NOT "build"/"dist": real source lives in folders with those names
     # (fieldkit/build/, pkg/build/). A blanket skip hid them and pfind said
