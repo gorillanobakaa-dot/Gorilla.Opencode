@@ -156,6 +156,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// left". Without it a model asked about "bananas" was measured spending 30
 	// tool calls hunting through files and the session database for it.
 	{UsageComponentID, "Usage and cost — what /usage shows", "asked about cost, quota or what is left, the agent cannot read it and goes looking through your files instead (measured: 30 calls for one question)", 120, true, false},
+	{ArsenalComponentID, "Arsenal: helper programs here and missing", "agent does not learn which helper programs (OCR, video, images) this computer has and says it cannot do what an installed program does", 120, true, false},
 	// GORILLA (2026-10-27, job 05): copy/mirror/move trees (robocopy, up to 128
 	// threads on Windows), attributes, bulk rename, details, delete to the
 	// Recycle Bin. Owner: the model "was not aware it can use robocopy with up
@@ -278,6 +279,8 @@ const (
 	PeersComponentID = "tool.peers"
 	// UsageComponentID gates the usage tool (session cost + allowance left).
 	UsageComponentID = "tool.usage"
+	// ArsenalComponentID gates the arsenal tool (helper programs).
+	ArsenalComponentID = "tool.arsenal"
 	// FilesComponentID gates the files tool (internal/llm/tools/files.go).
 	FilesComponentID = "tool.files"
 	// WindowsComponentID gates the read-only windows tool
@@ -466,6 +469,8 @@ var lowBandwidthOff = map[string]bool{
 	ArchiveComponentID:       true,
 	// GORILLA (2026-11-30): used on demand, not part of an edit/build loop.
 	ConvertComponentID: true,
+	// G6.1: asked for only when a program is missing, never in an edit loop.
+	ArsenalComponentID: true,
 
 	// Components that ship OFF still belong here. The coverage test used to
 	// skip them, reasoning that something off by default costs nothing -- true
