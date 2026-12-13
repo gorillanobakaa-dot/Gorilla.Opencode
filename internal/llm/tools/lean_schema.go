@@ -14,9 +14,9 @@ import (
 // or refuses anything: the permission gate does that, whatever the model read.
 
 const (
-	leanEdit = `Replace unique old_string by new_string in file_path; empty old creates, empty new deletes.`
-	leanView = `Read a file with line numbers. OCRs images.`
-	leanTool = `Load tools: query select:NAME or keywords; help:NAME for docs.`
+	leanEdit = `Replace unique old_string with new_string; empty old creates, empty new deletes.`
+	leanView = `Read a file, numbered lines. OCRs images.`
+	leanTool = `select:NAME, keywords or help:NAME.`
 )
 
 func leanShell() string {
