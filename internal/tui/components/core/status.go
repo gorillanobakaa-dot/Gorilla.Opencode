@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -103,6 +104,30 @@ func (m statusCmp) shownMessage() string {
 	return msg
 }
 
+// isDecoration reports a rune that only decorates a toast: emoji and pictograph
+// symbols (category So and the emoji blocks), variation selectors, joiners and
+// the keycap mark. Letters, digits and punctuation are never decoration.
+func isDecoration(r rune) bool {
+	switch {
+	case r == 0x200D || r == 0x20E3 || (r >= 0xFE00 && r <= 0xFE0F):
+		return true
+	case r >= 0x1F000 && r <= 0x1FAFF:
+		return true
+	}
+	return unicode.Is(unicode.So, r)
+}
+
+// plainToast makes a message one line and takes the emoji frame off both ends
+// ("⚠️ text ⚠️" becomes "text"). Emoji inside the sentence are left alone.
+func plainToast(msg string) string {
+	msg = strings.Join(strings.Fields(msg), " ")
+	trim := func(r rune) bool { return isDecoration(r) || unicode.IsSpace(r) }
+	if plain := strings.TrimFunc(msg, trim); plain != "" {
+		return plain
+	}
+	return msg
+}
+
 // DismissError closes an error that is still on the bar.
 func (m statusCmp) DismissError() StatusCmp {
 	if m.info.Type == util.InfoTypeError {
@@ -172,7 +197,7 @@ func (m statusCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case LiveHelperCostMsg:
 		m.liveHelperCost = float64(msg)
 	case util.InfoMsg:
-		msg.Msg = strings.Join(strings.Fields(msg.Msg), " ") // one line
+		msg.Msg = plainToast(msg.Msg) // one line, no emoji frame
 		if msg.Msg == m.info.Msg && msg.Type == m.info.Type {
 			m.repeats++
 		} else {
