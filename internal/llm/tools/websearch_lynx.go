@@ -363,7 +363,9 @@ func lynxSnippet(lines []string, from int) string {
 // lynxWait paces lynx's requests per host, sharing the state (and the
 // cross-process file) of politehttp's Transport. A variable so a test can see
 // it is called.
-var lynxWait = func(host string) { (&politehttp.Limiter{CrossProcess: true}).Wait(host) }
+var lynxWait = func(ctx context.Context, host string) error {
+	return (&politehttp.Limiter{CrossProcess: true}).Wait(ctx, host)
+}
 
 // lynxArgs is the command line for one page.
 func lynxArgs(target string) []string {
@@ -483,7 +485,9 @@ func (t *webSearchTool) searchTextEngines(ctx context.Context, q string, n int, 
 		// public engine eleven times in a second: exactly the burst that
 		// earns a CAPTCHA, which then reads as "no results".
 		if u, perr := url.Parse(target); perr == nil {
-			lynxWait(u.Hostname())
+			if werr := lynxWait(ctx, u.Hostname()); werr != nil {
+				return nil, werr
+			}
 		}
 		dump, err := render(ctx, target)
 		// One wait, as long as the engine asked for, and one more try.

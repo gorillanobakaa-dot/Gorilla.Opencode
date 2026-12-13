@@ -1,6 +1,8 @@
 package politehttp
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -40,8 +42,8 @@ func TestWaitSpacesRequestsToTheSameHost(t *testing.T) {
 	// A fake host with the default budget: 2/sec, so 500ms apart.
 	l := &Limiter{} // cross-process off: no temp files in tests
 	start := time.Now()
-	l.Wait("test.invalid")
-	l.Wait("test.invalid")
+	l.Wait(context.Background(), "test.invalid")
+	l.Wait(context.Background(), "test.invalid")
 	elapsed := time.Since(start)
 
 	want := time.Duration(float64(time.Second)/defaultQPS) - 50*time.Millisecond
@@ -57,9 +59,9 @@ func TestDifferentHostsDoNotBlockEachOther(t *testing.T) {
 	reset()
 	l := &Limiter{}
 	start := time.Now()
-	l.Wait("a.invalid")
-	l.Wait("b.invalid")
-	l.Wait("c.invalid")
+	l.Wait(context.Background(), "a.invalid")
+	l.Wait(context.Background(), "b.invalid")
+	l.Wait(context.Background(), "c.invalid")
 	if elapsed := time.Since(start); elapsed > 100*time.Millisecond {
 		t.Errorf("three different hosts took %v; they should not wait on each other", elapsed)
 	}
@@ -74,7 +76,7 @@ func TestParallelCallersToOneHostAreSerialised(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < n; i++ {
 		wg.Add(1)
-		go func() { defer wg.Done(); l.Wait("burst.invalid") }()
+		go func() { defer wg.Done(); l.Wait(context.Background(), "burst.invalid") }()
 	}
 	wg.Wait()
 	elapsed := time.Since(start)
@@ -199,3 +201,102 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+// A host that stated a long Retry-After must not hold a caller past its own
+// deadline: the wait ends with the context error.
+func TestWaitHonoursContextDeadlineAfterRetryAfter(t *testing.T) {
+	reset()
+	// The host said "wait 60 s" (the cap); the next caller has a 1 s context.
+	stateFor("slow.invalid").last = time.Now().Add(retryAfter("60"))
+	l := &Limiter{}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	start := time.Now()
+	err := l.Wait(ctx, "slow.invalid")
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want context.DeadlineExceeded", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Errorf("Wait returned after %v, want < 2s", elapsed)
+	}
+}
+
+// A cancelled caller returns at once, and the host lock is not held while it
+// sleeps.
+func TestCancelledWaitDoesNotBlockOthers(t *testing.T) {
+	reset()
+	l := &Limiter{}
+	stateFor("held.invalid").last = time.Now().Add(30 * time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- l.Wait(ctx, "held.invalid") }()
+	time.Sleep(100 * time.Millisecond)
+	locked := make(chan struct{})
+	go func() {
+		s := stateFor("held.invalid")
+		s.mu.Lock()
+		s.mu.Unlock()
+		close(locked)
+	}()
+	select {
+	case <-locked:
+	case <-time.After(time.Second):
+		t.Fatal("per-host lock held while sleeping")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("err = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Wait did not return after cancel")
+	}
+}
+
+// Two hosts that each owe a wait wait IN PARALLEL, not one after the other.
+func TestTwoHostsWaitInParallel(t *testing.T) {
+	reset()
+	l := &Limiter{}
+	hosts := []string{"p1.invalid", "p2.invalid"}
+	for _, h := range hosts {
+		stateFor(h).last = time.Now().Add(800 * time.Millisecond)
+	}
+	start := time.Now()
+	var wg sync.WaitGroup
+	for _, h := range hosts {
+		wg.Add(1)
+		go func(h string) { defer wg.Done(); _ = l.Wait(context.Background(), h) }(h)
+	}
+	wg.Wait()
+	elapsed := time.Since(start)
+	if elapsed < 700*time.Millisecond {
+		t.Errorf("waits ended after %v; each host owed ~1.3 s", elapsed)
+	}
+	if elapsed > 1900*time.Millisecond {
+		t.Errorf("two hosts took %v; parallel is ~1.3 s, in sequence ~2.6 s", elapsed)
+	}
+}
+
+// A request whose context ends while the transport waits returns the error
+// without touching the network.
+func TestTransportReturnsContextErrorWhileWaiting(t *testing.T) {
+	reset()
+	stateFor("t.invalid").last = time.Now().Add(30 * time.Second)
+	called := false
+	base := roundTripFunc(func(*http.Request) (*http.Response, error) { called = true; return nil, nil })
+	tr := &Transport{Base: base, Limiter: &Limiter{}}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", "http://t.invalid/", nil)
+	if _, err := tr.RoundTrip(req); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want DeadlineExceeded", err)
+	}
+	if called {
+		t.Error("base transport was called after the context ended")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
