@@ -523,6 +523,7 @@ var controlCommands = map[string]bool{
 	"tasks": true, "task": true, "agents": true, "kill": true,
 	"help": true, "commands": true,
 	"context": true, "loadout": true, "tokens": true,
+	"fieldkit": true, "fk": true, // reads only
 }
 
 // addDirWords are the typed names of /add-dir (see commands/registry.go).
