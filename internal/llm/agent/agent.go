@@ -916,7 +916,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		}
 		incomplete := errors.New("the connection to the model ended before the reply was complete; nothing after this point was received. Send the message again")
 		assistantMsg.AddFinish(message.FinishReasonError, incomplete.Error())
-		_ = a.messages.Update(ctx, assistantMsg)
+		if err := a.messages.Update(ctx, assistantMsg); err != nil {
+			logging.Warn("could not save the incomplete-reply mark", "error", err)
+		}
 		return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), incomplete
 	}
 
@@ -1320,7 +1322,9 @@ func (a *agent) cancelPendingToolCalls(assistantMsg *message.Message) *message.M
 
 func (a *agent) finishMessage(ctx context.Context, msg *message.Message, finishReson message.FinishReason) {
 	msg.AddFinish(finishReson)
-	_ = a.messages.Update(ctx, *msg)
+	if err := a.messages.Update(ctx, *msg); err != nil {
+		logging.Warn("could not save the finish mark of a message", "error", err)
+	}
 }
 
 func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg *message.Message, event provider.ProviderEvent) error {
