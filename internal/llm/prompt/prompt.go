@@ -26,10 +26,10 @@ func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) s
 
 func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	provider := model.Provider
-	basePrompt := ""
+	basePrompt, volatile := "", ""
 	switch agentName {
 	case config.AgentCoder:
-		basePrompt = CoderPromptFor(model)
+		basePrompt, volatile = coderPromptParts(model)
 	case config.AgentTitle:
 		basePrompt = TitlePrompt(provider)
 	case config.AgentTask:
@@ -57,8 +57,11 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 			basePrompt += "\n" + line
 		}
 		if contextContent != "" {
-			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
+			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s\n%s", basePrompt, contextContent, volatile)
 		}
+	}
+	if volatile != "" {
+		basePrompt += "\n" + volatile
 	}
 	return basePrompt
 }
