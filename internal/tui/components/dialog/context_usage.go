@@ -126,9 +126,11 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 	if w > 180 {
 		w = 180
 	}
-	maxH := m.termHeight - 4
-	if maxH < 14 {
-		maxH = 22
+	// Rows inside the border and padding, taken from the real terminal: a floor
+	// here drew a box taller than a short window and cut its own header off.
+	maxH := 22
+	if m.termHeight > 0 {
+		maxH = m.termHeight - 4 - FooterExtraRows()
 	}
 
 	fit := func(s string) string {
@@ -136,6 +138,21 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			return ansi.Truncate(s, w, "...")
 		}
 		return s
+	}
+
+	// wrap returns text under a label, continuation lines indented to the text,
+	// one entry per screen line so that scrolling counts what is drawn.
+	wrap := func(style lipgloss.Style, label, text string) []string {
+		indent := lipgloss.Width(label)
+		parts := strings.Split(ansi.Wrap(text, max(10, w-indent), ""), "\n")
+		for i, part := range parts {
+			if i == 0 {
+				parts[i] = style.Render(label + part)
+			} else {
+				parts[i] = style.Render(strings.Repeat(" ", indent) + part)
+			}
+		}
+		return parts
 	}
 
 	rep := m.usageReport
@@ -186,12 +203,15 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			body = append(body, base.Foreground(t.TextMuted()).Render(part))
 		}
 		body = append(body, "")
+		// One layout for every details page: number, size, then the words. The
+		// size comes first so a long name cannot push the columns apart.
 		for i, p := range cat.Parts {
-			line := fmt.Sprintf("  %2d. %-36s ~%7s tok", i+1, p.Name, commaInt(p.Tokens))
+			text := p.Name
 			if p.Detail != "" {
-				line += "  " + p.Detail
+				text += " — " + p.Detail
 			}
-			body = append(body, fit(base.Foreground(t.Text()).Render(line)))
+			label := fmt.Sprintf("  %2d. ~%7s tok  ", i+1, commaInt(p.Tokens))
+			body = append(body, wrap(base.Foreground(t.Text()), label, text)...)
 		}
 	} else {
 		// Category rows.
@@ -254,9 +274,9 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			body = append(body, fit(base.Foreground(t.TextMuted()).Render("  No messages in this session yet.")))
 		} else {
 			for i, it := range rep.TopItems {
-				body = append(body, fit(base.Foreground(t.Text()).Render(
-					fmt.Sprintf("  %2d. [%-11s Q#%d] ~%6s tok  %s",
-						i+1, it.Kind, it.QuestionNum, commaInt(it.Tokens), it.Label))))
+				label := fmt.Sprintf("  %2d. ~%7s tok  ", i+1, commaInt(it.Tokens))
+				body = append(body, wrap(base.Foreground(t.Text()), label,
+					fmt.Sprintf("%s, Q#%d: %s", it.Kind, it.QuestionNum, it.Label))...)
 			}
 		}
 
@@ -264,8 +284,8 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			body = append(body, "")
 			body = append(body, fit(base.Foreground(t.Warning()).Bold(true).Render("Files read more than once:")))
 			for _, rr := range rep.RepeatedReads {
-				body = append(body, fit(base.Foreground(t.Text()).Render(
-					fmt.Sprintf("  %s — %d reads (~%s repeat tokens)", rr.Path, rr.Count, commaInt(rr.RepeatTokens)))))
+				body = append(body, wrap(base.Foreground(t.Text()), "  ",
+					fmt.Sprintf("%s — %d reads (~%s repeat tokens)", rr.Path, rr.Count, commaInt(rr.RepeatTokens)))...)
 			}
 		}
 
@@ -291,16 +311,14 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 		if len(rep.Advice) > 0 {
 			body = append(body, "")
 			for _, adv := range rep.Advice {
-				body = append(body, fit(base.Foreground(t.Warning()).Render("Advice: "+adv)))
+				body = append(body, wrap(base.Foreground(t.Warning()), "Advice: ", adv)...)
 			}
 		}
 	}
 
 	// Scroll body while keeping header fixed.
-	bodyBudget := maxH - len(headLines) - 4
-	if bodyBudget < 4 {
-		bodyBudget = 4
-	}
+	// The blank line under the header and the scroll note take the other two.
+	bodyBudget := max(1, maxH-len(headLines)-2)
 	if m.usageScroll > len(body)-bodyBudget {
 		m.usageScroll = max(0, len(body)-bodyBudget)
 	}
