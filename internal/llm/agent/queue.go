@@ -104,7 +104,22 @@ func QueuedCount(sessionID string) int {
 // IsStopWord: the whole message is a request to stop.
 func IsStopWord(text string) bool {
 	switch strings.ToLower(strings.Trim(strings.TrimSpace(text), ".!? ")) {
-	case "stop", "halt", "abort", "cancel", "stop it", "stop now", "oprește", "opreste", "stai":
+	// Plan G7.2: the everyday "stop" of more languages. Only a message that is
+	// nothing but the word counts; Esc stops whatever the language.
+	case "stop", "halt", "abort", "cancel", "stop it", "stop now",
+		"oprește", "opreste", "stai", // ro
+		"para", "detente", "alto", // es
+		"arrête", "arrete", "arrêtez", // fr
+		"stopp", "anhalten", "abbrechen", // de
+		"ferma", "fermati", "basta", // it
+		"pare", "parar", // pt
+		"przestań", "przestan", // pl
+		"dur",            // tr
+		"стоп", "хватит", // ru
+		"停", "停止", // zh
+		"止めて", "ストップ", // ja
+		"그만", "멈춰", // ko
+		"توقف", "रुको": // ar, hi
 		return true
 	}
 	return false
