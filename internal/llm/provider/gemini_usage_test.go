@@ -12,7 +12,7 @@ import (
 // of which 100k came from cache, 300 response tokens and 700 thinking tokens is
 // 20k input, 100k cache read, 1,000 output.
 func TestGeminiUsageSplitsCacheAndCountsThinking(t *testing.T) {
-	want := TokenUsage{InputTokens: 20_000, CacheReadTokens: 100_000, OutputTokens: 1_000}
+	want := TokenUsage{InputTokens: 20_000, CacheReadTokens: 100_000, OutputTokens: 1_000, CacheReported: true}
 
 	g := &geminiClient{}
 	got := g.usage(&genai.GenerateContentResponse{UsageMetadata: &genai.GenerateContentResponseUsageMetadata{
