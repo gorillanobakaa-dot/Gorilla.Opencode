@@ -127,7 +127,7 @@ func renderUserCompact(msg string, width int, info ...string) string {
 		return ""
 	}
 	t := theme.CurrentTheme()
-	style := lipgloss.NewStyle().Bold(true).Foreground(t.Secondary())
+	style := lipgloss.NewStyle().Foreground(t.Secondary())
 	contentW := max(1, width-gutterCols)
 
 	srcLines := strings.Split(strings.TrimRight(msg, "\n"), "\n")
@@ -1267,7 +1267,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		}
 	}
 
-	// Overhead per separator between columns is 3 (" | ").
+	// Overhead per separator between columns is 3 (" │ ").
 	sepOverhead := (ncols - 1) * 3
 	totalW := sepOverhead
 	for _, w := range colW {
@@ -1296,6 +1296,17 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		totalW--
 	}
 
+	// Spread over the width (owner 2026-12-13, wanted/10.png): the spare room is
+	// shared out between the columns, so the table is as wide as the window.
+	if extra := maxWidth - totalW; maxWidth > 0 && extra > 0 {
+		for i := 0; i < ncols; i++ {
+			colW[i] += extra / ncols
+		}
+		for i := 0; i < extra%ncols; i++ {
+			colW[ncols-1-i]++
+		}
+	}
+
 	t := theme.CurrentTheme()
 	hdrStyle := lipgloss.NewStyle().Bold(true).Foreground(t.Text())
 	cellStyle := lipgloss.NewStyle().Foreground(t.MarkdownText())
@@ -1321,14 +1332,14 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	for i, h := range headers {
 		hParts[i] = hdrStyle.Render(padCell(h, colW[i], rightAlign[i]))
 	}
-	out = append(out, strings.Join(hParts, borderStyle.Render(" | ")))
+	out = append(out, strings.Join(hParts, borderStyle.Render(" │ ")))
 
 	// Separator line
 	sParts := make([]string, ncols)
 	for i := 0; i < ncols; i++ {
-		sParts[i] = strings.Repeat("-", colW[i])
+		sParts[i] = strings.Repeat("─", colW[i])
 	}
-	out = append(out, borderStyle.Render(strings.Join(sParts, "-+-")))
+	out = append(out, borderStyle.Render(strings.Join(sParts, "─┼─")))
 
 	// Data rows
 	for _, r := range rows {
@@ -1336,7 +1347,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		for i, c := range r {
 			rParts[i] = cellStyle.Render(padCell(c, colW[i], rightAlign[i]))
 		}
-		out = append(out, strings.Join(rParts, borderStyle.Render(" | ")))
+		out = append(out, strings.Join(rParts, borderStyle.Render(" │ ")))
 	}
 
 	return strings.Join(out, "\n"), true

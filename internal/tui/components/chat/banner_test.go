@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/tui/screentest"
 	"github.com/opencode-ai/opencode/internal/version"
@@ -109,5 +110,23 @@ func TestFooterCarriesTheVersionOnTheRight(t *testing.T) {
 		if got := lipgloss.Width(line); got != 40 {
 			t.Errorf("narrow line %d is %d columns, want 40", i, got)
 		}
+	}
+}
+
+func TestBannerSaysWhenTheTabUsesAnotherFontProfile(t *testing.T) {
+	t.Setenv("WT_SESSION", "abc")
+	t.Setenv("WT_PROFILE_ID", "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}")
+	out := ansi.Strip(SessionBanner(60))
+	if !strings.Contains(out, "another font profile") {
+		t.Fatalf("no hint:\n%s", out)
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if lipgloss.Width(l) > 60 {
+			t.Errorf("row wider than the window: %q", l)
+		}
+	}
+	t.Setenv("WT_PROFILE_ID", "{6f1a9c52-3d7e-4b0a-9a55-6f0c6a7e4d21}")
+	if strings.Contains(ansi.Strip(SessionBanner(60)), "another font profile") {
+		t.Fatal("hint shown in our own profile")
 	}
 }

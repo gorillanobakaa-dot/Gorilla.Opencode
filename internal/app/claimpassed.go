@@ -31,9 +31,36 @@ var passedBlockers = map[string]bool{
 	"get": true, "your": true, "after": true, "dupa": true, "ca": true,
 }
 
+// exampleMarkRe finds words by which an answer labels its content as invented:
+// a formatting demo, a sample table, a made-up report. Read on folded text.
+var exampleMarkRe = regexp.MustCompile(`\b(examples?|samples?|invented|made[- ]?up|fictional|fictitious|fictive|dummy|mock|mockup|demo|placeholder|illustrative|illustration|exemplu|exemple|inventat\w*|fictiv\w*|simulat\w*)\b`)
+
+// plainExampleRe is the everyday "for example" / "e.g." that introduces a point
+// and does not label the answer as a sample.
+var plainExampleRe = regexp.MustCompile(`\b(for example|for instance|e\.g\.?|de exemplu|spre exemplu)\b`)
+
+var (
+	checkItemRe  = regexp.MustCompile(`(?m)^\s*(?:[-*•]\s*)?(?:✅|✔|✓|☑|\[x\])`)
+	formattingRe = regexp.MustCompile(`\b(formatting|format|formatare|formatul)\b`)
+)
+
+// labelledAsExample reports whether the answer itself marks its content as an
+// example, sample or invented text. A "build passed" check mark inside it is
+// part of the demo, not a report of a real run.
+func labelledAsExample(folded string) bool {
+	if checkItemRe.MatchString(folded) && formattingRe.MatchString(folded) {
+		return true // check-mark list items in a formatting demo
+	}
+	return exampleMarkRe.MatchString(plainExampleRe.ReplaceAllString(folded, " "))
+}
+
 // claimsPassed reports whether the text says a build or a test passed.
 func claimsPassed(text string) bool {
-	for _, sentence := range claimSentences(foldClaimText(text)) {
+	folded := foldClaimText(text)
+	if labelledAsExample(folded) {
+		return false
+	}
+	for _, sentence := range claimSentences(folded) {
 		if strings.HasSuffix(sentence, "?") || (failWordRe.MatchString(sentence) && !noFailRe.MatchString(sentence)) {
 			continue
 		}

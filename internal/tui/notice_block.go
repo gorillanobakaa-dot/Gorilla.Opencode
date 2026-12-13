@@ -38,7 +38,7 @@ func noticeBlock(msg util.InfoMsg, at time.Time, width int) string {
 		verb, rest = "Error", "\n  "+body
 	}
 	plain := lipgloss.NewStyle().Foreground(colour)
-	out := "  " + plain.Render(at.Format("15:04:05")) + "  " + plain.Bold(true).Render(verb) + plain.Render(rest)
+	out := "  " + plain.Render(at.Format("15:04:05")) + "  " + plain.Render(verb) + plain.Render(rest)
 	// Wrap to the terminal. Width 0 means no size has arrived yet.
 	if width > 20 {
 		out = lipgloss.NewStyle().Width(width).Render(out)

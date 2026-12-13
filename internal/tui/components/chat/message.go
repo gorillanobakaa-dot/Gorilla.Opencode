@@ -461,7 +461,6 @@ func renderAssistantMessage(
 				info = append([]string{baseStyle.
 					Width(width - 1).
 					Foreground(t.Error()).
-					Bold(true).
 					Render(" " + line)}, info...)
 			}
 			rendered := renderAnswerCompact(ansContent, width, info...)
@@ -582,7 +581,6 @@ func renderAssistantMessage(
 			info = append([]string{baseStyle.
 				Width(width - 1).
 				Foreground(t.Error()).
-				Bold(true).
 				Render(" " + line)}, info...)
 		}
 
@@ -1308,7 +1306,6 @@ func highlightResearchTotal(rendered, metadata string, width int) string {
 		plain := ansi.Strip(line)
 		lines[i] = lipgloss.NewStyle().
 			Foreground(t.Error()).
-			Bold(true).
 			Width(width).
 			Render(plain)
 		break

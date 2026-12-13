@@ -11,8 +11,8 @@ func TestWindowsFontPreferencesRespectDefaultsAndEnv(t *testing.T) {
 	if len(fonts) == 0 || fonts[0] != "Cascadia Mono" {
 		t.Fatalf("default first font = %q, want Cascadia Mono", fonts)
 	}
-	if sz := preferredWindowsFontSize(); sz != 22 {
-		t.Fatalf("default font size = %d, want 22", sz)
+	if sz := preferredWindowsFontSize(); sz != 21 {
+		t.Fatalf("default font size = %d, want 21", sz)
 	}
 
 	t.Setenv("GORILLA_FONT", "JetBrains Mono")
@@ -25,10 +25,10 @@ func TestWindowsFontPreferencesRespectDefaultsAndEnv(t *testing.T) {
 		t.Fatalf("override font size = %d, want 24", sz)
 	}
 
-	// Out-of-range sizes fall back safely to default 22.
+	// Out-of-range sizes fall back safely to default 21.
 	t.Setenv("GORILLA_FONT_SIZE", "999")
-	if sz := preferredWindowsFontSize(); sz != 22 {
-		t.Fatalf("out-of-range font size = %d, want 22", sz)
+	if sz := preferredWindowsFontSize(); sz != 21 {
+		t.Fatalf("out-of-range font size = %d, want 21", sz)
 	}
 
 	// Face name UTF-16 round-trip and truncation safety (LF_FACESIZE = 32).

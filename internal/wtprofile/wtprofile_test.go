@@ -41,3 +41,33 @@ func TestWTFragmentCarriesFont(t *testing.T) {
 		t.Errorf("bad profile %+v", p)
 	}
 }
+
+func TestOldFontSizeFragmentIsRewritten(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Write(dir, `C:\x\gorilla.exe`, "Cascadia Mono", 22); err != nil {
+		t.Fatal(err)
+	}
+	wrote, err := Write(dir, `C:\x\gorilla.exe`, "Cascadia Mono", DefaultSize)
+	if err != nil || !wrote {
+		t.Fatalf("a fragment with size 22 must be rewritten: wrote=%v err=%v", wrote, err)
+	}
+	if DefaultSize != 21 {
+		t.Fatalf("DefaultSize = %d, want 21", DefaultSize)
+	}
+}
+
+func TestWrongProfileHint(t *testing.T) {
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	if h := WrongProfileHint(env(map[string]string{"WT_SESSION": "x", "WT_PROFILE_ID": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}"})); !strings.Contains(h, "another font profile") || !strings.Contains(h, "21-point") {
+		t.Errorf("no hint for a foreign profile: %q", h)
+	}
+	for name, m := range map[string]map[string]string{
+		"our profile": {"WT_SESSION": "x", "WT_PROFILE_ID": "{6F1A9C52-3D7E-4B0A-9A55-6F0C6A7E4D21}"},
+		"not in WT":   {"WT_PROFILE_ID": "{other}"},
+		"id not set":  {"WT_SESSION": "x"},
+	} {
+		if h := WrongProfileHint(env(m)); h != "" {
+			t.Errorf("%s: unexpected hint %q", name, h)
+		}
+	}
+}

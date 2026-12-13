@@ -5,7 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"github.com/opencode-ai/opencode/internal/tui/components/core"
 
@@ -38,5 +40,15 @@ func TestBarMergesRepeatsAndEscClosesAnError(t *testing.T) {
 	}
 	if strings.Contains(ansi.Strip(s.DismissError().View()), "no route") {
 		t.Error("esc did not close the error")
+	}
+}
+
+func TestNoticeBlockVerbIsNotBold(t *testing.T) {
+	saved := lipgloss.ColorProfile()
+	defer lipgloss.SetColorProfile(saved)
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	out := noticeBlock(util.InfoMsg{Type: util.InfoTypeWarn, Msg: "PROBLEM: no model has been checked"}, time.Now(), 80)
+	if strings.Contains(out, "\x1b[1m") || strings.Contains(out, "\x1b[1;") {
+		t.Errorf("notice is bold: %q", out)
 	}
 }
