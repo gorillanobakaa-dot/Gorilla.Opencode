@@ -31,7 +31,7 @@ func TestArsenalTool(t *testing.T) {
 	if got := run(`{"action":"need","query":"` + first.Title + `"}`); !strings.Contains(got, first.ID) {
 		t.Errorf("need did not find %s: %s", first.ID, got)
 	}
-	if got := run(`{"action":"offer","query":"` + first.ID + `"}`); !strings.Contains(got, "do not run it yourself") && !strings.Contains(got, first.ID+":") {
+	if got := run(`{"action":"offer","query":"` + first.ID + `"}`); !strings.Contains(got, "do not run the command yourself") && !strings.Contains(got, first.ID+":") {
 		t.Errorf("offer: %s", got)
 	}
 }
