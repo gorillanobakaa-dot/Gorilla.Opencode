@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/opencode-ai/opencode/internal/tui/components/core"
 	"github.com/opencode-ai/opencode/internal/tui/page"
 )
 
@@ -23,7 +24,8 @@ func (s stubStatus) View() string {
 // InfoBudget: the stub has no chrome to measure, so it reports "unmeasurable",
 // which is the state in which nothing is truncated and nothing is echoed. These
 // tests are about footer HEIGHT; the echo rule has its own file.
-func (s stubStatus) InfoBudget() int { return 0 }
+func (s stubStatus) InfoBudget() int              { return 0 }
+func (s stubStatus) DismissError() core.StatusCmp { return s }
 
 func (s stubStatus) SetSize(int, int) tea.Cmd { return nil }
 func (s stubStatus) GetSize() (int, int)      { return 0, s.rows }

@@ -401,6 +401,8 @@ type appModel struct {
 	compactingMessage string
 	compactAfterTurn  bool
 	resentWarned      map[string]bool
+	lastNotice        string // the last notice printed, to print it once
+	lastNoticeAt      time.Time
 }
 
 type compactStartErrMsg struct{ err error }
@@ -1062,41 +1064,12 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// only safe way to write above the inline frame, and scrollback is where
 		// the permanent copy belongs; the footer keeps its short flash. Same
 		// dual-channel pattern the quota reading uses.
-		if a.shouldEchoNotice(msg) {
-			t := theme.CurrentTheme()
-			// Bookend the transcript line with util.NoticeDeco (🦍⚠️ ⚠️ 🦍). Drop
-			// the message's own leading gorilla so the bookend supplies them all.
-			// The footer banner is untouched — this is transcript-only.
-			body := strings.TrimSpace(strings.TrimPrefix(msg.Msg, "🦍"))
-			plain := "  " + time.Now().Format("15:04:05") + "  " +
-				util.NoticeDeco + " " + body + " " + util.NoticeDeco
-
-			// WRAP to the terminal. Composed, this notice is ~188 columns; on a
-			// narrower terminal the tail wrapped and dumped the closing bookend
-			// alone on the next line at column 0, which read as broken output.
-			// Word-wrapping keeps the bookend at the end of the last line where
-			// it belongs. Width 0 means no WindowSizeMsg has arrived yet — leave
-			// it unwrapped rather than render into a zero-width style.
-			// Colour by severity. Every echoed notice used to be Warning
-			// amber, which was right when only the cold-start warning echoed;
-			// now that any oversized notice does, an ordinary /update report
-			// printed in the same amber as a provider failure reads as a
-			// problem. The footer already distinguishes the three — the
-			// transcript copy must agree with it.
-			style := lipgloss.NewStyle().Bold(true).Foreground(t.Warning())
-			switch msg.Type {
-			case util.InfoTypeInfo:
-				style = style.Foreground(t.Info())
-			case util.InfoTypeError:
-				style = style.Foreground(t.Error())
-			}
-			if a.width > 20 {
-				style = style.Width(a.width)
-			}
-			// One line, wrapped to the terminal. No blank lines, no rule: extra
-			// lines are just more that can render wrong, and the bookends already
-			// mark where the notice starts and ends.
-			cmds = append(cmds, printAbove(style.Render(plain)))
+		if a.shouldEchoNotice(msg) && !a.sameNoticeAgain(msg) {
+			a.lastNotice, a.lastNoticeAt = msg.Msg, time.Now()
+			block := noticeBlock(msg, time.Now(), a.width)
+			// One blank line above; the next block brings the one below, so
+			// tell the printer that a notice came last.
+			cmds = append(cmds, printAbove("\n"+block), util.CmdHandler(chat.NoticePrintedMsg{}))
 		}
 		s, cmd := a.status.Update(msg)
 		a.status = s.(core.StatusCmp)
@@ -2568,6 +2541,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 
 	case tea.KeyMsg:
+		// esc closes an error still on the status bar, and keeps doing what it
+		// did before (plan G4.5).
+		if msg.Type == tea.KeyEsc && a.status != nil {
+			a.status = a.status.DismissError()
+		}
 		// If multi-arguments dialog is open, let it handle the key press first
 		if a.showMultiArgumentsDialog {
 			args, cmd := a.multiArgumentsDialog.Update(msg)

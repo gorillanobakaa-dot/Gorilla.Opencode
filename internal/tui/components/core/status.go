@@ -27,6 +27,7 @@ type StatusCmp interface {
 	// InfoBudget reports how many columns a status message survives here. The
 	// app asks before showing one, because a notice that does not fit must also
 	// be printed into the transcript rather than silently cut in half.
+	DismissError() StatusCmp
 	InfoBudget() int
 }
 
@@ -62,6 +63,8 @@ type statusCmp struct {
 	// messages vanish quite fast these days", worst in a burst where the last
 	// message could be cleared almost immediately by the first message's timer.
 	msgSeq int
+	// repeats counts identical messages in a row; the bar shows it once.
+	repeats int
 }
 
 // truncateStatusMsg fits a status/error message into width terminal COLUMNS.
@@ -86,6 +89,28 @@ type statusCmp struct {
 // provider entitlement failure — reading that, deciding, and typing /models does
 // not fit in ten seconds.
 const errorMessageTTL = 40 * time.Second
+
+// shownMessage is the toast as drawn: the repeat count and, on an error, how
+// to close it come first so truncation cannot cut them off.
+func (m statusCmp) shownMessage() string {
+	msg := m.info.Msg
+	if m.info.Type == util.InfoTypeError {
+		msg = "(esc closes) " + msg
+	}
+	if m.repeats > 1 {
+		msg = fmt.Sprintf("(x%d) %s", m.repeats, msg)
+	}
+	return msg
+}
+
+// DismissError closes an error that is still on the bar.
+func (m statusCmp) DismissError() StatusCmp {
+	if m.info.Type == util.InfoTypeError {
+		m.info = util.InfoMsg{}
+		m.msgSeq++
+	}
+	return m
+}
 
 func truncateStatusMsg(msg string, width int) string {
 	if width <= 0 {
@@ -147,6 +172,12 @@ func (m statusCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case LiveHelperCostMsg:
 		m.liveHelperCost = float64(msg)
 	case util.InfoMsg:
+		msg.Msg = strings.Join(strings.Fields(msg.Msg), " ") // one line
+		if msg.Msg == m.info.Msg && msg.Type == m.info.Type {
+			m.repeats++
+		} else {
+			m.repeats = 1
+		}
 		m.info = msg
 		m.msgSeq++
 		ttl := msg.TTL
@@ -471,7 +502,7 @@ func (m statusCmp) View() string {
 			infoStyle = infoStyle.Background(styles.StatusErrorBg)
 		}
 
-		msg := truncateStatusMsg(m.info.Msg, c.avail-infoPadding)
+		msg := truncateStatusMsg(m.shownMessage(), c.avail-infoPadding)
 		status += infoStyle.Render(msg)
 	} else {
 		status += styles.Padded().
