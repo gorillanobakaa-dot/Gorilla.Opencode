@@ -219,3 +219,23 @@ func TestDoctorSaysTheSameThingTwice(t *testing.T) {
 		t.Errorf("summary order: %v", lines)
 	}
 }
+
+// P121: "not fetched yet" and "default not checked yet" are not faults. They
+// must never read PROBLEM, must say nothing is wrong, and must not count as
+// something left for the user to fix.
+func TestDoctorNotCheckedYetIsANoteNotAProblem(t *testing.T) {
+	doctorCfg(t) // a Gemini key and no fetched list
+	got := doctorStaleness(t.TempDir())
+	if len(got) == 0 {
+		t.Fatal("expected the not-fetched-yet note")
+	}
+	for _, f := range got {
+		if !f.Pending || strings.Contains(f.String(), "PROBLEM") || !strings.Contains(f.Text, "Nothing is wrong") {
+			t.Errorf("not-checked-yet shown as a fault: %s", f.String())
+		}
+	}
+	lines := DoctorSummary([]Finding{{Pending: true, Text: "n"}, {Text: "p"}, {Fixed: true, Text: "f"}})
+	if len(lines) != 3 || !strings.HasPrefix(lines[1], "PROBLEM:") || !strings.HasPrefix(lines[2], "note:") {
+		t.Errorf("summary order: %v", lines)
+	}
+}

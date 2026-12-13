@@ -30,12 +30,19 @@ import (
 type Finding struct {
 	// Fixed is true when the doctor repaired it; false means the user must act.
 	Fixed bool
-	Text  string
+	// Pending is true for "not checked yet": nothing is broken, the program
+	// simply has not asked. It is shown as a note, never as a PROBLEM, because
+	// a lay reader takes a red PROBLEM to mean the program is broken (P121).
+	Pending bool
+	Text    string
 }
 
 func (f Finding) String() string {
 	if f.Fixed {
 		return "fixed: " + f.Text
+	}
+	if f.Pending {
+		return "note: " + f.Text
 	}
 	return "PROBLEM: " + f.Text
 }
@@ -377,7 +384,7 @@ func doctorStaleness(cacheDir string) []Finding {
 	old("ChatGPT", age, ok, cg)
 	if ProviderAPIKey(models.ProviderGemini) != "" {
 		if age, ok = models.GeminiCatalogueAge(cacheDir); !ok {
-			out = append(out, Finding{Text: "the Gemini model list has never been fetched with your key, so it is the list typed into this program. Run /update."})
+			out = append(out, Finding{Pending: true, Text: "the Gemini model list is not fetched yet, so /model shows the list built into this program. Nothing is wrong: /update fetches it."})
 		} else {
 			old("Gemini", age, ok, true)
 		}
@@ -387,7 +394,7 @@ func doctorStaleness(cacheDir string) []Finding {
 	// default is a guess until /update has run the checks.
 	for _, name := range models.ProbedEndpoints() {
 		if !models.EndpointWasProbed(name) {
-			out = append(out, Finding{Text: fmt.Sprintf("no model on %s has been checked yet, so its default model is a guess. Run /update.", name)})
+			out = append(out, Finding{Pending: true, Text: fmt.Sprintf("no model on %s has been checked yet, so its default model is the built-in choice. Nothing is wrong: /update checks it.", name)})
 		}
 	}
 	return out
@@ -395,13 +402,15 @@ func doctorStaleness(cacheDir string) []Finding {
 
 // DoctorSummary renders findings for a status line: fixes first, then problems.
 func DoctorSummary(fs []Finding) []string {
-	var fixed, problems []string
+	var fixed, problems, notes []string
 	for _, f := range fs {
 		if f.Fixed {
 			fixed = append(fixed, f.String())
+		} else if f.Pending {
+			notes = append(notes, f.String())
 		} else {
 			problems = append(problems, f.String())
 		}
 	}
-	return append(fixed, problems...)
+	return append(append(fixed, problems...), notes...)
 }
