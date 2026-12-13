@@ -86,6 +86,15 @@ func CoderPrompt(provider models.ModelProvider) string {
 // the new model, not the old one. One line; nothing else about honesty is
 // attempted in code.
 func CoderPromptFor(model models.Model) string {
+	stable, volatile := coderPromptParts(model)
+	return stable + "\n" + volatile
+}
+
+// coderPromptParts splits the prompt into what stays the same between rebuilds
+// and the <env> block, whose folder listing and branch do not. GORILLA
+// OVERRIDE (2026-12-13, plan G1.6): the volatile part goes last, so a server's
+// prompt cache keeps everything before it.
+func coderPromptParts(model models.Model) (stable, volatile string) {
 	// GORILLA OVERRIDE: env and LSP context blocks are switchable via the
 	// context loadout (/context menu). Off = fewer tokens per turn, at the
 	// cost of the agent knowing your cwd/OS/git and active LSPs. Because
@@ -127,7 +136,7 @@ func CoderPromptFor(model models.Model) string {
 		table += FieldkitHarnessBlock()
 	}
 
-	return fmt.Sprintf("%s\n\n%s\n%s%s\n%s", assembleCoderPrompt(modelID), envInfo, table, lspInfo, deferred)
+	return fmt.Sprintf("%s\n\n%s%s\n%s", assembleCoderPrompt(modelID), table, lspInfo, deferred), envInfo
 }
 
 // FieldkitHarnessBlock is the harness list for this computer: by MCP server when Fieldkit is configured, by the shell
