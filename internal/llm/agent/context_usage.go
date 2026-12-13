@@ -314,7 +314,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 				tok = 1
 			}
 			redacted, _ := tools.MaskSecrets("user", txt)
-			preview := shortPreview(redacted, 64)
+			preview := shortPreview(redacted, previewMax)
 			if isSummaryMsg {
 				summaryTok += tok
 				summaryParts = append(summaryParts, ContextUsagePart{
@@ -352,7 +352,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 				summaryTok += tok
 				summaryParts = append(summaryParts, ContextUsagePart{
 					Name:   "Conversation summary",
-					Detail: shortPreview(plainMarkdown(txt), 64),
+					Detail: shortPreview(plainMarkdown(txt), previewMax),
 					Tokens: tok,
 				})
 				continue
@@ -365,7 +365,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 				}
 				assistantTok += tok
 				redacted, _ := tools.MaskSecrets("assistant", txt)
-				preview := shortPreview(plainMarkdown(redacted), 64)
+				preview := shortPreview(plainMarkdown(redacted), previewMax)
 				assistantParts = append(assistantParts, ContextUsagePart{
 					Name:   fmt.Sprintf("Answer (Q#%d)", max(1, questionNum)),
 					Detail: preview,
@@ -695,7 +695,7 @@ func BuildSessionContextUsage(a Service, sess session.Session, msgs []message.Me
 		if strings.TrimSpace(desc.Instructions) != "" {
 			mcpInst = append(mcpInst, ContextUsagePart{
 				Name:   srv,
-				Detail: shortPreview(desc.Instructions, 60),
+				Detail: shortPreview(desc.Instructions, previewMax),
 				Tokens: len(desc.Instructions) / 4,
 			})
 		}
@@ -853,7 +853,7 @@ func describeToolCallRedacted(tc message.ToolCall) (label string, filePath strin
 	case tools.BashToolName:
 		cmd, _ := args["command"].(string)
 		cmd, _ = tools.MaskSecrets(tc.Name, cmd)
-		return "bash: " + shortPreview(cmd, 56), ""
+		return "bash: " + shortPreview(cmd, previewMax), ""
 	case tools.ViewToolName, tools.EditToolName, tools.WriteToolName, tools.PatchToolName:
 		for _, k := range []string{"file_path", "path"} {
 			if fp, ok := args[k].(string); ok && fp != "" {
@@ -862,15 +862,19 @@ func describeToolCallRedacted(tc message.ToolCall) (label string, filePath strin
 		}
 	}
 	raw, _ := tools.MaskSecrets(tc.Name, tc.Input)
-	return tc.Name + " " + shortPreview(raw, 48), ""
+	return tc.Name + " " + shortPreview(raw, previewMax), ""
 }
 
+// previewMax bounds one item on the details pages. It only stops a pasted file
+// from filling them: the dialog wraps, so it need not cut at the screen width.
+const previewMax = 300
+
 func shortPreview(s string, maxLen int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > maxLen && maxLen > 3 {
-		return s[:maxLen-3] + "..."
+	r := []rune(strings.Join(strings.Fields(s), " "))
+	if len(r) > maxLen && maxLen > 3 {
+		return string(r[:maxLen-3]) + "..."
 	}
-	return s
+	return string(r)
 }
 
 // SessionLines says in plain words what this session sent and what it cost.
