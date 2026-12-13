@@ -60,7 +60,7 @@ func TestRolePromptsAreMappedAndCarryProjectContext(t *testing.T) {
 	}
 
 	for name, got := range map[config.AgentName]string{config.AgentPlan: plan, config.AgentSubCoder: sub} {
-		if strings.HasPrefix(got, "You are a helpful assistant") {
+		if strings.HasPrefix(got, fallbackPrompt) {
 			t.Errorf("%s fell through to the default prompt", name)
 		}
 		if !strings.Contains(got, marker) {
