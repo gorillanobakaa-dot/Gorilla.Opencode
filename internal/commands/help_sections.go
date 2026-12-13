@@ -176,6 +176,12 @@ var AutomaticBehaviors = []HelpItem{
 		Detail:  "Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view.",
 	},
 	{
+		Label:   "Helper programs",
+		Setting: "/arsenal, /settings",
+		Summary: "Shows which helper programs are here and offers to install a missing one",
+		Detail:  "/arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves.",
+	},
+	{
 		Label:   "Scrollback vs alternate screen",
 		Setting: "alternateScreen (config.json) / /settings",
 		Summary: "Writes finished turns into your terminal's real scrollback",

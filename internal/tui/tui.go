@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/arsenal"
 	"github.com/opencode-ai/opencode/internal/auth"
 	"github.com/opencode-ai/opencode/internal/commands"
 	"github.com/opencode-ai/opencode/internal/config"
@@ -368,6 +369,7 @@ type appModel struct {
 	// GORILLA OVERRIDE (2026-08-19): /arsenal — the capability map. See
 	// internal/arsenal.
 	arsenalPage dialog.ArsenalCmp
+	installOffer dialog.InstallOffer
 	showArsenal bool
 	// GORILLA OVERRIDE (2026-08-18): /sessions — the manager that can reach a
 	// conversation you are no longer in: search it, revive it, export it, erase
@@ -462,6 +464,16 @@ func (a appModel) Init() tea.Cmd {
 					config.AgentsFile, humanBytes(int64(v.Bytes)), v.Reason),
 			}
 		}
+	})
+
+	// G6.2: once per computer, offer one missing helper and say where the rest is.
+	cmds = append(cmds, func() tea.Msg {
+		o, ok := arsenal.FirstRunOffer(arsenal.DetectAll)
+		if !ok {
+			return nil
+		}
+		arsenal.Ask(o)
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Tip: /arsenal lists helper programs, /settings changes how Gorilla behaves."}
 	})
 
 	// Check if we should show the init dialog
@@ -1572,6 +1584,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, util.ReportInfo("Background agents put back exactly as they were.")
 		}
 		return a, nil
+
+	// G6.2: the one question about a missing helper.
+	case pubsub.Event[arsenal.Offer]:
+		if !a.installOffer.Open() {
+			a.installOffer = dialog.OpenInstallOffer(msg.Payload, time.Now())
+		}
+		return a, tea.Batch(cmds...)
+
+	case installDoneMsg:
+		if msg.err != nil {
+			return a, util.ReportWarn("Install of " + msg.title + " failed: " + msg.err.Error())
+		}
+		return a, util.ReportInfo(msg.title + " installed.")
 
 	case dialog.ShowInitDialogMsg:
 		return a.openStartupOffer(msg.Show), nil
@@ -2985,6 +3010,18 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	if a.installOffer.Open() {
+		if key, ok := msg.(tea.KeyMsg); ok {
+			offer := a.installOffer.Offer
+			next, install, _ := a.installOffer.Key(key, time.Now())
+			a.installOffer = next
+			if install {
+				cmds = append(cmds, runInstall(offer))
+			}
+			return a, tea.Batch(cmds...)
+		}
+	}
+
 	if a.showInitDialog {
 		d, initCmd := a.initDialog.Update(msg)
 		a.initDialog = d.(dialog.InitDialogCmp)
@@ -3529,6 +3566,10 @@ func (a appModel) view() string {
 	if a.showArsenal {
 		overlay := a.arsenalPage.View()
 		appView = a.placeOverlay(overlay, appView)
+	}
+
+	if a.installOffer.Open() {
+		appView = a.placeOverlay(a.installOffer.View(a.width), appView)
 	}
 
 	if a.showInitDialog {
