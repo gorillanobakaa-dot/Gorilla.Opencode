@@ -80,7 +80,7 @@ func main() {
 				fmt.Fprintf(&b, "*Also: %s*\n\n", "`/"+strings.Join(c.Aliases, "`, `/")+"`")
 			}
 			fmt.Fprintf(&b, "**%s**\n\n", c.Summary)
-			fmt.Fprintf(&b, "*While the agent works:* %s\n\n", strings.ReplaceAll(c.BusyText(), "|", " / "))
+			fmt.Fprintf(&b, "*While the agent works:* %s\n\n", c.BusyText())
 			// Detail carries its own paragraph breaks; emit them as written so
 			// the reference reads the same on the page as it does on screen.
 			for _, para := range strings.Split(c.Detail, "\n\n") {

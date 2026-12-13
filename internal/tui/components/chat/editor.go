@@ -486,14 +486,6 @@ func (m *editorCmp) Init() tea.Cmd {
 	return textarea.Blink
 }
 
-// isLiveCommand reports whether a slash command must run even while the agent
-// is mid-turn. The answer is data in the command table (commands/busy.go): the
-// criterion is the command's CONSEQUENCE, so anything that replaces the
-// provider under a running request, or starts a second one, is not live.
-func isLiveCommand(word, args string) bool {
-	return commands.RunsWhileBusy(word, args)
-}
-
 // pressEnter is what a pressed (not pasted) Enter does: a trailing backslash
 // becomes a line break, anything else is sent.
 func (m *editorCmp) pressEnter() tea.Cmd {
@@ -516,24 +508,21 @@ func (m *editorCmp) pressEnter() tea.Cmd {
 }
 
 func (m *editorCmp) send() tea.Cmd {
-	// Read the command word BEFORE the busy check, so a control command is not
-	// refused by it.
+	// A slash command is never refused here: the app runs it now or queues it
+	// by the command table (tui/busy_commands.go).
 	raw := strings.TrimSpace(m.textarea.Value())
 	if strings.HasPrefix(raw, "/") {
 		word, args, _ := strings.Cut(strings.TrimPrefix(raw, "/"), " ")
-		word = strings.ToLower(strings.TrimSpace(word))
-		if isLiveCommand(word, args) {
-			m.textarea.Reset()
-			m.rememberSent(raw)
-			return util.CmdHandler(SlashCommandMsg{Name: word, Args: strings.TrimSpace(args)})
-		}
+		m.textarea.Reset()
+		m.rememberSent(raw)
+		return util.CmdHandler(SlashCommandMsg{Name: strings.ToLower(strings.TrimSpace(word)), Args: strings.TrimSpace(args)})
 	}
 
 	if m.app.CoderAgent.IsSessionBusy(m.session.ID) {
 		// GORILLA OVERRIDE (2026-11-13): plain text typed while the agent works
 		// is queued and reaches the model at its next tool boundary.
 		text := strings.TrimSpace(m.textarea.Value())
-		if text != "" && !strings.HasPrefix(text, "/") && agent.QueueUserMessage(m.app.CoderAgent, m.session.ID, text) {
+		if text != "" && agent.QueueUserMessage(m.app.CoderAgent, m.session.ID, text) {
 			m.textarea.Reset()
 			m.rememberSent(text)
 			// GORILLA OVERRIDE (2026-12-09, plan G1.5): straight to the model. An
@@ -543,7 +532,7 @@ func (m *editorCmp) send() tea.Cmd {
 			}
 			return util.ReportInfo(fmt.Sprintf("Queued (%d): a tool is running; the model gets it as soon as the tool ends. esc stops the tool.", agent.QueuedCount(m.session.ID)))
 		}
-		return util.ReportWarn("Agent is working. esc cancels it. These work now: " + commands.LiveNames() + ".")
+		return util.ReportWarn("Agent is working. esc cancels it. These commands run now: " + commands.LiveNames() + ".")
 	}
 
 	value := m.textarea.Value()
@@ -555,21 +544,6 @@ func (m *editorCmp) send() tea.Cmd {
 		return nil
 	}
 	m.rememberSent(value)
-	// GORILLA OVERRIDE: slash commands. A message that is exactly a
-	// known slash command (e.g. "/model", "/models", "/export") is
-	// intercepted and dispatched instead of being sent to the model —
-	// the ergonomics users expect from the current OpenCode.
-	if cmd := strings.TrimSpace(value); strings.HasPrefix(cmd, "/") {
-		// GORILLA OVERRIDE: split the command word from its arguments, so
-		// `/cd ~/src/linux` reaches the handler with the path intact. Previously
-		// the entire line became the command Name, so anything with an argument
-		// fell through to "Unknown command".
-		word, args, _ := strings.Cut(strings.TrimPrefix(cmd, "/"), " ")
-		return util.CmdHandler(SlashCommandMsg{
-			Name: strings.ToLower(strings.TrimSpace(word)),
-			Args: strings.TrimSpace(args),
-		})
-	}
 	return tea.Batch(
 		util.CmdHandler(SendMsg{
 			Text:        value,
