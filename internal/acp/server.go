@@ -131,7 +131,9 @@ func (s *Server) Serve(ctx context.Context) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			s.dispatch(ctx, msg)
+			guardDispatch(msg.Method, len(msg.ID) == 0, func(code int, text string) {
+				_ = s.conn.respondError(msg.ID, code, text)
+			}, func() { s.dispatch(ctx, msg) })
 		}()
 	}
 	return s.conn.in.Err()
@@ -683,4 +685,19 @@ func stopText(err error) string {
 		return stuck.Reason + "\n\n" + stuck.Report
 	}
 	return err.Error()
+}
+
+// guardDispatch runs one request handler so that a panic in it is logged and
+// answered with an internal error (for requests, not notifications) instead of
+// ending the whole program. Other requests keep running.
+func guardDispatch(method string, isNotification bool, fail func(code int, text string), run func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			logging.Error("acp: a handler panicked; the program keeps running", "method", method, "panic", r)
+			if !isNotification {
+				fail(codeInternal, "internal error: the handler stopped unexpectedly")
+			}
+		}
+	}()
+	run()
 }

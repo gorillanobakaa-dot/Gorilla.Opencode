@@ -1658,6 +1658,7 @@ func (r *researchTool) Run(ctx context.Context, call tools.ToolCall) (tools.Tool
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
+				defer logging.RecoverPanic("research-supervisor", nil)
 				sup := researchRole{ID: "supervisor:" + roles[i].ID, Title: "SUPERVISOR"}
 
 				// Supervisors are helpers too: visible while queued, killable
@@ -2027,6 +2028,7 @@ func launchWave(ctx context.Context, idxs []int, work func(i int)) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
+			defer logging.RecoverPanic("research-wave", nil)
 			work(i)
 		}(i)
 	}
