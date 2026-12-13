@@ -97,7 +97,9 @@ func writeRawFindings(question string, roles []researchRole, replies []string, a
 	// MkdirAll leaves an existing folder as it found it, and every install made
 	// before this fix has one at 0755. Best-effort: a folder that cannot be
 	// tightened is still a folder the findings can be saved in.
-	_ = os.Chmod(dir, findingsDirMode)
+	if err := os.Chmod(dir, findingsDirMode); err != nil {
+		logging.Debug("could not tighten the findings folder", "error", err)
+	}
 
 	// GORILLA FIX (2026-10-05): audit finding S9. The doctrine is RECORDED. A
 	// standard run's findings carry evidence TIERS; a dossier's carry two-axis
