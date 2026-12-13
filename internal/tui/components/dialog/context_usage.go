@@ -283,12 +283,13 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			if rep.SessionSpend.IsSubscription {
 				costStr = "quota"
 			}
+			num := func(n int64) string { return commaInt(int(n)) }
 			body = append(body, fit(base.Foreground(t.Text()).Render(fmt.Sprintf(
 				"This session: %d req | new %s | cache read %s | cache write %s | thinking %s | cost %s",
 				rep.SessionSpend.Requests,
 				commaInt(int(rep.SessionSpend.NewInput)),
-				commaInt(int(rep.SessionSpend.CacheRead)),
-				commaInt(int(rep.SessionSpend.CacheWrite)),
+				agent.CacheFigure(rep.SessionSpend.CacheRead, rep.SessionSpend.CacheReadReported, num),
+				agent.CacheFigure(rep.SessionSpend.CacheWrite, rep.SessionSpend.CacheWriteReported, num),
 				commaInt(int(rep.SessionSpend.Thinking)),
 				costStr,
 			))))
