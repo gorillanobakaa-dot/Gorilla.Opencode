@@ -246,6 +246,9 @@ func IsDeferrableLocked(name string) bool {
 	return deferredByDefault[name] || mcpDeferred[name]
 }
 
+// maxSearchHits caps what one keyword search loads (plan G2.3).
+const maxSearchHits = 3
+
 // stubWords caps a stub line: name plus about twelve words, no schema.
 const stubWords = 12
 
@@ -331,7 +334,7 @@ type ToolSearchParams struct {
 	//   "select:review,patch_port"  exact names
 	//   "port a patch to a kernel"  keywords, scored against name+description
 	Query string `json:"query"`
-	// MaxResults caps how many tools are loaded at once. Default 5.
+	// MaxResults caps how many tools a keyword search loads. At most 3.
 	MaxResults int `json:"max_results"`
 }
 
@@ -356,7 +359,7 @@ func (t *toolSearchTool) Info() ToolInfo {
 			},
 			"max_results": map[string]any{
 				"type":        "number",
-				"description": "How many tools to load (default 5).",
+				"description": "How many tools a keyword search loads (at most 3).",
 			},
 		},
 		Required: []string{"query"},
@@ -392,12 +395,11 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 		}
 		return NewTextErrorResponse(fmt.Sprintf("unknown tool %q for help: lookup.", want)), nil
 	}
+	// Plan G2.3: a keyword search loads at most maxSearchHits. "select:" names
+	// every tool it wants and is not cut.
 	limit := params.MaxResults
-	if limit <= 0 {
-		limit = 5
-	}
-	if limit > 25 {
-		limit = 25
+	if limit <= 0 || limit > maxSearchHits {
+		limit = maxSearchHits
 	}
 
 	sessionID, _ := GetContextValues(ctx)
@@ -459,9 +461,11 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 		"rest of this conversation. Call them normally.\n\n")
 	for _, m := range matches {
 		info := m.Info()
-		fmt.Fprintf(&b, "── %s ──\n%s\n", info.Name, firstParagraph(info.Description))
+		// One line per hit: the schema now goes with every request, and the
+		// long text is one "help:<name>" call away.
+		fmt.Fprintf(&b, "%s: %s", info.Name, StubLine(m))
 		if len(info.Required) > 0 {
-			fmt.Fprintf(&b, "required: %s\n", strings.Join(info.Required, ", "))
+			fmt.Fprintf(&b, " (required: %s)", strings.Join(info.Required, ", "))
 		}
 		b.WriteString("\n")
 	}

@@ -151,6 +151,7 @@ type ProviderClient interface {
 }
 
 type baseProvider[C ProviderClient] struct {
+	probe   prefixProbe // G1.6
 	options providerClientOptions
 	client  C
 }
@@ -297,6 +298,7 @@ func (p *baseProvider[C]) SendMessages(ctx context.Context, messages []message.M
 		return nil, err
 	}
 	messages = p.cleanMessages(messages)
+	p.probePrefix(messages, tools)
 	return p.client.send(ctx, messages, tools)
 }
 
@@ -334,6 +336,7 @@ func (p *baseProvider[C]) StreamResponse(ctx context.Context, messages []message
 		return ch
 	}
 	messages = p.cleanMessages(messages)
+	p.probePrefix(messages, tools)
 
 	// GORILLA OVERRIDE (2026-08-20): on the slow connection profiles, fetch the
 	// reply in ONE piece and hand it to the caller as a single event, instead of
