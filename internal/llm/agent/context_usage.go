@@ -72,6 +72,24 @@ type SessionSpendSummary struct {
 	CostUSD        float64
 	IsSubscription bool
 	UsageReported  bool
+	// A count of 0 is a real zero only when the server reports the figure.
+	CacheReadReported  bool
+	CacheWriteReported bool
+
+	OnMachine     bool // the model runs on this computer
+	ResentPercent int  // share of this session's input that was sent again
+}
+
+// NotReported is printed instead of 0 for a figure the server never sends.
+const NotReported = "not reported"
+
+// CacheFigure words one cache count: a number when the server reported it,
+// else NotReported (never a false 0).
+func CacheFigure(n int64, reported bool, format func(int64) string) string {
+	if n == 0 && !reported {
+		return NotReported
+	}
+	return format(n)
 }
 
 // ContextUsageReport is the complete, single-source breakdown shown by
@@ -505,9 +523,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 	// Space kept for the answer (output reserve).
 	reserve := int(in.Model.DefaultMaxTokens)
 	if windowKnown && reserve > 0 {
-		if reserve > window/4 {
-			reserve = window / 4
-		}
+		reserve = int(AnswerReserve(int64(window), int64(reserve)))
 		if usedInput+reserve > window {
 			reserve = max(0, window-usedInput)
 		}
@@ -560,6 +576,14 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		CostUSD:        in.Session.Cost,
 		IsSubscription: isSub,
 		UsageReported:  usageReported,
+
+		CacheReadReported: in.LastUsage.CacheReported,
+		// Only Anthropic bills and reports cache writes; an OpenAI-compatible
+		// "cached_tokens" field says nothing about writes.
+		CacheWriteReported: in.LastUsage.CacheReported && in.Model.Provider == models.ProviderAnthropic,
+
+		OnMachine:     models.IsOnMachine(in.Model.ID),
+		ResentPercent: int(100*in.Session.ResentShare() + 0.5),
 	}
 
 	// 7. Advice (1-2 lines with real numbers; advice only, never auto-switches).
@@ -747,8 +771,7 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 			fmt.Fprintf(&b, "Last request (measured by server): %d input tokens (parts below are ~estimates)\n", rep.MeasuredInputTokens)
 		}
 		if rep.AutoCompactEnabled && rep.AutoCompactAt > 0 {
-			fmt.Fprintf(&b, "Auto-summary at: %d tokens (autoCompactMaxTokens=%d in config.json; /compact runs now)\n",
-				rep.AutoCompactAt, rep.AutoCompactMaxTokens)
+			fmt.Fprintf(&b, "%s; /compact runs it now\n", SummaryLine(rep))
 		}
 	} else {
 		fmt.Fprintf(&b, "Context usage — %s: ~%d tokens (window size unknown)\n", rep.ModelName, rep.UsedTokens)
@@ -765,7 +788,7 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		fmt.Fprintf(&b, "Last summary: not yet\n")
 	}
 
-	b.WriteString("\nCategories:\n")
+	b.WriteString("\nCategories (" + TokenHint + "):\n")
 	for _, c := range rep.Categories {
 		prefix := "~"
 		if c.ID == "not_explained" {
@@ -775,6 +798,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 			fmt.Fprintf(&b, "  %-34s %s%7d  (%5.1f%%)\n", c.Name, prefix, c.Tokens, c.Percent)
 		} else {
 			fmt.Fprintf(&b, "  %-34s %s%7d\n", c.Name, prefix, c.Tokens)
+		}
+		if help := CategoryHelp(c.ID); help != "" {
+			fmt.Fprintf(&b, "      %s\n", help)
 		}
 	}
 
@@ -799,17 +825,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		}
 	}
 
-	b.WriteString("\nThis session: ")
-	if !rep.SessionSpend.UsageReported {
-		b.WriteString("no provider usage reported yet\n")
-	} else {
-		costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
-		if rep.SessionSpend.IsSubscription {
-			costStr = "quota"
-		}
-		fmt.Fprintf(&b, "%d requests | new %d | cache read %d | cache write %d | thinking %d | cost %s\n",
-			rep.SessionSpend.Requests, rep.SessionSpend.NewInput, rep.SessionSpend.CacheRead,
-			rep.SessionSpend.CacheWrite, rep.SessionSpend.Thinking, costStr)
+	b.WriteString("\n")
+	for _, line := range SessionLines(rep.SessionSpend) {
+		b.WriteString(line + "\n")
 	}
 
 	if len(rep.Helpers) > 0 {
@@ -855,9 +873,103 @@ func shortPreview(s string, maxLen int) string {
 	return s
 }
 
+// SessionLines says in plain words what this session sent and what it cost.
+// Token figures are those of the newest request: that is what the server
+// reports, so it is what the words say.
+func SessionLines(s SessionSpendSummary) []string {
+	if !s.UsageReported {
+		return []string{"This session: no provider usage reported yet."}
+	}
+	reused := CacheFigure(s.CacheRead, s.CacheReadReported, commas) + " tokens"
+	if s.CacheRead == 0 && !s.CacheReadReported {
+		reused = "not reported by this server (so this is not zero)"
+	}
+	saved := ""
+	if s.CacheWrite > 0 || s.CacheWriteReported {
+		saved = " Saved in the cache for next time: " + commas(s.CacheWrite) + " tokens."
+	}
+	thinking := NotReported
+	if s.Thinking > 0 {
+		thinking = commas(s.Thinking)
+	}
+	cost := fmt.Sprintf("$%.4f so far.", s.CostUSD)
+	switch {
+	case s.OnMachine:
+		cost = "free, the model runs on this computer."
+	case s.IsSubscription:
+		cost = "covered by your plan (no per-token charge)."
+	}
+	lines := []string{
+		fmt.Sprintf("This session: %d requests. Cost: %s", s.Requests, cost),
+		fmt.Sprintf("Last request: new text sent: %s tokens. Earlier text the server re-used from its cache: %s.%s Thinking tokens: %s.",
+			commas(s.NewInput), reused, saved, thinking),
+	}
+	if s.ResentPercent > 0 {
+		lines = append(lines, fmt.Sprintf("%d%% of what was sent was the earlier conversation sent again; /compact or /clear cuts that.", s.ResentPercent))
+	}
+	return lines
+}
+
+// TokenHint explains the unit once, next to the figures.
+const TokenHint = "1 token is about 4 characters."
+
+// categoryHelp is one plain sentence per category (audit R4). Every category id
+// that BuildContextUsage adds has one: TestEveryCategoryHasHelp checks it.
+var categoryHelp = map[string]string{
+	"system_prompt":    "The standing rules sent with every request; you pay for them every time.",
+	"rules_memory":     "Your project's rules and memory files, sent with every request.",
+	"env_tool_table":   "Facts about this computer and the list of tools.",
+	"builtin_tools":    "What each built-in tool is called and how to call it.",
+	"mcp_tools":        "Tools from connected servers (for example Fieldkit).",
+	"mcp_instructions": "Instructions the connected servers ask the model to follow.",
+	"summary":          "A short summary that replaced the older part of the conversation.",
+	"program_hooks":    "Text added by Gorilla or your hooks, for example a steering note.",
+	"user":             "What you have typed so far; the biggest ones are first.",
+	"assistant":        "What the model has answered so far; the biggest ones are first.",
+	"tool_calls":       "What the model asked tools to do so far; the biggest ones are first.",
+	"tool_results":     "What the tools returned so far; the biggest ones are first.",
+	"not_explained":    "The server counted more than the parts above add up to.",
+	"output_reserve":   "Room held back so the model can reply.",
+	"free_space":       "What is left before the conversation must be summarised.",
+}
+
+// CategoryHelp is the sentence for one category id, empty for an unknown id.
+func CategoryHelp(id string) string { return categoryHelp[id] }
+
+// smallWindow is the size up to which the answer reserve is held down.
+const smallWindow = 65536
+
+// AnswerReserve is the most an answer may take from a window: never more than a
+// quarter, and on a small window an eighth (at least 4,096), so a 32K window
+// does not give a quarter of itself away. The request and /context both use it.
+func AnswerReserve(window, maxTokens int64) int64 {
+	if window <= 0 || maxTokens <= 0 {
+		return maxTokens
+	}
+	limit := window / 4
+	if window <= smallWindow {
+		limit = min(limit, max(window/8, 4096))
+	}
+	return min(maxTokens, limit)
+}
+
+// SummaryLine says at what size this conversation really is summarised, and
+// which of the two rules decided it.
+func SummaryLine(rep ContextUsageReport) string {
+	if !rep.AutoCompactEnabled || rep.AutoCompactAt <= 0 {
+		return "Auto-summary: off (autoCompact in config.json)"
+	}
+	why := "85% of this window"
+	if rep.AutoCompactAt == rep.AutoCompactMaxTokens {
+		why = "your limit autoCompactMaxTokens in config.json"
+	}
+	return fmt.Sprintf("Auto-summary at %s tokens (%s)", commas(rep.AutoCompactAt), why)
+}
+
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
 func ToolsCostLine(rep ContextUsageReport) string {
-	return fmt.Sprintf("tools: %d available, %d loaded, %d tokens", rep.ToolsAvailable, rep.ToolsLoaded, rep.ToolsLoadedTokens)
+	return fmt.Sprintf("tools: %d available, %d sent, %d deferred, %d tokens",
+		rep.ToolsAvailable, rep.ToolsLoaded, len(rep.DeferredBuiltIn)+len(rep.DeferredMCP), rep.ToolsLoadedTokens)
 }
 
 func sumParts(parts []ContextUsagePart) int {
