@@ -8,18 +8,19 @@ import (
 )
 
 // Owner 2026-12-13 (wanted/10.png): a markdown table has vertical rules between
-// columns, one rule under the header, and fills the width. It was narrow ASCII
-// ("|" and "---+---").
+// columns and one rule under the header. The rules stay ASCII: box-drawing
+// characters are ambiguous-width and banned in anything that draws
+// (ascii_test.go, owner rule 2026-08-19).
 func TestMarkdownTableHasRulesAndSpreadsOverWidth(t *testing.T) {
 	md := "| Nume | Rol | Varsta |\n|---|---|---|\n| Kibo | Lider | 18 |\n| Zuri | Ghid | 14 |\n"
 	out := ansi.Strip(renderMD(t, 80, md))
-	if strings.Contains(out, "|") || strings.Contains(out, "+") || strings.Contains(out, "---") {
-		t.Errorf("table still ASCII:\n%s", out)
+	if strings.ContainsAny(out, "│─┼") {
+		t.Errorf("table uses box-drawing characters:\n%s", out)
 	}
-	if !strings.Contains(out, "│") {
+	if !strings.Contains(out, "|") {
 		t.Errorf("no vertical rule between columns:\n%s", out)
 	}
-	if !strings.Contains(out, "─") {
+	if !strings.Contains(out, "-") {
 		t.Errorf("no rule under the header:\n%s", out)
 	}
 }
