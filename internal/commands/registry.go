@@ -162,6 +162,8 @@ var All = []Command{
 	},
 	{
 		Name:    "fieldkit",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"fk"},
 		Group:   GroupTuning,
 		Args:    "[words | help NAME | run TOOL]",

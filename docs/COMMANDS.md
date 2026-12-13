@@ -359,6 +359,8 @@ Opens Fieldkit's search in this terminal. Write what you want in everyday words,
 
 **Search Fieldkit's ready-made commands (short: /fk).**
 
+*While the agent works:* runs at once.
+
 /fieldkit alone says what Fieldkit is, whether it is installed and what areas it covers. /fieldkit WORDS shows matching cards, /fieldkit help NAME its manual, /fieldkit run TOOL runs a tool that changes nothing. No model is used.
 
 ### `/arsenal`
