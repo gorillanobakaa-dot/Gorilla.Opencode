@@ -38,7 +38,7 @@ func TestRenderMarkdownTableSizesToContentAndKeepsHeaders(t *testing.T) {
 	if strings.ContainsAny(plain, "│─┼") {
 		t.Errorf("table uses box-drawing characters:\n%s", plain)
 	}
-	if !strings.Contains(lines[0], " | ") || !strings.Contains(lines[1], "-+-") || strings.Count(plain, "-+-") != 1 {
+	if !strings.Contains(lines[0], " | ") || !strings.Contains(lines[1], "-+-") || rulesUnderHeader(lines) != 1 {
 		t.Errorf("want vertical rules and one rule under the header:\n%s", plain)
 	}
 	// The same at a narrow width, at any size.
@@ -131,4 +131,16 @@ func TestIsFirstToolTurnInQuestion(t *testing.T) {
 	if isFirstToolTurnInQuestion(2, msgs) {
 		t.Error("index 2 should NOT be the first tool turn in question")
 	}
+}
+
+// rulesUnderHeader counts the lines that are a header rule ("---+---"): one per
+// table, however many columns it has.
+func rulesUnderHeader(lines []string) int {
+	n := 0
+	for _, l := range lines {
+		if strings.Contains(l, "-+-") && strings.Trim(strings.TrimSpace(l), "-+") == "" {
+			n++
+		}
+	}
+	return n
 }
