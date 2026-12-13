@@ -149,6 +149,16 @@ var All = []Command{
 			"runs without asking you first. It needs Fieldkit on this computer.",
 	},
 	{
+		Name:    "fieldkit",
+		Aliases: []string{"fk"},
+		Group:   GroupTuning,
+		Args:    "[words | help NAME | run TOOL]",
+		Summary: "Search Fieldkit's ready-made commands (short: /fk).",
+		Detail: "/fieldkit alone says what Fieldkit is, whether it is installed and what areas it covers. " +
+			"/fieldkit WORDS shows matching cards, /fieldkit help NAME its manual, /fieldkit run TOOL runs a " +
+			"tool that changes nothing. No model is used.",
+	},
+	{
 		Name:    "arsenal",
 		Aliases: []string{"tools"},
 		Group:   GroupTuning,

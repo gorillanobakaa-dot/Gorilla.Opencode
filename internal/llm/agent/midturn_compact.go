@@ -392,16 +392,11 @@ func (a *agent) maybeCompactMidTurn(
 	// Guarantee no tool call is left without its result before summarizing.
 	safeMsgs := answerOrphanedToolCalls(msgHistory)
 	summarizePrompt := "Provide a detailed but concise summary of our conversation above so we can continue the current task without losing progress. Preserve exact file paths, findings, and next steps."
-	msgsWithPrompt := append(append([]message.Message{}, safeMsgs...), message.Message{
-		Role:  message.User,
-		Parts: []message.ContentPart{message.TextContent{Text: summarizePrompt}},
-	})
-
 	usedProv := sumProv
-	resp, err := summaryRequest(ctx, usedProv, msgsWithPrompt)
+	resp, err := summarizeHistory(ctx, usedProv, safeMsgs, summarizePrompt)
 	if err != nil && prov != usedProv {
 		usedProv = prov
-		resp, err = summaryRequest(ctx, usedProv, msgsWithPrompt)
+		resp, err = summarizeHistory(ctx, usedProv, safeMsgs, summarizePrompt)
 	}
 	if err != nil {
 		logging.WarnPersist("Mid-turn auto-summary failed (keeping current history): " + err.Error())
