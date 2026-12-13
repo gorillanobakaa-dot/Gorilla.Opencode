@@ -10,7 +10,7 @@ import (
 // Plan G7.2: the answer language follows a stated rule, not whatever language
 // the history happens to be in.
 func TestAnswerLanguageRule(t *testing.T) {
-	if got := CoderPromptFor(models.Model{}); !strings.Contains(got, "language of the user's latest message") {
+	if got := CoderPromptFor(models.Model{}); !strings.Contains(got, "user's latest language") {
 		t.Fatalf("the coder prompt has no answer-language rule:\n%s", got)
 	}
 }
