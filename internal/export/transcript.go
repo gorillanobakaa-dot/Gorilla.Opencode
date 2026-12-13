@@ -61,6 +61,7 @@ func Render(sess session.Session, msgs []message.Message, now time.Time) string 
 
 	names := toolNamesByCallID(ordered)
 	writeHeader(&b, sess, ordered, now, names)
+	writeProblems(&b, sess, ordered)
 
 	var start time.Time
 	if len(ordered) > 0 {
