@@ -352,7 +352,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 				summaryTok += tok
 				summaryParts = append(summaryParts, ContextUsagePart{
 					Name:   "Conversation summary",
-					Detail: shortPreview(txt, 64),
+					Detail: shortPreview(plainMarkdown(txt), 64),
 					Tokens: tok,
 				})
 				continue
@@ -365,7 +365,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 				}
 				assistantTok += tok
 				redacted, _ := tools.MaskSecrets("assistant", txt)
-				preview := shortPreview(redacted, 64)
+				preview := shortPreview(plainMarkdown(redacted), 64)
 				assistantParts = append(assistantParts, ContextUsagePart{
 					Name:   fmt.Sprintf("Answer (Q#%d)", max(1, questionNum)),
 					Detail: preview,

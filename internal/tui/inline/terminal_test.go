@@ -219,6 +219,8 @@ func (t *term) csi(params string, final byte) {
 			for y := 0; y < t.h; y++ {
 				t.screen[y] = blankRow(t.w)
 			}
+		case "3":
+			t.scrollback = nil
 		}
 	case 'S': // scroll up
 		for i := 0; i < n; i++ {

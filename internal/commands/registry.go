@@ -791,11 +791,13 @@ var All = []Command{
 		Group:   GroupHelpers,
 		Summary: "Pick Economy, Time-sensitive or Fast helper-agent limit.",
 		Detail: "Three modes, saved so every conversation starts in the one you chose:\n\n" +
-			"economy — solo, no helper agents. The default, and the cheapest.\n" +
+			"economy — solo, no helper agents. The default. It limits helpers only: model, effort and tokens are unchanged.\n" +
 			"time-sensitive — up to 6 helper agents at once, for a deadline.\n" +
 			"fast — up to 1000 helper agents. Spends the most; use it on purpose.\n\n" +
 			"HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial " +
-			"as the helper limit in /context, which can also set any number in between.",
+			"as the helper limit in /context, which can also set any number in between.\n\n" +
+			"SPENDING LIMITS (off until you set them): /work tokens 200000 stops a turn at that many tokens; /work budget 5 stops the session at $5; " +
+			"/work reader cheap runs read-only helpers on the cheapest priced model of your provider. 0 or off removes each one.",
 	},
 	{
 		Name:    "yolo",

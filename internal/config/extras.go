@@ -368,6 +368,18 @@ func SetAlternateScreen(on bool) error {
 	return updateCfgFile(func(c *Config) { c.AlternateScreen = on })
 }
 
+// KeepHistoryOnClearEnabled reports whether /clear leaves the scrollback.
+func KeepHistoryOnClearEnabled() bool { return cfg != nil && cfg.KeepHistoryOnClear }
+
+// SetKeepHistoryOnClear records the preference and persists it.
+func SetKeepHistoryOnClear(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.KeepHistoryOnClear = on
+	return updateCfgFile(func(c *Config) { c.KeepHistoryOnClear = on })
+}
+
 // FullViewEnabled reports whether the verbose layout (full tool output and
 // streaming reasoning) is enabled instead of compact one-line step summaries.
 func FullViewEnabled() bool { return cfg != nil && cfg.FullView }
@@ -414,6 +426,24 @@ func init() {
 				return err
 			}
 			return SetAlternateScreen(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "keepHistoryOnClear",
+		Group:   GroupExtras,
+		Name:    "Keep the old text when /clear is typed",
+		Layman:  "Whether /clear leaves the old conversation in your terminal's scroll-back. Leave OFF for a clean screen with one prompt; the old conversation stays in /sessions either way.",
+		WhenOn:  "/clear erases only the visible screen; scrolling up still shows the old text",
+		WhenOff: "/clear erases the screen and the terminal's scroll-back, so no old text or old status bar is left",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return KeepHistoryOnClearEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetKeepHistoryOnClear(b)
 		},
 	})
 	Settings = append(Settings, Setting{

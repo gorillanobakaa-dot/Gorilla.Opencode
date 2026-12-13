@@ -184,6 +184,10 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 		return m, nil
+	case NoticePrintedMsg:
+		m.lastPrintedKind = "notice"
+		return m, nil
+
 	case SessionClearedMsg:
 		m.session = session.Session{}
 		m.messages = make([]message.Message, 0)
@@ -710,7 +714,7 @@ func activeToolAction(messages []message.Message) string {
 			if findToolResponse(tc.ID, messages) != nil {
 				continue
 			}
-			verb := liveToolVerb(tc.Name)
+			verb := liveToolVerb(tc)
 			det := toolStepDetail(tc)
 			if det != "" {
 				return verb + ": " + det
@@ -722,8 +726,8 @@ func activeToolAction(messages []message.Message) string {
 	return ""
 }
 
-func liveToolVerb(name string) string {
-	spec := toolStepSpec(name)
+func liveToolVerb(tc message.ToolCall) string {
+	spec := stepSpecFor(tc)
 	switch spec.verb {
 	case "Ran":
 		return "running"
@@ -733,6 +737,8 @@ func liveToolVerb(name string) string {
 		return "editing"
 	case "Wrote":
 		return "writing"
+	case "Listed":
+		return "listing"
 	case "Searched":
 		return "searching"
 	case "Fetched":

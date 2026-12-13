@@ -158,6 +158,10 @@ func (b *agentTool) Run(ctx context.Context, call tools.ToolCall) (tools.ToolRes
 	if err != nil {
 		return tools.ToolResponse{}, fmt.Errorf("error creating agent: %s", err)
 	}
+	// G2.4: read-only helpers on the cheapest model, when the user asked.
+	if agentName == config.AgentTask && config.CurrentWorkLimits().CheapReaders {
+		useCheapReader(agent)
+	}
 
 	session, err := b.sessions.CreateTaskSession(ctx, call.ID, sessionID, "New Agent Session")
 	// Same reason as the research helpers: a sub-agent's approvals belong to

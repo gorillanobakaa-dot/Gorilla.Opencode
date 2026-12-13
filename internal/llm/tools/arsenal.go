@@ -101,13 +101,18 @@ func (t arsenalTool) Run(_ context.Context, call ToolCall) (ToolResponse, error)
 			if status[e.ID].Present {
 				return NewTextResponse(e.ID + " is already " + state(e)), nil
 			}
-			cmds := arsenal.InstallCommands(arsenal.PackagesFor(e, pm), pm)
-			if !arsenal.Available(e, pm) || len(cmds) == 0 {
+			if arsenal.Never(e.ID) {
+				return NewTextResponse("The person said never to " + e.Title + ": do not ask again; work without it."), nil
+			}
+			o, ok := arsenal.NewOffer(e, pm)
+			if !ok {
 				return NewTextResponse(e.ID + ": " + arsenal.UnavailableNote(e, pm)), nil
 			}
+			arsenal.Ask(o)
 			return NewTextResponse(fmt.Sprintf(
-				"%s is missing. Tell the person what it gives (%s) and this command, and let them decide; do not run it yourself:\n%s",
-				e.Title, strings.Join(e.Unlocks, "; "), strings.Join(cmds, "\n"))), nil
+				"%s is missing. The person is asked on screen whether to install it; do not run the command yourself. "+
+					"If there is no screen, show them what it gives (%s) and this command:\n%s",
+				o.Title, o.Gives, strings.Join(o.Commands, "\n"))), nil
 		}
 		return NewTextErrorResponse("no helper with id " + p.Query + "; action=list shows the ids"), nil
 	default:
