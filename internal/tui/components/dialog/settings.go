@@ -662,7 +662,7 @@ func (m *settingsDialogCmp) View() string {
 		}
 	}
 	if shown > 0 && shown < total {
-		scrollNote = fmt.Sprintf("  (settings %d-%d of %d)", before+1, before+shown, total)
+		scrollNote = fmt.Sprintf("  (%d-%d of %d)", before+1, before+shown, total)
 	}
 	foot = append(foot,
 		base.Foreground(t.TextMuted()).Width(w).
