@@ -157,9 +157,9 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 			fmt.Sprintf("%s — ~%s tokens (window size unknown)", rep.ModelName, commaInt(rep.UsedTokens)))))
 	}
 
-	// Colored grid of squares (50 cells = 2% each).
+	// Colored grid: 50 cells of 2% each, two full-width rows, with a legend.
 	if rep.WindowKnown {
-		headLines = append(headLines, fit(renderUsageGrid(rep, t, ascii, min(50, w-4))))
+		headLines = append(headLines, renderUsageGrid(rep, t, ascii, w)...)
 	}
 
 	// Auto-compact line + last summary line.
@@ -334,47 +334,77 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 		Render(strings.Join(all, "\n"))
 }
 
-func renderUsageGrid(rep agent.ContextUsageReport, t theme.Theme, ascii bool, cells int) string {
-	if cells <= 0 || rep.Window <= 0 {
-		return ""
+// The grid is usageGridRows rows of usageGridCols cells: 50 cells, 2% each.
+const (
+	usageGridRows = 2
+	usageGridCols = 25
+)
+
+// renderUsageGrid draws the window as coloured cells across the whole width,
+// then a legend saying which colour is which category.
+func renderUsageGrid(rep agent.ContextUsageReport, t theme.Theme, ascii bool, width int) []string {
+	const cells = usageGridRows * usageGridCols
+	if rep.Window <= 0 || width < usageGridCols {
+		return nil
 	}
-	var b strings.Builder
-	usedCells := 0
+	full, empty := "■", "□"
+	if ascii {
+		full, empty = "#", "."
+	}
+	paint := func(col lipgloss.TerminalColor, s string) string {
+		if ascii {
+			return s
+		}
+		return lipgloss.NewStyle().Foreground(col).Render(s)
+	}
+
+	keys := make([]string, 0, cells) // colour key per filled cell
+	var legend []string
 	for _, c := range rep.Categories {
 		if c.ID == "free_space" || c.Tokens <= 0 {
 			continue
 		}
-		n := int(float64(c.Tokens) / float64(rep.Window) * float64(cells))
-		if n == 0 && c.Tokens > 0 && usedCells < cells {
+		legend = append(legend, paint(usageColorForKey(t, c.ColorKey), full)+" "+c.Name)
+		n := int(float64(c.Tokens) / float64(rep.Window) * cells)
+		if n == 0 {
 			n = 1
 		}
-		if usedCells+n > cells {
-			n = cells - usedCells
+		for ; n > 0 && len(keys) < cells; n-- {
+			keys = append(keys, c.ColorKey)
 		}
-		if n <= 0 {
-			continue
-		}
-		ch := "■"
-		if ascii {
-			ch = "#"
-		}
-		seg := strings.Repeat(ch, n)
-		if !ascii {
-			seg = lipgloss.NewStyle().Foreground(usageColorForKey(t, c.ColorKey)).Render(seg)
-		}
-		b.WriteString(seg)
-		usedCells += n
 	}
-	if rem := cells - usedCells; rem > 0 {
-		ch := "□"
-		if ascii {
-			ch = "."
+	legend = append(legend, paint(t.TextMuted(), empty)+" Free space")
+
+	cellW := width / usageGridCols
+	draw := func(col lipgloss.TerminalColor, ch string) string {
+		if cellW < 2 {
+			return paint(col, ch)
 		}
-		seg := strings.Repeat(ch, rem)
-		if !ascii {
-			seg = lipgloss.NewStyle().Foreground(t.TextMuted()).Render(seg)
-		}
-		b.WriteString(seg)
+		return paint(col, strings.Repeat(ch, cellW-1)) + " "
 	}
-	return b.String()
+	var lines []string
+	for row := 0; row < usageGridRows; row++ {
+		var b strings.Builder
+		for i := row * usageGridCols; i < (row+1)*usageGridCols; i++ {
+			if i < len(keys) {
+				b.WriteString(draw(usageColorForKey(t, keys[i]), full))
+			} else {
+				b.WriteString(draw(t.TextMuted(), empty))
+			}
+		}
+		lines = append(lines, b.String())
+	}
+
+	line := ""
+	for _, item := range append(legend, "each cell = 2%") {
+		if line != "" && lipgloss.Width(line)+3+lipgloss.Width(item) > width {
+			lines = append(lines, line)
+			line = ""
+		}
+		if line != "" {
+			line += "   "
+		}
+		line += item
+	}
+	return append(lines, line)
 }
