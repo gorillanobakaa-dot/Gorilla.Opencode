@@ -27,11 +27,11 @@ type Speed struct {
 // TokensPerSecond is the generation rate, 0 when it cannot be known (no token
 // count from the server, or a stream too short to time).
 //
-// GORILLA (2026-12-08): a burst of tokens arriving in a single TCP packet
-// (StreamMS < 100ms, e.g. 22 tokens in 10ms = 2100.0 tok/s) is not a real
-// generation rate. Require at least 100ms of streaming before reporting tok/s.
+// A burst or a tiny call is not a generation rate (22 tokens in 10ms once read
+// as 2100 tok/s; a 38-token tool call showed 54 tok/s for another model):
+// under 1 second of streaming or 20 tokens there is none.
 func (s Speed) TokensPerSecond() float64 {
-	if s.OutputTokens <= 1 || s.StreamMS < 100 {
+	if s.OutputTokens < 20 || s.StreamMS < 1000 {
 		return 0
 	}
 	// The first token arrived at the end of FirstMS, so the stream carried one

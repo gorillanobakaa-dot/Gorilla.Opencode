@@ -261,3 +261,16 @@ func TestExpandAndFullviewAreDispatchedAndDocumented(t *testing.T) {
 		}
 	}
 }
+
+// G6.3: /fieldkit is registered, and /fk is its short alias.
+func TestFieldkitCommandAndAlias(t *testing.T) {
+	for _, c := range All {
+		if c.Name == "fieldkit" {
+			if len(c.Aliases) != 1 || c.Aliases[0] != "fk" {
+				t.Errorf("fieldkit aliases = %v, want [fk]", c.Aliases)
+			}
+			return
+		}
+	}
+	t.Error(`command "fieldkit" is not registered`)
+}
