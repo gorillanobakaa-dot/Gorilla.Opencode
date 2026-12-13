@@ -1267,7 +1267,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		}
 	}
 
-	// Overhead per separator between columns is 3 (" │ ").
+	// Overhead per separator between columns is 3 (" | ").
 	sepOverhead := (ncols - 1) * 3
 	totalW := sepOverhead
 	for _, w := range colW {
@@ -1332,14 +1332,14 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	for i, h := range headers {
 		hParts[i] = hdrStyle.Render(padCell(h, colW[i], rightAlign[i]))
 	}
-	out = append(out, strings.Join(hParts, borderStyle.Render(" │ ")))
+	out = append(out, strings.Join(hParts, borderStyle.Render(" | ")))
 
 	// Separator line
 	sParts := make([]string, ncols)
 	for i := 0; i < ncols; i++ {
-		sParts[i] = strings.Repeat("─", colW[i])
+		sParts[i] = strings.Repeat("-", colW[i])
 	}
-	out = append(out, borderStyle.Render(strings.Join(sParts, "─┼─")))
+	out = append(out, borderStyle.Render(strings.Join(sParts, "-+-")))
 
 	// Data rows
 	for _, r := range rows {
@@ -1347,7 +1347,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		for i, c := range r {
 			rParts[i] = cellStyle.Render(padCell(c, colW[i], rightAlign[i]))
 		}
-		out = append(out, strings.Join(rParts, borderStyle.Render(" │ ")))
+		out = append(out, strings.Join(rParts, borderStyle.Render(" | ")))
 	}
 
 	return strings.Join(out, "\n"), true

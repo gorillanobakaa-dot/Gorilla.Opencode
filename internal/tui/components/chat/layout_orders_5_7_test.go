@@ -33,10 +33,12 @@ func TestRenderMarkdownTableSizesToContentAndKeepsHeaders(t *testing.T) {
 	if w := lipgloss.Width(lines[0]); w != 200 {
 		t.Errorf("table is %d cols wide, want 200:\n%s", w, plain)
 	}
-	if strings.Contains(plain, "|") || strings.Contains(plain, "-+-") {
-		t.Errorf("table still ASCII:\n%s", plain)
+	// The rules stay ASCII: box-drawing characters are ambiguous-width and
+	// banned in anything that draws (internal/tui/styles/ascii_test.go).
+	if strings.ContainsAny(plain, "│─┼") {
+		t.Errorf("table uses box-drawing characters:\n%s", plain)
 	}
-	if !strings.Contains(lines[0], "│") || !strings.Contains(lines[1], "─┼─") || strings.Count(plain, "─┼─") != 1 {
+	if !strings.Contains(lines[0], " | ") || !strings.Contains(lines[1], "-+-") || strings.Count(plain, "-+-") != 1 {
 		t.Errorf("want vertical rules and one rule under the header:\n%s", plain)
 	}
 	// The same at a narrow width, at any size.
