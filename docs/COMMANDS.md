@@ -570,6 +570,7 @@ Every tool the AI may call. You do not type these: the AI picks them, and the Se
 | `peers` | Lists the other Gorilla OpenCode sessions on this computer. Shows the other sessions running under your user on this computer (same as /peers). | read-only |
 | `send_message` | Sends a short note to another session on this computer. Sends a short text to another Gorilla OpenCode session named by peers (same as /message). You see it before it goes. | asks first |
 | `usage` | Says what this session has cost so far. Reports the cost of this session and how much allowance or balance is left (same as /usage). | read-only |
+| `arsenal` | Says which helper programs are installed and offers a missing one. Lists the helper programs (for example for reading scans or video). When one is missing it can ask you whether to install it; nothing is installed without your yes. | read-only |
 | `tool_search` | Loads a tool the AI does not have yet. Some tools are listed by name only to save tokens; this loads one when it is needed (see /context). | read-only |
 | `agent` | Starts a helper AI in its own session. Hands one part of the job to a helper with its own role and tools; its answer comes back to the main conversation (see /helpers). | helpers (/helpers) |
 | `research` | Investigates a question with several helpers. Sends several helpers at one question from fixed angles and merges what they find (same as /research). | costs tokens; says so first |
