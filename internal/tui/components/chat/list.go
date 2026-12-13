@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -537,11 +538,24 @@ func (m *messagesCmp) View() string {
 			)
 	}
 
-	parts := []string{m.viewport.View()}
+	view := m.viewport.View()
+	meterRow := m.meterRow()
+	if meterRow != "" {
+		// The meter takes one row; the viewport gives up its oldest one so the
+		// frame keeps its height.
+		if i := strings.IndexByte(view, '\n'); i >= 0 {
+			view = view[i+1:]
+		}
+	}
+	parts := []string{view}
 	if checklist := m.TaskChecklistView(); checklist != "" {
 		parts = append(parts, checklist)
 	}
-	parts = append(parts, m.working(), m.help())
+	parts = append(parts, m.working())
+	if meterRow != "" {
+		parts = append(parts, meterRow)
+	}
+	parts = append(parts, m.help())
 	return baseStyle.
 		Width(m.width).
 		Render(
@@ -809,9 +823,6 @@ func (m *messagesCmp) working() string {
 		// its own honest label.
 		label := m.workingLabel(task, m.elapsedInPhase())
 		if label != "" {
-			if mt := m.meterText(); mt != "" {
-				label = ansi.Truncate(label+" | "+mt, m.width-4, "")
-			}
 			text += baseStyle.
 				Width(m.width).
 				Foreground(t.Primary()).
@@ -955,6 +966,26 @@ func NewMessagesCmp(app *app.App) tea.Model {
 		reasonedLines:   make(map[string]int),
 		reasoningOpened: make(map[string]bool),
 	}
+}
+
+// meterRow renders the second bottom line, empty when there is nothing to say.
+func (m *messagesCmp) meterRow() string {
+	running := m.IsAgentWorking() && len(m.messages) > 0
+	var live string
+	var snap provider.Progress
+	var waited time.Duration
+	if running {
+		live = m.meterText()
+		snap = provider.CurrentProgress()
+		waited = time.Since(m.meter.start)
+	}
+	last, _ := agent.LastSpeed(m.session.ID)
+	line := meterLine(running, live, m.meter.firstAt.IsZero(), snap, waited, last)
+	if line == "" {
+		return ""
+	}
+	return styles.BaseStyle().Width(m.width).Foreground(theme.CurrentTheme().TextMuted()).
+		Render(ansi.Truncate(line, m.width, ""))
 }
 
 // meterText feeds the live meter with what the model has sent so far in this turn.
