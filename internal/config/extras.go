@@ -46,6 +46,9 @@ type Extra struct {
 	What    string // what you get when it is ON
 	Cost    ExtraCost
 	Default bool
+	// On and Off say what a free display extra does in each position, so that no
+	// two rows in /settings read the same.
+	On, Off string
 }
 
 // Extras is the registry.
@@ -71,6 +74,8 @@ var Extras = []Extra{
 		What:    "the reasoning appears in the conversation instead of only in an export",
 		Cost:    CostFree,
 		Default: true,
+		On:      "the reasoning appears in the conversation, at no extra cost",
+		Off:     "the reasoning stays out of the conversation and is only in an export — this saves you NOTHING, because the work has already been done and paid for",
 	},
 	{
 		ID:      "extras-toolcalls-show",
@@ -78,6 +83,8 @@ var Extras = []Extra{
 		What:    "you see each command or file operation the agent runs, and what came back",
 		Cost:    CostFree,
 		Default: true,
+		On:      "each command and file operation is listed with its result, at no extra cost",
+		Off:     "commands and their results are not listed — this saves you NOTHING, because the work has already been done and paid for",
 	},
 	{
 		ID:      "extras-timestamps-show",
@@ -85,6 +92,8 @@ var Extras = []Extra{
 		What:    "you can tell exactly when something happened and build a timeline",
 		Cost:    CostFree,
 		Default: true,
+		On:      "every message carries the time it happened, at no extra cost",
+		Off:     "messages carry no time — this saves you NOTHING, because the work has already been done and paid for",
 	},
 }
 
@@ -257,9 +266,7 @@ func init() {
 				"(or more CPU on a local model) and every reply takes longer"
 			row.WhenOff = "you only get the answer, and nothing extra is generated or spent"
 		default:
-			row.WhenOn = "it is shown to you, at no extra cost"
-			row.WhenOff = "it is hidden — but this saves you NOTHING, because the work " +
-				"has already been done and paid for; you simply see less"
+			row.WhenOn, row.WhenOff = e.On, e.Off
 		}
 		Settings = append(Settings, row)
 	}

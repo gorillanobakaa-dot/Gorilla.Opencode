@@ -646,8 +646,23 @@ func (m *settingsDialogCmp) View() string {
 		foot = append(foot, base.Width(w).Foreground(t.Warning()).Render("  "+clip(m.status, w-4)))
 	}
 	scrollNote := ""
-	if len(m.rows) > capacity {
-		scrollNote = fmt.Sprintf("  (%d-%d of %d)", m.scrollTop+1, end, len(m.rows))
+	// Count settings, not rows: group headers and pointers are not settings, and
+	// this total has to agree with the one in the heading.
+	before, shown, total := 0, 0, 0
+	for i, r := range m.rows {
+		if r.setting == nil {
+			continue
+		}
+		total++
+		switch {
+		case i < m.scrollTop:
+			before++
+		case i < end:
+			shown++
+		}
+	}
+	if shown > 0 && shown < total {
+		scrollNote = fmt.Sprintf("  (settings %d-%d of %d)", before+1, before+shown, total)
 	}
 	foot = append(foot,
 		base.Foreground(t.TextMuted()).Width(w).
@@ -707,7 +722,8 @@ func (m *settingsDialogCmp) settingRows(s *config.Setting, selected bool, w int)
 		tail += " (next launch)"
 	}
 
-	main := fmt.Sprintf("   %-30s %-22s %s", clip(s.Name, 30), clip(value, 22), tail)
+	nameW := settingsNameWidth(w)
+	main := fmt.Sprintf("   %-*s %-22s %s", nameW, clip(s.Name, nameW), clip(value, 22), tail)
 
 	// Bool rows explain BOTH states, so the off case is never left to inference.
 	desc := s.Layman
@@ -763,6 +779,16 @@ func (m *settingsDialogCmp) editView(w int) string {
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
 		BorderForeground(t.Primary()).Render(lipgloss.JoinVertical(lipgloss.Left, rows...))
+}
+
+// settingsNameWidth is the name column: as wide as the longest setting name, and
+// narrower only when the dialog is too small to keep the value beside it.
+func settingsNameWidth(w int) int {
+	longest := 0
+	for _, s := range config.Settings {
+		longest = max(longest, len(s.Name))
+	}
+	return min(longest, max(30, w-47))
 }
 
 func clip(s string, max int) string {
