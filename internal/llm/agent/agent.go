@@ -117,6 +117,8 @@ type agent struct {
 	// sentSchemas holds, per session, the estimate of the tool definitions the
 	// last request carried; see addedSchemaTokens.
 	sentSchemas sync.Map
+	// cacheSeen: see resend_trim.go.
+	cacheSeen sync.Map
 
 	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
 	// is recorded here and applied when the turn ends, instead of being dropped.
@@ -616,6 +618,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// Messages from here on belong to this turn; see elideOldToolResults.
 	turnStart := len(msgs)
 	midTurnCompactFailed := false
+	msgHistory = a.trimResent(session, msgHistory, turnStart)
 
 	for {
 		// Check for cancellation before each iteration
@@ -1423,6 +1426,7 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 	a.lastUsageMu.Lock()
 	a.lastUsage = usage
 	a.lastUsageMu.Unlock()
+	a.noteCache(sessionID, usage)
 
 	sess, err := a.sessions.Get(ctx, sessionID)
 	if err != nil {
