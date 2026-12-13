@@ -38,7 +38,8 @@ func TestTheCoderPromptCarriesTheToolTable(t *testing.T) {
 	if !strings.Contains(got, "YOUR TOOLS") || !strings.Contains(got, "Runs things") {
 		t.Fatalf("the tool table is not in the coder prompt")
 	}
-	if strings.Index(got, "YOUR TOOLS") < strings.Index(got, "</env>") {
+	// G1.6: the block is now last, so "outside" is either side of it.
+	if i := strings.Index(got, "YOUR TOOLS"); i > strings.Index(got, "<env>") && i < strings.Index(got, "</env>") {
 		t.Error("the tool table sits inside the environment block")
 	}
 }

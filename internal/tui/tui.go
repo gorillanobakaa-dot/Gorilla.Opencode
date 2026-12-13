@@ -1546,6 +1546,10 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
+	case fieldkitPageMsg:
+		a.showFieldkitPage(msg.page)
+		return a, tea.Batch(cmds...)
+
 	case dialog.ShowInitDialogMsg:
 		return a.openStartupOffer(msg.Show), nil
 
@@ -1754,6 +1758,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, a.peersCommand(msg.Args)
 		case "find":
 			return a, findCommand(msg.Args)
+		case "fieldkit", "fk":
+			return a, fieldkitCommand(msg.Args)
 		case "message":
 			return a, a.messageCommand(msg.Args)
 		case "arsenal", "tools":

@@ -1,6 +1,9 @@
 package agent
 
 import (
+	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/opencode-ai/opencode/internal/config"
@@ -65,5 +68,36 @@ func TestSubAgentToolNameStaysInSyncWithTheDeferredList(t *testing.T) {
 	if !tools.IsDeferrable(AgentToolName) {
 		t.Errorf("AgentToolName is %q, which is not in the deferred list — "+
 			"the literal in toolsearch.go has drifted from this constant", AgentToolName)
+	}
+}
+
+// Plan G2.3: the regression bound. A keyword search loads at most 3 tools, one
+// short line each, whatever it asks for, and /context says how many tools are
+// sent and how many are deferred.
+func TestToolSearchResultStaysSmall(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	all := CoderAgentTools(nil, nil, nil, nil, nil)
+	search := tools.NewToolSearchTool(func() []tools.BaseTool { return all })
+	resp, err := search.Run(context.Background(), tools.ToolCall{
+		Input: `{"query":"search the web fetch a page review a patch convert a document","max_results":25}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(resp.Content, "Loaded ") {
+		t.Fatalf("the search loaded nothing:\n%s", resp.Content)
+	}
+	var loaded int
+	if _, err := fmt.Sscanf(resp.Content, "Loaded %d", &loaded); err != nil || loaded > 3 {
+		t.Errorf("loaded %d tools, at most 3 allowed (%v)", loaded, err)
+	}
+	if len(resp.Content) > 900 {
+		t.Errorf("result is %d bytes, bound is 900:\n%s", len(resp.Content), resp.Content)
+	}
+	line := ToolsCostLine(ContextUsageReport{ToolsAvailable: 9, ToolsLoaded: 4, DeferredBuiltIn: make([]ContextUsagePart, 5)})
+	if !strings.Contains(line, "4 sent, 5 deferred") {
+		t.Errorf("cost line does not show sent and deferred: %q", line)
 	}
 }
