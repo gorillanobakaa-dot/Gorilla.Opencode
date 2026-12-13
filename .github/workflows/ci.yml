@@ -109,8 +109,8 @@ jobs:
       - name: feature checklist (every feature is on its screen)
         if: steps.select.outputs.mode != 'all'
         run: >-
-          bash .github/scripts/go-test-annotate.sh ./internal/featurecheck/ ./internal/commands/ ./internal/config/
-          -count=1 -run '^(TestTheRealTreeShowsEveryFeature|TestEachKindFails.*|TestEvery.*|TestCommandsDocIsUpToDate|TestSettingsDocIsCurrent)$'
+          bash .github/scripts/go-test-annotate.sh ./internal/featurecheck/ ./internal/commands/ ./internal/config/ ./internal/lint/
+          -count=1 -run '^(TestTheRealTreeShowsEveryFeature|TestEachKindFails.*|TestEvery.*|TestCommandsDocIsUpToDate|TestSettingsDocIsCurrent|TestNoNew.*|TestAuditGates.*)$'
 
       # The script tees the output and turns each failure into an annotation:
       # annotations are public, the step log needs a login. Keep it.
