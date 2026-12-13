@@ -192,6 +192,10 @@ understanding code directly from the terminal.`,
 		outputFormat, _ := cmd.Flags().GetString("output-format")
 		quiet, _ := cmd.Flags().GetBool("quiet")
 		plainMode, _ := cmd.Flags().GetBool("plain")
+		start, _ := cmd.Flags().GetString("start")
+		if start != "" && (prompt != "" || plainMode) {
+			return fmt.Errorf("--start opens the window; do not combine it with -p or --plain")
+		}
 
 		// Validate format option
 		if !format.IsValid(outputFormat) {
@@ -367,6 +371,9 @@ Desktop launches read keys from ~/.config/%s/env`, appBinName)
 		// unreachable for anyone who starts the program by clicking its icon — and
 		// that is most people. The persisted setting is what makes the choice stick.
 		if plainMode || config.InterfaceMode() == config.InterfacePlain {
+			if start != "" {
+				return fmt.Errorf("--start needs the window; the interface is set to plain")
+			}
 			return plain.New(app, os.Stdin, os.Stdout).Run(ctx)
 		}
 
@@ -387,7 +394,7 @@ Desktop launches read keys from ~/.config/%s/env`, appBinName)
 		}
 		zone.NewGlobal()
 		program := tea.NewProgram(
-			tui.New(app),
+			tui.NewWithStart(app, start),
 			// GORILLA OVERRIDE: the alternate screen is now a SETTING, off by
 			// default, rather than something every launch takes. It is a buffer the
 			// terminal keeps no scrollback for, so everything drawn in it was
@@ -618,6 +625,7 @@ func init() {
 	rootCmd.Flags().BoolP("debug", "d", false, "Debug")
 	rootCmd.Flags().StringP("cwd", "c", "", "Current working directory")
 	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode")
+	rootCmd.Flags().String("start", "", "Open the window and send this request first")
 
 	// Add format flag with validation logic
 	rootCmd.Flags().StringP("output-format", "f", format.Text.String(),

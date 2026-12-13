@@ -404,6 +404,8 @@ type appModel struct {
 	resentWarned      map[string]bool
 	lastNotice        string // the last notice printed, to print it once
 	lastNoticeAt      time.Time
+	// startPrompt is the --start request: sent once, when the window has its size.
+	startPrompt string
 }
 
 type compactStartErrMsg struct{ err error }
@@ -893,6 +895,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// was removed rather than repaired.
 		if cmd := a.bannerCmd(); cmd != nil {
 			cmds = append(cmds, cmd)
+		}
+
+		if a.startPrompt != "" {
+			cmds = append(cmds, util.CmdHandler(chat.SendMsg{Text: a.startPrompt}))
+			a.startPrompt = ""
 		}
 
 		s, _ := a.status.Update(msg)
@@ -4407,4 +4414,11 @@ func (a appModel) liveHelperSpend() float64 {
 		}
 	}
 	return total
+}
+
+// NewWithStart is New with a first request to send once the window is up.
+func NewWithStart(app *app.App, request string) tea.Model {
+	m := New(app).(*appModel)
+	m.startPrompt = request
+	return m
 }
