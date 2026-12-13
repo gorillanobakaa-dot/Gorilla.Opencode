@@ -42,6 +42,7 @@ cost before they start. Everything else is local.
 | `/logout` | Sign out of your Google account. |
 | `/usage` | Show your quota and balances — how many bananas are left. |
 | `/find [what you want]` | Say what you want; see what this computer can do. |
+| `/fieldkit [words | help NAME | run TOOL]` · `/fk` | Search Fieldkit's ready-made commands (short: /fk). |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
 | `/context [usage|loadout]` · `/loadout` `/tokens` | Inspect context usage and turn features off to spend less. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
@@ -299,6 +300,14 @@ Shows the current provider's quota and this conversation's cost. ChatGPT sign-in
 **Say what you want; see what this computer can do.**
 
 Opens Fieldkit's search in this terminal. Write what you want in everyday words, for example /find my computer is slow, or only /find to choose from a list. It uses no model and sends nothing anywhere. Nothing that changes your computer runs without asking you first. It needs Fieldkit on this computer.
+
+### `/fieldkit [words | help NAME | run TOOL]`
+
+*Also: `/fk`*
+
+**Search Fieldkit's ready-made commands (short: /fk).**
+
+/fieldkit alone says what Fieldkit is, whether it is installed and what areas it covers. /fieldkit WORDS shows matching cards, /fieldkit help NAME its manual, /fieldkit run TOOL runs a tool that changes nothing. No model is used.
 
 ### `/arsenal`
 
