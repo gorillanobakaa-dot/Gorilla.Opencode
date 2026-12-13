@@ -691,7 +691,7 @@ func renderShortEditDiff(rawDiff string, maxW int) []string {
 
 var (
 	reNumberedItem = regexp.MustCompile(`^\s*\d+\.\s+`)
-	reBulletItem   = regexp.MustCompile(`^(\s*)([-*+•]|\d+\.)(\s+)`)
+	reBulletItem   = regexp.MustCompile(`^(\s*)([-*+]|\d+\.)(\s+)`)
 	reTableLine    = regexp.MustCompile(`^\s*\|.*\|\s*$`)
 )
 
@@ -820,7 +820,7 @@ func leadingMarkerAfterBullet(rest string) (marker string, markerW int, consumeB
 }
 
 var (
-	reCheckItem = regexp.MustCompile(`^\s*(?:[-*+•]|\d+\.)\s+([✓✔√✗✘])`)
+	reCheckItem = regexp.MustCompile(`^\s*(?:[-*+]|\d+\.)\s+([✓✔√✗✘])`)
 	reSGR       = regexp.MustCompile("\x1b\\[[0-9;]*m")
 )
 
@@ -945,7 +945,7 @@ func fixRenderedListAndOrphans(rendered string, maxW int) string {
 			} else {
 				activeListIndent = prefixW
 			}
-			if strings.HasPrefix(trimmed, "• ") || strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
+			if strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
 				sawNestedBullet = true
 			}
 			out = append(out, raw)

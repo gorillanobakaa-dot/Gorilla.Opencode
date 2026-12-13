@@ -162,8 +162,8 @@ func TestWrappedLinesStayInColumn(t *testing.T) {
 		if len(bulletLines) < 2 {
 			t.Fatalf("width %d: expected wrapped bullet item, got:\n%s", width, aOut)
 		}
-		if !strings.HasPrefix(bulletLines[0], "  • ") {
-			t.Errorf("width %d: bullet line 0 should start with '  • ', got %q", width, bulletLines[0])
+		if !strings.HasPrefix(bulletLines[0], "  - ") {
+			t.Errorf("width %d: bullet line 0 should start with '  - ', got %q", width, bulletLines[0])
 		}
 		// Continuation lines before the finish info line must start with 4 spaces.
 		for i := 1; i < len(bulletLines)-1; i++ {
