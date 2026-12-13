@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/reflow/wordwrap"
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 )
@@ -368,6 +369,13 @@ func scrollbackBlockKind(msg message.Message) string {
 	if msg.Role == message.Assistant &&
 		strings.TrimSpace(msg.Content().String()) == "" &&
 		(msg.FinishReason() == message.FinishReasonToolUse || len(msg.ToolCalls()) > 0) {
+		// A turn that shows a diff is its own kind, so the next step does not
+		// run into it.
+		for _, tc := range msg.ToolCalls() {
+			if tc.Name == tools.EditToolName {
+				return "diff"
+			}
+		}
 		return "step"
 	}
 	return "answer"
