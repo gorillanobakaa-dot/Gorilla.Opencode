@@ -72,6 +72,21 @@ type SessionSpendSummary struct {
 	CostUSD        float64
 	IsSubscription bool
 	UsageReported  bool
+	// A count of 0 is a real zero only when the server reports the figure.
+	CacheReadReported  bool
+	CacheWriteReported bool
+}
+
+// NotReported is printed instead of 0 for a figure the server never sends.
+const NotReported = "not reported"
+
+// CacheFigure words one cache count: a number when the server reported it,
+// else NotReported (never a false 0).
+func CacheFigure(n int64, reported bool, format func(int64) string) string {
+	if n == 0 && !reported {
+		return NotReported
+	}
+	return format(n)
 }
 
 // ContextUsageReport is the complete, single-source breakdown shown by
@@ -560,6 +575,11 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		CostUSD:        in.Session.Cost,
 		IsSubscription: isSub,
 		UsageReported:  usageReported,
+
+		CacheReadReported: in.LastUsage.CacheReported,
+		// Only Anthropic bills and reports cache writes; an OpenAI-compatible
+		// "cached_tokens" field says nothing about writes.
+		CacheWriteReported: in.LastUsage.CacheReported && in.Model.Provider == models.ProviderAnthropic,
 	}
 
 	// 7. Advice (1-2 lines with real numbers; advice only, never auto-switches).
@@ -807,9 +827,12 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		if rep.SessionSpend.IsSubscription {
 			costStr = "quota"
 		}
-		fmt.Fprintf(&b, "%d requests | new %d | cache read %d | cache write %d | thinking %d | cost %s\n",
-			rep.SessionSpend.Requests, rep.SessionSpend.NewInput, rep.SessionSpend.CacheRead,
-			rep.SessionSpend.CacheWrite, rep.SessionSpend.Thinking, costStr)
+		num := func(n int64) string { return fmt.Sprintf("%d", n) }
+		fmt.Fprintf(&b, "%d requests | new %d | cache read %s | cache write %s | thinking %d | cost %s\n",
+			rep.SessionSpend.Requests, rep.SessionSpend.NewInput,
+			CacheFigure(rep.SessionSpend.CacheRead, rep.SessionSpend.CacheReadReported, num),
+			CacheFigure(rep.SessionSpend.CacheWrite, rep.SessionSpend.CacheWriteReported, num),
+			rep.SessionSpend.Thinking, costStr)
 	}
 
 	if len(rep.Helpers) > 0 {
