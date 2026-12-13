@@ -50,6 +50,9 @@ type Tool struct {
 	Safety  string `json:"safety"`
 	// Online: the tool goes off the machine (its card has the network effect).
 	Online bool `json:"online"`
+	// Cost is quick, slow or heavy (the card's `cost`, absent = quick). A heavy
+	// tool is offered only when the words ask for that job (see explicit).
+	Cost   string `json:"cost,omitempty"`
 	Inputs []struct {
 		Name     string `json:"name"`
 		Required bool   `json:"required"`
@@ -61,6 +64,8 @@ type Hit struct {
 	Kind, Name, Summary string
 	// Read is the shell command that explains it and changes nothing.
 	Read string
+	// Phrases are the requests the card names for itself ("audit this folder").
+	Phrases []string
 	// Tool is set for a tool, nil for everything else.
 	Tool *Tool
 }
@@ -102,6 +107,11 @@ func open(list string) (*engine, error) {
 		}
 		_, name, _ := strings.Cut(f[0], ":")
 		h := Hit{Kind: f[1], Name: name, Summary: short(f[3]), Read: f[5]}
+		for _, p := range strings.Split(f[4], "|") {
+			if p = normalize(p); p != "" {
+				h.Phrases = append(h.Phrases, p)
+			}
+		}
 		switch h.Kind {
 		case "tool":
 			h.Tool = tools[name]
@@ -248,6 +258,9 @@ func HintExcept(message string, server, shell bool, seen map[string]bool) (strin
 	var hits []Hit
 	var used []string
 	for _, h := range found {
+		if h.Tool != nil && h.Tool.Cost == "heavy" && !explicit(h, message) {
+			continue // P59: "what is in your work folder?" must never start an audit
+		}
 		if k := h.Kind + ":" + h.Name; !seen[k] {
 			hits = append(hits, h)
 			used = append(used, k)
@@ -332,4 +345,59 @@ func inputs(t *Tool) string {
 		return "none"
 	}
 	return strings.Join(names, ", ")
+}
+
+// normalize lowercases and keeps single spaces between letters and digits.
+func normalize(s string) string {
+	return strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-'
+	}), " ")
+}
+
+// explicit is true when the message holds the tool's name or one of the
+// phrases its card names for itself, word for word. The fuzzy search finds
+// candidates; for a heavy tool only the person's own words may choose it.
+func explicit(h Hit, message string) bool {
+	m := " " + normalize(message) + " "
+	if strings.Contains(m, " "+normalize(h.Name)+" ") {
+		return true
+	}
+	for _, p := range h.Phrases {
+		if strings.Contains(m, " "+p+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// readWords start a question about what a folder or file holds. English and
+// Romanian; the matcher knows no other language yet.
+var readPhrases = []string{
+	"what is in", "what s in", "whats in", "what are in", "what do you have in", "what is inside", "what s inside",
+	"list the files", "list files", "list the folder", "list folder", "ls", "show files", "show me the files", "show the files", "show folder", "files in", "contents of", "content of",
+	"what files", "which files", "see the files", "look in", "look at the folder",
+	"ce este in", "ce e in", "ce am in", "ce ai in", "ce fisiere", "ce contine", "listeaza", "arata fisierele", "arata-mi fisierele",
+	"afiseaza fisierele", "continutul", "fisierele din", "lista de fisiere",
+}
+
+// IsReadQuestion is true for "what is in your work folder?", "list the files",
+// "ce e in dosar?": a question one built-in call answers in a second.
+func IsReadQuestion(message string) bool {
+	m := " " + strings.NewReplacer("ă", "a", "â", "a", "î", "i", "ș", "s", "ş", "s", "ț", "t", "ţ", "t").Replace(normalize(message)) + " "
+	for _, p := range readPhrases {
+		if strings.Contains(m, " "+p+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// ReadHint tells the model to use the cheap built-in tools first for a read
+// question, "" for any other message.
+func ReadHint(message string) string {
+	if !IsReadQuestion(message) {
+		return ""
+	}
+	return "[Gorilla: a question about what a folder or file holds: use the built-in ls, view and find tools first. " +
+		"They answer in a second. Do not start a slow or heavy tool for it.]\n"
 }

@@ -105,6 +105,8 @@ type messagesCmp struct {
 	coldStartWarned bool
 	// meter is the live token counter in the status bar (livemeter.go).
 	meter       liveMeter
+	// tool times the tool call that is running (toolline.go).
+	tool toolWatch
 	attachments viewport.Model
 	// GORILLA OVERRIDE: throttle streaming re-renders (see below).
 	lastStreamRender time.Time
@@ -986,7 +988,11 @@ func (m *messagesCmp) meterRow() string {
 		waited = time.Since(m.meter.start)
 	}
 	last, _ := agent.LastSpeed(m.session.ID)
+	toolLine := m.tool.Observe(time.Now(), m.messages)
 	line := meterLine(running, live, m.meter.firstAt.IsZero(), snap, waited, last)
+	if running && toolLine != "" {
+		line = toolLine // a running tool is what the person waits for, not the model's last figures
+	}
 	if line == "" {
 		return ""
 	}

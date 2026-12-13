@@ -236,3 +236,41 @@ func TestAHintIsNotRepeated(t *testing.T) {
 		t.Errorf("repeated:\n%s", again)
 	}
 }
+
+// P59, owner 2026-12-13 09:20: "OK, what's in your work folder?" offered
+// gorilla-audit, which ran 672 s. A heavy tool needs the person's own words.
+func TestAReadQuestionDoesNotOfferAHeavyTool(t *testing.T) {
+	for _, message := range []string{
+		"OK, what's in your work folder?",
+		"what is in this folder",
+		"ce e in dosarul de lucru?",
+	} {
+		if h := hint(t, message, true, true); strings.Contains(h, "gorilla-audit") {
+			t.Errorf("%q offered the heavy audit:\n%s", message, h)
+		}
+		if ReadHint(message) == "" || !strings.Contains(ReadHint(message), "ls") {
+			t.Errorf("%q was not offered the built-in ls", message)
+		}
+	}
+}
+
+func TestAHeavyToolIsOfferedWhenTheWordsAskForIt(t *testing.T) {
+	for _, message := range []string{"audit this folder", "run gorilla-audit on my project", "what did I forget to finish"} {
+		if h := hint(t, message, true, true); !strings.Contains(h, "gorilla-audit") {
+			t.Errorf("%q was not offered the audit:\n%s", message, h)
+		}
+	}
+}
+
+func TestOnlyReadQuestionsGetTheLsHint(t *testing.T) {
+	for _, m := range []string{"list the files here", "show files in src", "what is in /tmp", "listeaza fisierele din dosar", "ce conține dosarul"} {
+		if !IsReadQuestion(m) {
+			t.Errorf("%q is a read question", m)
+		}
+	}
+	for _, m := range []string{"fix the bug in main.go", "push this branch to github", "audit this folder"} {
+		if IsReadQuestion(m) {
+			t.Errorf("%q is not a read question", m)
+		}
+	}
+}

@@ -27,6 +27,8 @@ func fieldkitHint(sessionID, request string) string {
 	if !hasSearchIntent(request) {
 		return ""
 	}
+	// P59: a read question gets the cheap built-in tools first, always.
+	read := fieldkit.ReadHint(request)
 	_, server := cfg.MCPServers["fieldkit"]
 	_, err := exec.LookPath("fieldkit")
 	seen := hintsSeen(sessionID)
@@ -42,7 +44,7 @@ func fieldkitHint(sessionID, request string) string {
 	if strings.Contains(hint, "fieldkit_describe") {
 		tools.MarkDiscovered(sessionID, "fieldkit_describe", "fieldkit_run")
 	}
-	return hint
+	return read + hint
 }
 
 // fillerWords are the words of an approval or a "keep going" (English and
