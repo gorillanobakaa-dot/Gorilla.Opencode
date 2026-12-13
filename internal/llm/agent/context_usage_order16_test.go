@@ -153,8 +153,8 @@ func TestOrder16_Part3_AfterSummaryRepeatedReadMcpAndRedaction(t *testing.T) {
 		t.Errorf("3.5: expected unused MCP advice for fieldkit, got %+v", rep.Advice)
 	}
 	plain := FormatContextUsagePlain(rep, 120)
-	if !strings.Contains(plain, "cost quota") {
-		t.Errorf("3.5: subscription session should say 'cost quota', got:\n%s", plain)
+	if !strings.Contains(plain, "covered by your plan") {
+		t.Errorf("3.5: subscription session should say it is covered by the plan, got:\n%s", plain)
 	}
 	if !strings.Contains(plain, "Summarized 7 minutes ago, from 45000 to 4200 tokens") {
 		t.Errorf("3.2: missing summary timing line:\n%s", plain)

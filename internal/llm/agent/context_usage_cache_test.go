@@ -17,17 +17,17 @@ func TestUnreportedCacheIsNeverZero(t *testing.T) {
 		}), 100)
 	}
 	silent := provider.TokenUsage{InputTokens: 100, OutputTokens: 10}
-	if got := line(models.ProviderLocal, silent); !strings.Contains(got, "cache read not reported | cache write not reported") {
+	if got := line(models.ProviderLocal, silent); !strings.Contains(got, "re-used from its cache: not reported by this server (so this is not zero). Thinking") {
 		t.Errorf("unreported cache shown as a number:\n%s", got)
 	}
 	// An OpenAI-style server that reports cached_tokens=0: a real zero read,
 	// still no word about writes.
 	zero := silent
 	zero.CacheReported = true
-	if got := line(models.ProviderLocal, zero); !strings.Contains(got, "cache read 0 | cache write not reported") {
+	if got := line(models.ProviderLocal, zero); !strings.Contains(got, "re-used from its cache: 0 tokens. Thinking") {
 		t.Errorf("reported zero read lost, or write invented:\n%s", got)
 	}
-	if got := line(models.ProviderAnthropic, zero); !strings.Contains(got, "cache read 0 | cache write 0") {
+	if got := line(models.ProviderAnthropic, zero); !strings.Contains(got, "re-used from its cache: 0 tokens. Saved in the cache for next time: 0 tokens.") {
 		t.Errorf("Anthropic reports both:\n%s", got)
 	}
 }

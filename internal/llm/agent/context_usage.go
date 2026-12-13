@@ -75,6 +75,9 @@ type SessionSpendSummary struct {
 	// A count of 0 is a real zero only when the server reports the figure.
 	CacheReadReported  bool
 	CacheWriteReported bool
+
+	OnMachine     bool // the model runs on this computer
+	ResentPercent int  // share of this session's input that was sent again
 }
 
 // NotReported is printed instead of 0 for a figure the server never sends.
@@ -580,6 +583,9 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 		// Only Anthropic bills and reports cache writes; an OpenAI-compatible
 		// "cached_tokens" field says nothing about writes.
 		CacheWriteReported: in.LastUsage.CacheReported && in.Model.Provider == models.ProviderAnthropic,
+
+		OnMachine:     models.IsOnMachine(in.Model.ID),
+		ResentPercent: int(100*in.Session.ResentShare() + 0.5),
 	}
 
 	// 7. Advice (1-2 lines with real numbers; advice only, never auto-switches).
@@ -785,7 +791,7 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		fmt.Fprintf(&b, "Last summary: not yet\n")
 	}
 
-	b.WriteString("\nCategories:\n")
+	b.WriteString("\nCategories (" + TokenHint + "):\n")
 	for _, c := range rep.Categories {
 		prefix := "~"
 		if c.ID == "not_explained" {
@@ -795,6 +801,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 			fmt.Fprintf(&b, "  %-34s %s%7d  (%5.1f%%)\n", c.Name, prefix, c.Tokens, c.Percent)
 		} else {
 			fmt.Fprintf(&b, "  %-34s %s%7d\n", c.Name, prefix, c.Tokens)
+		}
+		if help := CategoryHelp(c.ID); help != "" {
+			fmt.Fprintf(&b, "      %s\n", help)
 		}
 	}
 
@@ -819,20 +828,9 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 		}
 	}
 
-	b.WriteString("\nThis session: ")
-	if !rep.SessionSpend.UsageReported {
-		b.WriteString("no provider usage reported yet\n")
-	} else {
-		costStr := fmt.Sprintf("$%.4f", rep.SessionSpend.CostUSD)
-		if rep.SessionSpend.IsSubscription {
-			costStr = "quota"
-		}
-		num := func(n int64) string { return fmt.Sprintf("%d", n) }
-		fmt.Fprintf(&b, "%d requests | new %d | cache read %s | cache write %s | thinking %d | cost %s\n",
-			rep.SessionSpend.Requests, rep.SessionSpend.NewInput,
-			CacheFigure(rep.SessionSpend.CacheRead, rep.SessionSpend.CacheReadReported, num),
-			CacheFigure(rep.SessionSpend.CacheWrite, rep.SessionSpend.CacheWriteReported, num),
-			rep.SessionSpend.Thinking, costStr)
+	b.WriteString("\n")
+	for _, line := range SessionLines(rep.SessionSpend) {
+		b.WriteString(line + "\n")
 	}
 
 	if len(rep.Helpers) > 0 {
@@ -877,6 +875,69 @@ func shortPreview(s string, maxLen int) string {
 	}
 	return s
 }
+
+// SessionLines says in plain words what this session sent and what it cost.
+// Token figures are those of the newest request: that is what the server
+// reports, so it is what the words say.
+func SessionLines(s SessionSpendSummary) []string {
+	if !s.UsageReported {
+		return []string{"This session: no provider usage reported yet."}
+	}
+	reused := CacheFigure(s.CacheRead, s.CacheReadReported, commas) + " tokens"
+	if s.CacheRead == 0 && !s.CacheReadReported {
+		reused = "not reported by this server (so this is not zero)"
+	}
+	saved := ""
+	if s.CacheWrite > 0 || s.CacheWriteReported {
+		saved = " Saved in the cache for next time: " + commas(s.CacheWrite) + " tokens."
+	}
+	thinking := NotReported
+	if s.Thinking > 0 {
+		thinking = commas(s.Thinking)
+	}
+	cost := fmt.Sprintf("$%.4f so far.", s.CostUSD)
+	switch {
+	case s.OnMachine:
+		cost = "free, the model runs on this computer."
+	case s.IsSubscription:
+		cost = "covered by your plan (no per-token charge)."
+	}
+	lines := []string{
+		fmt.Sprintf("This session: %d requests. Cost: %s", s.Requests, cost),
+		fmt.Sprintf("Last request: new text sent: %s tokens. Earlier text the server re-used from its cache: %s.%s Thinking tokens: %s.",
+			commas(s.NewInput), reused, saved, thinking),
+	}
+	if s.ResentPercent > 0 {
+		lines = append(lines, fmt.Sprintf("%d%% of what was sent was the earlier conversation sent again; /compact or /clear cuts that.", s.ResentPercent))
+	}
+	return lines
+}
+
+// TokenHint explains the unit once, next to the figures.
+const TokenHint = "1 token is about 4 characters."
+
+// categoryHelp is one plain sentence per category (audit R4). Every category id
+// that BuildContextUsage adds has one: TestEveryCategoryHasHelp checks it.
+var categoryHelp = map[string]string{
+	"system_prompt":    "The standing rules sent with every request; you pay for them every time.",
+	"rules_memory":     "Your project's rules and memory files, sent with every request.",
+	"env_tool_table":   "Facts about this computer and the list of tools.",
+	"builtin_tools":    "What each built-in tool is called and how to call it.",
+	"mcp_tools":        "Tools from connected servers (for example Fieldkit).",
+	"mcp_instructions": "Instructions the connected servers ask the model to follow.",
+	"summary":          "A short summary that replaced the older part of the conversation.",
+	"program_hooks":    "Text added by Gorilla or your hooks, for example a steering note.",
+	"user":             "What you have typed so far; the biggest ones are first.",
+	"assistant":        "What the model has answered so far; the biggest ones are first.",
+	"tool_calls":       "What the model asked tools to do so far; the biggest ones are first.",
+	"tool_results":     "What the tools returned so far; the biggest ones are first.",
+	"not_explained":    "The server counted more than the parts above add up to.",
+	"output_reserve":   "Room held back so the model can reply.",
+	"free_space":       "What is left before the conversation must be summarised.",
+}
+
+// CategoryHelp is the sentence for one category id, empty for an unknown id.
+func CategoryHelp(id string) string { return categoryHelp[id] }
 
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
 func ToolsCostLine(rep ContextUsageReport) string {
