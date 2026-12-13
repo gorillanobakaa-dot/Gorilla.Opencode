@@ -12,15 +12,15 @@ import (
 	"github.com/opencode-ai/opencode/internal/message"
 )
 
-type smallWindow struct {
+type chunkModel struct {
 	fakeSummaryStream
 	window   int64
 	requests [][]message.Message
 }
 
-func (s *smallWindow) Model() models.Model { return models.Model{ContextWindow: s.window} }
+func (s *chunkModel) Model() models.Model { return models.Model{ContextWindow: s.window} }
 
-func (s *smallWindow) StreamResponse(_ context.Context, msgs []message.Message, _ []tools.BaseTool) <-chan provider.ProviderEvent {
+func (s *chunkModel) StreamResponse(_ context.Context, msgs []message.Message, _ []tools.BaseTool) <-chan provider.ProviderEvent {
 	s.requests = append(s.requests, msgs)
 	ch := make(chan provider.ProviderEvent, 2)
 	ch <- provider.ProviderEvent{Type: provider.EventContentDelta, Content: fmt.Sprintf("part %d", len(s.requests))}
@@ -29,7 +29,7 @@ func (s *smallWindow) StreamResponse(_ context.Context, msgs []message.Message, 
 	return ch
 }
 
-func (s *smallWindow) SendMessages(context.Context, []message.Message, []tools.BaseTool) (*provider.ProviderResponse, error) {
+func (s *chunkModel) SendMessages(context.Context, []message.Message, []tools.BaseTool) (*provider.ProviderResponse, error) {
 	return &provider.ProviderResponse{}, nil
 }
 
@@ -47,7 +47,7 @@ func TestSummarizeHistoryLargerThanWindow(t *testing.T) {
 	// One result bigger than the whole window.
 	history = append(history, userText(strings.Repeat("y", 100_000)))
 
-	p := &smallWindow{window: 8000}
+	p := &chunkModel{window: 8000}
 	resp, err := summarizeHistory(context.Background(), p, history, "Summarize.")
 	if err != nil {
 		t.Fatal(err)
