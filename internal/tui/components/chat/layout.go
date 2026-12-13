@@ -295,7 +295,7 @@ func toolStepSpec(name string) stepSpec {
 		return stepSpec{"Ran", "command", "commands"}
 	case tools.ViewToolName:
 		return stepSpec{"Read", "file", "files"}
-	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName, tools.FilesToolName:
+	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName:
 		return stepSpec{"Edited", "file", "files"}
 	case tools.FindToolName, tools.WebSearchToolName, tools.FetchToolName, "sourcegraph", "glob", "grep", "ls":
 		return stepSpec{"Searched", "query", "queries"}
@@ -308,6 +308,38 @@ func toolStepSpec(name string) stepSpec {
 	default:
 		return stepSpec{"Ran", "tool", "tools"}
 	}
+}
+
+// stepSpecFor is toolStepSpec, except that the files tool is named after what
+// it was asked to do: listing a folder is not an edit (plan G4.7).
+func stepSpecFor(tc message.ToolCall) stepSpec {
+	if tc.Name != tools.FilesToolName {
+		return toolStepSpec(tc.Name)
+	}
+	var p struct{ Action, Pattern string }
+	_ = json.Unmarshal([]byte(tc.Input), &p)
+	switch strings.ToLower(strings.TrimSpace(p.Action)) {
+	case "list":
+		if p.Pattern != "" {
+			return stepSpec{"Searched", "folder", "folders"}
+		}
+		return stepSpec{"Listed", "folder", "folders"}
+	case "info", "howto":
+		return stepSpec{"Read", "file", "files"}
+	case "copy", "mirror":
+		return stepSpec{"Copied", "item", "items"}
+	case "move", "move_files":
+		return stepSpec{"Moved", "item", "items"}
+	case "rename":
+		return stepSpec{"Renamed", "item", "items"}
+	case "delete", "purge":
+		return stepSpec{"Deleted", "item", "items"}
+	case "archive":
+		return stepSpec{"Archived", "item", "items"}
+	case "attributes":
+		return stepSpec{"Changed", "item", "items"}
+	}
+	return stepSpec{"Ran", "tool", "tools"}
 }
 
 func toolStepDetail(tc message.ToolCall) string {
@@ -336,6 +368,19 @@ func toolStepDetail(tc message.ToolCall) string {
 			if pat := str("pattern", "query", "path"); pat != "" {
 				return pat
 			}
+		case tools.FilesToolName:
+			// The path as given, never the raw request.
+			path, pattern, dest := str("path"), str("pattern"), str("dest")
+			if pattern != "" {
+				path = strings.TrimSpace(pattern + " in " + path)
+			}
+			if dest != "" {
+				path += " to " + dest
+			}
+			if path == "" {
+				path = str("action")
+			}
+			return path
 		case tools.WebSearchToolName:
 			if q := str("query"); q != "" {
 				return q
@@ -429,7 +474,7 @@ func renderToolSteps(calls []message.ToolCall, allMessages []message.Message, wi
 		entries = append(entries, stepEntry{
 			call: tc,
 			resp: findToolResponse(tc.ID, allMessages),
-			spec: toolStepSpec(tc.Name),
+			spec: stepSpecFor(tc),
 			det:  toolStepDetail(tc),
 		})
 	}
@@ -997,7 +1042,7 @@ func RenderExpandedStep(msgs []message.Message, nFromEnd int, width int) (string
 			})
 		}
 		for _, tc := range msg.ToolCalls() {
-			spec := toolStepSpec(tc.Name)
+			spec := stepSpecFor(tc)
 			det := toolStepDetail(tc)
 			resp := findToolResponse(tc.ID, msgs)
 			body := "(waiting for response)"
@@ -1064,7 +1109,7 @@ func RenderAllStepDetails(msgs []message.Message, width int) (string, bool) {
 			})
 		}
 		for _, tc := range msg.ToolCalls() {
-			spec := toolStepSpec(tc.Name)
+			spec := stepSpecFor(tc)
 			det := toolStepDetail(tc)
 			resp := findToolResponse(tc.ID, msgs)
 			body := "(waiting for response)"
