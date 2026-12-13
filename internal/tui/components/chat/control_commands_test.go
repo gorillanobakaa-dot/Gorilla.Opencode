@@ -13,7 +13,7 @@ func TestCommandsThatFixARunawayStayReachableWhileBusy(t *testing.T) {
 		"help", "commands",
 	}
 	for _, c := range mustWork {
-		if !controlCommands[c] {
+		if !isLiveCommand(c, "") {
 			t.Errorf("/%s must work while the agent is busy: it is one of the ways out of a runaway", c)
 		}
 	}
@@ -24,7 +24,7 @@ func TestCommandsThatFixARunawayStayReachableWhileBusy(t *testing.T) {
 // must NOT be on the allowlist however convenient it would be.
 func TestTerminalHandoverCommandsAreNotOnTheAllowlist(t *testing.T) {
 	for _, c := range []string{"providers", "provider", "switch", "connection", "conn", "link"} {
-		if controlCommands[c] {
+		if isLiveCommand(c, "") {
 			t.Errorf("/%s releases the terminal with tea.Exec; allowing it mid-stream corrupts the display", c)
 		}
 	}
@@ -32,7 +32,7 @@ func TestTerminalHandoverCommandsAreNotOnTheAllowlist(t *testing.T) {
 	// request already in flight. Opening the dialog looks harmless; the
 	// consequence is not.
 	for _, c := range []string{"model", "models"} {
-		if controlCommands[c] {
+		if isLiveCommand(c, "") {
 			t.Errorf("/%s mutates agent state mid-request; esc first, then switch", c)
 		}
 	}

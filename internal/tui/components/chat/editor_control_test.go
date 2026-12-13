@@ -6,7 +6,7 @@ import "testing"
 // with "Agent is working, please wait..." — the exact moment it exists for.
 func TestControlCommandsIncludeTheKillSwitch(t *testing.T) {
 	for _, name := range []string{"tasks", "task", "agents", "kill"} {
-		if !controlCommands[name] {
+		if !isLiveCommand(name, "") {
 			t.Errorf("/%s must work while the agent is busy; it is how a user stops helpers", name)
 		}
 	}
@@ -15,15 +15,15 @@ func TestControlCommandsIncludeTheKillSwitch(t *testing.T) {
 // Anything that SENDS to the model must still be gated, or a second request
 // interleaves with one already in flight.
 func TestSendingCommandsAreStillGated(t *testing.T) {
-	for _, name := range []string{"init", "compact", "model", "models", "connect", "export"} {
-		if controlCommands[name] {
+	for _, name := range []string{"init", "model", "models", "connect", "export"} {
+		if isLiveCommand(name, "") {
 			t.Errorf("/%s reaches the model or mutates session state; it must stay behind the busy guard", name)
 		}
 	}
 }
 
 // GORILLA OVERRIDE (2026-11-21): /yolo, /plan, /compact, and /clear are live
-// commands. They stay OUT of controlCommands (the test above) because each has
+// commands. They are live with limits because each has
 // explicit mid-turn handling in the TUI (/clear cancels, /compact queues until
 // turn end, /yolo and /plan toggle mode without sending to the model).
 func TestLiveCommands(t *testing.T) {

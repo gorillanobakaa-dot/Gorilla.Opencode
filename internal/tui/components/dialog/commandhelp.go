@@ -369,7 +369,7 @@ func (m *commandHelpCmp) detailBlock(w int) []string {
 			out = append(out, "also: /"+strings.Join(c.Aliases, "  /"))
 			allowed--
 		}
-		detailText = c.Detail
+		detailText = "While the agent works: " + c.BusyText() + "\n\n" + c.Detail
 	} else if it := m.rows[m.selectedIdx].item; it != nil {
 		if it.Setting != "" && allowed > 1 {
 			out = append(out, "setting: "+it.Setting)

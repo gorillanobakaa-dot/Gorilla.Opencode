@@ -1729,7 +1729,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case chat.SlashCommandMsg:
 		// GORILLA OVERRIDE: dispatch editor slash commands.
-		switch msg.Name {
+		// The command table turns any alias into the command's name, so a case
+		// lists names only.
+		switch commands.Canonical(msg.Name) {
 		// GORILLA OVERRIDE: /research asks HOW to run before spending anything.
 		// The mode multiplies the bill (supervised is double), and the model
 		// picking it from a schema the user never sees is the wrong place for
@@ -1772,7 +1774,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// could not be found from inside the program. Each now opens its own
 		// page; /hooks is built at the moment it opens, from the hooks loaded
 		// now. See infopage_route.go.
-		case "editor", "acp", "helpers", "roles", "hooks":
+		case "editor", "helpers", "hooks":
 			return a, a.openInfoPage(msg.Name)
 		case "sitrep":
 			return a, a.sitrepCommand()
@@ -1787,12 +1789,12 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, fieldkitCommand(msg.Args)
 		case "message":
 			return a, a.messageCommand(msg.Args)
-		case "arsenal", "tools":
+		case "arsenal":
 			a.arsenalPage = dialog.NewArsenalCmp().OpenOnBuiltIn()
 			a.arsenalPage.SetSize(a.width, a.height)
 			a.showArsenal = true
 			return a, nil
-		case "osint", "dossier":
+		case "osint":
 			q := strings.TrimSpace(msg.Args)
 			// GORILLA OVERRIDE (2026-08-18): --recover is a FLAG, not a question.
 			//
@@ -1842,7 +1844,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// code and say so. A command that printed findings and stopped would be
 		// the "looks complete, is half" failure the tool's own description
 		// warns about.
-		case "review", "audit", "codereview":
+		case "review":
 			// GORILLA FIX (2026-08-18): parse the arguments. The first version
 			// used the whole string as a path, so `/review --deep` asked for a
 			// review of a folder called "--deep" — the same flag-read-as-content
@@ -1874,7 +1876,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// deciding whether the result is right is not. A command that printed
 		// "applied" and stopped would be the looks-complete-is-half failure the
 		// tool's own description warns about.
-		case "port", "patch", "backport", "forwardport":
+		case "port":
 			if wantsCommandHelp(msg.Args) {
 				return a, a.explainCommand("port")
 			}
@@ -1887,7 +1889,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, util.CmdHandler(chat.SendMsg{Text: portPrompt(req)})
 
-		case "sessions", "history":
+		case "sessions":
 			if cmd := a.openSessionsManager(); cmd != nil {
 				return a, cmd
 			}
@@ -1896,13 +1898,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// picking up stalled work always starts with "which one" — and once you
 		// are there, reopening, exporting and erasing are the same three things
 		// you might want. The hint line tells you which key hands it over.
-		case "resume", "continue", "handoff":
+		case "resume":
 			if cmd := a.openSessionsManager(); cmd != nil {
 				return a, cmd
 			}
 			a.sessionsMgr.SetNotice("ctrl+r hands the highlighted work to this model in a fresh conversation.")
 			return a, nil
-		case "model", "models":
+		case "model":
 			// The doctor first (offline, instant): the list about to be shown
 			// must not offer the agent's own model as retired, or rows that read
 			// the same, without saying so.
@@ -1919,7 +1921,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// below). This dialog remains the detailed manager — add a local server,
 		// toggle a connection off, remove one for good — which is a different job
 		// from "the provider I picked does not work, show me the others".
-		case "connect", "connections":
+		case "connect":
 			a.connectDialog.Init()
 			a.showConnectDialog = true
 			return a, nil
@@ -1928,7 +1930,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// (there is no sandbox) — it loads that root's context files, scopes
 		// permissions to it, tells the model it exists, and watches it for
 		// diagnostics.
-		case "add-dir", "adddir", "dirs", "roots":
+		case "add-dir":
 			// F22: "/add-dir trust <path>", "/add-dir untrust <path>" and
 			// "/add-dir trusted" (the visible list).
 			if sub, rest, _ := strings.Cut(msg.Args, " "); strings.EqualFold(sub, "trust") ||
@@ -1987,19 +1989,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, util.ReportInfo(info)
 		// GORILLA OVERRIDE: /prompts — see exactly what the AI is told, edit it
 		// in $EDITOR, or switch individual sections of the coder prompt off.
-		case "prompts", "prompt":
+		case "prompts":
 			a.promptsDialog.Init()
 			a.showPromptsDialog = true
 			return a, nil
 		// GORILLA OVERRIDE: /reset — undo config changes by scope. Never touches
 		// credentials (that is /connect) or sessions (that is /clear).
-		case "reset", "defaults":
+		case "reset":
 			a.resetDialog.Init()
 			a.showResetDialog = true
 			return a, nil
 		// GORILLA OVERRIDE: /settings — every option, its plain-language
 		// description, what it accepts, and its default, all on screen.
-		case "settings", "config", "prefs":
+		case "settings":
 			a.settingsDialog.Init()
 			a.showSettingsDialog = true
 			return a, nil
@@ -2008,19 +2010,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE (2026-09-01): /copy is the clipboard counterpart
 		// of /export. On Windows the terminal cannot select-all for us, so
 		// the program has to. See copyTranscript in export.go.
-		case "copy", "clip", "selectall":
+		case "copy":
 			return a, a.copyTranscript()
 		// GORILLA OVERRIDE: /plain switches to the copyable interface. It cannot
 		// take effect now — the renderer is already running and owns the screen —
 		// so it records the preference and says plainly that it applies next
 		// launch, rather than appearing to do nothing. The preference is what makes
 		// the mode reachable from the desktop icon, which passes no flags.
-		case "plain", "copyable":
+		case "plain":
 			if err := config.SetInterfaceMode(config.InterfacePlain); err != nil {
 				return a, util.ReportError(err)
 			}
 			return a, util.ReportInfo("Plain mode is set — quit and start again to use it. Everything will be ordinary terminal text you can select and copy. Use /settings to switch back.")
-		case "clear", "new":
+		case "clear":
 			// GORILLA OVERRIDE: /clear starts a fresh session, dropping
 			// the accumulated context. Routed through the chat page's
 			// full new-session flow so the editor/sidebar reset cleanly.
@@ -2047,7 +2049,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				clearCmds = append(clearCmds, util.WipeScreen(config.KeepHistoryOnClearEnabled()))
 			}
 			return a, tea.Batch(clearCmds...)
-		case "context", "loadout", "tokens":
+		case "context":
 			if a.app != nil && a.app.CoderAgent != nil {
 				u := a.app.CoderAgent.LastUsage()
 				reported := u.CacheReported || u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
@@ -2093,7 +2095,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE (2026-10-11): /mode — the standing permission mode,
 		// persisted, for every conversation. /yolo stays as the one-conversation
 		// switch it always was. See config/permissionmode.go.
-		case "mode", "permissions":
+		case "mode":
 			want := strings.TrimSpace(msg.Args)
 			if want == "" {
 				cur := config.PermissionMode()
@@ -2125,7 +2127,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			config.SetWorkMode(*wm)
 			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.\n%s", wm.Name, wm.Layman, config.WorkLimitsLine()))
-		case "yolo", "auto", "autopilot", "goal":
+		case "yolo":
 			// GORILLA OVERRIDE (2026-11-21): /yolo works mid-turn.
 			//
 			// It used to be refused while the agent ran (the editor never
@@ -2180,7 +2182,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// CLAUDE.md records for /usage: a palette RegisterCommand is not a
 		// typed command. /compact matters most on small-context models, where
 		// the window fills fast and the alternative is losing the thread.
-		case "compact", "summarize", "summarise":
+		case "compact":
 			if a.selectedSession.ID == "" {
 				return a, util.ReportWarn("Nothing to compact yet — this starts once a conversation exists.")
 			}
@@ -2198,7 +2200,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.showInitDialog = true
 			a.offerGate.armed = false // asked for: its keys are answers
 			return a, nil
-		case "task", "tasks", "agents", "kill":
+		case "tasks":
 			// GORILLA OVERRIDE: /tasks — live monitor + session spawn audit of
 			// helper agents; kill one, or the Nuclear Option (kill 'em all).
 			a.tasksDialog.SetSessionID(a.selectedSession.ID)
@@ -2221,12 +2223,12 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE: /help and /commands open the plain-language command
 		// reference. The program grew past the point where anyone could hold its
 		// command list in their head, including the person who asked for them.
-		case "help", "commands", "?":
+		case "help":
 			a.commandHelp.Init()
 			a.commandHelp.SetSize(a.width, a.height)
 			a.showCommandHelp = true
 			return a, nil
-		case "expand", "step", "show-step":
+		case "expand":
 			n := 1
 			if arg := strings.TrimSpace(msg.Args); arg != "" {
 				var parsed int
@@ -2246,7 +2248,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return a, util.ReportInfo("No finished tool calls or thinking steps to expand yet.")
 			}
 			return a, tea.Println("\n" + out)
-		case "fullview", "verbose":
+		case "fullview":
 			want := !config.FullViewEnabled()
 			arg := strings.ToLower(strings.TrimSpace(msg.Args))
 			if arg == "on" || arg == "true" || arg == "1" || arg == "full" {
@@ -2263,7 +2265,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return a, util.ReportInfo("Full view ON: future tool calls and thinking will print in full.")
 			}
 			return a, util.ReportInfo("Full view OFF: clean one-line step summaries active (/expand shows any step in full).")
-		case "providers", "provider", "switch":
+		case "providers":
 			// GORILLA OVERRIDE: the escape hatch, as a COMMAND rather than a key.
 			//
 			// A key binding was tried first and abandoned: ctrl+p is Print in most
@@ -2288,7 +2290,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return a.adoptPortalModel()
 			})
-		case "purge", "purgemodels", "purge-models":
+		case "purge":
 			// GORILLA OVERRIDE (2026-08-20): clears the FETCHED catalogues only.
 			// Compiled-in providers, bookmarks and the hidden list all survive -
 			// see internal/llm/models/purge.go for why each is spared.
@@ -2332,7 +2334,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, util.ReportInfo(msgText)
 
-		case "update", "updatemodels", "update-models", "refresh":
+		case "update":
 			// Refresh is a network round trip per provider, so it must not run
 			// while a turn is in flight competing for the same link.
 			if a.app.CoderAgent != nil && a.app.CoderAgent.IsBusy() {
@@ -2340,7 +2342,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, a.refreshModelCatalogues()
 
-		case "connection", "conn", "link":
+		case "connection":
 			// GORILLA OVERRIDE (2026-08-20): /connection — the profile picker.
 			// Dispatch happens through this switch, not the palette: a palette
 			// registration alone leaves a typed `/connection` reported as an
