@@ -81,6 +81,7 @@ var deferredByDefault = map[string]bool{
 	PeersToolName:       true,
 	SendMessageToolName: true,
 	UsageToolName:       true,
+	ArsenalToolName:     true,
 	WindowsToolName:     true,
 	"research":          true,
 	// GORILLA (2026-12-12, P54): the cost of the tool list is CONSTANT. Only
