@@ -168,7 +168,7 @@ Without --fix nothing is changed. Exit status 3 when a problem is left.`,
 			fmt.Println(line)
 		}
 		for _, f := range findings {
-			if !f.Fixed {
+			if !f.Fixed && !f.Pending {
 				left++
 			}
 		}
