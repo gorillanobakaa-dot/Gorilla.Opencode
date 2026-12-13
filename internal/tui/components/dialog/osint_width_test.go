@@ -20,7 +20,10 @@ func TestOsintPageIsWrappedToTheRealWidthAt80x24(t *testing.T) {
 func TestOsintPageViewAt80x24CutsNothing(t *testing.T) {
 	p := NewOsintPageCmp()
 	p.SetSize(80, 24)
-	if strings.Contains(p.View(), "…") {
-		t.Error("the 80x24 view still cuts a line with an ellipsis")
+	for _, line := range strings.Split(p.View(), "\n") {
+		// The "... N more line(s)" footer is the page's own; a cut line ends in "...".
+		if strings.Contains(line, "...") && !strings.Contains(line, "more line(s)") {
+			t.Errorf("the 80x24 view cuts a line: %q", line)
+		}
 	}
 }
