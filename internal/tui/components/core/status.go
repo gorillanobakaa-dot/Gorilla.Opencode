@@ -217,7 +217,6 @@ func getHelpWidget() string {
 	return styles.Padded().
 		Background(t.TextMuted()).
 		Foreground(t.BackgroundDarker()).
-		Bold(true).
 		Render(helpText)
 }
 
@@ -347,7 +346,7 @@ func (m statusCmp) chrome() statusChrome {
 		speed := ""
 		if s, ok := agent.LastSpeed(m.session.ID); ok {
 			speed = styles.Padded().Background(styles.SpeedBg).
-				Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render(s.Summary())
+				Foreground(lipgloss.Color("#FFFFFF")).Render(s.Summary())
 		}
 		tokenInfoWidth = lipgloss.Width(tokens) + 2 + lipgloss.Width(speed)
 		c.tokens = tokensStyle.Render(tokens) + speed
@@ -362,7 +361,6 @@ func (m statusCmp) chrome() statusChrome {
 	c.diagnostics = styles.Padded().
 		Background(styles.SpeedBg).
 		Foreground(lipgloss.Color("#FFFFFF")).
-		Bold(true).
 		Render(m.projectDiagnostics())
 
 	// GORILLA OVERRIDE: live helper-agent count, session spawn telemetry, and
@@ -375,7 +373,6 @@ func (m statusCmp) chrome() statusChrome {
 		c.helpers = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("SOLO (0 helpers)")
 		helpersWidth = lipgloss.Width(c.helpers)
 	} else if n := agent.ActiveSubAgentCount(); n > 0 {
@@ -408,7 +405,6 @@ func (m statusCmp) chrome() statusChrome {
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			// ASCII on purpose: the radiation sign is double-width in a
 			// Windows console and pushed this chip off the end of the line.
 			Render("AUTO - approving without asking")
@@ -416,13 +412,11 @@ func (m statusCmp) chrome() statusChrome {
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("EDITS auto-approved")
 	case config.PermissionPlan:
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("PLAN — read-only")
 	default:
 		c.yolo = ""
@@ -445,11 +439,11 @@ func (m statusCmp) chrome() statusChrome {
 		}
 		switch permission.EffectiveMode(m.session.ID) {
 		case config.PermissionAuto:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("AUTO")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("AUTO")
 		case config.PermissionAcceptEdits:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("EDITS")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("EDITS")
 		case config.PermissionPlan:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("PLAN")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("PLAN")
 		}
 		if m.projectDiagnostics() == "No diagnostics" {
 			c.diagnostics = ""
@@ -492,7 +486,6 @@ func (m statusCmp) View() string {
 		infoStyle := styles.Padded().
 			Foreground(lipgloss.Color("#FFFFFF")).
 			Background(styles.StatusInfoBg).
-			Bold(true).
 			Width(c.avail)
 
 		switch m.info.Type {

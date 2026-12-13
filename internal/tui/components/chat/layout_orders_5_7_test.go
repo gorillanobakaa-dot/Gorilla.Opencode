@@ -27,10 +27,28 @@ func TestRenderMarkdownTableSizesToContentAndKeepsHeaders(t *testing.T) {
 			t.Errorf("table missing %q:\n%s", want, plain)
 		}
 	}
-	// Must NOT stretch to 200 columns when content is ~65 cols.
-	firstLine := strings.Split(plain, "\n")[0]
-	if len(firstLine) > 90 {
-		t.Errorf("table stretched to %d cols (want natural width <= 90):\n%s", len(firstLine), firstLine)
+	// Owner 2026-12-13: the columns spread over the whole width, with vertical
+	// rules between them and one rule under the header.
+	lines := strings.Split(plain, "\n")
+	if w := lipgloss.Width(lines[0]); w != 200 {
+		t.Errorf("table is %d cols wide, want 200:\n%s", w, plain)
+	}
+	// The rules stay ASCII: box-drawing characters are ambiguous-width and
+	// banned in anything that draws (internal/tui/styles/ascii_test.go).
+	if strings.ContainsAny(plain, "│─┼") {
+		t.Errorf("table uses box-drawing characters:\n%s", plain)
+	}
+	if !strings.Contains(lines[0], " | ") || !strings.Contains(lines[1], "-+-") || rulesUnderHeader(lines) != 1 {
+		t.Errorf("want vertical rules and one rule under the header:\n%s", plain)
+	}
+	// The same at a narrow width, at any size.
+	for _, w := range []int{60, 40} {
+		narrow, _ := renderMarkdownTable(md, w)
+		for _, l := range strings.Split(ansi.Strip(narrow), "\n") {
+			if lipgloss.Width(l) > w {
+				t.Errorf("width %d: row is %d cols: %q", w, lipgloss.Width(l), l)
+			}
+		}
 	}
 }
 
@@ -113,4 +131,16 @@ func TestIsFirstToolTurnInQuestion(t *testing.T) {
 	if isFirstToolTurnInQuestion(2, msgs) {
 		t.Error("index 2 should NOT be the first tool turn in question")
 	}
+}
+
+// rulesUnderHeader counts the lines that are a header rule ("---+---"): one per
+// table, however many columns it has.
+func rulesUnderHeader(lines []string) int {
+	n := 0
+	for _, l := range lines {
+		if strings.Contains(l, "-+-") && strings.Trim(strings.TrimSpace(l), "-+") == "" {
+			n++
+		}
+	}
+	return n
 }

@@ -127,7 +127,7 @@ func renderUserCompact(msg string, width int, info ...string) string {
 		return ""
 	}
 	t := theme.CurrentTheme()
-	style := lipgloss.NewStyle().Bold(true).Foreground(t.Secondary())
+	style := lipgloss.NewStyle().Foreground(t.Secondary())
 	contentW := max(1, width-gutterCols)
 
 	srcLines := strings.Split(strings.TrimRight(msg, "\n"), "\n")
@@ -1294,6 +1294,17 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 		}
 		colW[best]--
 		totalW--
+	}
+
+	// Spread over the width (owner 2026-12-13, wanted/10.png): the spare room is
+	// shared out between the columns, so the table is as wide as the window.
+	if extra := maxWidth - totalW; maxWidth > 0 && extra > 0 {
+		for i := 0; i < ncols; i++ {
+			colW[i] += extra / ncols
+		}
+		for i := 0; i < extra%ncols; i++ {
+			colW[ncols-1-i]++
+		}
 	}
 
 	t := theme.CurrentTheme()

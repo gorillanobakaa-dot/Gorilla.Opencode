@@ -18,13 +18,16 @@ package chat
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 	"github.com/opencode-ai/opencode/internal/version"
+	"github.com/opencode-ai/opencode/internal/wtprofile"
 )
 
 // SessionBanner is the block printed at the start of a session: what this program
@@ -61,6 +64,14 @@ func SessionBanner(width int) string {
 	// One plain sentence about the thing that is genuinely new, because a user who
 	// upgraded has no other way to discover it.
 	lines = append(lines, "", dim.Render("This conversation is ordinary terminal output: scroll it, select it, copy it."))
+
+	// Wrong Windows Terminal tab: the font is not the clear one.
+	if hint := wtprofile.WrongProfileHint(os.Getenv); hint != "" {
+		lines = append(lines, "")
+		for _, l := range strings.Split(ansi.Wrap(hint, width, ""), "\n") {
+			lines = append(lines, dim.Render(l))
+		}
+	}
 
 	out := make([]string, 0, len(lines))
 	for _, l := range lines {

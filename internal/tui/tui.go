@@ -515,14 +515,26 @@ func (a appModel) Init() tea.Cmd {
 // refactor away from being silently emptied. The timestamp is mandatory - a
 // quota figure without a time is not a measurement, and two dated readings are
 // what give you a burn rate.
-// GORILLA OVERRIDE: quota alert lines are rendered bold + bright red (#FF0000)
+// GORILLA OVERRIDE: quota alert lines are rendered bright red (not bold, owner 2026-12-13) (#FF0000)
 // so they stand out in the scrollback. Plain text is invisible against normal
 // terminal output; the intent of the warn-colour change (0787f7b) was that
 // these messages scream, not whisper.
-var quotaAlertStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF0000"))
+var quotaAlertStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FF0000"))
 
 func formatQuotaScrollbackLine(at time.Time, line string) string {
 	return quotaAlertStyle.Render("  " + at.Format("15:04:05") + "  quota | " + line)
+}
+
+// wrapScrollback breaks a printed line at word boundaries so no row is wider
+// than width. The renderer counts one terminal row per printed line; a longer
+// line is wrapped by the terminal into a second row it did not count, and the
+// next frame (the rule above the input) is then drawn on the end of that row
+// ("(resets in 7d)────", owner 2026-12-13). Width <= 0 leaves the text alone.
+func wrapScrollback(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	return ansi.Hardwrap(ansi.Wrap(s, width, ""), width, false)
 }
 
 // quotaLineMsg carries a fetched quota reading.
@@ -1015,7 +1027,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.quotaFractions = msg.fractions
 		}
 		if a.scrollback {
-			out := formatQuotaScrollbackLine(time.Now(), msg.line)
+			out := wrapScrollback(formatQuotaScrollbackLine(time.Now(), msg.line), a.width)
 			if len(msg.meters) > 0 || len(msg.balances) > 0 {
 				out += "\n\n" + renderQuotaPanel(msg.meters, msg.balances, a.width, time.Now()) + "\n"
 			}
@@ -1049,7 +1061,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if a.scrollback {
 			for _, al := range msg.alerts {
-				cmds = append(cmds, printAbove(formatQuotaScrollbackLine(time.Now(), al)))
+				cmds = append(cmds, printAbove(wrapScrollback(formatQuotaScrollbackLine(time.Now(), al), a.width)))
 			}
 		}
 		if len(msg.alerts) > 0 {

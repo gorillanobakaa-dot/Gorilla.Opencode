@@ -177,3 +177,26 @@ func TestAnHonestRecapIsNotFlagged(t *testing.T) {
 		t.Errorf("an invented recap passed: %q", w)
 	}
 }
+
+// Owner 2026-12-13: a formatting demo the model labels as invented fired the
+// red "NOT VERIFIED" line. A real unlabelled claim must still fire.
+func TestAnInventedExampleIsNotAPassedClaim(t *testing.T) {
+	for _, text := range []string{
+		"Here is an invented example of a status list:\n- ✅ Build passed\n- ✅ All tests pass",
+		"Sample report (made up): the tests pass and the build succeeded.",
+		"Aici e un exemplu inventat: testele trec.",
+		"Formatting demo:\n- ✅ Build passed\n- ✅ Tests pass",
+		"- ✅ Build passed\n- ✅ Tests pass\n\nThat is the formatting you asked for.",
+	} {
+		if claimsPassed(text) {
+			t.Errorf("%q: a labelled example was read as a claim", text)
+		}
+	}
+	for _, text := range []string{
+		"All tests pass.", "I ran it. The build succeeded.", "For example, I fixed the bug. All tests pass.",
+	} {
+		if !claimsPassed(text) {
+			t.Errorf("%q: a real claim was not read", text)
+		}
+	}
+}
