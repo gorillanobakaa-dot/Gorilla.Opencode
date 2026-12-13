@@ -9,11 +9,11 @@ import (
 
 func TestPlainToastTakesOffEmojiFrameAndJoinsLines(t *testing.T) {
 	cases := map[string]string{
-		"⚠️  Rate limit hit ⚠️": "Rate limit hit",
-		"\U0001F680 Done\n\nnext line ✅":       "Done next line",
-		"Copied 100% to clipboard":                  "Copied 100% to clipboard",
-		"mid ⚠ stays":                          "mid ⚠ stays",
-		"⚠️":                              "⚠️",
+		"⚠️  Rate limit hit ⚠️":          "Rate limit hit",
+		"\U0001F680 Done\n\nnext line ✅": "Done next line",
+		"Copied 100% to clipboard":       "Copied 100% to clipboard",
+		"mid ⚠ stays":                    "mid ⚠ stays",
+		"⚠️":                             "⚠️",
 	}
 	for in, want := range cases {
 		if got := plainToast(in); got != want {
