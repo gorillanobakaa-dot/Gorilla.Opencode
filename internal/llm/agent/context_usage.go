@@ -857,7 +857,8 @@ func shortPreview(s string, maxLen int) string {
 
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
 func ToolsCostLine(rep ContextUsageReport) string {
-	return fmt.Sprintf("tools: %d available, %d loaded, %d tokens", rep.ToolsAvailable, rep.ToolsLoaded, rep.ToolsLoadedTokens)
+	return fmt.Sprintf("tools: %d available, %d sent, %d deferred, %d tokens",
+		rep.ToolsAvailable, rep.ToolsLoaded, len(rep.DeferredBuiltIn)+len(rep.DeferredMCP), rep.ToolsLoadedTokens)
 }
 
 func sumParts(parts []ContextUsagePart) int {
