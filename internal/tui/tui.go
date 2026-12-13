@@ -2038,11 +2038,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.isCompacting = false
 			a.compactAfterTurn = false
 			// In the alternate screen the message list empties by itself. In
-			// scrollback mode the old text lives in the terminal's own buffer,
-			// so wipe the visible screen too; the terminal's scrollback, which
-			// can still be scrolled back to, is left alone.
+			// scrollback mode the old text lives in the terminal's own buffer.
 			if a.scrollback {
-				clearCmds = append(clearCmds, tea.ClearScreen)
+				clearCmds = append(clearCmds, util.WipeScreen(config.KeepHistoryOnClearEnabled()))
 			}
 			return a, tea.Batch(clearCmds...)
 		case "context", "loadout", "tokens":

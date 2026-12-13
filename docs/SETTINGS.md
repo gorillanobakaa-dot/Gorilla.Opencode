@@ -155,6 +155,17 @@ Whether the interface takes over the screen on a scratch buffer your terminal ke
 - **Default:** `OFF`
 - **Takes effect:** next launch
 
+### Keep the old text when /clear is typed
+
+Whether /clear leaves the old conversation in your terminal's scroll-back. Leave OFF for a clean screen with one prompt; the old conversation stays in /sessions either way.
+
+- **ON:** /clear erases only the visible screen; scrolling up still shows the old text
+- **OFF:** /clear erases the screen and the terminal's scroll-back, so no old text or old status bar is left
+- **Setting:** `keepHistoryOnClear`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
 ### Show full tool output and reasoning (verbose view)
 
 Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.

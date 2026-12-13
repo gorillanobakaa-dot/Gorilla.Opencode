@@ -199,6 +199,8 @@ type Config struct {
 	// omitempty is safe here precisely because the default is false: an absent key
 	// and an explicit false mean the same thing, so nothing is lost by dropping it.
 	AlternateScreen bool `json:"alternateScreen,omitempty"`
+	// KeepHistoryOnClear stops /clear from erasing the terminal's scrollback.
+	KeepHistoryOnClear bool `json:"keepHistoryOnClear,omitempty"`
 	// GORILLA OVERRIDE: show full tool output and full streaming reasoning instead
 	// of the compact one-line step summary layout. OFF by default; /fullview toggles
 	// it and /expand prints any finished step in full on demand.
