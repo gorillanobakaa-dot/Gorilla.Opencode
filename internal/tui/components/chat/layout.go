@@ -691,7 +691,7 @@ func renderShortEditDiff(rawDiff string, maxW int) []string {
 
 var (
 	reNumberedItem = regexp.MustCompile(`^\s*\d+\.\s+`)
-	reBulletItem   = regexp.MustCompile(`^(\s*)([-*+]|\d+\.)(\s+)`)
+	reBulletItem   = regexp.MustCompile(`^(\s*)([-*+•]|\d+\.)(\s+)`)
 	reTableLine    = regexp.MustCompile(`^\s*\|.*\|\s*$`)
 )
 
@@ -819,6 +819,36 @@ func leadingMarkerAfterBullet(rest string) (marker string, markerW int, consumeB
 	return marker, lipgloss.Width(marker), spEnd
 }
 
+var (
+	reCheckItem = regexp.MustCompile(`^\s*(?:[-*+•]|\d+\.)\s+([✓✔√✗✘])`)
+	reSGR       = regexp.MustCompile("\x1b\\[[0-9;]*m")
+)
+
+// colorCheckMark paints the check mark that starts a list item green, or red for
+// a cross (plan row B3.2). The colour set before it is set again after it, so the
+// rest of the item keeps its own.
+func colorCheckMark(line string) string {
+	m := reCheckItem.FindStringSubmatch(ansi.Strip(line))
+	if m == nil {
+		return line
+	}
+	mark := m[1]
+	idx := strings.Index(line, mark)
+	if idx < 0 {
+		return line
+	}
+	t := theme.CurrentTheme()
+	color := t.Success()
+	if mark == "✗" || mark == "✘" {
+		color = t.Error()
+	}
+	before := ""
+	if all := reSGR.FindAllString(line[:idx], -1); len(all) > 0 {
+		before = all[len(all)-1]
+	}
+	return line[:idx] + lipgloss.NewStyle().Foreground(color).Render(mark) + before + line[idx+len(mark):]
+}
+
 // padSingleWidthMarker inserts one extra space right after a 1-column symbol
 // marker in a raw (possibly ANSI-styled) bullet line so its text aligns with
 // sibling 2-column emoji bullets (e.g. "☐  Paza" aligns with "✅ Micul").
@@ -915,7 +945,7 @@ func fixRenderedListAndOrphans(rendered string, maxW int) string {
 			} else {
 				activeListIndent = prefixW
 			}
-			if strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
+			if strings.HasPrefix(trimmed, "• ") || strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
 				sawNestedBullet = true
 			}
 			out = append(out, raw)
@@ -982,6 +1012,7 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 	joined := strings.Join(renderedParts, "\n\n")
 	var out []string
 	for _, line := range strings.Split(joined, "\n") {
+		line = colorCheckMark(line)
 		if strings.TrimSpace(ansi.Strip(line)) == "" {
 			out = append(out, "")
 			continue

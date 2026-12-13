@@ -123,7 +123,7 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 			Format: "\n-----------------------------------------\n",
 		},
 		Item: ansi.StylePrimitive{
-			BlockPrefix: "- ",
+			BlockPrefix: "• ",
 			Color:       stringPtr(adaptiveColorToString(t.MarkdownListItem())),
 		},
 		Enumeration: ansi.StylePrimitive{
