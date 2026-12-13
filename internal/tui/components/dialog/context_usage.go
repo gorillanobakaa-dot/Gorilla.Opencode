@@ -163,13 +163,7 @@ func (m *loadoutDialogCmp) renderUsageView() string {
 	}
 
 	// Auto-compact line + last summary line.
-	var metaParts []string
-	if rep.AutoCompactEnabled && rep.AutoCompactAt > 0 {
-		metaParts = append(metaParts, fmt.Sprintf("Auto-summary at %s (autoCompactMaxTokens=%s in config.json)",
-			commaInt(int(rep.AutoCompactAt)), commaInt(int(rep.AutoCompactMaxTokens))))
-	} else {
-		metaParts = append(metaParts, "Auto-summary: off (autoCompact in config.json)")
-	}
+	metaParts := []string{agent.SummaryLine(rep)}
 	if rep.LastSummary != nil {
 		mins := int(rep.Now.Sub(rep.LastSummary.At).Minutes())
 		if mins < 0 {

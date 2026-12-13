@@ -1778,6 +1778,8 @@ func createAgentProviderWithConfig(agentName config.AgentName, agentConfig confi
 	}
 	// A saved or catalogue figure above what the model accepts is a 400.
 	maxTokens = models.ClampMaxOutput(model, maxTokens)
+	// A small window keeps most of itself for the conversation.
+	maxTokens = AnswerReserve(model.ContextWindow, maxTokens)
 	opts := []provider.ProviderClientOption{
 		provider.WithAPIKey(apiKey),
 		provider.WithModel(model),

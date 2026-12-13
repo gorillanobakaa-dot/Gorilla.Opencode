@@ -523,9 +523,7 @@ func BuildContextUsage(in ContextUsageInput) ContextUsageReport {
 	// Space kept for the answer (output reserve).
 	reserve := int(in.Model.DefaultMaxTokens)
 	if windowKnown && reserve > 0 {
-		if reserve > window/4 {
-			reserve = window / 4
-		}
+		reserve = int(AnswerReserve(int64(window), int64(reserve)))
 		if usedInput+reserve > window {
 			reserve = max(0, window-usedInput)
 		}
@@ -773,8 +771,7 @@ func FormatContextUsagePlain(rep ContextUsageReport, width int) string {
 			fmt.Fprintf(&b, "Last request (measured by server): %d input tokens (parts below are ~estimates)\n", rep.MeasuredInputTokens)
 		}
 		if rep.AutoCompactEnabled && rep.AutoCompactAt > 0 {
-			fmt.Fprintf(&b, "Auto-summary at: %d tokens (autoCompactMaxTokens=%d in config.json; /compact runs now)\n",
-				rep.AutoCompactAt, rep.AutoCompactMaxTokens)
+			fmt.Fprintf(&b, "%s; /compact runs it now\n", SummaryLine(rep))
 		}
 	} else {
 		fmt.Fprintf(&b, "Context usage — %s: ~%d tokens (window size unknown)\n", rep.ModelName, rep.UsedTokens)
@@ -938,6 +935,36 @@ var categoryHelp = map[string]string{
 
 // CategoryHelp is the sentence for one category id, empty for an unknown id.
 func CategoryHelp(id string) string { return categoryHelp[id] }
+
+// smallWindow is the size up to which the answer reserve is held down.
+const smallWindow = 65536
+
+// AnswerReserve is the most an answer may take from a window: never more than a
+// quarter, and on a small window an eighth (at least 4,096), so a 32K window
+// does not give a quarter of itself away. The request and /context both use it.
+func AnswerReserve(window, maxTokens int64) int64 {
+	if window <= 0 || maxTokens <= 0 {
+		return maxTokens
+	}
+	limit := window / 4
+	if window <= smallWindow {
+		limit = min(limit, max(window/8, 4096))
+	}
+	return min(maxTokens, limit)
+}
+
+// SummaryLine says at what size this conversation really is summarised, and
+// which of the two rules decided it.
+func SummaryLine(rep ContextUsageReport) string {
+	if !rep.AutoCompactEnabled || rep.AutoCompactAt <= 0 {
+		return "Auto-summary: off (autoCompact in config.json)"
+	}
+	why := "85% of this window"
+	if rep.AutoCompactAt == rep.AutoCompactMaxTokens {
+		why = "your limit autoCompactMaxTokens in config.json"
+	}
+	return fmt.Sprintf("Auto-summary at %s tokens (%s)", commas(rep.AutoCompactAt), why)
+}
 
 // ToolsCostLine is the one line that shows the owner what the tool list costs.
 func ToolsCostLine(rep ContextUsageReport) string {
