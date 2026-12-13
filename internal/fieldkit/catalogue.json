@@ -5372,6 +5372,7 @@
    "trust": "carded",
    "safety": "changes",
    "online": false,
+   "cost": "heavy",
    "inputs": [
     {
      "name": "command",
