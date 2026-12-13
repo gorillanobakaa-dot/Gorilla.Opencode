@@ -377,7 +377,7 @@ type cgEvent struct {
 			InputTokens        int64 `json:"input_tokens"`
 			OutputTokens       int64 `json:"output_tokens"`
 			InputTokensDetails struct {
-				CachedTokens int64 `json:"cached_tokens"`
+				CachedTokens *int64 `json:"cached_tokens"`
 			} `json:"input_tokens_details"`
 		} `json:"usage"`
 		Status string `json:"status"`
@@ -485,12 +485,8 @@ func (c *chatgptClient) stream(ctx context.Context, messages []message.Message, 
 
 			case "response.completed":
 				completed = true
-				usage = TokenUsage{
-					InputTokens:     ev.Response.Usage.InputTokens,
-					OutputTokens:    ev.Response.Usage.OutputTokens,
-					CacheReadTokens: ev.Response.Usage.InputTokensDetails.CachedTokens,
-					CacheReported:   true,
-				}
+				usage = chatgptUsage(ev.Response.Usage.InputTokens, ev.Response.Usage.OutputTokens,
+					ev.Response.Usage.InputTokensDetails.CachedTokens)
 
 			case "response.incomplete":
 				completed = true
@@ -559,4 +555,21 @@ func (c *chatgptClient) send(ctx context.Context, messages []message.Message, ts
 		}
 	}
 	return nil, fmt.Errorf("ChatGPT backend closed the stream before completing the response")
+}
+
+// chatgptUsage turns the backend's counts into a TokenUsage. The backend's
+// input_tokens already includes the cached ones, so they are taken out of
+// InputTokens (as the OpenAI-compatible path does) and counted once as
+// CacheReadTokens. CacheReported is true only when the backend sent the field.
+func chatgptUsage(input, output int64, cached *int64) TokenUsage {
+	u := TokenUsage{InputTokens: input, OutputTokens: output}
+	if cached != nil {
+		u.CacheReported = true
+		u.CacheReadTokens = *cached
+		u.InputTokens = input - *cached
+		if u.InputTokens < 0 {
+			u.InputTokens = 0
+		}
+	}
+	return u
 }
