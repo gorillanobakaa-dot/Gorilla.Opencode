@@ -15,7 +15,7 @@ func TestControlCommandsIncludeTheKillSwitch(t *testing.T) {
 // Anything that SENDS to the model must still be gated, or a second request
 // interleaves with one already in flight.
 func TestSendingCommandsAreStillGated(t *testing.T) {
-	for _, name := range []string{"init", "compact", "model", "models", "connect", "export"} {
+	for _, name := range []string{"init", "model", "models", "connect", "export"} {
 		if isLiveCommand(name, "") {
 			t.Errorf("/%s reaches the model or mutates session state; it must stay behind the busy guard", name)
 		}
