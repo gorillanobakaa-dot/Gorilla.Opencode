@@ -84,7 +84,7 @@ func paraW(w int, kind, lead, text string) []osintLine {
 		case empty:
 			line += word
 			empty = false
-		case len([]rune(line))+1+len([]rune(word)) > osintPageWidth:
+		case len([]rune(line))+1+len([]rune(word)) > w:
 			out = append(out, osintLine{kind, line})
 			line = indent + word
 		default:
