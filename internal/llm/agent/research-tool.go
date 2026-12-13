@@ -582,7 +582,7 @@ const (
 // evidence supports its own claims. A weak claim can survive the verifier by
 // never being the conclusion it chose to attack.
 func supervisorPrompt(role researchRole, question, report string) string {
-	return fmt.Sprintf(`You are a SUPERVISOR auditing one researcher's report. You are not
+	return fmt.Sprintf(`SUPERVISOR AUDIT of one researcher's report. You are not
 researching. You are deciding whether their work can be trusted.
 
 THE QUESTION UNDER INVESTIGATION:

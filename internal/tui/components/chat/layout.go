@@ -295,7 +295,7 @@ func toolStepSpec(name string) stepSpec {
 		return stepSpec{"Ran", "command", "commands"}
 	case tools.ViewToolName:
 		return stepSpec{"Read", "file", "files"}
-	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName, tools.FilesToolName:
+	case tools.EditToolName, tools.WriteToolName, tools.PatchToolName, tools.SparseToolName:
 		return stepSpec{"Edited", "file", "files"}
 	case tools.FindToolName, tools.WebSearchToolName, tools.FetchToolName, "sourcegraph", "glob", "grep", "ls":
 		return stepSpec{"Searched", "query", "queries"}
@@ -308,6 +308,38 @@ func toolStepSpec(name string) stepSpec {
 	default:
 		return stepSpec{"Ran", "tool", "tools"}
 	}
+}
+
+// stepSpecFor is toolStepSpec, except that the files tool is named after what
+// it was asked to do: listing a folder is not an edit (plan G4.7).
+func stepSpecFor(tc message.ToolCall) stepSpec {
+	if tc.Name != tools.FilesToolName {
+		return toolStepSpec(tc.Name)
+	}
+	var p struct{ Action, Pattern string }
+	_ = json.Unmarshal([]byte(tc.Input), &p)
+	switch strings.ToLower(strings.TrimSpace(p.Action)) {
+	case "list":
+		if p.Pattern != "" {
+			return stepSpec{"Searched", "folder", "folders"}
+		}
+		return stepSpec{"Listed", "folder", "folders"}
+	case "info", "howto":
+		return stepSpec{"Read", "file", "files"}
+	case "copy", "mirror":
+		return stepSpec{"Copied", "item", "items"}
+	case "move", "move_files":
+		return stepSpec{"Moved", "item", "items"}
+	case "rename":
+		return stepSpec{"Renamed", "item", "items"}
+	case "delete", "purge":
+		return stepSpec{"Deleted", "item", "items"}
+	case "archive":
+		return stepSpec{"Archived", "item", "items"}
+	case "attributes":
+		return stepSpec{"Changed", "item", "items"}
+	}
+	return stepSpec{"Ran", "tool", "tools"}
 }
 
 func toolStepDetail(tc message.ToolCall) string {
@@ -336,6 +368,19 @@ func toolStepDetail(tc message.ToolCall) string {
 			if pat := str("pattern", "query", "path"); pat != "" {
 				return pat
 			}
+		case tools.FilesToolName:
+			// The path as given, never the raw request.
+			path, pattern, dest := str("path"), str("pattern"), str("dest")
+			if pattern != "" {
+				path = strings.TrimSpace(pattern + " in " + path)
+			}
+			if dest != "" {
+				path += " to " + dest
+			}
+			if path == "" {
+				path = str("action")
+			}
+			return path
 		case tools.WebSearchToolName:
 			if q := str("query"); q != "" {
 				return q
@@ -375,6 +420,48 @@ func canGroupEntries(a, b stepEntry) bool {
 	return a.spec.verb == b.spec.verb
 }
 
+// standsApart reports whether a step group is its own kind of block, a diff or
+// an error, and so gets a blank line before and after (plan G4.4). Plain steps
+// stay stacked.
+func standsApart(group []stepEntry) bool {
+	if toolResultFailed(group[0].resp) {
+		return true
+	}
+	for _, e := range group {
+		if e.call.Name == tools.EditToolName && e.resp != nil && editDiff(e.resp.Metadata) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func editDiff(metadata string) string {
+	var meta tools.EditResponseMetadata
+	if json.Unmarshal([]byte(metadata), &meta) != nil {
+		return ""
+	}
+	return strings.TrimSpace(meta.Diff)
+}
+
+// spaceBlocks joins lines so there is never more than one blank line in a row
+// and none at either end.
+func spaceBlocks(lines []string) []string {
+	var out []string
+	for _, l := range lines {
+		if strings.TrimSpace(ansi.Strip(l)) == "" && (len(out) == 0 || out[len(out)-1] == "") {
+			continue
+		}
+		if strings.TrimSpace(ansi.Strip(l)) == "" {
+			l = ""
+		}
+		out = append(out, l)
+	}
+	if n := len(out); n > 0 && out[n-1] == "" {
+		out = out[:n-1]
+	}
+	return out
+}
+
 // renderToolSteps renders a slice of tool calls as compact one-line steps,
 // grouping consecutive succeeded steps of the same kind, keeping error tails
 // and shortened edit diffs, with NO blank lines between steps.
@@ -387,7 +474,7 @@ func renderToolSteps(calls []message.ToolCall, allMessages []message.Message, wi
 		entries = append(entries, stepEntry{
 			call: tc,
 			resp: findToolResponse(tc.ID, allMessages),
-			spec: toolStepSpec(tc.Name),
+			spec: stepSpecFor(tc),
 			det:  toolStepDetail(tc),
 		})
 	}
@@ -399,10 +486,14 @@ func renderToolSteps(calls []message.ToolCall, allMessages []message.Message, wi
 			j++
 		}
 		group := entries[i:j]
-		lines = append(lines, renderStepGroup(group, width)...)
+		if standsApart(group) {
+			lines = append(append(append(lines, ""), renderStepGroup(group, width)...), "")
+		} else {
+			lines = append(lines, renderStepGroup(group, width)...)
+		}
 		i = j
 	}
-	return maybeStripColor(strings.Join(lines, "\n"))
+	return maybeStripColor(strings.Join(spaceBlocks(lines), "\n"))
 }
 
 // toolResultFailed reports whether a tool result represents a failure: either
@@ -583,11 +674,15 @@ func renderShortEditDiff(rawDiff string, maxW int) []string {
 	}
 	var out []string
 	for _, l := range strings.Split(strings.TrimRight(formatted, "\n"), "\n") {
-		if strings.TrimSpace(ansi.Strip(l)) == "" {
-			continue
-		}
+		// Blank context lines are part of the code, so they stay.
 		out = append(out, "    "+ansi.Truncate(l, maxW, "..."))
 	}
+	for i := range out {
+		if strings.TrimSpace(ansi.Strip(out[i])) == "" {
+			out[i] = ""
+		}
+	}
+	out = spaceBlocks(out)
 	if hidden > 0 {
 		out = append(out, "    "+muted.Render(fmt.Sprintf("... +%d more lines (/expand to view)", hidden)))
 	}
@@ -947,7 +1042,7 @@ func RenderExpandedStep(msgs []message.Message, nFromEnd int, width int) (string
 			})
 		}
 		for _, tc := range msg.ToolCalls() {
-			spec := toolStepSpec(tc.Name)
+			spec := stepSpecFor(tc)
 			det := toolStepDetail(tc)
 			resp := findToolResponse(tc.ID, msgs)
 			body := "(waiting for response)"
@@ -1014,7 +1109,7 @@ func RenderAllStepDetails(msgs []message.Message, width int) (string, bool) {
 			})
 		}
 		for _, tc := range msg.ToolCalls() {
-			spec := toolStepSpec(tc.Name)
+			spec := stepSpecFor(tc)
 			det := toolStepDetail(tc)
 			resp := findToolResponse(tc.ID, msgs)
 			body := "(waiting for response)"

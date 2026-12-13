@@ -311,6 +311,7 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// the built-in new-session keybinding does — reset the page's
 		// session and clear the sidebar, not just wipe the message list.
 		p.session = session.Session{}
+		p.showCompletionDialog = false // the /clear popup goes with the chat
 		return p, tea.Batch(
 			p.clearSidebar(),
 			util.CmdHandler(chat.SessionClearedMsg{}),
