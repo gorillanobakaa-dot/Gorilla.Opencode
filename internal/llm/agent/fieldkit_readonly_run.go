@@ -23,6 +23,8 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -78,4 +80,40 @@ func fieldkitReadOnlyRun(ctx context.Context, server, tool string, cfg config.MC
 	}
 	answer, ok := describeFieldkitTool(ctx, cfg, args.Tool)
 	return ok && describedReadOnly(answer)
+}
+
+// RunFieldkitReadOnly runs one Fieldkit tool for the person (/fieldkit run),
+// only when the server's own card says it changes nothing. Anything else is
+// refused: the model's fieldkit_run asks first, this road never does.
+func RunFieldkitReadOnly(ctx context.Context, id string) (string, error) {
+	cfg := config.Get()
+	if cfg == nil {
+		return "", errors.New("no configuration")
+	}
+	server, ok := cfg.MCPServers["fieldkit"]
+	if !ok {
+		return "", errors.New("the Fieldkit server is not set up (mcpServers.fieldkit in config.json)")
+	}
+	card, ok := describeFieldkitTool(ctx, server, id)
+	if !ok || !describedReadOnly(card) {
+		return "", fmt.Errorf("%s is not a read-only tool, so /fieldkit does not run it; ask the model, which asks you first", id)
+	}
+	return runFieldkitTool(ctx, server, id)
+}
+
+// runFieldkitTool makes the run call; a variable so tests answer without a server.
+var runFieldkitTool = func(ctx context.Context, cfg config.MCPServer, id string) (string, error) {
+	query, err := json.Marshal(map[string]string{"tool": id})
+	if err != nil {
+		return "", err
+	}
+	c, err := newStdioMCPClient(cfg.Command, cfg.Env, cfg.Args...)
+	if err != nil {
+		return "", err
+	}
+	a := callMCP(ctx, c, "run", string(query))
+	if a.failed || a.isErr {
+		return "", errors.New(a.text)
+	}
+	return a.text, nil
 }

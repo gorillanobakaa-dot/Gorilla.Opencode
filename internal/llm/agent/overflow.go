@@ -13,7 +13,7 @@ import (
 
 // elidedStub replaces an old tool output that was left out to make room. It
 // says what was there, so the model does not take the gap for an empty result.
-const elidedStub = "[left out to fit the model's context window: %d characters of output from an earlier turn. Run the tool again if it is needed.]"
+const elidedStub = "[left out to keep the request small: %d characters of output from an earlier turn. Run the tool again if it is needed.]"
 
 // elideKeep is the size under which an old tool output is kept as it is: a
 // stub would save nothing.
