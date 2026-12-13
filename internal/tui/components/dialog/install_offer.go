@@ -60,7 +60,7 @@ func (d InstallOffer) View(width int) string {
 	text := "Missing helper: " + d.Offer.Title + "\nIt gives: " + d.Offer.Gives +
 		"\n\nInstall now with:\n  " + strings.Join(d.Offer.Commands, "\n  ") +
 		"\n\n[y] yes, run it   [n] not now   [v] never ask for this one"
-	return base.Padding(1, 2).Width(w+4).
+	return base.Padding(1, 2).Width(w + 4).
 		Border(lipgloss.RoundedBorder()).BorderForeground(t.Primary()).
 		Render(ansi.Wrap(text, w, ""))
 }
