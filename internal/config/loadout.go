@@ -469,6 +469,8 @@ var lowBandwidthOff = map[string]bool{
 	ArchiveComponentID:       true,
 	// GORILLA (2026-11-30): used on demand, not part of an edit/build loop.
 	ConvertComponentID: true,
+	// G6.1: asked for only when a program is missing, never in an edit loop.
+	ArsenalComponentID: true,
 
 	// Components that ship OFF still belong here. The coverage test used to
 	// skip them, reasoning that something off by default costs nothing -- true
