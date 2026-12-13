@@ -400,6 +400,7 @@ type appModel struct {
 	isCompacting      bool
 	compactingMessage string
 	compactAfterTurn  bool
+	queuedCommands    []chat.SlashCommandMsg // waiting for the turn to end
 	resentWarned      map[string]bool
 	lastNotice        string // the last notice printed, to print it once
 	lastNoticeAt      time.Time
@@ -1279,6 +1280,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case pubsub.Event[agent.AgentEvent]:
 		payload := msg.Payload
+		if len(a.queuedCommands) > 0 && queueMayRun(payload, a.compactAfterTurn) {
+			cmds = append(cmds, util.CmdHandler(runQueuedMsg{}))
+		}
 		if payload.Error != nil {
 			a.isCompacting = false
 			a.compactAfterTurn = false
@@ -1287,7 +1291,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// already reading something.
 			var stuck *agent.StuckError
 			if errors.As(payload.Error, &stuck) && !a.showInfoPage {
-				return a, tea.Batch(util.ReportError(payload.Error), a.sitrepCommand())
+				return a, tea.Batch(append(cmds, util.ReportError(payload.Error), a.sitrepCommand())...)
 			}
 			// Order 14d / 15f: when the error is already recorded on the
 			// assistant message (FinishReasonError), the conversation shows it
@@ -1296,18 +1300,18 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if a.scrollback && payload.Message.FinishPart() != nil && payload.Message.FinishPart().Reason == message.FinishReasonError {
 				errLower := strings.ToLower(payload.Error.Error())
 				if strings.Contains(errLower, "401") || strings.Contains(errLower, "unauthorized") || strings.Contains(errLower, "sign-in") {
-					return a, util.ReportWarn("Sign-in expired — run /login or /model to switch provider.")
+					return a, tea.Batch(append(cmds, util.ReportWarn("Sign-in expired — run /login or /model to switch provider."))...)
 				}
-				return a, nil
+				return a, tea.Batch(cmds...)
 			}
-			return a, util.ReportError(payload.Error)
+			return a, tea.Batch(append(cmds, util.ReportError(payload.Error))...)
 		}
 
 		a.compactingMessage = payload.Progress
 
 		if payload.Done && payload.Type == agent.AgentEventTypeSummarize {
 			a.isCompacting = false
-			return a, util.ReportInfo("Session summarization complete")
+			return a, tea.Batch(append(cmds, util.ReportInfo("Session summarization complete"))...)
 		} else if payload.Done && payload.Type == agent.AgentEventTypeResponse && a.selectedSession.ID != "" {
 			if a.compactAfterTurn {
 				a.compactAfterTurn = false
@@ -1727,7 +1731,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
+	case runQueuedMsg:
+		return a.runQueuedCommand()
+
 	case chat.SlashCommandMsg:
+		if queued, cmd, ok := a.queueWhileBusy(msg); ok {
+			return queued, cmd
+		}
 		// GORILLA OVERRIDE: dispatch editor slash commands.
 		// The command table turns any alias into the command's name, so a case
 		// lists names only.
@@ -1753,6 +1763,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if route == routeToolOff {
 				return a, a.requireTool(researchToolID, "/research")
+			}
+			if config.MaxSubAgents() == config.SubAgentsNuclear {
+				return a, util.ReportWarn(helpersOffReason("/research"))
 			}
 			a.researchDialog = dialog.NewResearchDialogCmp(q)
 			a.researchDialog.SetSize(a.width, a.height)
@@ -1830,6 +1843,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if route == routeToolOff {
 				return a, a.requireTool(researchToolID, "/osint")
+			}
+			if config.MaxSubAgents() == config.SubAgentsNuclear {
+				return a, util.ReportWarn(helpersOffReason("/osint"))
 			}
 			a.osintDialog = dialog.NewOsintDialogCmp(q)
 			a.osintDialog.SetSize(a.width, a.height)
@@ -2043,6 +2059,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.selectedSession = session.Session{}
 			a.isCompacting = false
 			a.compactAfterTurn = false
+			a.queuedCommands = nil
 			// In the alternate screen the message list empties by itself. In
 			// scrollback mode the old text lives in the terminal's own buffer.
 			if a.scrollback {

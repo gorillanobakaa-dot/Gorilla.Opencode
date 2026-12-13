@@ -59,6 +59,9 @@ type Command struct {
 	Class   Class
 	Busy    Busy
 	Toggles []string
+	// NeedsHelpers marks a command that only works with helper agents, so the
+	// helper leash refuses it with that reason.
+	NeedsHelpers bool
 }
 
 // RequiresArgs reports whether the command needs an argument before running
@@ -80,12 +83,14 @@ func (c Command) RequiresArgs() bool {
 var All = []Command{
 	// ─── Your conversation ───────────────────────────────────────────
 	{
-		Name:    "research",
-		Class:   ClassWork,
-		Busy:    BusyRefused,
-		Group:   GroupHelpers,
-		Args:    "<question>",
-		Summary: "Send helper agents to investigate, each on one angle.",
+		Name:         "research",
+		Class:        ClassWork,
+		Busy:         BusyRunsBare,
+		Toggles:      []string{"help", "--help", "-h"},
+		NeedsHelpers: true,
+		Group:        GroupHelpers,
+		Args:         "<question>",
+		Summary:      "Send helper agents to investigate, each on one angle.",
 		// GORILLA FIX (2026-10-05): audit findings S8 and O1. This did not say that
 		// every run writes its findings to disk, or where; it promised a verifier
 		// that only runs from five helpers up while the dialog opens at four; and
@@ -110,13 +115,15 @@ var All = []Command{
 			"see /osint.",
 	},
 	{
-		Name:    "osint",
-		Class:   ClassWork,
-		Busy:    BusyRefused,
-		Aliases: []string{"dossier"},
-		Group:   GroupHelpers,
-		Args:    "<question>",
-		Summary: "The serious one. Professional dossier. Burns real money.",
+		Name:         "osint",
+		Class:        ClassWork,
+		Busy:         BusyRunsBare,
+		Toggles:      []string{"--recover", "help", "--help", "-h"},
+		NeedsHelpers: true,
+		Aliases:      []string{"dossier"},
+		Group:        GroupHelpers,
+		Args:         "<question>",
+		Summary:      "The serious one. Professional dossier. Burns real money.",
 		// GORILLA FIX (2026-10-05): audit findings O1, O2, O4 and O6. This said the
 		// command "plans your question into sub-questions" (there is no planning
 		// code), "collects from hundreds of free primary sources" (helpers are
@@ -151,7 +158,7 @@ var All = []Command{
 	{
 		Name:    "find",
 		Class:   ClassWork,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupTuning,
 		Args:    "[what you want]",
 		Summary: "Say what you want; see what this computer can do.",
@@ -175,7 +182,7 @@ var All = []Command{
 	{
 		Name:    "arsenal",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"tools"},
 		Group:   GroupTuning,
 		Summary: "Built-in tools, what else you can add, and the cost.",
@@ -230,7 +237,7 @@ var All = []Command{
 	{
 		Name:    "plain",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"copyable"},
 		Group:   GroupSession,
 		Summary: "Switch to the interface you can select and copy.",
@@ -246,7 +253,7 @@ var All = []Command{
 	{
 		Name:    "expand",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"step", "show-step"},
 		Group:   GroupSession,
 		Args:    "[N]",
@@ -259,7 +266,7 @@ var All = []Command{
 	{
 		Name:       "fullview",
 		Class:      ClassShow,
-		Busy:       BusyRefused,
+		Busy:       BusyRuns,
 		Aliases:    []string{"verbose"},
 		Group:      GroupSession,
 		Args:       "[on|off]",
@@ -273,7 +280,8 @@ var All = []Command{
 	{
 		Name:       "review",
 		Class:      ClassWork,
-		Busy:       BusyRefused,
+		Busy:       BusyQueued,
+		Toggles:    []string{"help", "--help", "-h"},
 		Aliases:    []string{"audit", "codereview"},
 		Group:      GroupHelpers,
 		Args:       "[--quick|--security|--full] [--diff REF] [folder]",
@@ -347,7 +355,8 @@ var All = []Command{
 	{
 		Name:    "port",
 		Class:   ClassWork,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
+		Toggles: []string{"help", "--help", "-h"},
 		Aliases: []string{"patch", "backport", "forwardport"},
 		Group:   GroupHelpers,
 		Args:    "[operation] [--onto REF] [--series DIR] [--build CMD]",
@@ -383,7 +392,7 @@ var All = []Command{
 	{
 		Name:    "resume",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"continue", "handoff"},
 		Group:   GroupSession,
 		Summary: "Pick up work that stopped, or work another model started.",
@@ -409,7 +418,7 @@ var All = []Command{
 	{
 		Name:    "sessions",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"history"},
 		Group:   GroupSession,
 		Summary: "Every past conversation: search, reopen, save, erase.",
@@ -436,7 +445,7 @@ var All = []Command{
 	{
 		Name:    "copy",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"clip", "selectall"},
 		Group:   GroupSession,
 		Summary: "Copy the whole conversation to the clipboard.",
@@ -463,7 +472,7 @@ var All = []Command{
 	{
 		Name:    "peers",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Args:    "[name NEWNAME]",
 		Summary: "See the other sessions on this computer; name this one.",
@@ -479,7 +488,7 @@ var All = []Command{
 	{
 		Name:    "message",
 		Class:   ClassWork,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Args:    "NAME text",
 		Summary: "Send a short message to another session.",
@@ -494,7 +503,7 @@ var All = []Command{
 	{
 		Name:    "export",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Summary: "Save this conversation to a file.",
 		Detail: "Asks you which folder and what to call it, then writes the whole " +
@@ -513,7 +522,7 @@ var All = []Command{
 	{
 		Name:    "cd",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Group:   GroupWhere,
 		Args:    "[folder]",
 		Summary: "Switch to working in one folder.",
@@ -543,7 +552,7 @@ var All = []Command{
 	{
 		Name:    "model",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"models"},
 		Group:   GroupModels,
 		Summary: "Choose which AI answers you.",
@@ -554,7 +563,7 @@ var All = []Command{
 	{
 		Name:    "connect",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"connections"},
 		Group:   GroupModels,
 		Summary: "Add or manage your AI accounts and keys.",
@@ -567,7 +576,7 @@ var All = []Command{
 	{
 		Name:    "purge",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"purgemodels", "purge-models"},
 		Group:   GroupModels,
 		Summary: "Empty the downloaded model lists and start clean.",
@@ -580,7 +589,7 @@ var All = []Command{
 	{
 		Name:    "update",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"updatemodels", "update-models", "refresh"},
 		Group:   GroupModels,
 		Summary: "Download fresh model lists from your providers.",
@@ -592,7 +601,7 @@ var All = []Command{
 	{
 		Name:    "connection",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"conn", "link"},
 		Group:   GroupModels,
 		Summary: "Tell the app how fast your internet is.",
@@ -606,7 +615,7 @@ var All = []Command{
 	{
 		Name:    "providers",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Aliases: []string{"provider", "switch"},
 		Group:   GroupModels,
 		Summary: "Switch to a different AI provider.",
@@ -618,7 +627,7 @@ var All = []Command{
 	{
 		Name:    "login",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Group:   GroupModels,
 		Summary: "Sign in with your Google account.",
 		Detail: "Opens your browser. Lets you use Google's models through your " +
@@ -627,7 +636,7 @@ var All = []Command{
 	{
 		Name:    "logout",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Group:   GroupModels,
 		Summary: "Sign out of your Google account.",
 		Detail:  "Removes the stored sign-in. Any API keys you typed are untouched.",
@@ -635,7 +644,7 @@ var All = []Command{
 	{
 		Name:    "usage",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupModels,
 		Summary: "Show your quota and balances — how many bananas are left.",
 		Detail: "Shows the current provider's quota and this conversation's cost. ChatGPT sign-in " +
@@ -668,7 +677,7 @@ var All = []Command{
 	{
 		Name:    "settings",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"config", "prefs"},
 		Group:   GroupTuning,
 		Summary: "Every option, what it accepts, and its default.",
@@ -679,7 +688,7 @@ var All = []Command{
 	{
 		Name:    "prompts",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"prompt"},
 		Group:   GroupTuning,
 		Summary: "Read or change the AI's standing instructions.",
@@ -691,7 +700,7 @@ var All = []Command{
 	{
 		Name:    "reset",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"defaults"},
 		Group:   GroupTuning,
 		Summary: "Put things back the way they shipped.",
@@ -704,7 +713,7 @@ var All = []Command{
 	{
 		Name:    "hooks",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupTuning,
 		Summary: "Your own checks before and after the AI's actions.",
 		Detail: "A hook is a command you write in your settings file. It runs before " +
@@ -719,7 +728,7 @@ var All = []Command{
 	{
 		Name:    "compact",
 		Class:   ClassSwap,
-		Busy:    BusyRunsBare,
+		Busy:    BusyRuns,
 		Aliases: []string{"summarize", "summarise"},
 		Group:   GroupSession,
 		Summary: "Squeeze the conversation down so it keeps working.",
@@ -753,7 +762,7 @@ var All = []Command{
 	{
 		Name:    "init",
 		Class:   ClassSwap,
-		Busy:    BusyRefused,
+		Busy:    BusyQueued,
 		Group:   GroupWhere,
 		Summary: "Write the project notes file the AI reads first.",
 		Detail: "Looks through the project and writes a short file describing how to " +
@@ -765,7 +774,7 @@ var All = []Command{
 	{
 		Name:    "mode",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"permissions"},
 		Group:   GroupSession,
 		Summary: "How much the AI may do before asking. Shift+Tab cycles.",
@@ -787,7 +796,7 @@ var All = []Command{
 	{
 		Name:    "work",
 		Class:   ClassSetting,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupHelpers,
 		Summary: "Pick Economy, Time-sensitive or Fast helper-agent limit.",
 		Detail: "Three modes, saved so every conversation starts in the one you chose:\n\n" +
@@ -841,7 +850,7 @@ var All = []Command{
 	{
 		Name:    "helpers",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"roles"},
 		Group:   GroupHelpers,
 		Summary: "The three kinds of helper and how to ask for each.",
@@ -869,7 +878,7 @@ var All = []Command{
 	{
 		Name:    "editor",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Aliases: []string{"acp"},
 		Group:   GroupReference,
 		Summary: "Use this program inside Zed or a JetBrains editor.",
@@ -886,7 +895,7 @@ var All = []Command{
 	{
 		Name:    "sitrep",
 		Class:   ClassShow,
-		Busy:    BusyRefused,
+		Busy:    BusyRuns,
 		Group:   GroupReference,
 		Summary: "A status report read from what was recorded.",
 		Detail: "Shows where this conversation stands: the last thing that worked, " +

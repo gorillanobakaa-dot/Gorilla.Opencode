@@ -21,13 +21,14 @@ const (
 	ClassWork    Class = "D" // starts work the model sees
 )
 
-// Busy is what happens when the command is typed while the agent works.
+// Busy is what happens when the command is typed while the agent works. No
+// command is refused for being busy: it runs, or it waits in line (plan G4.2).
 type Busy int
 
 const (
-	BusyRefused  Busy = iota + 1 // not now
-	BusyRuns                     // runs at once
-	BusyRunsBare                 // bare (or a Toggles word) runs at once, anything else does not
+	BusyRuns     Busy = iota + 1 // runs at once
+	BusyRunsBare                 // bare (or a Toggles word) runs at once, anything else waits
+	BusyQueued                   // waits and runs when the turn ends; a Toggles word runs at once
 )
 
 // RunsWhileBusy reports whether "/word args" runs while a turn is in flight.
@@ -36,28 +37,32 @@ func RunsWhileBusy(word, args string) bool {
 	if c == nil {
 		return false
 	}
-	switch c.Busy {
-	case BusyRuns:
+	a := strings.ToLower(strings.TrimSpace(args))
+	switch {
+	case c.Busy == BusyRuns, slices.Contains(c.Toggles, a):
 		return true
-	case BusyRunsBare:
-		a := strings.ToLower(strings.TrimSpace(args))
-		return a == "" || slices.Contains(c.Toggles, a)
+	case c.Busy == BusyRunsBare:
+		return a == ""
 	}
 	return false
 }
 
 // BusyText says the busy behaviour in plain words, for /help and docs.
 func (c Command) BusyText() string {
+	forms := "/" + c.Name + " " + strings.Join(c.Toggles, " / ")
 	switch c.Busy {
-	case BusyRuns:
-		return "runs at once."
 	case BusyRunsBare:
 		if len(c.Toggles) > 0 {
-			return "/" + c.Name + " and /" + c.Name + " " + strings.Join(c.Toggles, "|") + " run at once; the other forms wait until the turn ends."
+			return "/" + c.Name + " and " + forms + " run at once; the other forms run when the turn ends."
 		}
-		return "/" + c.Name + " on its own runs at once; with text after it, it waits until the turn ends."
+		return "/" + c.Name + " on its own runs at once; with text after it, it runs when the turn ends."
+	case BusyQueued:
+		if len(c.Toggles) > 0 {
+			return forms + " run at once; otherwise it is queued and runs when the turn ends."
+		}
+		return "queued; it runs when the turn ends."
 	}
-	return "not accepted; type it again when the turn ends."
+	return "runs at once."
 }
 
 // LiveNames lists the commands that can be typed while the agent works.
