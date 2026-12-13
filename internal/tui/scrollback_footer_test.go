@@ -24,6 +24,7 @@ func (s stubStatus) View() string {
 // which is the state in which nothing is truncated and nothing is echoed. These
 // tests are about footer HEIGHT; the echo rule has its own file.
 func (s stubStatus) InfoBudget() int { return 0 }
+func (s stubStatus) DismissError() core.StatusCmp { return s }
 
 func (s stubStatus) SetSize(int, int) tea.Cmd { return nil }
 func (s stubStatus) GetSize() (int, int)      { return 0, s.rows }
