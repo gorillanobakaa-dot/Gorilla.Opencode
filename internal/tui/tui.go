@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/arsenal"
 	"github.com/opencode-ai/opencode/internal/auth"
 	"github.com/opencode-ai/opencode/internal/commands"
 	"github.com/opencode-ai/opencode/internal/config"
@@ -368,6 +369,7 @@ type appModel struct {
 	// GORILLA OVERRIDE (2026-08-19): /arsenal — the capability map. See
 	// internal/arsenal.
 	arsenalPage dialog.ArsenalCmp
+	installOffer dialog.InstallOffer
 	showArsenal bool
 	// GORILLA OVERRIDE (2026-08-18): /sessions — the manager that can reach a
 	// conversation you are no longer in: search it, revive it, export it, erase
@@ -400,6 +402,8 @@ type appModel struct {
 	compactAfterTurn  bool
 	queuedCommands    []chat.SlashCommandMsg // waiting for the turn to end
 	resentWarned      map[string]bool
+	lastNotice        string // the last notice printed, to print it once
+	lastNoticeAt      time.Time
 }
 
 type compactStartErrMsg struct{ err error }
@@ -463,6 +467,16 @@ func (a appModel) Init() tea.Cmd {
 					config.AgentsFile, humanBytes(int64(v.Bytes)), v.Reason),
 			}
 		}
+	})
+
+	// G6.2: once per computer, offer one missing helper and say where the rest is.
+	cmds = append(cmds, func() tea.Msg {
+		o, ok := arsenal.FirstRunOffer(arsenal.DetectAll)
+		if !ok {
+			return nil
+		}
+		arsenal.Ask(o)
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Tip: /arsenal lists helper programs, /settings changes how Gorilla behaves."}
 	})
 
 	// Check if we should show the init dialog
@@ -1051,41 +1065,12 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// only safe way to write above the inline frame, and scrollback is where
 		// the permanent copy belongs; the footer keeps its short flash. Same
 		// dual-channel pattern the quota reading uses.
-		if a.shouldEchoNotice(msg) {
-			t := theme.CurrentTheme()
-			// Bookend the transcript line with util.NoticeDeco (🦍⚠️ ⚠️ 🦍). Drop
-			// the message's own leading gorilla so the bookend supplies them all.
-			// The footer banner is untouched — this is transcript-only.
-			body := strings.TrimSpace(strings.TrimPrefix(msg.Msg, "🦍"))
-			plain := "  " + time.Now().Format("15:04:05") + "  " +
-				util.NoticeDeco + " " + body + " " + util.NoticeDeco
-
-			// WRAP to the terminal. Composed, this notice is ~188 columns; on a
-			// narrower terminal the tail wrapped and dumped the closing bookend
-			// alone on the next line at column 0, which read as broken output.
-			// Word-wrapping keeps the bookend at the end of the last line where
-			// it belongs. Width 0 means no WindowSizeMsg has arrived yet — leave
-			// it unwrapped rather than render into a zero-width style.
-			// Colour by severity. Every echoed notice used to be Warning
-			// amber, which was right when only the cold-start warning echoed;
-			// now that any oversized notice does, an ordinary /update report
-			// printed in the same amber as a provider failure reads as a
-			// problem. The footer already distinguishes the three — the
-			// transcript copy must agree with it.
-			style := lipgloss.NewStyle().Bold(true).Foreground(t.Warning())
-			switch msg.Type {
-			case util.InfoTypeInfo:
-				style = style.Foreground(t.Info())
-			case util.InfoTypeError:
-				style = style.Foreground(t.Error())
-			}
-			if a.width > 20 {
-				style = style.Width(a.width)
-			}
-			// One line, wrapped to the terminal. No blank lines, no rule: extra
-			// lines are just more that can render wrong, and the bookends already
-			// mark where the notice starts and ends.
-			cmds = append(cmds, printAbove(style.Render(plain)))
+		if a.shouldEchoNotice(msg) && !a.sameNoticeAgain(msg) {
+			a.lastNotice, a.lastNoticeAt = msg.Msg, time.Now()
+			block := noticeBlock(msg, time.Now(), a.width)
+			// One blank line above; the next block brings the one below, so
+			// tell the printer that a notice came last.
+			cmds = append(cmds, printAbove("\n"+block), util.CmdHandler(chat.NoticePrintedMsg{}))
 		}
 		s, cmd := a.status.Update(msg)
 		a.status = s.(core.StatusCmp)
@@ -1577,6 +1562,23 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
+	// G6.2: the one question about a missing helper.
+	case pubsub.Event[arsenal.Offer]:
+		if !a.installOffer.Open() {
+			a.installOffer = dialog.OpenInstallOffer(msg.Payload, time.Now())
+		}
+		return a, tea.Batch(cmds...)
+
+	case installDoneMsg:
+		if msg.err != nil {
+			return a, util.ReportWarn("Install of " + msg.title + " failed: " + msg.err.Error())
+		}
+		return a, util.ReportInfo(msg.title + " installed.")
+
+	case fieldkitPageMsg:
+		a.showFieldkitPage(msg.page)
+		return a, tea.Batch(cmds...)
+
 	case dialog.ShowInitDialogMsg:
 		return a.openStartupOffer(msg.Show), nil
 
@@ -1796,6 +1798,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, a.peersCommand(msg.Args)
 		case "find":
 			return a, findCommand(msg.Args)
+		case "fieldkit", "fk":
+			return a, fieldkitCommand(msg.Args)
 		case "message":
 			return a, a.messageCommand(msg.Args)
 		case "arsenal":
@@ -2057,11 +2061,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.compactAfterTurn = false
 			a.queuedCommands = nil
 			// In the alternate screen the message list empties by itself. In
-			// scrollback mode the old text lives in the terminal's own buffer,
-			// so wipe the visible screen too; the terminal's scrollback, which
-			// can still be scrolled back to, is left alone.
+			// scrollback mode the old text lives in the terminal's own buffer.
 			if a.scrollback {
-				clearCmds = append(clearCmds, tea.ClearScreen)
+				clearCmds = append(clearCmds, util.WipeScreen(config.KeepHistoryOnClearEnabled()))
 			}
 			return a, tea.Batch(clearCmds...)
 		case "context":
@@ -2125,17 +2127,23 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// GORILLA (2026-11-23): economy / time-sensitive / fast = the helper
 			// leash by name (config/workmode.go).
 			want := strings.TrimSpace(msg.Args)
+			if done, text, err := config.SetWorkLimitFromArgs(want); done {
+				if err != nil {
+					return a, util.ReportError(err)
+				}
+				return a, util.ReportInfoEcho(text)
+			}
 			if want == "" {
 				// GORILLA FIX (2026-11-23): Echo keeps the text in the transcript; the
 				// status-bar toast alone vanished after ~10 s ("flashes and disappears").
-				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).", config.CurrentWorkMode()))
+				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).\n%s", config.CurrentWorkMode(), config.WorkLimitsLine()))
 			}
 			wm := config.ParseWorkMode(want)
 			if wm == nil {
 				return a, util.ReportError(fmt.Errorf("unknown work mode %q — use economy, time-sensitive or fast", want))
 			}
 			config.SetWorkMode(*wm)
-			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.", wm.Name, wm.Layman))
+			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.\n%s", wm.Name, wm.Layman, config.WorkLimitsLine()))
 		case "yolo":
 			// GORILLA OVERRIDE (2026-11-21): /yolo works mid-turn.
 			//
@@ -2550,6 +2558,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 
 	case tea.KeyMsg:
+		// esc closes an error still on the status bar, and keeps doing what it
+		// did before (plan G4.5).
+		if msg.Type == tea.KeyEsc && a.status != nil {
+			a.status = a.status.DismissError()
+		}
 		// If multi-arguments dialog is open, let it handle the key press first
 		if a.showMultiArgumentsDialog {
 			args, cmd := a.multiArgumentsDialog.Update(msg)
@@ -3000,6 +3013,18 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.modelFollowDialog = d.(dialog.ModelFollowDialogCmp)
 		cmds = append(cmds, fCmd)
 		if _, ok := msg.(tea.KeyMsg); ok {
+			return a, tea.Batch(cmds...)
+		}
+	}
+
+	if a.installOffer.Open() {
+		if key, ok := msg.(tea.KeyMsg); ok {
+			offer := a.installOffer.Offer
+			next, install, _ := a.installOffer.Key(key, time.Now())
+			a.installOffer = next
+			if install {
+				cmds = append(cmds, runInstall(offer))
+			}
 			return a, tea.Batch(cmds...)
 		}
 	}
@@ -3548,6 +3573,10 @@ func (a appModel) view() string {
 	if a.showArsenal {
 		overlay := a.arsenalPage.View()
 		appView = a.placeOverlay(overlay, appView)
+	}
+
+	if a.installOffer.Open() {
+		appView = a.placeOverlay(a.installOffer.View(a.width), appView)
 	}
 
 	if a.showInitDialog {

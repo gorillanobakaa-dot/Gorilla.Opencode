@@ -176,6 +176,12 @@ var AutomaticBehaviors = []HelpItem{
 		Detail:  "Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view.",
 	},
 	{
+		Label:   "Helper programs",
+		Setting: "/arsenal, /settings",
+		Summary: "Shows which helper programs are here and offers to install a missing one",
+		Detail:  "/arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves.",
+	},
+	{
 		Label:   "Scrollback vs alternate screen",
 		Setting: "alternateScreen (config.json) / /settings",
 		Summary: "Writes finished turns into your terminal's real scrollback",
@@ -256,6 +262,8 @@ var AITools = []HelpItem{
 		Detail: "Sends a short text to another Gorilla OpenCode session named by peers (same as /message). You see it before it goes."},
 	{Label: "usage", Setting: "read-only", Summary: "Says what this session has cost so far",
 		Detail: "Reports the cost of this session and how much allowance or balance is left (same as /usage)."},
+	{Label: "arsenal", Setting: "read-only", Summary: "Says which helper programs are installed and offers a missing one",
+		Detail: "Lists the helper programs (for example for reading scans or video). When one is missing it can ask you whether to install it; nothing is installed without your yes."},
 	{Label: "tool_search", Setting: "read-only", Summary: "Loads a tool the AI does not have yet",
 		Detail: "Some tools are listed by name only to save tokens; this loads one when it is needed (see /context)."},
 	{Label: "agent", Setting: "helpers (/helpers)", Summary: "Starts a helper AI in its own session",

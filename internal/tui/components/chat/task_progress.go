@@ -109,7 +109,7 @@ func TaskStepsFromMessages(msgs []message.Message) []TaskStep {
 			continue
 		}
 		for _, tc := range msgs[i].ToolCalls() {
-			verb := liveToolVerb(tc.Name)
+			verb := liveToolVerb(tc)
 			det := toolStepDetail(tc)
 			title := verb
 			if det != "" {

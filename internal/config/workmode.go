@@ -22,7 +22,7 @@ type WorkMode struct {
 
 // WorkModes are the owner's three modes. Economy is the default.
 var WorkModes = []WorkMode{
-	{"economy", []string{"solo", "0"}, 0, "solo, no helper agents, cheapest"},
+	{"economy", []string{"solo", "0"}, 0, "limits helpers only (solo, no helper agents); model, effort and tokens are unchanged"},
 	{"time-sensitive", []string{"timed", "6"}, 6, "up to 6 helper agents at once"},
 	{"fast", []string{"1000"}, 1000, "up to 1000 helper agents, spends the most"},
 }

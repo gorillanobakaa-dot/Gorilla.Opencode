@@ -40,6 +40,10 @@ type SessionSelectedMsg = session.Session
 
 type SessionClearedMsg struct{}
 
+// NoticePrintedMsg says a system notice was printed into the transcript, so
+// the next block starts with its own blank line.
+type NoticePrintedMsg struct{}
+
 type EditorFocusMsg bool
 
 // GORILLA OVERRIDE: header/logo/repo/cwd/lspsConfigured take a base style so

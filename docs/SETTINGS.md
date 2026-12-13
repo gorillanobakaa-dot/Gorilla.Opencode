@@ -104,8 +104,8 @@ the model works through the problem step by step and you can read how it reached
 
 the reasoning appears in the conversation instead of only in an export.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** the reasoning appears in the conversation, at no extra cost
+- **OFF:** the reasoning stays out of the conversation and is only in an export — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-reasoning-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -115,8 +115,8 @@ the reasoning appears in the conversation instead of only in an export.
 
 you see each command or file operation the agent runs, and what came back.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** each command and file operation is listed with its result, at no extra cost
+- **OFF:** commands and their results are not listed — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-toolcalls-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -126,8 +126,8 @@ you see each command or file operation the agent runs, and what came back.
 
 you can tell exactly when something happened and build a timeline.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** every message carries the time it happened, at no extra cost
+- **OFF:** messages carry no time — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-timestamps-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -154,6 +154,17 @@ Whether the interface takes over the screen on a scratch buffer your terminal ke
 - **Accepts:** on or off
 - **Default:** `OFF`
 - **Takes effect:** next launch
+
+### Keep the old text when /clear is typed
+
+Whether /clear leaves the old conversation in your terminal's scroll-back. Leave OFF for a clean screen with one prompt; the old conversation stays in /sessions either way.
+
+- **ON:** /clear erases only the visible screen; scrolling up still shows the old text
+- **OFF:** /clear erases the screen and the terminal's scroll-back, so no old text or old status bar is left
+- **Setting:** `keepHistoryOnClear`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
 
 ### Show full tool output and reasoning (verbose view)
 

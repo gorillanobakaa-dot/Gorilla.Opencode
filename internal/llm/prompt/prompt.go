@@ -24,12 +24,15 @@ func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) s
 	return GetAgentPromptFor(agentName, m)
 }
 
+// fallbackPrompt is for an agent with no prompt of its own. No persona (plan G2.5).
+const fallbackPrompt = "Answer the request. Report only what is true."
+
 func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	provider := model.Provider
-	basePrompt := ""
+	basePrompt, volatile := "", ""
 	switch agentName {
 	case config.AgentCoder:
-		basePrompt = CoderPromptFor(model)
+		basePrompt, volatile = coderPromptParts(model)
 	case config.AgentTitle:
 		basePrompt = TitlePrompt(provider)
 	case config.AgentTask:
@@ -42,7 +45,7 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	case config.AgentSubCoder:
 		basePrompt = SubCoderPromptFor(model)
 	default:
-		basePrompt = "You are a helpful assistant"
+		basePrompt = fallbackPrompt
 	}
 
 	// Every agent that reads or changes the project gets the project's own
@@ -57,8 +60,11 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 			basePrompt += "\n" + line
 		}
 		if contextContent != "" {
-			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
+			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s\n%s", basePrompt, contextContent, volatile)
 		}
+	}
+	if volatile != "" {
+		basePrompt += "\n" + volatile
 	}
 	return basePrompt
 }

@@ -117,6 +117,8 @@ type agent struct {
 	// sentSchemas holds, per session, the estimate of the tool definitions the
 	// last request carried; see addedSchemaTokens.
 	sentSchemas sync.Map
+	// cacheSeen: see resend_trim.go.
+	cacheSeen sync.Map
 
 	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
 	// is recorded here and applied when the turn ends, instead of being dropped.
@@ -616,6 +618,16 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	// Messages from here on belong to this turn; see elideOldToolResults.
 	turnStart := len(msgs)
 	midTurnCompactFailed := false
+	msgHistory = a.trimResent(session, msgHistory, turnStart)
+	// G2.4: the spending stops of /work, coder turns only.
+	limits := config.WorkLimits{}
+	if a.agentName == config.AgentCoder {
+		limits = config.CurrentWorkLimits()
+	}
+	turnTokens := sessionTokens(session)
+	if over := workLimitStop(limits, session, turnTokens); over != "" {
+		return a.err(errors.New(over))
+	}
 
 	for {
 		// Check for cancellation before each iteration
@@ -676,6 +688,16 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				continue
 			} else if compactFailed {
 				midTurnCompactFailed = true
+			}
+
+			if limits != (config.WorkLimits{}) {
+				if s, err := a.sessions.Get(ctx, sessionID); err == nil {
+					if over := workLimitStop(limits, s, turnTokens); over != "" {
+						agentMessage.AddFinish(message.FinishReasonError, over)
+						a.messages.Update(context.Background(), agentMessage)
+						return a.err(errors.New(over))
+					}
+				}
 			}
 
 			// GORILLA OVERRIDE (2026-09-01): check the request FITS before
@@ -1423,6 +1445,7 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 	a.lastUsageMu.Lock()
 	a.lastUsage = usage
 	a.lastUsageMu.Unlock()
+	a.noteCache(sessionID, usage)
 
 	sess, err := a.sessions.Get(ctx, sessionID)
 	if err != nil {
@@ -1590,15 +1613,6 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// Add a system message to guide the summarization
 		summarizePrompt := "Provide a detailed but concise summary of our conversation above. Focus on information that would be helpful for continuing the conversation, including what we did, what we're doing, which files we're working on, and what we're going to do next."
 
-		// Create a new message with the summarize prompt
-		promptMsg := message.Message{
-			Role:  message.User,
-			Parts: []message.ContentPart{message.TextContent{Text: summarizePrompt}},
-		}
-
-		// Append the prompt to the messages
-		msgsWithPrompt := append(msgs, promptMsg)
-
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
 			Progress: "Generating summary...",
@@ -1607,13 +1621,13 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		a.Publish(pubsub.CreatedEvent, event)
 
 		usedProv := sumProv
-		response, err := summaryRequest(summarizeCtx, usedProv, msgsWithPrompt)
+		response, err := summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 		if err != nil {
 			if fallback := a.prov(); fallback != nil && fallback != usedProv {
 				logging.Warn("summarize provider failed; retrying with active coder model",
 					"summarize_model", usedProv.Model().ID, "fallback_model", fallback.Model().ID, "error", err)
 				usedProv = fallback
-				response, err = summaryRequest(summarizeCtx, usedProv, msgsWithPrompt)
+				response, err = summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 			}
 		}
 		if err != nil {
@@ -1676,7 +1690,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// costs real tokens, and a ledger that forgets them at every
 		// compaction would understate a long session by exactly the amount
 		// the user is most likely to be asking about.
-		oldSession.CompletionTokens = response.Usage.OutputTokens
+		oldSession.CompletionTokens = min(response.Usage.OutputTokens, int64(estimateTokens(summary))) // a chunked summary (G1.2b) bills several calls
 		oldSession.PromptTokens = 0
 		oldSession.CumulativeCompletionTokens += response.Usage.OutputTokens
 		oldSession.CumulativePromptTokens += response.Usage.InputTokens +
@@ -1778,6 +1792,8 @@ func createAgentProviderWithConfig(agentName config.AgentName, agentConfig confi
 	}
 	// A saved or catalogue figure above what the model accepts is a 400.
 	maxTokens = models.ClampMaxOutput(model, maxTokens)
+	// A small window keeps most of itself for the conversation.
+	maxTokens = AnswerReserve(model.ContextWindow, maxTokens)
 	opts := []provider.ProviderClientOption{
 		provider.WithAPIKey(apiKey),
 		provider.WithModel(model),
