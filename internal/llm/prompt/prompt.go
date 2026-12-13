@@ -24,6 +24,9 @@ func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) s
 	return GetAgentPromptFor(agentName, m)
 }
 
+// fallbackPrompt is for an agent with no prompt of its own. No persona (plan G2.5).
+const fallbackPrompt = "Answer the request. Report only what is true."
+
 func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	provider := model.Provider
 	basePrompt := ""
@@ -42,7 +45,7 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	case config.AgentSubCoder:
 		basePrompt = SubCoderPromptFor(model)
 	default:
-		basePrompt = "You are a helpful assistant"
+		basePrompt = fallbackPrompt
 	}
 
 	// Every agent that reads or changes the project gets the project's own
