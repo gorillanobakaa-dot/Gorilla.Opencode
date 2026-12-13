@@ -449,11 +449,13 @@ Type /port help to read this again at any time.
 
 Three modes, saved so every conversation starts in the one you chose:
 
-economy — solo, no helper agents. The default, and the cheapest.
+economy — solo, no helper agents. The default. It limits helpers only: model, effort and tokens are unchanged.
 time-sensitive — up to 6 helper agents at once, for a deadline.
 fast — up to 1000 helper agents. Spends the most; use it on purpose.
 
 HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial as the helper limit in /context, which can also set any number in between.
+
+SPENDING LIMITS (off until you set them): /work tokens 200000 stops a turn at that many tokens; /work budget 5 stops the session at $5; /work reader cheap runs read-only helpers on the cheapest priced model of your provider. 0 or off removes each one.
 
 ### `/yolo`
 
