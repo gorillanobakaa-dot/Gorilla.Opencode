@@ -381,8 +381,9 @@ func TestPromptOutputsAreByteIdentical(t *testing.T) {
 		// tokens). The prompt keeps the rules that change behavior on every turn;
 		// the rest is on demand. The sections and the tests that name them stay.
 		// 1007 -> 1036 (G6.1): one line pointing at the arsenal tool.
+		// 1036 -> 1025 (G2.5: the persona opener is gone).
 		{"base coder (kept as a control — this file was already embedded)",
-			BaseCoderPrompt(models.ProviderLocal), 1036, "simple question, direct answer"},
+			BaseCoderPrompt(models.ProviderLocal), 1025, "simple question, direct answer"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if len(tc.got) != tc.wantSize {
