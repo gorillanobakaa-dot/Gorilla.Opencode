@@ -132,7 +132,7 @@ func lastLine(s message.Speed) string {
 	if s.FirstMS <= 0 {
 		return ""
 	}
-	line := "last: read " + meterDur(time.Duration(s.FirstMS)*time.Millisecond)
+	line := "last answer: read " + meterDur(time.Duration(s.FirstMS)*time.Millisecond)
 	if s.PromptTokens > 0 {
 		line += fmt.Sprintf(" (%d tokens", s.PromptTokens)
 		if s.FirstMS >= 1000 {

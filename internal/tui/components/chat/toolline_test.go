@@ -10,12 +10,12 @@ import (
 
 func TestToolRunLine(t *testing.T) {
 	got := toolRunLine("gorilla-audit", 130*time.Second, 40*time.Second)
-	for _, want := range []string{"gorilla-audit running", "past runs ~", "esc cancels"} {
+	for _, want := range []string{"gorilla-audit running", "model waits for the tool", "past runs ~", "esc cancels"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("line lacks %q: %q", want, got)
 		}
 	}
-	if got := toolRunLine("ls", 3*time.Second, 0); strings.Contains(got, "past runs") || !strings.Contains(got, "esc cancels") {
+	if got := toolRunLine("ls", 3*time.Second, 0); strings.Contains(got, "past runs") || !strings.Contains(got, "model waits for the tool") {
 		t.Errorf("no history: %q", got)
 	}
 }

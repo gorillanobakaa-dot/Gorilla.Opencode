@@ -23,7 +23,7 @@ func TestMeterLine(t *testing.T) {
 	if got := meterLine(true, "~12 answer, ~5.0 tok/s", false, snap, 0, last); got != "~12 answer, ~5.0 tok/s" {
 		t.Errorf("writing line: %q", got)
 	}
-	if got, want := meterLine(false, "", true, provider.Progress{}, 0, last), "last: read 10s (1000 tokens, ~100 tok/s) | write 20.0 tok/s (201 tokens)"; got != want {
+	if got, want := meterLine(false, "", true, provider.Progress{}, 0, last), "last answer: read 10s (1000 tokens, ~100 tok/s) | write 20.0 tok/s (201 tokens)"; got != want {
 		t.Errorf("last values:\n got %q\nwant %q", got, want)
 	}
 	for _, s := range []message.Speed{

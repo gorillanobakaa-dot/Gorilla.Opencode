@@ -49,9 +49,9 @@ func (h *toolHistory) typical(name string) time.Duration {
 	return r[len(r)/2]
 }
 
-// toolRunLine: "bash running 2m10s | past runs ~40s | esc cancels".
+// toolRunLine: "bash running 2m10s | model waits for the tool | past runs ~40s | esc cancels".
 func toolRunLine(name string, elapsed, typical time.Duration) string {
-	line := fmt.Sprintf("%s running %s", name, meterDur(elapsed))
+	line := fmt.Sprintf("%s running %s | model waits for the tool", name, meterDur(elapsed))
 	if typical > 0 {
 		line += " | past runs ~" + meterDur(typical)
 	}
