@@ -114,7 +114,7 @@ func IsStopWord(text string) bool {
 		"ferma", "fermati", "basta", // it
 		"pare", "parar", // pt
 		"przestań", "przestan", // pl
-		"dur", // tr
+		"dur",            // tr
 		"стоп", "хватит", // ru
 		"停", "停止", // zh
 		"止めて", "ストップ", // ja
