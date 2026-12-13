@@ -2106,17 +2106,23 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// GORILLA (2026-11-23): economy / time-sensitive / fast = the helper
 			// leash by name (config/workmode.go).
 			want := strings.TrimSpace(msg.Args)
+			if done, text, err := config.SetWorkLimitFromArgs(want); done {
+				if err != nil {
+					return a, util.ReportError(err)
+				}
+				return a, util.ReportInfoEcho(text)
+			}
 			if want == "" {
 				// GORILLA FIX (2026-11-23): Echo keeps the text in the transcript; the
 				// status-bar toast alone vanished after ~10 s ("flashes and disappears").
-				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).", config.CurrentWorkMode()))
+				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).\n%s", config.CurrentWorkMode(), config.WorkLimitsLine()))
 			}
 			wm := config.ParseWorkMode(want)
 			if wm == nil {
 				return a, util.ReportError(fmt.Errorf("unknown work mode %q — use economy, time-sensitive or fast", want))
 			}
 			config.SetWorkMode(*wm)
-			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.", wm.Name, wm.Layman))
+			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.\n%s", wm.Name, wm.Layman, config.WorkLimitsLine()))
 		case "yolo", "auto", "autopilot", "goal":
 			// GORILLA OVERRIDE (2026-11-21): /yolo works mid-turn.
 			//
