@@ -1590,15 +1590,6 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// Add a system message to guide the summarization
 		summarizePrompt := "Provide a detailed but concise summary of our conversation above. Focus on information that would be helpful for continuing the conversation, including what we did, what we're doing, which files we're working on, and what we're going to do next."
 
-		// Create a new message with the summarize prompt
-		promptMsg := message.Message{
-			Role:  message.User,
-			Parts: []message.ContentPart{message.TextContent{Text: summarizePrompt}},
-		}
-
-		// Append the prompt to the messages
-		msgsWithPrompt := append(msgs, promptMsg)
-
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
 			Progress: "Generating summary...",
@@ -1607,13 +1598,13 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		a.Publish(pubsub.CreatedEvent, event)
 
 		usedProv := sumProv
-		response, err := summaryRequest(summarizeCtx, usedProv, msgsWithPrompt)
+		response, err := summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 		if err != nil {
 			if fallback := a.prov(); fallback != nil && fallback != usedProv {
 				logging.Warn("summarize provider failed; retrying with active coder model",
 					"summarize_model", usedProv.Model().ID, "fallback_model", fallback.Model().ID, "error", err)
 				usedProv = fallback
-				response, err = summaryRequest(summarizeCtx, usedProv, msgsWithPrompt)
+				response, err = summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 			}
 		}
 		if err != nil {
@@ -1676,7 +1667,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// costs real tokens, and a ledger that forgets them at every
 		// compaction would understate a long session by exactly the amount
 		// the user is most likely to be asking about.
-		oldSession.CompletionTokens = response.Usage.OutputTokens
+		oldSession.CompletionTokens = min(response.Usage.OutputTokens, int64(estimateTokens(summary))) // a chunked summary (G1.2b) bills several calls
 		oldSession.PromptTokens = 0
 		oldSession.CumulativeCompletionTokens += response.Usage.OutputTokens
 		oldSession.CumulativePromptTokens += response.Usage.InputTokens +
