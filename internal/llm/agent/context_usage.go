@@ -881,7 +881,7 @@ func shortPreview(s string, maxLen int) string {
 // reports, so it is what the words say.
 func SessionLines(s SessionSpendSummary) []string {
 	if !s.UsageReported {
-		return []string{"This session: the server has not reported any usage yet."}
+		return []string{"This session: no provider usage reported yet."}
 	}
 	reused := CacheFigure(s.CacheRead, s.CacheReadReported, commas) + " tokens"
 	if s.CacheRead == 0 && !s.CacheReadReported {
