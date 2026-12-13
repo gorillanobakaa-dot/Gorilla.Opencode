@@ -58,6 +58,20 @@ jobs:
         shell: bash
         run: PYTHONPATH="$RUNNER_TEMP/fieldkit" python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
 
+  # The ruleset for main requires a check named "build". build.yml has a job of that name, but it runs only on a
+  # push to main (it holds release rights), so a pull request never got the check and could not merge.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - run: go build ./...
+
   build-test:
     runs-on: ubuntu-latest
     steps:
