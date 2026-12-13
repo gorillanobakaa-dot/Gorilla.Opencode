@@ -11,6 +11,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	zone "github.com/lrstanley/bubblezone"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/arsenal"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/db"
 	"github.com/opencode-ai/opencode/internal/format"
@@ -564,6 +565,7 @@ func setupSubscriptions(app *app.App, parentCtx context.Context) (chan tea.Msg, 
 	// GORILLA OVERRIDE: live sub-agent spawn/exit events → status bar, /tasks
 	// list, and spawn toasts. Keeps the user aware of every helper deployed.
 	setupSubscriber(ctx, &wg, "subAgents", agent.SubAgentSubscribe, ch)
+	setupSubscriber(ctx, &wg, "installOffers", arsenal.SubscribeOffers, ch)
 
 	cleanupFunc := func() {
 		logging.Info("Cancelling all subscriptions")

@@ -619,6 +619,15 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	turnStart := len(msgs)
 	midTurnCompactFailed := false
 	msgHistory = a.trimResent(session, msgHistory, turnStart)
+	// G2.4: the spending stops of /work, coder turns only.
+	limits := config.WorkLimits{}
+	if a.agentName == config.AgentCoder {
+		limits = config.CurrentWorkLimits()
+	}
+	turnTokens := sessionTokens(session)
+	if over := workLimitStop(limits, session, turnTokens); over != "" {
+		return a.err(errors.New(over))
+	}
 
 	for {
 		// Check for cancellation before each iteration
@@ -679,6 +688,16 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				continue
 			} else if compactFailed {
 				midTurnCompactFailed = true
+			}
+
+			if limits != (config.WorkLimits{}) {
+				if s, err := a.sessions.Get(ctx, sessionID); err == nil {
+					if over := workLimitStop(limits, s, turnTokens); over != "" {
+						agentMessage.AddFinish(message.FinishReasonError, over)
+						a.messages.Update(context.Background(), agentMessage)
+						return a.err(errors.New(over))
+					}
+				}
 			}
 
 			// GORILLA OVERRIDE (2026-09-01): check the request FITS before

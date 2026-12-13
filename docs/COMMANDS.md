@@ -449,11 +449,13 @@ Type /port help to read this again at any time.
 
 Three modes, saved so every conversation starts in the one you chose:
 
-economy — solo, no helper agents. The default, and the cheapest.
+economy — solo, no helper agents. The default. It limits helpers only: model, effort and tokens are unchanged.
 time-sensitive — up to 6 helper agents at once, for a deadline.
 fast — up to 1000 helper agents. Spends the most; use it on purpose.
 
 HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial as the helper limit in /context, which can also set any number in between.
+
+SPENDING LIMITS (off until you set them): /work tokens 200000 stops a turn at that many tokens; /work budget 5 stops the session at $5; /work reader cheap runs read-only helpers on the cheapest priced model of your provider. 0 or off removes each one.
 
 ### `/yolo`
 
@@ -545,6 +547,7 @@ What Gorilla OpenCode does without being asked, and the setting that controls ea
 | `Automatic summary` | Summarizes a long conversation (including between tool steps) and keeps the same session. When the conversation reaches the lower of 85% of the usable window and autoCompactMaxTokens (default: 150,000), Gorilla OpenCode summarizes it between tool steps or after a reply, prints 'summarized from X to Y tokens, same session, work continues', and continues working in the same session. Controlled by autoCompact (default: on) and autoCompactMaxTokens in config.json; run /compact to trigger it early. | autoCompact, autoCompactMaxTokens (config.json) / /compact |
 | `Old tool output left out` | Trims stale tool results from older turns to save tokens. Large outputs from earlier tool calls are pruned from what is re-sent to the model while keeping your transcript intact on disk. Adjust context components and limits in /context. | loadout / /context |
 | `Compact two-column layout` | Groups finished steps into single lines and hides succeeded tool bodies. Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view. | fullView (config.json) / /fullview |
+| `Helper programs` | Shows which helper programs are here and offers to install a missing one. /arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves. | /arsenal, /settings |
 | `Scrollback vs alternate screen` | Writes finished turns into your terminal's real scrollback. By default alternateScreen is off so mouse wheel, Select-All and terminal search work natively. Turn alternateScreen on in /settings to use the full-screen viewport. | alternateScreen (config.json) / /settings |
 | `Project instructions auto-load` | Reads project instruction files in your own repositories. Automatically loads trusted instruction files listed in contextPaths when working in a repository owned by you. Untrusted repositories are skipped for safety. | contextPaths (config.json) |
 | `Session cost warnings` | Warns in the status bar each time session spend crosses the threshold. Highlights the cost chip and warns once per multiple of costWarnUSD (default: $5; set costWarnUSD to 0 in config.json to disable). | costWarnUSD (config.json) |

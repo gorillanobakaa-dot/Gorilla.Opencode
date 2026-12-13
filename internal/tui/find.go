@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/muesli/termenv"
 	"github.com/opencode-ai/opencode/internal/tui/util"
 )
 
@@ -29,13 +30,26 @@ func findArgs(typed string) []string {
 
 // findExec uses the process's own console, not the reader bubbletea offers:
 // Fieldkit asks questions only when it sees a real terminal.
-type findExec struct{ cmd *exec.Cmd }
+type findExec struct {
+	cmd *exec.Cmd
+	in  io.Reader
+	out io.Writer
+}
 
+// Run draws Find on its own screen. Inline mode leaves the chat and its status
+// bar where they are, so without this Find started underneath them.
 func (f findExec) Run() error {
-	f.cmd.Stdin, f.cmd.Stdout, f.cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	// Windows consoles ignore the screen codes unless asked; a no-op elsewhere.
+	if restore, err := termenv.EnableVirtualTerminalProcessing(termenv.DefaultOutput()); err == nil {
+		defer func() { _ = restore() }()
+	}
+	fmt.Fprint(f.out, "\x1b[?1049h\x1b[H\x1b[2J")
+	defer fmt.Fprint(f.out, "\x1b[?1049l")
+
+	f.cmd.Stdin, f.cmd.Stdout, f.cmd.Stderr = f.in, f.out, f.out
 	err := f.cmd.Run()
-	fmt.Fprint(os.Stdout, "\nPress Enter to go back to the chat. ")
-	_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
+	fmt.Fprint(f.out, "\nPress Enter to go back to the chat. ")
+	_, _ = bufio.NewReader(f.in).ReadString('\n')
 	return err
 }
 
@@ -50,7 +64,7 @@ func findCommand(typed string) tea.Cmd {
 	}
 	cmd := exec.Command(path, findArgs(typed)...)
 	cmd.Env = findEnv(os.Environ())
-	return tea.Exec(findExec{cmd: cmd}, func(err error) tea.Msg {
+	return tea.Exec(findExec{cmd: cmd, in: os.Stdin, out: os.Stdout}, func(err error) tea.Msg {
 		// 3 is Fieldkit's "something was found to fix", not a failure.
 		if exit, ok := err.(*exec.ExitError); err == nil || (ok && exit.ExitCode() == 3) {
 			return nil
