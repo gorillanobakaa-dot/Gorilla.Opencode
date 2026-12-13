@@ -319,7 +319,7 @@ func TestSearchLynxWaitsItsTurnPerHost(t *testing.T) {
 	t.Setenv("PATH", dir)
 	var hosts []string
 	old := lynxWait
-	lynxWait = func(h string) { hosts = append(hosts, h) }
+	lynxWait = func(_ context.Context, h string) error { hosts = append(hosts, h); return nil }
 	t.Cleanup(func() { lynxWait = old })
 
 	_, _ = newTestTool().searchLynx(context.Background(), "anything", 5)

@@ -110,7 +110,7 @@ func TestACaptchaIsAnAnswerAndIsNotAskedAgain(t *testing.T) {
 	}
 
 	oldEngines, oldWait := lynxEngines, lynxWait
-	lynxEngines, lynxWait = []lynxEngine{{"Brave", "https://search.brave.com/search?q=%s", "brave.com"}}, func(string) {}
+	lynxEngines, lynxWait = []lynxEngine{{"Brave", "https://search.brave.com/search?q=%s", "brave.com"}}, func(context.Context, string) error { return nil }
 	t.Cleanup(func() { lynxEngines, lynxWait = oldEngines, oldWait })
 	_, err := newTestTool().searchTextEngines(context.Background(), "x", 5, "lynx",
 		func(context.Context, string) (string, error) { return captcha, nil })
@@ -150,7 +150,7 @@ func TestACaptchaPageGivesNoResultAndTheNextEngineIsTried(t *testing.T) {
 		{"Brave", "https://search.brave.com/search?q=%s", "brave.com"},
 		{"Next", "https://next.invalid/search?q=%s", "next.invalid"},
 	}
-	lynxWait = func(string) {}
+	lynxWait = func(context.Context, string) error { return nil }
 	t.Cleanup(func() { lynxEngines, lynxWait = oldEngines, oldWait })
 	ctx, warns := withSearchWarnings(context.Background())
 	hits, err := newTestTool().searchTextEngines(ctx, "x", 5, "lynx", func(_ context.Context, target string) (string, error) {
@@ -174,7 +174,7 @@ func TestABusyEngineIsGivenTheWaitItAskedForOnce(t *testing.T) {
 	const busy = "Error\nWait For A Moment\nThe search engine is currently barraged by queries from bots\nPlease wait for 1 seconds.\n"
 	oldEngines, oldWait, oldPause := lynxEngines, lynxWait, pauseFor
 	t.Cleanup(func() { lynxEngines, lynxWait, pauseFor = oldEngines, oldWait, oldPause })
-	lynxEngines, lynxWait = []lynxEngine{{"Marginalia", "https://m.invalid/search?q=%s", "m.invalid"}}, func(string) {}
+	lynxEngines, lynxWait = []lynxEngine{{"Marginalia", "https://m.invalid/search?q=%s", "m.invalid"}}, func(context.Context, string) error { return nil }
 	var waited []time.Duration
 	pauseFor = func(_ context.Context, d time.Duration) bool { waited = append(waited, d); return true }
 

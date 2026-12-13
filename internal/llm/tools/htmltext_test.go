@@ -99,7 +99,7 @@ func TestHTMLToTextBuiltinReaderSearchesWithoutLynx(t *testing.T) {
 		{"Blocked", srv.URL + "/blocked?q=%s", "blocked.invalid"},
 		{"Fake", srv.URL + "/search?q=%s", strings.TrimPrefix(srv.URL, "http://")},
 	}
-	lynxWait = func(string) {}
+	lynxWait = func(context.Context, string) error { return nil }
 	t.Cleanup(func() { lynxEngines, lynxWait = oldEngines, oldWait })
 
 	tool := &webSearchTool{client: srv.Client()}
