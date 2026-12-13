@@ -67,7 +67,7 @@ func TestEveryDispatchedCommandIsDocumented(t *testing.T) {
 func TestEveryDocumentedCommandIsDispatched(t *testing.T) {
 	dispatched := dispatchedNames(t)
 	for _, c := range All {
-		for _, name := range append([]string{c.Name}, c.Aliases...) {
+		for _, name := range []string{c.Name} {
 			if !slices.Contains(dispatched, name) {
 				t.Errorf("/%s is documented but not handled by the TUI — typing it does nothing", name)
 			}

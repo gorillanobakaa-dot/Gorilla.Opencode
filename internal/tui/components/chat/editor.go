@@ -18,6 +18,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/commands"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -102,10 +103,10 @@ type editorCmp struct {
 	pasteUndrawn bool
 	drawnAt      time.Time
 	// rows is measureRows' answer for rowsValue at rowsWidth.
-	rows        int
-	rowsKnown   bool
-	rowsValue   string
-	rowsWidth   int
+	rows             int
+	rowsKnown        bool
+	rowsValue        string
+	rowsWidth        int
 	now              func() time.Time                     // nil = time.Now; tests set it
 	settleAfter      func(time.Duration, tea.Msg) tea.Cmd // nil = tea.Tick; tests set it
 	lastQueueVersion int64
@@ -485,84 +486,12 @@ func (m *editorCmp) Init() tea.Cmd {
 	return textarea.Blink
 }
 
-// controlCommands are slash commands that MUST work while the agent is busy.
-//
-// GORILLA OVERRIDE: /tasks was refused with "Agent is working, please wait..."
-// — the one moment it exists for. Its entire job is to show the helpers running
-// right now and stop them, so gating it behind "not busy" made the kill switch
-// unreachable exactly when a run was spending money. Reported 2026-08-14 with
-// a research run looping and no way to see or stop it.
-//
-// These open a local dialog and send nothing to the model, so letting them
-// through cannot interleave with a request in flight.
-// EXTENDED 2026-08-20, same complaint, wider: a model caught in a tool loop
-// left the user unable to change model or trim the tool set until it finished.
-// "I can't change model, I can't modify context, I just have to wait for it to
-// finish" is the failure the allowlist exists to prevent, and it only covered
-// the helper-management commands.
-//
-// Only /context (with its aliases) was added, and only because the machinery
-// already makes it safe: the loadout dialog is pure in-TUI state, and applying
-// it goes through RebuildProvider, which DEFERS when a turn is in flight
-// (pendingRebuild, drained on completion). So trimming the tool set mid-loop is
-// recorded now and takes effect when the turn ends.
-//
-// /model and /models were added here and REMOVED again on the same day. Opening
-// the dialog is inert, but CHOOSING from it calls CoderAgent.Update() and swaps
-// the provider out from under a request already in flight.
-// TestSendingCommandsAreStillGated had said so all along and it was right; the
-// criterion is the command's CONSEQUENCE, not how its dispatch looks.
-//
-// Deliberately NOT added: /providers, /switch and /connection. Those hand the
-// terminal over with tea.Exec to run a full-screen picker, and doing that while
-// a stream is writing to the same terminal corrupts the display.
-//
-// Also note esc already cancels the running turn (CoderAgent.Cancel, see
-// page/chat.go) — stopping was never blocked, only changing settings was.
-var controlCommands = map[string]bool{
-	"tasks": true, "task": true, "agents": true, "kill": true,
-	"help": true, "commands": true,
-	"context": true, "loadout": true, "tokens": true,
-}
-
-// addDirWords are the typed names of /add-dir (see commands/registry.go).
-var addDirWords = map[string]bool{"add-dir": true, "adddir": true, "dirs": true, "roots": true}
-
-// yoloWords are the typed names of /yolo (see commands/registry.go).
-var yoloWords = map[string]bool{"yolo": true, "auto": true, "autopilot": true, "goal": true}
-
 // isLiveCommand reports whether a slash command must run even while the agent
-// is mid-turn.
-//
-// GORILLA OVERRIDE (2026-11-21): live commands that do not interleave a second
-// request with one already in flight:
-//
-//   - /yolo and /yolo off (and the aliases). Only the BARE form and "off" are
-//     live: "/yolo <task>" starts new work, so it still waits for an idle agent.
-//   - /plan and /plan off|stop|exit|cancel: flips standing mode without
-//     cancelling; "/plan <task>" and "/plan go" still wait for an idle agent.
-//   - /compact (bare, plus summarize/summarise): queues compaction to run as
-//     soon as the current turn finishes instead of refusing mid-session.
-//   - /clear and /new: cancels the abandoned turn and opens a fresh chat.
+// is mid-turn. The answer is data in the command table (commands/busy.go): the
+// criterion is the command's CONSEQUENCE, so anything that replaces the
+// provider under a running request, or starts a second one, is not live.
 func isLiveCommand(word, args string) bool {
-	a := strings.TrimSpace(args)
-	switch {
-	case yoloWords[word]:
-		return a == "" || strings.EqualFold(a, "off")
-	case word == "plan":
-		return a == "" || strings.EqualFold(a, "off") || strings.EqualFold(a, "stop") ||
-			strings.EqualFold(a, "exit") || strings.EqualFold(a, "cancel")
-	case word == "compact" || word == "summarize" || word == "summarise":
-		return a == ""
-	case word == "clear" || word == "new":
-		return true
-	// F21: /add-dir (with or without a path) only changes the folder list and
-	// sends nothing to the model, so it runs mid-turn. It takes effect at the
-	// next tool call; a provider rebuild is deferred like /context.
-	case addDirWords[word]:
-		return true
-	}
-	return false
+	return commands.RunsWhileBusy(word, args)
 }
 
 // pressEnter is what a pressed (not pasted) Enter does: a trailing backslash
@@ -593,7 +522,7 @@ func (m *editorCmp) send() tea.Cmd {
 	if strings.HasPrefix(raw, "/") {
 		word, args, _ := strings.Cut(strings.TrimPrefix(raw, "/"), " ")
 		word = strings.ToLower(strings.TrimSpace(word))
-		if controlCommands[word] || isLiveCommand(word, args) {
+		if isLiveCommand(word, args) {
 			m.textarea.Reset()
 			m.rememberSent(raw)
 			return util.CmdHandler(SlashCommandMsg{Name: word, Args: strings.TrimSpace(args)})
@@ -614,7 +543,7 @@ func (m *editorCmp) send() tea.Cmd {
 			}
 			return util.ReportInfo(fmt.Sprintf("Queued (%d): a tool is running; the model gets it as soon as the tool ends. esc stops the tool.", agent.QueuedCount(m.session.ID)))
 		}
-		return util.ReportWarn("Agent is working. esc cancels it. These work now: /yolo, /plan, /add-dir, /clear, /context and /tasks.")
+		return util.ReportWarn("Agent is working. esc cancels it. These work now: " + commands.LiveNames() + ".")
 	}
 
 	value := m.textarea.Value()

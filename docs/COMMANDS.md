@@ -68,6 +68,8 @@ cost before they start. Everything else is local.
 
 **Start a fresh conversation.**
 
+*While the agent works:* runs at once.
+
 The AI forgets everything said so far. Use this when you move to a different task — a long conversation costs more on every message, because the whole history is sent each time.
 
 It works while the agent is running: the running turn is stopped, anything you queued for it is dropped, and the screen is cleared. The old conversation stays in your history.
@@ -78,6 +80,8 @@ It works while the agent is running: the running turn is stopped, anything you q
 
 **Switch to the interface you can select and copy.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 This interface draws on a screen your terminal keeps no history of, which is one reason the terminal's own Select-All cannot reach it. Plain mode writes ordinary text instead, so you can select, copy and search the whole conversation with your terminal's own keys. It has fewer commands. This takes effect next time you start the program — the current screen is already running. Switch back in /settings, or right-click the desktop icon for a one-off.
 
 ### `/expand [N]`
@@ -85,6 +89,8 @@ This interface draws on a screen your terminal keeps no history of, which is one
 *Also: `/step`, `/show-step`*
 
 **Show the full output of a finished step.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
 
@@ -94,6 +100,8 @@ In the default clean layout, finished tool calls and thinking are summarised on 
 
 **Switch between compact steps and full output.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Turns the fullView setting on or off and saves your choice. When on, every tool call prints its full output and thinking streams in full, just like the older layout. When off (default), steps are compact one-line summaries and /expand shows any step in full.
 
 ### `/resume`
@@ -101,6 +109,8 @@ Turns the fullView setting on or off and saves your choice. When on, every tool 
 *Also: `/continue`, `/handoff`*
 
 **Pick up work that stopped, or work another model started.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 For when the job is not finished: the power went, the connection dropped, the model ran out of room, or you want a different model to take over. It opens the same list as /sessions — press Ctrl+R on the one you want.
 
@@ -116,6 +126,8 @@ It also says plainly what it does NOT know — whether any of the work was corre
 
 **Every past conversation: search, reopen, save, erase.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 The one to reach for when a session ended without you — the power went, the connection dropped, the machine was closed. It lists every conversation you have ever had, newest first, with the date, how many messages, and how much space it is taking up.
 
 Type to search. It looks inside the messages as well as the titles, because titles are generated and are often useless weeks later — you remember the error you were chasing, not what the summary called that day.
@@ -129,6 +141,8 @@ Ctrl+D erases one for good, along with the helper sessions it spawned, and retur
 *Also: `/clip`, `/selectall`*
 
 **Copy the whole conversation to the clipboard.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Puts the entire session on your clipboard, ready to paste: every message with its date and time, which model answered, the model's reasoning, and every tool it ran with the result. Ctrl+A does the same thing.
 
@@ -144,6 +158,8 @@ Use /export to write the same text to a file instead. On Linux the clipboard nee
 
 **See the other sessions on this computer; name this one.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 When Gorilla OpenCode runs in more than one window, each window is a session. This page lists the other sessions you started on this computer, with their folder and whether their AI is busy, and shows this session's own name. /peers name NEWNAME renames this one. A session is named after its folder until you rename it.
 
 Nothing goes over the internet: only your own account on this computer can reach a session. Other sessions learn this one's name, folder, busy or idle, and version, never the conversation. Switch it off in /context (the Session messaging row); from the next start this session is then listed nowhere and cannot be reached.
@@ -152,6 +168,8 @@ Nothing goes over the internet: only your own account on this computer can reach
 
 **Send a short message to another session.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Sends your text to the session called NAME (see /peers for the names) and says whether it arrived. It appears in that window at once, and its AI reads it at the start of its next answer, marked as text from another program rather than its own person's instruction.
 
 A message cannot answer a permission question, switch on /yolo, change a setting or make the other AI start working; only the person at that window can. At most 16 KB, and at most 20 a minute from one session. The AI can send messages too, with your permission.
@@ -159,6 +177,8 @@ A message cannot answer a permission question, switch on /yolo, change a setting
 ### `/export`
 
 **Save this conversation to a file.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Asks you which folder and what to call it, then writes the whole session out as text: every message with its date and time, how far into the session it happened, which model answered, the model's reasoning, and every tool it ran with the result that came back — including the ones that failed. Use it when you need to know exactly what happened and when.
 
@@ -170,6 +190,8 @@ This one saves the conversation you are in, and lets you name the file. To save 
 
 **Squeeze the conversation down so it keeps working.**
 
+*While the agent works:* /compact on its own runs at once; with text after it, it waits until the turn ends.
+
 Every message you send carries the whole conversation with it, and each model has a limit on how much it can hold. Approach that limit and answers get worse, then stop. This writes a summary of everything so far and continues from that instead, so the thread survives while the bulk goes.
 
 Works mid-session: if the agent is mid-turn, /compact queues itself and runs as soon as the turn finishes. If the dedicated summarizer fails or is unset, it falls back to your active model automatically. Models with small windows need this often — the status bar shows how full you are. It also runs by itself at 85% of the usable window if you leave that setting on in /settings.
@@ -177,6 +199,8 @@ Works mid-session: if the agent is mid-turn, /compact queues itself and runs as 
 ### `/plan`
 
 **Plan first. /plan off leaves it, /plan go runs it.**
+
+*While the agent works:* /plan and /plan off / stop / exit / cancel run at once; the other forms wait until the turn ends.
 
 Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the next start has the mode you had before it. It tells the AI to inspect the codebase and output a concrete, numbered execution plan (goal, files, steps, verification, risks) before changing anything.
 
@@ -190,6 +214,8 @@ Switches to plan mode: the AI may read and inspect everything (files, screenshot
 *Also: `/permissions`*
 
 **How much the AI may do before asking. Shift+Tab cycles.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Four modes, saved so every conversation starts in the one you chose:
 
@@ -206,6 +232,8 @@ auto — approved without asking, for every conversation, except an irreversible
 
 **Switch to working in one folder.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 This is the important one. The AI searches and reads inside your working folder, so pointing it at one project instead of your whole home folder is the difference between a handful of files and a million. Fewer files means faster answers and far less of your quota spent. Typing it with no folder opens a chooser.
 
 ### `/add-dir`
@@ -214,6 +242,8 @@ This is the important one. The AI searches and reads inside your working folder,
 
 **Work in more than one folder at once.**
 
+*While the agent works:* runs at once.
+
 Adds a second (or third) folder alongside your main one — useful when a change spans two projects. Each folder you add is more for the AI to search, so add only what you need. To move to a single folder instead of adding one, use /cd.
 
 Type /add-dir followed by a path to add it at once. It works while the AI is busy: the folder is usable from its next tool call and the AI is told about it; the turn is not stopped or queued.
@@ -221,6 +251,8 @@ Type /add-dir followed by a path to add it at once. It works while the AI is bus
 ### `/init`
 
 **Write the project notes file the AI reads first.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Looks through the project and writes a short file describing how to build, test and work in it, in the house style of this codebase. Every future conversation in this folder reads that file before anything else, so the AI starts knowing your conventions instead of guessing at them. Run it once per project, and again after big changes.
 
@@ -232,6 +264,8 @@ Looks through the project and writes a short file describing how to build, test 
 
 **Choose which AI answers you.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Use Up and Down to browse models and Left and Right to choose their reasoning effort when available. Press Enter to apply or Esc to close. Use / to search enabled providers, Ctrl+Left or Ctrl+Right to change provider, and Tab for model and connection details.
 
 ### `/connect`
@@ -239,6 +273,8 @@ Use Up and Down to browse models and Left and Right to choose their reasoning ef
 *Also: `/connections`*
 
 **Add or manage your AI accounts and keys.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Where you paste an API key, add a local server such as Ollama or NVIDIA, or turn a connection off without deleting it. Adding a connection makes its models appear in /model. The list shows the servers you have added as well as the ones on offer; press d to remove one of yours for good, or space to just switch it off.
 
@@ -248,6 +284,8 @@ Where you paste an API key, add a local server such as Ollama or NVIDIA, or turn
 
 **Empty the downloaded model lists and start clean.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Providers like OpenRouter offer hundreds of models, and the list gets long enough to be useless. This clears the downloaded lists so the picker only shows the models that come with the app. Your own bookmarked list is NOT touched, and neither is anything you hid. Run /update afterwards to fetch the lists again.
 
 ### `/update`
@@ -255,6 +293,8 @@ Providers like OpenRouter offer hundreds of models, and the list gets long enoug
 *Also: `/updatemodels`, `/update-models`, `/refresh`*
 
 **Download fresh model lists from your providers.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Asks each provider what it serves today and rebuilds the list, so retired models stop appearing and new ones show up. Models you hid stay hidden - refreshing does not undo that. Pair it with /purge for a clean slate: purge, then update.
 
@@ -264,6 +304,8 @@ Asks each provider what it serves today and rebuilds the list, so retired models
 
 **Tell the app how fast your internet is.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Picks how patient the app is with your connection and how much data one message may spend. Shows a speed measured from traffic it already sent - it never downloads anything just to test your line. Pick the row that matches your connection; a slower one waits longer and uploads less. It changes waiting and data only, never what the AI can do.
 
 ### `/providers`
@@ -272,11 +314,15 @@ Picks how patient the app is with your connection and how much data one message 
 
 **Switch to a different AI provider.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Reopens the same picker you saw when the app started, with the free options marked. Use it when the provider you chose does not work — a key refused, a model not included in your plan — instead of quitting and starting again. Esc leaves everything as it is.
 
 ### `/login`
 
 **Sign in with your Google account.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Opens your browser. Lets you use Google's models through your account instead of pasting an API key.
 
@@ -284,11 +330,15 @@ Opens your browser. Lets you use Google's models through your account instead of
 
 **Sign out of your Google account.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Removes the stored sign-in. Any API keys you typed are untouched.
 
 ### `/usage`
 
 **Show your quota and balances — how many bananas are left.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Shows the current provider's quota and this conversation's cost. ChatGPT sign-in reads the current account's limits and credits on demand, including the 5-hour and weekly windows when supplied. Antigravity names the model families sharing each reported meter and lists routes whose group is unavailable. Configured DeepSeek and OpenRouter keys can also show balances. The session ledger shows cost and how much of your conversation was sent again.
 
@@ -298,6 +348,8 @@ Shows the current provider's quota and this conversation's cost. ChatGPT sign-in
 
 **Say what you want; see what this computer can do.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Opens Fieldkit's search in this terminal. Write what you want in everyday words, for example /find my computer is slow, or only /find to choose from a list. It uses no model and sends nothing anywhere. Nothing that changes your computer runs without asking you first. It needs Fieldkit on this computer.
 
 ### `/arsenal`
@@ -305,6 +357,8 @@ Opens Fieldkit's search in this terminal. Write what you want in everyday words,
 *Also: `/tools`*
 
 **Built-in tools, what else you can add, and the cost.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Opens on what is BUILT IN and ready now (file tools, search, archives, video and picture converters), each with its version and what it is for, then the tools you can add, with the exact command for your system.
 
@@ -322,6 +376,8 @@ It NEVER installs anything and never asks for your password. It shows the exact 
 
 **Inspect context usage and turn features off to spend less.**
 
+*While the agent works:* runs at once.
+
 Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
 
 ### `/settings`
@@ -329,6 +385,8 @@ Everything the AI can do is described to it on every single message, and you pay
 *Also: `/config`, `/prefs`*
 
 **Every option, what it accepts, and its default.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 One list of every setting with a plain-language description, the range it accepts and what it shipped as, so you can always get back to a known state.
 
@@ -338,6 +396,8 @@ One list of every setting with a plain-language description, the range it accept
 
 **Read or change the AI's standing instructions.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 The instructions the AI is given before it sees your message — how careful to be, how to report what it did. You can switch sections off or rewrite them. Advanced: changing these changes how the AI behaves everywhere.
 
 ### `/reset`
@@ -346,11 +406,15 @@ The instructions the AI is given before it sees your message — how careful to 
 
 **Put things back the way they shipped.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Undoes your changes, in whichever area you pick — settings, instructions, or feature switches. Use this when something is behaving oddly and you no longer remember what you changed.
 
 ### `/hooks`
 
 **Your own checks before and after the AI's actions.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 A hook is a command you write in your settings file. It runs before the AI uses a tool (and can stop it), after a tool has run, or when an answer is finished. The page lists the hooks loaded now, or says there are none; shows where the settings file is on this computer; gives an example ready to copy for your system; and states the rules. None ships with the program. Opening the page changes nothing.
 
@@ -359,6 +423,8 @@ A hook is a command you write in your settings file. It runs before the AI uses 
 ### `/research <question>`
 
 **Send helper agents to investigate, each on one angle.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 The everyday investigation tool, for questions about code and this machine: 4 to 10 helpers, each working ONE fixed lane (what already exists here, prior art, the primary sources, what the target actually demands; from 5 helpers up a verifier attacks the others' conclusions). Each helper is a full model session, so the dialog shows the cost before anything starts. Worth it when being wrong is expensive; waste when a single search would answer.
 
@@ -372,6 +438,8 @@ Every run saves each helper's report to a file in your Gorilla-OSINT-Dossiers fo
 
 **The serious one. Professional dossier. Burns real money.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 A professional intelligence assessment, not a chat answer. The model in charge first breaks the question into up to 7 ranked parts, which every helper is given; then it works the question in fixed lanes, one helper per lane: the official record, the scholarly literature and data, the reporting, and the strongest case against, with more lanes as you add helpers. No lane searches your own machine. Helpers start from a built-in atlas of free sources (scholarly indexes, official statistics, filings, humanitarian data, news) and the open web, are told to grade every claim on two axes like a real intelligence shop, and the dossier states plainly what could NOT be established. The model may ask for ONE follow-up to close a gap; the program refuses a second. OFF by default — arm it in /context; it also needs the research helpers switched on there. Every run starts with a warning showing the burn rate in money, because 4-10 helpers is 4-10 full model sessions. Your question and the search terms go to your model provider and to the search services; the dossier file stays on this machine. Type /osint alone, or /osint help, for the full explanation page.
 
 /osint --recover writes up a run that collected its findings but never produced the dossier — the usual outcome when a connection drops or the model runs out of room at the very last step. It costs nothing to look: the findings are already on disk and in the local store, and it lists every past run so you can pick one. The write-up happens in a fresh conversation carrying only those findings, which is exactly why it succeeds where the original run ran out of room. Nothing is collected again and no helpers are sent out.
@@ -381,6 +449,8 @@ A professional intelligence assessment, not a chat answer. The model in charge f
 *Also: `/audit`, `/codereview`*
 
 **Run real analysers over your code and report honestly.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 A professional static-analysis and security review, built in. Point it at a folder, a file, or your changes and it runs the real analysers installed on your machine — the ones that find memory errors, injection, leaked secrets, unchecked errors — picking whichever suit the languages actually present. C, C++, Go, Python, JavaScript, TypeScript, Rust, shell and more.
 
@@ -413,6 +483,8 @@ What it cannot do: find wrong logic, a broken assumption, or an error quietly ig
 
 **Move patches to another version of the code.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 For work written against one version of a tree that has to live on another. The kernel and Firefox loop: old tree, existing patches, new upstream version, rebase, conflicts, resolve, build, test.
 
 **What it does:**
@@ -438,6 +510,8 @@ Type /port help to read this again at any time.
 
 **Pick Economy, Time-sensitive or Fast helper-agent limit.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Three modes, saved so every conversation starts in the one you chose:
 
 economy — solo, no helper agents. The default, and the cheapest.
@@ -451,6 +525,8 @@ HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work a
 *Also: `/auto`, `/autopilot`, `/goal`*
 
 **Approve everything for this conversation. No more prompts.**
+
+*While the agent works:* /yolo and /yolo off run at once; the other forms wait until the turn ends.
 
 Normally the program stops and asks before it edits a file, runs a command, or reaches the internet. This turns that off for the conversation you are in: every tool call is approved automatically, including every research helper — which is the point, because a ten-helper run otherwise asks you the same question ten times.
 
@@ -466,6 +542,8 @@ It works while the agent is running. Forgot to turn it on? Type /yolo now: the t
 
 **See and stop background helpers.**
 
+*While the agent works:* runs at once.
+
 The AI can start helpers to work on parts of a job. Each one costs quota of its own, so this is where you check what is running and stop anything you do not want.
 
 ### `/helpers`
@@ -473,6 +551,8 @@ The AI can start helpers to work on parts of a job. Each one costs quota of its 
 *Also: `/roles`*
 
 **The three kinds of helper and how to ask for each.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 The AI can send out helpers: short side conversations that each do one job. There are three kinds. explore only looks; plan writes a step-by-step plan; coder changes files and runs commands, and still asks you before every change. You ask in ordinary words, such as "use a plan helper to work out how to ...". The page explains each kind, where to watch them (/tasks) and how many are allowed (/context). Opening it changes nothing.
 
@@ -484,6 +564,8 @@ The AI can send out helpers: short side conversations that each do one job. Ther
 
 **This list.**
 
+*While the agent works:* runs at once.
+
 Every command, what it does, and what it costs or changes.
 
 ### `/editor`
@@ -492,11 +574,15 @@ Every command, what it does, and what it costs or changes.
 
 **Use this program inside Zed or a JetBrains editor.**
 
+*While the agent works:* not accepted; type it again when the turn ends.
+
 Explains editor mode: Gorilla OpenCode working inside a code editor that speaks the Agent Client Protocol, such as Zed or a JetBrains editor, instead of in this window. The page has the exact lines to put in Zed's settings, says what the editor shows (each action, each permission question, the record of what ran) and what does not work there yet. Choose a provider here first; the editor uses it. Opening the page changes nothing.
 
 ### `/sitrep`
 
 **A status report read from what was recorded.**
+
+*While the agent works:* not accepted; type it again when the turn ends.
 
 Shows where this conversation stands: the last thing that worked, the last thing that failed and why, the files written, whether a build or test was attempted and how it ended, the folders and permission mode in force, and the next action. Every line is read from the recorded tool calls and their results, so it cannot claim work that was never run. Opening it changes nothing.
 
