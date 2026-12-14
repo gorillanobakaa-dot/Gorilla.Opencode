@@ -1308,7 +1308,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	}
 
 	t := theme.CurrentTheme()
-	hdrStyle := lipgloss.NewStyle().Bold(true).Foreground(t.Text())
+	hdrStyle := lipgloss.NewStyle().Foreground(t.Text()) // not bold (wanted/10.png)
 	cellStyle := lipgloss.NewStyle().Foreground(t.MarkdownText())
 	borderStyle := lipgloss.NewStyle().Foreground(t.TextMuted())
 
