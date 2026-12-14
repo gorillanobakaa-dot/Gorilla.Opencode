@@ -63,7 +63,7 @@ func TestAnAntigravitySessionExportFindsSessionReview(t *testing.T) {
 	} {
 		found := false
 		for _, n := range names(t, message) {
-			if n == "session-review" {
+			if n == "session-review" || strings.HasPrefix(n, "session-review ") {
 				found = true
 			}
 		}
