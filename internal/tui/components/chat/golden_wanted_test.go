@@ -29,6 +29,14 @@ const wantedAnswerMD = "## 🎨 Rolurile în clan\n\n" +
 	"| Zuri | Ghid de hrană | 14 ani | 92 kg | Cules fructe de pădure |\n\n" +
 	"> Notă de final: Când ploaia caldă de seară începe să cadă, clanul este deja la adăpost. Kibo mai aruncă o ultimă privire spre vale.\n"
 
+// Columns are padded to share the window (wanted/10.png), so a row has spaces
+// before its cell separator.
+var (
+	reKiboRow = regexp.MustCompile(`Kibo\s+\| Lider`)
+	reZuriRow = regexp.MustCompile(`Zuri\s+\| Ghid`)
+	reFooter  = regexp.MustCompile(`^\s*\(\d+s\)\s*$`)
+)
+
 var reBoldSGR = regexp.MustCompile(`\x1b\[(?:[0-9;]*;)?1(?:;[0-9;]*)?m`)
 
 func TestWantedPicturesGoldenAt80_120_160(t *testing.T) {
@@ -62,7 +70,7 @@ func TestWantedPicturesGoldenAt80_120_160(t *testing.T) {
 		tableRows := 0
 		for _, l := range lines {
 			if strings.Contains(l, "Nume") && strings.Contains(l, "Rol") ||
-				strings.Contains(l, "Kibo | Lider") || strings.Contains(l, "Zuri | Ghid") {
+				reKiboRow.MatchString(l) || reZuriRow.MatchString(l) {
 				tableRows++
 				if w := lipgloss.Width(l); w != width {
 					t.Errorf("width %d: table line is %d wide, want the full window: %q", width, w, l)
@@ -96,7 +104,7 @@ func TestWantedPicturesGoldenAt80_120_160(t *testing.T) {
 			if strings.Contains(l, "Notă de final") {
 				inQuote = true
 			}
-			if inQuote && strings.TrimSpace(l) != "" && !strings.HasPrefix(l, "-") && !strings.HasPrefix(l, ">") {
+			if inQuote && strings.TrimSpace(l) != "" && !strings.HasPrefix(l, "-") && !strings.HasPrefix(l, ">") && !reFooter.MatchString(l) {
 				quoteLines++
 				if !strings.HasPrefix(strings.TrimLeft(l, " "), "| ") {
 					t.Errorf("width %d: quote line without bar: %q", width, l)

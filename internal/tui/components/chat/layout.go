@@ -1018,6 +1018,12 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 			continue
 		}
 		if lipgloss.Width(line) > fullContentW {
+			if wrapped, ok := rewrapQuoteLine(line, fullContentW); ok {
+				for _, hl := range wrapped {
+					out = append(out, "  "+hl)
+				}
+				continue
+			}
 			hard := ansi.Hardwrap(line, fullContentW, false)
 			for _, hl := range strings.Split(hard, "\n") {
 				out = append(out, "  "+hl)
@@ -1351,4 +1357,29 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	}
 
 	return strings.Join(out, "\n"), true
+}
+
+// rewrapQuoteLine splits a too-wide block quote line so that every piece keeps
+// the quote bar (plan row B3.2). ok is false when line is not a quote line.
+func rewrapQuoteLine(line string, w int) ([]string, bool) {
+	plain := ansi.Strip(line)
+	lead := len(plain) - len(strings.TrimLeft(plain, " "))
+	if !strings.HasPrefix(plain[lead:], styles.VLine+" ") {
+		return nil, false
+	}
+	pw := lead + lipgloss.Width(styles.VLine+" ")
+	if w-pw < 8 {
+		return nil, false
+	}
+	prefix := ansi.Cut(line, 0, pw)
+	body := ansi.Cut(line, pw, lipgloss.Width(line))
+	wrapped := ansi.Hardwrap(ansi.Wrap(body, w-pw, ""), w-pw, false)
+	var res []string
+	for _, wl := range strings.Split(wrapped, "\n") {
+		if strings.TrimSpace(ansi.Strip(wl)) == "" {
+			continue
+		}
+		res = append(res, prefix+wl)
+	}
+	return res, len(res) > 0
 }
