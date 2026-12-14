@@ -1,11 +1,16 @@
 {
  "schema": 3,
- "fieldkit_commit": "f8243ec5",
+ "fieldkit_commit": "39294b6c",
  "harnesses": [
   {
    "id": "academic",
    "title": "Study and career",
    "tools": 52
+  },
+  {
+   "id": "brain",
+   "title": "SECOND.BRAIN (UK open data, brain.db concepts, lesson atoms)",
+   "tools": 3
   },
   {
    "id": "devices",
@@ -15,7 +20,7 @@
   {
    "id": "fieldkit",
    "title": "Fieldkit itself (sessions, rules, builds, the harness)",
-   "tools": 297
+   "tools": 301
   },
   {
    "id": "files",
@@ -30,7 +35,7 @@
   {
    "id": "github",
    "title": "GitHub (push, pull requests, CI, releases, branches)",
-   "tools": 36
+   "tools": 43
   },
   {
    "id": "gorilla-opencode",
@@ -81,6 +86,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -99,6 +105,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -117,6 +124,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "draft",
@@ -143,6 +151,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -165,6 +174,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -174,6 +184,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -188,6 +199,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -202,6 +214,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -216,6 +229,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -230,6 +244,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -272,6 +287,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -294,6 +310,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "apply",
@@ -308,6 +325,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -317,6 +335,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -331,6 +350,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -349,6 +369,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "draft",
@@ -367,6 +388,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -376,6 +398,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -398,6 +421,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -412,6 +436,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -434,6 +459,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -472,6 +498,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "check",
@@ -490,6 +517,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -508,6 +536,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -526,6 +555,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "type",
@@ -548,6 +578,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "type",
@@ -562,6 +593,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -577,9 +609,10 @@
    "id": "accept",
    "title": "Everyday-jobs acceptance suite for Gorilla OpenCode: see, delete, move a file, tail, find, grep, unzip, JSON, download, image convert, OCR, probe a video, run through gorilla-opencode -p with any model; the judge reads the disk, a false claim is a MISS, a missing program is SKIP; pass/miss per model and OS",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -606,6 +639,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -644,6 +678,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -670,6 +705,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -736,6 +772,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -779,9 +816,10 @@
    "id": "antigravity-bridge",
    "title": "Antigravity Harness: talk to Antigravity coding sessions via `fieldkit antigravity` (sessions, send, stream, listen, station, bind-check); replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)",
    "harness": "gorilla-opencode",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -796,6 +834,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "kind",
@@ -814,6 +853,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -829,9 +869,10 @@
    "id": "antigravity-harness",
    "title": "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions",
    "harness": "gorilla-opencode",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -850,6 +891,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "root",
@@ -868,6 +910,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "title",
@@ -943,9 +986,10 @@
    "id": "app",
    "title": "Find and start any program by name on Windows, Linux and macOS - every match with path, version, how found (PATH, running process, App Paths, Uninstall keys, Start Menu shortcuts, Store apps / .desktop files, flatpak, snap / mdfind, application bundles) and whether it runs now; start it detached the way the OS does (CreateProcess/ShellExecute, gtk-launch/gio, open -a), the new PID verified after 3 s; never elevated, ambiguous names listed and never guessed",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -965,9 +1009,10 @@
    "id": "appcapture",
    "title": "Capture a desktop app's REAL requests through a local proxy (HTTPS_PROXY + CA bundle, restart by PID), list endpoints, show bodies with tokens redacted - observe the real client before writing any client code",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -986,6 +1031,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -1020,6 +1066,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1070,6 +1117,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1084,6 +1132,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1106,6 +1155,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1124,6 +1174,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1138,6 +1189,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1156,6 +1208,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1170,6 +1223,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "pid",
@@ -1184,6 +1238,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1202,6 +1257,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -1228,6 +1284,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1246,6 +1303,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1264,6 +1322,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1286,6 +1345,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1300,6 +1360,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1318,6 +1379,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1336,6 +1398,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1362,6 +1425,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1380,6 +1444,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1410,6 +1475,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1456,6 +1522,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1478,6 +1545,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1496,6 +1564,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1510,6 +1579,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "brief",
@@ -1536,6 +1606,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1558,6 +1629,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1572,6 +1644,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1598,6 +1671,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1616,6 +1690,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1650,6 +1725,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1676,6 +1752,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1694,6 +1771,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1708,6 +1786,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "log",
@@ -1734,6 +1813,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -1764,6 +1844,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1786,6 +1867,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1804,6 +1886,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1830,6 +1913,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "product",
@@ -1844,6 +1928,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1878,6 +1963,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1896,6 +1982,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1910,6 +1997,7 @@
    "trust": "tested",
    "safety": "bounded",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sub",
@@ -1932,6 +2020,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1966,6 +2055,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -1984,6 +2074,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2022,6 +2113,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2036,6 +2128,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2058,6 +2151,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2076,6 +2170,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -2085,6 +2180,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2111,6 +2207,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2137,6 +2234,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2155,6 +2253,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2177,6 +2276,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2191,6 +2291,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2209,6 +2310,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sub",
@@ -2239,6 +2341,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2297,6 +2400,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2311,6 +2415,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2325,6 +2430,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2351,6 +2457,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2365,6 +2472,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2391,6 +2499,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2437,6 +2546,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "a",
@@ -2471,6 +2581,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2497,6 +2608,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2527,6 +2639,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2561,6 +2674,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2579,6 +2693,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2593,6 +2708,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2611,6 +2727,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2641,6 +2758,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2663,6 +2781,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2685,6 +2804,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2707,6 +2827,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2737,6 +2858,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2759,6 +2881,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2777,6 +2900,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2791,6 +2915,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2809,6 +2934,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2831,6 +2957,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2857,6 +2984,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2875,6 +3003,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2901,6 +3030,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2919,6 +3049,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -2945,6 +3076,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "version",
@@ -2971,6 +3103,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "product",
@@ -3009,6 +3142,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3031,6 +3165,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3045,6 +3180,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3063,6 +3199,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3093,6 +3230,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -3111,6 +3249,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3125,6 +3264,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3147,6 +3287,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3165,6 +3306,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3183,6 +3325,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3205,6 +3348,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sub",
@@ -3235,6 +3379,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3253,6 +3398,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3283,6 +3429,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3301,6 +3448,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3343,6 +3491,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3357,6 +3506,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -3379,6 +3529,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -3388,6 +3539,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "original",
@@ -3406,6 +3558,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3436,10 +3589,41 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
      "required": false
+    }
+   ]
+  },
+  {
+   "id": "brain",
+   "title": "The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts",
+   "harness": "brain",
+   "trust": "carded",
+   "safety": "changes-files",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "words",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "brain-lessons",
+   "title": "The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules",
+   "harness": "brain",
+   "trust": "carded",
+   "safety": "read-only",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "words",
+     "required": true
     }
    ]
   },
@@ -3450,6 +3634,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3472,6 +3657,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3494,6 +3680,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3540,6 +3727,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "app",
@@ -3562,6 +3750,7 @@
    "trust": "tested",
    "safety": "confirm",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "number",
@@ -3588,6 +3777,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "write",
@@ -3603,9 +3793,10 @@
    "id": "catchup",
    "title": "Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)",
    "harness": "devices",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -3620,6 +3811,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -3634,6 +3826,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -3664,6 +3857,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -3678,6 +3872,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -3692,6 +3887,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3714,6 +3910,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -3768,6 +3965,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -3782,6 +3980,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3804,6 +4003,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "pipeline",
@@ -3830,6 +4030,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3872,6 +4073,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "cwd",
@@ -3898,6 +4100,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3920,6 +4123,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -3934,6 +4138,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3956,6 +4161,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3978,6 +4184,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -3992,6 +4199,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "output_dir",
@@ -4010,6 +4218,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "source_file",
@@ -4056,6 +4265,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "source_file",
@@ -4098,6 +4308,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -4120,6 +4331,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "input",
@@ -4162,6 +4374,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "output_dir",
@@ -4228,6 +4441,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -4262,6 +4476,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -4296,6 +4511,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dir",
@@ -4314,6 +4530,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4325,9 +4542,10 @@
    "id": "emerge",
    "title": "Compile jobs like Gentoo's Portage, and better - one recipe per product (Firefox Windows, Firefox Debian, kernel, Gorilla OpenCode, gorilla-size), every stage content-addressed and skipped when its key was built and its outputs verify, offload to the other machine over the cable, test tiers (leak gate once per release), one fix-on-failure model run per attempt and zero on a green run, the inbox past the limit",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -4358,6 +4576,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -4367,6 +4586,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -4405,6 +4625,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -4431,6 +4652,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -4457,6 +4679,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "urls",
@@ -4483,6 +4706,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -4501,6 +4725,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -4515,6 +4740,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -4537,6 +4763,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "source",
@@ -4563,6 +4790,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "url",
@@ -4581,6 +4809,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "registry",
@@ -4595,6 +4824,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -4625,6 +4855,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "category",
@@ -4643,6 +4874,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -4661,6 +4893,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "topic",
@@ -4679,6 +4912,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4709,6 +4943,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4727,6 +4962,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "source",
@@ -4745,6 +4981,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -4754,6 +4991,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "to",
@@ -4768,6 +5006,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "quiet",
@@ -4782,6 +5021,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "drive",
@@ -4800,6 +5040,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4818,6 +5059,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -4832,6 +5074,7 @@
    "trust": "carded",
    "safety": "changes",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4850,6 +5093,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -4864,6 +5108,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -4878,6 +5123,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "thumbs",
@@ -4892,6 +5138,7 @@
    "trust": "carded",
    "safety": "changes",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4914,6 +5161,7 @@
    "trust": "tested",
    "safety": "changes",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4952,6 +5200,7 @@
    "trust": "carded",
    "safety": "changes",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -4970,6 +5219,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -4988,6 +5238,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -5018,6 +5269,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -5040,6 +5292,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -5062,6 +5315,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "owner",
@@ -5096,6 +5350,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -5122,6 +5377,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -5148,6 +5404,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -5176,12 +5433,82 @@
    ]
   },
   {
+   "id": "gh-docs",
+   "title": "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "effects",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "gh-findings",
+   "title": "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours; --check scans a repository's workflows against the rules that catch them",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "safe",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "all",
+     "required": false
+    },
+    {
+     "name": "review",
+     "required": false
+    },
+    {
+     "name": "check",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "gh-limits",
+   "title": "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": true,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "measure",
+     "required": false
+    },
+    {
+     "name": "collect",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "gh-log",
    "title": "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only",
    "harness": "github",
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -5208,6 +5535,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "number",
@@ -5234,6 +5562,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -5254,12 +5583,28 @@
    ]
   },
   {
+   "id": "gh-runners",
+   "title": "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "read-only",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "gh-runs",
    "title": "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only",
    "harness": "github",
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -5284,12 +5629,71 @@
    ]
   },
   {
+   "id": "gh-speed",
+   "title": "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "safe",
+   "online": true,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "since",
+     "required": false
+    },
+    {
+     "name": "repo",
+     "required": false
+    },
+    {
+     "name": "owner",
+     "required": false
+    },
+    {
+     "name": "max_jobs",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "gh-supersede",
+   "title": "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded-main-run): never a running run; both run ids logged",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": true,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "target",
+     "required": true
+    },
+    {
+     "name": "repo",
+     "required": false
+    },
+    {
+     "name": "dry_run",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "gh-update",
    "title": "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged",
    "harness": "github",
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -5316,6 +5720,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -5354,6 +5759,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -5387,6 +5793,7 @@
    "trust": "carded",
    "safety": "changes",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "var",
@@ -5401,6 +5808,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "slow",
    "inputs": [
     {
      "name": "paths",
@@ -5435,6 +5843,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5453,6 +5862,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "plan",
@@ -5467,6 +5877,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "profile",
@@ -5493,6 +5904,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "old",
@@ -5515,6 +5927,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sources",
@@ -5537,6 +5950,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5555,6 +5969,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -5569,6 +5984,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5607,6 +6023,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5616,6 +6033,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5630,6 +6048,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sources",
@@ -5652,6 +6071,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "recalibrate",
@@ -5670,6 +6090,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5692,6 +6113,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -5706,6 +6128,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -5724,6 +6147,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -5746,6 +6170,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "journal",
@@ -5760,6 +6185,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -5787,9 +6213,10 @@
    "id": "gpudecode",
    "title": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -5804,6 +6231,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "query",
@@ -5874,6 +6302,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "fixes",
@@ -5896,6 +6325,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5905,6 +6335,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5914,6 +6345,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5923,6 +6355,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -5937,6 +6370,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "area",
@@ -5951,6 +6385,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5960,6 +6395,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -5969,6 +6405,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -5983,6 +6420,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "arg",
@@ -5997,6 +6435,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6006,6 +6445,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "only",
@@ -6020,6 +6460,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6029,6 +6470,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6038,6 +6480,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "arg",
@@ -6052,6 +6495,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6082,6 +6526,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6104,6 +6549,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6130,6 +6576,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "reap",
@@ -6156,6 +6603,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6178,6 +6626,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -6216,6 +6665,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6254,6 +6704,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -6268,6 +6719,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6277,6 +6729,7 @@
    "trust": "tested",
    "safety": "changes",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "a",
@@ -6299,6 +6752,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6308,6 +6762,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -6326,6 +6781,7 @@
    "trust": "tested",
    "safety": "changes",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -6352,6 +6808,7 @@
    "trust": "tested",
    "safety": "changes",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -6386,6 +6843,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "lean",
@@ -6412,6 +6870,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -6434,6 +6893,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -6460,6 +6920,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6514,6 +6975,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6532,6 +6994,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -6546,6 +7009,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6569,9 +7033,10 @@
    "id": "inventory",
    "title": "Count code, tests, config and skills per project folder",
    "harness": "fieldkit",
-   "trust": "verified",
+   "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dirs",
@@ -6590,6 +7055,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -6604,6 +7070,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dry_run",
@@ -6618,6 +7085,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "script",
@@ -6648,6 +7116,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -6660,12 +7129,36 @@
    ]
   },
   {
+   "id": "kpi",
+   "title": "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm",
+   "harness": "github",
+   "trust": "carded",
+   "safety": "safe",
+   "online": true,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "compute",
+     "required": false
+    },
+    {
+     "name": "line",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "laptop-alerts-say",
    "title": "Hear the three alert sentences an AI assistant's state is spoken with (done, focus, look)",
    "harness": "thermal",
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "kind",
@@ -6680,6 +7173,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6694,6 +7188,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6708,6 +7203,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6726,6 +7222,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "apply",
@@ -6740,6 +7237,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "set",
@@ -6754,6 +7252,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -6768,6 +7267,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "text",
@@ -6786,6 +7286,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -6795,15 +7296,17 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
    "id": "lex-find",
    "title": "Search UK legislation (Acts from legislation.gov.uk) offline and get passages with the address of the section to cite",
    "harness": "lawyer",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -6827,9 +7330,10 @@
    "id": "lex-get",
    "title": "Install the UK legislation index on this computer (download the verified pack, or build it from legislation.gov.uk)",
    "harness": "lawyer",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "from_source",
@@ -6844,6 +7348,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "asked",
@@ -6866,6 +7371,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "spec",
@@ -6884,6 +7390,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -6922,6 +7429,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -6944,6 +7452,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -6970,6 +7479,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -6988,6 +7498,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7010,6 +7521,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7028,6 +7540,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -7042,6 +7555,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -7056,6 +7570,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7082,6 +7597,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "yes",
@@ -7100,6 +7616,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7118,6 +7635,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "yaml",
@@ -7136,6 +7654,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -7154,6 +7673,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "list",
@@ -7220,6 +7740,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -7234,6 +7755,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -7248,6 +7770,7 @@
    "trust": "tested",
    "safety": "read-write",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7302,6 +7825,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7324,6 +7848,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dry_run",
@@ -7363,9 +7888,10 @@
    "id": "metrics",
    "title": "Long-horizon proof from the harness's own records - days running, Zero epochs and changes, session rotations, sessions and subagents, headless sub-jobs per device, stations and machines, money, tokens, tool calls executed / refused / declined / repeated, PRs, CI runs, failures; each number names its source, what cannot be read is listed as NOT MEASURED",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -7392,6 +7918,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -7406,6 +7933,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "provider",
@@ -7440,6 +7968,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verbose",
@@ -7458,6 +7987,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -7488,6 +8018,7 @@
    "trust": "carded",
    "safety": "caution",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7514,6 +8045,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "source",
@@ -7540,6 +8072,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "device",
@@ -7566,6 +8099,7 @@
    "trust": "carded",
    "safety": "caution",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7584,6 +8118,7 @@
    "trust": "carded",
    "safety": "caution",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "job_type",
@@ -7611,9 +8146,10 @@
    "id": "models-tune",
    "title": "Make a local model start fast: analyse this host (performance and efficiency cores, GPU and its VRAM, free RAM, measured memory bandwidth) and the model's GGUF, pick the load settings (context sized to the job, threads, GPU offload, KV-cache type, flash attention, MTP/draft) with a reason each, and with --apply load it through LM Studio's lms and verify with lms ps; --record / --report keep first-word time and tokens/s per run",
    "harness": "models",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "caution",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "model",
@@ -7640,6 +8176,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -7649,6 +8186,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -7687,6 +8225,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "bands",
@@ -7709,6 +8248,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -7718,6 +8258,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -7752,6 +8293,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -7766,6 +8308,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7784,6 +8327,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "ssid",
@@ -7810,6 +8354,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "ssid",
@@ -7836,6 +8381,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "area",
@@ -7858,6 +8404,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -7884,6 +8431,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "pipeline",
@@ -7898,6 +8446,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -7913,9 +8462,10 @@
    "id": "observe",
    "title": "See inside the machine, the same on Linux, Windows and macOS - who has a file open or locked, who uses a port, a process in full (exe, cwd, command line, user, children, memory map), watch a folder, which files a process opens or starts, a process's CPU/memory/disk over time, system event log search, every connection of a process, the DNS servers a process talks to",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "question",
@@ -7931,9 +8481,10 @@
    "id": "office-check",
    "title": "Check an Office or PDF file is not broken before sending it",
    "harness": "files",
-   "trust": "verified",
+   "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -7948,6 +8499,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -7978,6 +8530,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -7992,6 +8545,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -8006,6 +8560,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -8024,6 +8579,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8054,6 +8610,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8072,6 +8629,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8102,6 +8660,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "kind",
@@ -8152,6 +8711,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -8166,6 +8726,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tree",
@@ -8188,6 +8749,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -8222,6 +8784,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "device",
@@ -8260,6 +8823,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8298,6 +8862,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "job",
@@ -8336,6 +8901,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "gate",
@@ -8366,6 +8932,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8384,6 +8951,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -8402,6 +8970,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -8416,6 +8985,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -8450,6 +9020,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "fields-json",
@@ -8464,6 +9035,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "pdf-path",
@@ -8478,6 +9050,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8496,6 +9069,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8618,6 +9192,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -8632,6 +9207,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -8658,6 +9234,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "device",
@@ -8676,6 +9253,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "iface",
@@ -8702,6 +9280,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "rest",
@@ -8740,6 +9319,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8778,6 +9358,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8792,6 +9373,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -8818,6 +9400,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8844,6 +9427,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -8862,6 +9446,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "peer",
@@ -8892,6 +9477,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "first",
@@ -8918,6 +9504,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "agent",
@@ -8932,6 +9519,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "peer",
@@ -8950,6 +9538,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -8968,6 +9557,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "once",
@@ -8994,6 +9584,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -9003,6 +9594,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "to",
@@ -9025,6 +9617,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9047,6 +9640,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "seconds",
@@ -9073,6 +9667,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "session",
@@ -9091,6 +9686,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "query",
@@ -9129,6 +9725,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9143,6 +9740,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9165,6 +9763,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -9183,6 +9782,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9225,6 +9825,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9239,6 +9840,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -9248,6 +9850,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sessions",
@@ -9270,6 +9873,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "write_fix",
@@ -9288,6 +9892,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "days",
@@ -9306,6 +9911,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -9320,6 +9926,7 @@
    "trust": "tested",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "since",
@@ -9334,6 +9941,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "presentation",
@@ -9348,6 +9956,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "presentation",
@@ -9362,6 +9971,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "diagnostics",
@@ -9376,6 +9986,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -9390,6 +10001,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -9405,9 +10017,10 @@
    "id": "preflight",
    "title": "The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "label",
@@ -9430,6 +10043,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -9444,6 +10058,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "target",
@@ -9474,6 +10089,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -9489,9 +10105,10 @@
    "id": "procs",
    "title": "Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9507,9 +10124,10 @@
    "id": "profilefix",
    "title": "Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\\Users\\<OLD>), and the Windows apt-get purge",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -9524,6 +10142,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9536,12 +10155,32 @@
    ]
   },
   {
+   "id": "project",
+   "title": "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "command",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "prompt-audit",
    "title": "What a set of written instructions costs, and where it contradicts itself",
    "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "prompt",
@@ -9553,9 +10192,10 @@
    "id": "prompt-tokens",
    "title": "Count the tokens in a text or file, and say how the number was worked out",
    "harness": "fieldkit",
-   "trust": "verified",
+   "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -9574,6 +10214,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -9596,6 +10237,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9610,6 +10252,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9624,6 +10267,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9638,6 +10282,7 @@
    "trust": "tested",
    "safety": "writes-files",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9652,6 +10297,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9666,6 +10312,7 @@
    "trust": "tested",
    "safety": "writes-files",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -9680,6 +10327,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -9696,21 +10344,42 @@
    ]
   },
   {
+   "id": "queue",
+   "title": "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "action",
+     "required": false
+    },
+    {
+     "name": "brief",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "rationale-check",
    "title": "Every tool card says why it exists in plain words (fieldkit/desk/rationale/); a new or changed card without one fails",
    "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
    "id": "recycle-bin-viewer",
    "title": "Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click \"View with Fieldkit\"; never deletes",
    "harness": "windows",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "needs-approval",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "cmd",
@@ -9722,9 +10391,10 @@
    "id": "refcheck",
    "title": "Which files named in a list (manifest), link or import do not exist",
    "harness": "fieldkit",
-   "trust": "verified",
+   "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "rule",
@@ -9743,6 +10413,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9761,6 +10432,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "spec",
@@ -9775,6 +10447,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "project",
@@ -9801,6 +10474,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tag",
@@ -9831,6 +10505,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "task",
@@ -9846,9 +10521,10 @@
    "id": "release-table",
    "title": "The release page's File | Bytes | SHA-256 table measured from SHA256SUMS (each file hashed again), or a page's table checked row by row",
    "harness": "github",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sums",
@@ -9868,9 +10544,10 @@
    "id": "release-verify",
    "title": "A published GitHub release checked - every asset downloaded into a new empty folder and compared with SHA256SUMS and GitHub's digest, the page's table, every .deb/.xz through xzcheck, then linux-install.yml run and deb-ubuntu / rpm-fedora reported",
    "harness": "github",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tag",
@@ -9909,6 +10586,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -9923,6 +10601,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "a",
@@ -9941,6 +10620,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "open",
@@ -9959,6 +10639,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -9973,6 +10654,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10038,11 +10720,12 @@
   },
   {
    "id": "roundup",
-   "title": "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)",
+   "title": "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)",
    "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10077,6 +10760,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10104,9 +10788,10 @@
    "id": "rules",
    "title": "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them",
    "harness": "fieldkit",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10137,6 +10822,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10167,6 +10853,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10193,6 +10880,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "query",
@@ -10219,6 +10907,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -10233,6 +10922,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -10247,6 +10937,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -10261,6 +10952,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "header",
@@ -10275,6 +10967,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "symbol",
@@ -10289,6 +10982,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "svg",
@@ -10303,6 +10997,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "name",
@@ -10317,6 +11012,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "sessions",
@@ -10371,6 +11067,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10465,6 +11162,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10491,6 +11189,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "days",
@@ -10521,6 +11220,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "check",
@@ -10543,6 +11243,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10601,6 +11302,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "max",
@@ -10619,6 +11321,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "max",
@@ -10637,6 +11340,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "max",
@@ -10655,6 +11359,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -10669,6 +11374,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -10683,6 +11389,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "all",
@@ -10709,6 +11416,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tag",
@@ -10731,6 +11439,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "all",
@@ -10749,6 +11458,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tag",
@@ -10767,6 +11477,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -10793,6 +11504,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -10804,9 +11516,10 @@
    "id": "shot-look",
    "title": "Compare two screenshots the way a person does: find the place (grid), cut it out (crop), enlarge without smoothing (zoom), stack two, contact sheet, and measure text (stroke width, blur, coloured smoothing)",
    "harness": "media",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "changes",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -10825,6 +11538,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -10839,6 +11553,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -10853,6 +11568,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -10907,6 +11623,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -10925,6 +11642,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "folder",
@@ -10944,9 +11662,10 @@
    "id": "skill-frontmatter-check",
    "title": "Validate a skill's Agent Skills metadata and folder contract; recommendations are errors",
    "harness": "fieldkit",
-   "trust": "verified",
+   "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -10961,6 +11680,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "skill-directory",
@@ -10979,6 +11699,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "check",
@@ -11001,6 +11722,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11019,6 +11741,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "before",
@@ -11037,6 +11760,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11046,6 +11770,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11055,6 +11780,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11085,6 +11811,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11103,6 +11830,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "paths",
@@ -11121,6 +11849,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "directory",
@@ -11135,6 +11864,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -11153,6 +11883,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -11167,6 +11898,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11229,6 +11961,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "json",
@@ -11243,6 +11976,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "session",
@@ -11265,6 +11999,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11287,6 +12022,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11305,6 +12041,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11319,6 +12056,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11328,6 +12066,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "install",
@@ -11342,6 +12081,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "until_pid",
@@ -11356,6 +12096,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "value",
@@ -11370,6 +12111,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -11384,6 +12126,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11406,6 +12149,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11436,6 +12180,7 @@
    "trust": "tested",
    "safety": "irreversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11466,6 +12211,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11492,6 +12238,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "repo",
@@ -11514,6 +12261,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -11532,6 +12280,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "transcripts",
@@ -11570,6 +12319,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "prompt_file",
@@ -11584,6 +12334,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -11598,6 +12349,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "catalog-dir",
@@ -11612,6 +12364,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -11626,6 +12379,7 @@
    "trust": "carded",
    "safety": "needs-approval",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "cmd",
@@ -11640,6 +12394,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "log",
@@ -11658,6 +12413,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "file",
@@ -11682,12 +12438,28 @@
    ]
   },
   {
+   "id": "uk-data",
+   "title": "UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher",
+   "harness": "brain",
+   "trust": "carded",
+   "safety": "read-only",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "words",
+     "required": true
+    }
+   ]
+  },
+  {
    "id": "undo",
    "title": "One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)",
    "harness": "fieldkit",
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -11710,6 +12482,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "only",
@@ -11728,6 +12501,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dir",
@@ -11742,6 +12516,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "dir",
@@ -11756,6 +12531,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "path",
@@ -11778,10 +12554,42 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
      "required": true
+    }
+   ]
+  },
+  {
+   "id": "vision-check",
+   "title": "Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "id",
+     "required": false
+    },
+    {
+     "name": "all",
+     "required": false
+    },
+    {
+     "name": "status",
+     "required": false
+    },
+    {
+     "name": "report",
+     "required": false
+    },
+    {
+     "name": "json",
+     "required": false
     }
    ]
   },
@@ -11792,6 +12600,7 @@
    "trust": "carded",
    "safety": "changes-things",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "apply",
@@ -11806,6 +12615,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11815,6 +12625,7 @@
    "trust": "carded",
    "safety": "changes-things",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "apply",
@@ -11829,6 +12640,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "text",
@@ -11843,6 +12655,7 @@
    "trust": "carded",
    "safety": "changes-things",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "apply",
@@ -11857,6 +12670,7 @@
    "trust": "tested",
    "safety": "changes-things",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "minutes",
@@ -11871,6 +12685,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11880,6 +12695,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11889,6 +12705,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11898,6 +12715,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -11907,6 +12725,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "url",
@@ -11933,6 +12752,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "url",
@@ -11971,6 +12791,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "cursor",
@@ -11989,6 +12810,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "query",
@@ -12011,6 +12833,7 @@
    "trust": "tested",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -12025,6 +12848,7 @@
    "trust": "carded",
    "safety": "safe",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "question",
@@ -12047,6 +12871,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12056,6 +12881,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "band",
@@ -12082,6 +12908,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12091,6 +12918,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12100,6 +12928,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12109,6 +12938,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -12123,6 +12953,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "words",
@@ -12149,6 +12980,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -12167,6 +12999,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "from_source",
@@ -12185,6 +13018,7 @@
    "trust": "carded",
    "safety": "irreversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "tier",
@@ -12199,6 +13033,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12208,6 +13043,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "remove_app",
@@ -12222,6 +13058,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12231,6 +13068,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "print_only",
@@ -12245,6 +13083,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12254,6 +13093,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12263,6 +13103,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "profile",
@@ -12277,6 +13118,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12286,6 +13128,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12295,6 +13138,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "no_files",
@@ -12309,6 +13153,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12318,6 +13163,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "include_observed",
@@ -12332,6 +13178,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12341,6 +13188,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "profile",
@@ -12355,6 +13203,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12364,6 +13213,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "interval_minutes",
@@ -12382,6 +13232,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12391,6 +13242,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "months",
@@ -12405,6 +13257,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12414,6 +13267,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "steps",
@@ -12428,6 +13282,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12437,6 +13292,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "layers",
@@ -12451,6 +13307,7 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12460,6 +13317,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
@@ -12469,15 +13327,17 @@
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": []
   },
   {
    "id": "wintrace",
    "title": "Inspect your own Windows computer for intrusion, read-only, with Windows' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted services; flags network-reachable listeners whose binary is not validly signed), fuser (who holds a file open, Restart Manager), modules (every DLL/EXE/.node mapped into a process and its signer), svc (services in a process), whodraws (windows in Z order; which windows of other processes lie over a process's window or sit at a point; no screenshots), opensnoop (files opened per process for N <= 120 s: Kernel-File ETW via logman, tracerpt to CSV, one UAC click), doctor",
    "harness": "windows",
-   "trust": "tested",
+   "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "command",
@@ -12492,6 +13352,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "what",
@@ -12510,6 +13371,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "args",
@@ -12524,6 +13386,7 @@
    "trust": "tested",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "files",
@@ -12542,6 +13405,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": true,
+   "cost": "quick",
    "inputs": [
     {
      "name": "verb",
@@ -12564,6 +13428,7 @@
    "trust": "carded",
    "safety": "reversible",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "action",
@@ -12580,12 +13445,32 @@
    ]
   },
   {
+   "id": "zero-chain",
+   "title": "The chain of command for long unattended runs: worker, coordinator, site Zero, global Zero, owner; a question goes up one level and the owner is reached only through the daily inbox",
+   "harness": "fieldkit",
+   "trust": "carded",
+   "safety": "reversible",
+   "online": false,
+   "cost": "quick",
+   "inputs": [
+    {
+     "name": "action",
+     "required": true
+    },
+    {
+     "name": "json",
+     "required": false
+    }
+   ]
+  },
+  {
    "id": "zero-hooks",
    "title": "Inspect native Zero inbox hooks for Codex, Gemini CLI, and Antigravity with live station check-in evidence",
    "harness": "fieldkit",
    "trust": "carded",
    "safety": "read-only",
    "online": false,
+   "cost": "quick",
    "inputs": [
     {
      "name": "agent",
@@ -12826,6 +13711,34 @@
   {
    "command": "fieldkit board",
    "title": "Board rows - every finished session has its row in state/coordination/PLAN.md (plan R3): check counts sessions with a row / all for a day and lists each one without, add writes the row from the session's own transcript (title, id, branch, PRs, cost), no model"
+  },
+  {
+   "command": "fieldkit brain rebuild",
+   "title": "The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts"
+  },
+  {
+   "command": "fieldkit brain recall",
+   "title": "The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts"
+  },
+  {
+   "command": "fieldkit brain search",
+   "title": "The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts"
+  },
+  {
+   "command": "fieldkit brain write lesson",
+   "title": "The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts"
+  },
+  {
+   "command": "fieldkit brain-lessons check",
+   "title": "The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules"
+  },
+  {
+   "command": "fieldkit brain-lessons find",
+   "title": "The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules"
+  },
+  {
+   "command": "fieldkit brain-lessons list",
+   "title": "The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules"
   },
   {
    "command": "fieldkit brevity",
@@ -13472,6 +14385,10 @@
    "title": "Parked ideas - a suggestion made while a job runs is written down (add, list, brief) instead of added to the running plan; only the owner at a terminal accepts (a plan id and a brief for a small PR job), keeps parked or forgets (struck through, never deleted)"
   },
   {
+   "command": "fieldkit ideas vision-check",
+   "title": "Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only"
+  },
+  {
    "command": "fieldkit idle",
    "title": "idle report --since 24h: the gaps where work was open and nothing acted (fieldkit/lifecycle/idle.py)"
   },
@@ -13544,6 +14461,10 @@
    "title": "Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules"
   },
   {
+   "command": "fieldkit integration new",
+   "title": "Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules"
+  },
+  {
    "command": "fieldkit integration self-test",
    "title": "Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules"
   },
@@ -13594,6 +14515,10 @@
   {
    "command": "fieldkit kit",
    "title": "small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
+  },
+  {
+   "command": "fieldkit kpi",
+   "title": "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
   },
   {
    "command": "fieldkit laptop",
@@ -14356,6 +15281,10 @@
    "title": "Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only"
   },
   {
+   "command": "fieldkit project",
+   "title": "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
+  },
+  {
    "command": "fieldkit publish",
    "title": "Push and release only after the privacy checks and the owner's typed yes; never inside autopilot"
   },
@@ -14366,6 +15295,10 @@
   {
    "command": "fieldkit pyliterals",
    "title": "Python strings with stray backslashes (\"\\d+\", \"C:\\Users\") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path"
+  },
+  {
+   "command": "fieldkit queue",
+   "title": "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan"
   },
   {
    "command": "fieldkit readiness",
@@ -14505,7 +15438,7 @@
   },
   {
    "command": "fieldkit roundup",
-   "title": "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+   "title": "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)"
   },
   {
    "command": "fieldkit route",
@@ -14693,7 +15626,7 @@
   },
   {
    "command": "fieldkit sync",
-   "title": "Keep this machine's harness level with GitHub; take only fast-forwards CI proved on Windows and Linux"
+   "title": "Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)"
   },
   {
    "command": "fieldkit task",
@@ -14802,6 +15735,18 @@
   {
    "command": "fieldkit trim",
    "title": "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
+  },
+  {
+   "command": "fieldkit uk-data find",
+   "title": "UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher"
+  },
+  {
+   "command": "fieldkit uk-data get",
+   "title": "UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher"
+  },
+  {
+   "command": "fieldkit uk-data tables",
+   "title": "UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher"
   },
   {
    "command": "fieldkit undo",

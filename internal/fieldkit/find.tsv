@@ -49,6 +49,7 @@ alias:model-policy	alias	model-policy	is the signed model ladder in force, and h
 alias:model-revoke	alias	model-revoke	stop the signed model ladder now	model-revoke	fk man model-revoke	
 alias:model-sign	alias	model-sign	sign the model ladder once (owner, your passphrase)	model-sign	fk man model-sign	
 alias:model-wishes	alias	model-wishes	stronger models workers asked for and did not get	model-wishes	fk man model-wishes	
+alias:new	alias	new	start a project with its goal, vision and plan files already in place (fk new NAME --goal "one sentence")	new	fk man new	
 alias:open-code	alias	open-code	preview, list targets, or clean slate upstream OpenCode	open-code	fk man open-code	
 alias:opencode	alias	opencode	preview, list targets, or clean slate upstream OpenCode	opencode	fk man opencode	
 alias:opencode-clean	alias	opencode-clean	preview and confirm sending eligible OpenCode data to Trash	opencode-clean	fk man opencode-clean	
@@ -106,7 +107,7 @@ command:accept run	command	accept run	run accept now	accept run|accept-run	field
 command:admit status	command	admit status	show the current state of admit	admit status|admit-status	fieldkit admit status --help	
 command:admit suite	command	admit suite	run suite in admit: the pytest suite of the current folder under the	admit suite|admit-suite	fieldkit admit suite --help	
 command:adopt	command	adopt	move a tool out of Documents/Scripts	adopt	fieldkit adopt --help	
-command:agent	command	agent	see fk man agent	agent	fieldkit agent --help	
+command:agent	command	agent	find, describe, run and undo a tool as an agent	agent	fieldkit agent --help	
 command:agent describe	command	agent describe	run describe in agent	agent describe|agent-describe	fieldkit agent describe --help	
 command:agent discover	command	agent discover	run discover in agent	agent discover|agent-discover	fieldkit agent discover --help	
 command:agent run	command	agent run	run agent now	agent run|agent-run	fieldkit agent run --help	
@@ -161,6 +162,14 @@ command:autopilot workspace	command	autopilot workspace	run workspace in autopil
 command:board add	command	board add	add one board entry	board add|board-add	fieldkit board add --help	
 command:board check	command	board check	check board and report problems	board check|board-check	fieldkit board check --help	
 command:board cost	command	board cost	run cost in board	board cost|board-cost	fieldkit board cost --help	
+command:brain rebuild	command	brain rebuild	run rebuild in brain	brain rebuild|brain-rebuild	fieldkit brain rebuild --help	
+command:brain recall	command	brain recall	run recall in brain	brain recall|brain-recall	fieldkit brain recall --help	
+command:brain search	command	brain search	search the brain entries	brain search|brain-search	fieldkit brain search --help	
+command:brain write	command	brain write	run write in brain	brain write|brain-write	fieldkit brain write --help	
+command:brain write lesson	command	brain write lesson	Adds one new lesson to your SECOND.BRAIN and says where it was saved.	brain write lesson	fieldkit brain write lesson --help	
+command:brain-lessons check	command	brain-lessons check	check brain lessons and report problems	brain-lessons check|brain-lessons-check	fieldkit brain-lessons check --help	
+command:brain-lessons find	command	brain-lessons find	find brain lessons entries by words	brain-lessons find|brain-lessons-find	fieldkit brain-lessons find --help	
+command:brain-lessons list	command	brain-lessons list	list the brain lessons entries	brain-lessons list|brain-lessons-list	fieldkit brain-lessons list --help	
 command:brevity endex	command	brevity endex	end a session safely: archive, wait or one wake line (SESSION or all)	brevity endex|endex	fieldkit brevity endex --help	
 command:brevity hold	command	brevity hold	stop every push, merge and re-run until resume	brevity hold|hold	fieldkit brevity hold --help	
 command:brevity resume	command	brevity resume	lift the hold: pushes and merges run again	brevity resume|resume	fieldkit brevity resume --help	
@@ -197,7 +206,7 @@ command:capture workflow	command	capture workflow	run workflow in capture: P18 s
 command:capture workflow list	command	capture workflow list	Lists the saved recipes.	capture workflow list	fieldkit capture workflow list --help	
 command:capture workflow offer	command	capture workflow offer	Finds the saved recipe that fits your request.	capture workflow offer	fieldkit capture workflow offer --help	
 command:capture workflow show	command	capture workflow show	Shows one saved recipe.	capture workflow show	fieldkit capture workflow show --help	
-command:cards	command	cards	see fk man cards	cards|cards-cmd	fieldkit cards --help	
+command:cards	command	cards	show the tool cards	cards|cards-cmd	fieldkit cards --help	
 command:cards adopt	command	cards adopt	run adopt in cards	cards adopt|cards-adopt	fieldkit cards adopt --help	
 command:cards check	command	cards check	do tool cards still match commands?	cards|cards check	fieldkit cards check --help	
 command:cards commands	command	cards commands	run commands in cards: the commands without a card	cards commands|cards-commands	fieldkit cards commands --help	
@@ -330,7 +339,7 @@ command:flaky scan	command	flaky scan	scan for flaky findings	flaky scan|flaky-s
 command:friction ack	command	friction ack	run ack in friction: a line that is handled	friction ack|friction-ack	fieldkit friction ack --help	
 command:friction check	command	friction check	check friction and report problems	friction check|friction-check	fieldkit friction check --help	
 command:friction local	command	friction local	run local in friction	friction local|friction-local	fieldkit friction local --help	
-command:gather	command	gather	see fk man gather	gather	fieldkit gather --help	
+command:gather	command	gather	bring outside tools in, as imports.yaml lists them	gather	fieldkit gather --help	
 command:github apply	command	github apply	apply the github changes	github apply|github-apply	fieldkit github apply --help	
 command:github audit	command	github audit	audit github for problems	github audit|github-audit	fieldkit github audit --help	
 command:github check	command	github check	check github and report problems	github check|github-check	fieldkit github check --help	
@@ -339,6 +348,7 @@ command:github explain	command	github explain	run explain in github: every setti
 command:github menu	command	github menu	run menu in github: the guided menu the double-click launchers start	github menu|github-menu	fieldkit github menu --help	
 command:github plan	command	github plan	show what github would do, without doing it	github plan|github-plan	fieldkit github plan --help	
 command:github profiles	command	github profiles	run profiles in github: the profiles, one paragraph each	github profiles|github-profiles	fieldkit github profiles --help	
+command:github restore	command	github restore	run restore in github: put the before-body back	github restore|github-restore	fieldkit github restore --help	
 command:github standing	command	github standing	run standing in github	github standing|github-standing	fieldkit github standing --help	
 command:github undo	command	github undo	run undo in github: put the settings back from a snapshot	github undo|github-undo	fieldkit github undo --help	
 command:github welcome	command	github welcome	audit once per Fieldkit version and new repository	github welcome|github-welcome	fieldkit github welcome --help	
@@ -354,7 +364,7 @@ command:goal supervisor-script	command	goal supervisor-script	run supervisor scr
 command:gpudecode	command	gpudecode	Prove a browser decodes video on the GPU's video engine	gpudecode	fieldkit gpudecode --help	
 command:gtk-theme	command	gtk-theme	a GTK theme that changes when a window loses focus, or a fix that does not show	gtk-theme	fieldkit gtk-theme --help	
 command:guard	command	guard	run any heavy command with the fan in Compile mode and the temperature watched	guard|heavy	fieldkit guard --help	
-command:harvest	command	harvest	see fk man harvest	harvest	fieldkit harvest --help	
+command:harvest	command	harvest	index every script and search the index	harvest	fieldkit harvest --help	
 command:hdmi	command	hdmi	the HDMI Harness	hdmi	fieldkit hdmi --help	
 command:hdmi-tv-wake	command	hdmi-tv-wake	Turn the TV on with a Wake-on-LAN packet	hdmi-tv-wake	fieldkit hdmi-tv-wake --help	
 command:heal-round end	command	heal-round end	run end in heal round	heal-round end|heal-round-end	fieldkit heal-round end --help	
@@ -375,7 +385,7 @@ command:hog watch	command	hog watch	watch hog and print changes	hog watch|hog-wa
 command:honesty	command	honesty	a report's claims backed by what the tools printed	honesty	fieldkit honesty --help	
 command:honesty check	command	honesty check	check honesty and report problems	honesty check|honesty-check	fieldkit honesty check --help	
 command:hookd	command	hookd	the resident hook server	hookd	fieldkit hookd --help	
-command:host	command	host	see fk man host	host	fieldkit host --help	
+command:host	command	host	what machine this is	host	fieldkit host --help	
 command:hub answer	command	hub answer	run answer in hub	hub answer|hub-answer	fieldkit hub answer --help	
 command:hub check	command	hub check	check hub and report problems	hub check|hub-check	fieldkit hub check --help	
 command:hub hook	command	hub hook	run hook in hub: the few bytes a hook shows	hub hook|hub-hook	fieldkit hub hook --help	
@@ -408,6 +418,7 @@ command:image	command	image	pictures offline	image	fieldkit image --help
 command:image fetch	command	image fetch	run fetch in image	image fetch|image-fetch	fieldkit image fetch --help	
 command:inbox add	command	inbox add	add one inbox entry	inbox add|inbox-add	fieldkit inbox add --help	
 command:inbox done	command	inbox done	mark a inbox entry as done	inbox done|inbox-done	fieldkit inbox done --help	
+command:inbox explain	command	inbox explain	Zero: write an open inbox item's plain-words block (project, effects, advice)	inbox explain|inbox-explain	fieldkit inbox explain --help	
 command:inbox ledger	command	inbox ledger	run ledger in inbox	inbox ledger|inbox-ledger	fieldkit inbox ledger --help	
 command:inbox list	command	inbox list	list the inbox entries	inbox list|inbox-list	fieldkit inbox list --help	
 command:inbox self-test	command	inbox self-test	test that inbox itself works	inbox self-test|inbox-self-test	fieldkit inbox self-test --help	
@@ -424,6 +435,7 @@ command:installed where	command	installed where	run where in installed: the inst
 command:integration cache	command	integration cache	run cache in integration	integration cache|integration-cache	fieldkit integration cache --help	
 command:integration check	command	integration check	check integration and report problems	integration check|integration-check	fieldkit integration check --help	
 command:integration fix	command	integration fix	write the pieces a new tool still lacks: skill, help, alias, platforms	integrate|integration fix	fieldkit integration fix --help	
+command:integration new	command	integration new	make a new integration entry	integration new|integration-new	fieldkit integration new --help	
 command:integration self-test	command	integration self-test	test that integration itself works	integration self-test|integration-self-test	fieldkit integration self-test --help	
 command:inventory	command	inventory	count code, tests, config and skills per project folder (was fk inventory)	code-count|inventory	fieldkit inventory --help	
 command:jobs add	command	jobs add	add one jobs entry	jobs add|jobs-add	fieldkit jobs add --help	
@@ -444,9 +456,9 @@ command:keeper	command	keeper	work never waits for a model turn	keeper	fieldkit 
 command:keeper install	command	keeper install	install keeper here	keeper install|keeper-install	fieldkit keeper install --help	
 command:keeper remove	command	keeper remove	remove one keeper entry	keeper remove|keeper-remove	fieldkit keeper remove --help	
 command:keeper status	command	keeper status	show the current state of keeper	keeper status|keeper-status	fieldkit keeper status --help	
-command:kernel	command	kernel	see fk man kernel	kernel	fieldkit kernel --help	
-command:kernel fragment	command	kernel fragment	run fragment in kernel	kernel fragment|kernel-fragment	fieldkit kernel fragment --help	
-command:kernel localversion	command	kernel localversion	run localversion in kernel	kernel localversion|kernel-localversion	fieldkit kernel localversion --help	
+command:kernel	command	kernel	Linux kernel build helpers	kernel	fieldkit kernel --help	
+command:kernel fragment	command	kernel fragment	make a kernel config fragment from an injector script	kernel fragment|kernel-fragment	fieldkit kernel fragment --help	
+command:kernel localversion	command	kernel localversion	make the kernel version suffix	kernel localversion|kernel-localversion	fieldkit kernel localversion --help	
 command:kernel migrate-apply	command	kernel migrate-apply	write the ported files when every anchor is unambiguous	kernel migrate-apply|kernel-migrate-apply	fieldkit kernel migrate-apply --help	
 command:kernel migrate-check	command	kernel migrate-check	run migrate check in kernel	kernel migrate-check|kernel-migrate-check	fieldkit kernel migrate-check --help	
 command:kernel migrate-verify	command	kernel migrate-verify	run migrate verify in kernel	kernel migrate-verify|kernel-migrate-verify	fieldkit kernel migrate-verify --help	
@@ -459,6 +471,8 @@ command:leftovers doctor	command	leftovers doctor	run doctor in leftovers: the p
 command:leftovers restore	command	leftovers restore	run restore in leftovers: put a cleaned run back	leftovers restore|leftovers-restore	fieldkit leftovers restore --help	
 command:leftovers scan	command	leftovers scan	scan for leftovers findings	leftovers scan|leftovers-scan	fieldkit leftovers scan --help	
 command:lessons	command	lessons	the lesson loop	lessons|lessons-cmd	fieldkit lessons --help	
+command:lessons causes	command	lessons causes	the three mistakes that came back most this week, and whether a check stops each	causes|lessons causes	fieldkit lessons causes --help	
+command:lessons fixcheck	command	lessons fixcheck	run fixcheck in lessons	lessons fixcheck|lessons-fixcheck	fieldkit lessons fixcheck --help	
 command:lessons rate	command	lessons rate	how often a CI mistake came back after it was fixed	lessons|lessons rate	fieldkit lessons rate --help	
 command:lessons record	command	lessons record	count the CI signatures a red log shows	lessons record|lessons-record	fieldkit lessons record --help	
 command:lex	command	lex	UK legislation searched offline, with the legislation.gov.uk address to cite	lex	fieldkit lex --help	
@@ -744,7 +758,7 @@ command:plan rows	command	plan rows	the plan rows kept as one file each	plan row
 command:platform-check	command	platform-check	Hold every tool card's platforms to its tests	platform-check	fieldkit platform-check --help	
 command:pool	command	pool	plan Zero's session pool	pool	fieldkit pool --help	
 command:power	command	power	why a computer shut down or slept	power	fieldkit power --help	
-command:privacy	command	privacy	see fk man privacy	privacy|privacy-cmd	fieldkit privacy --help	
+command:privacy	command	privacy	scan for personal data before publishing	privacy|privacy-cmd	fieldkit privacy --help	
 command:privacy install-hook	command	privacy install-hook	run install hook in privacy	privacy install-hook|privacy-install-hook	fieldkit privacy install-hook --help	
 command:privacy push-check	command	privacy push-check	run push check in privacy	privacy push-check|privacy-push-check	fieldkit privacy push-check --help	
 command:procs check	command	procs check	check procs and report problems	procs check|procs-check	fieldkit procs check --help	
@@ -753,7 +767,7 @@ command:profile	command	profile	Windows	profile	fieldkit profile --help
 command:programs cards	command	programs cards	write their cards to local/tools.yaml	programs cards|programs-cards	fieldkit programs cards --help	
 command:programs find	command	programs find	find programs entries by words	programs find|programs-find	fieldkit programs find --help	
 command:pycache	command	pycache	Python compiled once on the hot path	pycache	fieldkit pycache --help	
-command:readiness	command	readiness	see fk man readiness	readiness	fieldkit readiness --help	
+command:readiness	command	readiness	how much of the collection an agent can rely on	readiness	fieldkit readiness --help	
 command:recipes	command	recipes	how something was done before, to read and adapt, never run	recipes	fieldkit recipes --help	
 command:recipes capture	command	recipes capture	copy a one-off script into local/recipes/ID/ and mark the	recipes capture|recipes-capture	fieldkit recipes capture --help	
 command:recipes check	command	recipes check	check recipes and report problems	recipes check|recipes-check	fieldkit recipes check --help	
@@ -779,7 +793,7 @@ command:refusals sync	command	refusals sync	bring refusals up to date	refusals s
 command:regress compare	command	regress compare	run compare in regress	regress compare|regress-compare	fieldkit regress compare --help	
 command:regress record	command	regress record	run record in regress	regress record|regress-record	fieldkit regress record --help	
 command:regress show	command	regress show	show one regress entry or the current state	regress show|regress-show	fieldkit regress show --help	
-command:release	command	release	see fk man release	release|release-cmd	fieldkit release --help	
+command:release	command	release	build and publish release material	release|release-cmd	fieldkit release --help	
 command:release prove	command	release prove	run the tag's tests HERE	release prove|release-prove	fieldkit release prove --help	
 command:release-page	command	release-page	build or check a release page	release-page	fieldkit release-page --help	
 command:release-page check	command	release-page check	check release page and report problems	release-page check|release-page-check	fieldkit release-page check --help	
@@ -886,7 +900,7 @@ command:skills doors	command	skills doors	run doors in skills	skills doors|skill
 command:skills installed	command	skills installed	run installed in skills: the installed copies against the sources, changing nothing	skills installed|skills-installed	fieldkit skills installed --help	
 command:skills validate	command	skills validate	run validate in skills	skills validate|skills-validate	fieldkit skills validate --help	
 command:skills vendor	command	skills vendor	run vendor in skills	skills vendor|skills-vendor	fieldkit skills vendor --help	
-command:snapshot	command	snapshot	see fk man snapshot	snapshot	fieldkit snapshot --help	
+command:snapshot	command	snapshot	record the machine's state to compare later	snapshot	fieldkit snapshot --help	
 command:snapshot list	command	snapshot list	list the snapshot entries	snapshot list|snapshot-list	fieldkit snapshot list --help	
 command:snapshot take	command	snapshot take	run take in snapshot	snapshot take|snapshot-take	fieldkit snapshot take --help	
 command:speaker-loudness-fix	command	speaker-loudness-fix	Loudness compressor for quiet laptop speakers	speaker-loudness-fix	fieldkit speaker-loudness-fix --help	
@@ -896,7 +910,7 @@ command:strikes list	command	strikes list	list the strikes entries	strikes list|
 command:strikes park	command	strikes park	run park in strikes: park by hand	strikes park|strikes-park	fieldkit strikes park --help	
 command:strikes recount	command	strikes recount	run recount in strikes: re-read the recorded rounds through whose_red	strikes recount|strikes-recount	fieldkit strikes recount --help	
 command:strikes unpark	command	strikes unpark	run unpark in strikes	strikes unpark|strikes-unpark	fieldkit strikes unpark --help	
-command:sweep	command	sweep	see fk man sweep	sweep	fieldkit sweep --help	
+command:sweep	command	sweep	find scratch scripts that are not in the harness yet	sweep	fieldkit sweep --help	
 command:task lease	command	task lease	run lease in task	task lease|task-lease	fieldkit task lease --help	
 command:task lint	command	task lint	run lint in task	task lint|task-lint	fieldkit task lint --help	
 command:task report	command	task report	write the task report	task report|task-report	fieldkit task report --help	
@@ -931,7 +945,7 @@ command:thermal status	command	thermal status	show the current state of thermal	
 command:thermal watch	command	thermal watch	watch thermal and print changes	thermal watch|thermal-watch	fieldkit thermal watch --help	
 command:thermal-profile-daemon	command	thermal-profile-daemon	Step the Sony VAIO's firmware fan profile	thermal-profile-daemon	fieldkit thermal-profile-daemon --help	
 command:toolrouter	command	toolrouter	Tool router - a command that does by hand what a harness tool does	toolrouter	fieldkit toolrouter --help	
-command:tools	command	tools	see fk man tools	tools|tools-cmd	fieldkit tools --help	
+command:tools	command	tools	find and list the registered tools	tools|tools-cmd	fieldkit tools --help	
 command:tools check	command	tools check	check tools and report problems	tools check|tools-check	fieldkit tools check --help	
 command:tools find	command	tools find	find tools entries by words	tools find|tools-find	fieldkit tools find --help	
 command:tools list	command	tools list	every tool Fieldkit knows	every tool|list of tools|lista de unelte|tool list|tools|tools list	fieldkit tools list --help	
@@ -943,6 +957,9 @@ command:trashmenu register	command	trashmenu register	run register in trashmenu	
 command:trashmenu status	command	trashmenu status	show the current state of trashmenu	trashmenu status|trashmenu-status	fieldkit trashmenu status --help	
 command:trashmenu unregister	command	trashmenu unregister	run unregister in trashmenu	trashmenu unregister|trashmenu-unregister	fieldkit trashmenu unregister --help	
 command:triage-learn	command	triage-learn	record a review fix as a triage signature	triage-learn	fieldkit triage-learn --help	
+command:uk-data find	command	uk-data find	find uk data entries by words	uk-data find|uk-data-find	fieldkit uk-data find --help	
+command:uk-data get	command	uk-data get	show a uk data value	uk-data get|uk-data-get	fieldkit uk-data get --help	
+command:uk-data tables	command	uk-data tables	run tables in uk data	uk-data tables|uk-data-tables	fieldkit uk-data tables --help	
 command:videokit	command	videokit	Phone video	videokit	fieldkit videokit --help	
 command:watchdog resume	command	watchdog resume	run resume in watchdog	watchdog resume|watchdog-resume	fieldkit watchdog resume --help	
 command:watchdog run	command	watchdog run	run watchdog now	watchdog run|watchdog-run	fieldkit watchdog run --help	
@@ -1370,6 +1387,8 @@ tool:black-gorilla-theme	tool	black-gorilla-theme	A pure black, high-contrast GT
 tool:blast-radius	tool	blast-radius	Replace a file with a proposed version only if the change is small (under 2% deleted, key logic kept)	blast-radius|kit blast-radius|safe-replace	fieldkit cards show blast-radius	
 tool:board	tool	board	Board rows - every finished session has its row in state/coordination/PLAN.md (plan R3): check counts sessions with a row / all for a day and lists each one without, add writes the row from the session's own transcript (title, id, branch, PRs, cost), no model	board	fieldkit cards show board	
 tool:brace-parity-check	tool	brace-parity-check	C and C++ delimiter balance ({} () []) before a two-hour compile; comments, strings and preprocessor lines are blanked first; lexical only	brace-parity-check|repair brace-parity-check|repair-brace-parity-check	fieldkit cards show brace-parity-check	
+tool:brain	tool	brain	The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts	brain	fieldkit cards show brain	
+tool:brain-lessons	tool	brain-lessons	The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules	brain-lessons	fieldkit cards show brain-lessons	
 tool:brevity	tool	brevity	0-token brevity codes for Zero: sitrep reads one session or all from disk (never a message), endex proves no work is lost and says archive, wait, keep or one wake line, hold and resume stop and restart push, merge and CI re-run (G11.34)	brevity	fieldkit cards show brevity	
 tool:canary	tool	canary	Prove a CHECK can fail - each check on a planted input it must flag and a clean control it must pass; a second witness reads the artifact	canary	fieldkit cards show canary	
 tool:capture	tool	capture	Capture of the scripts, commands and procedures an agent makes or runs - on for a lesson (capture on --lesson WHY --for MINUTES) or for a whole build (fieldkit emerge run switches it on and off by itself, then distils), capture off --distill turns what was recorded into candidate tools (script + card + test) or agent-ledger lines with a reason; kept with context, failed attempts linked to their fix, found again by words	capture	fieldkit cards show capture	
@@ -1427,7 +1446,7 @@ tool:fieldkit-backup	tool	Make a backup	A complete, dated, verified zip of the F
 tool:fieldkit-backup-remind	tool	fieldkit-backup-remind	How old the last backup copy on a USB stick is, and a reminder (aloud at most once a day) when it is due	backup remind|backup-remind|fieldkit-backup-remind	fieldkit cards show fieldkit-backup-remind	
 tool:fieldkit-backup-usb	tool	fieldkit-backup-usb	Copy the newest backup to a USB stick and prove it there (never deletes, moves or overwrites anything on the stick)	backup usb|backup-usb|fieldkit-backup-usb	fieldkit cards show fieldkit-backup-usb	
 tool:fieldkit-cookbook	tool	fieldkit-cookbook	The project registry and the deterministic project load: load a bounded brief (what the project is, where its cookbook and recipes are, the state, the next command) by project id or by cwd with no file search; list, show, and check every projects/*/project.yaml	cookbook|fieldkit-cookbook	fieldkit cards show fieldkit-cookbook	
-tool:fieldkit-find	tool	fieldkit-find	Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it	ask|fieldkit-find|find|harness	fieldkit cards show fieldkit-find	
+tool:fieldkit-find	tool	fieldkit-find	Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it	ask|fieldkit-find|find|harness|windows	fieldkit cards show fieldkit-find	
 tool:fieldkit-firefox	tool	fieldkit-firefox	The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule	fieldkit-firefox|firefox	fieldkit cards show fieldkit-firefox	
 tool:fieldkit-firmware-check	tool	fieldkit-firmware-check	A device plugged in that does not work because its firmware is missing (USB Wi-Fi sticks, network cards), built-in kernel drivers included	fieldkit-firmware-check|firmware check|firmware-check	fieldkit cards show fieldkit-firmware-check	
 tool:fieldkit-gtk-theme-check	tool	fieldkit-gtk-theme-check	A GTK theme that changes when a window loses focus, is scrambled after a login, or a theme fix that does not show on screen	fieldkit-gtk-theme-check|gtk-theme check|gtk-theme-check	fieldkit cards show fieldkit-gtk-theme-check	
@@ -1443,10 +1462,16 @@ tool:gh	tool	gh	A GitHub sitrep in one screen: runners used and free per system 
 tool:gh-branches	tool	gh-branches	GitHub branches left over across every repository you can push to: merged but not deleted, closed but not deleted, stale without a pull request; one GraphQL query per repository; lists only, deleting stays fieldkit ship prune	gh branches|gh-branches	fieldkit cards show gh-branches	
 tool:gh-cache	tool	gh-cache	The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged	gh cache|gh-cache	fieldkit cards show gh-cache	
 tool:gh-close	tool	gh-close	Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged	gh close|gh-close	fieldkit cards show gh-close	
+tool:gh-docs	tool	gh-docs	What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together	gh docs|gh-docs	fieldkit cards show gh-docs	
+tool:gh-findings	tool	gh-findings	Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours; --check scans a repository's workflows against the rules that catch them	gh findings|gh-findings	fieldkit cards show gh-findings	
+tool:gh-limits	tool	gh-limits	How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file	gh limits|gh-limits	fieldkit cards show gh-limits	
 tool:gh-log	tool	gh-log	Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only	gh log|gh-log	fieldkit cards show gh-log	
 tool:gh-pr	tool	gh-pr	Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only	gh pr|gh-pr	fieldkit cards show gh-pr	
 tool:gh-rerun	tool	gh-rerun	Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason	gh rerun|gh-rerun	fieldkit cards show gh-rerun	
+tool:gh-runners	tool	gh-runners	The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run	gh runners|gh-runners	fieldkit cards show gh-runners	
 tool:gh-runs	tool	gh-runs	GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only	gh runs|gh-runs	fieldkit cards show gh-runs	
+tool:gh-speed	tool	gh-speed	GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only	gh speed|gh-speed	fieldkit cards show gh-speed	
+tool:gh-supersede	tool	gh-supersede	Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded-main-run): never a running run; both run ids logged	gh supersede|gh-supersede	fieldkit cards show gh-supersede	
 tool:gh-update	tool	gh-update	Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged	gh update|gh-update	fieldkit cards show gh-update	
 tool:github	tool	github	Guided, verified GitHub setup for people new to GitHub - profiles (Full Speed Ahead, Long Horizon Tasks, AI Assisted Auditing, Check My Work, First Repository, Team, Public Release, Private Backup, Freeze), plain-words explanations from data, plan (now to wanted), apply with a yes before every change and a read-back after, check against six known mistakes, undo from a snapshot	github	fieldkit cards show github	
 tool:gohang	tool	gohang	Run Go tests one package at a time with a deadline, to find the package that hangs	go-hang|gohang|kit gohang	fieldkit cards show gohang	
@@ -1514,6 +1539,7 @@ tool:keep-both	tool	keep-both	Resolve git conflict blocks in an append-only file
 tool:keeper-tick	tool	keeper-tick	Work never waits for a model turn: one deterministic pass (a timer runs it every 5 min while a task, PR or queued brief is open) updates BEHIND PRs, starts one fix job for a red PR and one restart for a dead task, starts queued briefs into free slots, wakes Zero when only a model can decide, and journals each action (Windows and Linux)	keeper tick|keeper-tick	fieldkit cards show keeper-tick	
 tool:kernel-preflight	tool	kernel-preflight	A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written	kernel-preflight	fieldkit cards show kernel-preflight	
 tool:kerneltweak	tool	kerneltweak	The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases	kerneltweak	fieldkit cards show kerneltweak	
+tool:kpi	tool	kpi	The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm	kpi	fieldkit cards show kpi	
 tool:laptop-alerts-say	tool	laptop-alerts-say	Hear the three alert sentences an AI assistant's state is spoken with (done, focus, look)	laptop alerts say|laptop-alerts-say	fieldkit cards show laptop-alerts-say	
 tool:laptop-cpu	tool	laptop-cpu	Is the processor locked slow by the firmware (BD PROCHOT)? Measured under load; guard unlocks and proves it	laptop cpu|laptop-cpu	fieldkit cards show laptop-cpu	
 tool:laptop-rules	tool	laptop-rules	The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical	laptop rules|laptop-rules	fieldkit cards show laptop-rules	
@@ -1641,6 +1667,7 @@ tool:privacy-scan	tool	Check for passwords before publishing	Find secrets, perso
 tool:procs	tool	procs	Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time	procs	fieldkit cards show procs	
 tool:profilefix	tool	profilefix	Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\Users\<OLD>), and the Windows apt-get purge	profilefix	fieldkit cards show profilefix	
 tool:programs	tool	programs	Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only	programs	fieldkit cards show programs	
+tool:project	tool	project	The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in	project	fieldkit cards show project	
 tool:prompt-audit	tool	prompt-audit	What a set of written instructions costs, and where it contradicts itself	kit prompt-audit|prompt-audit|prompt-cost	fieldkit cards show prompt-audit	
 tool:prompt-tokens	tool	prompt-tokens	Count the tokens in a text or file, and say how the number was worked out	kit prompt-tokens|prompt-tokens|token-count	fieldkit cards show prompt-tokens	
 tool:ps-compat-check	tool	ps-compat-check	Detect and fix PowerShell 5.1/7 compatibility issues in .ps1 files before CI runs (Expand-Archive, Get-FileHash, ConvertFrom-Json -AsHashtable)	ps-compat-check|repair ps-compat-check|repair-ps-compat-check	fieldkit cards show ps-compat-check	
@@ -1651,6 +1678,7 @@ tool:pycache-compare	tool	pycache-compare	The hook-timing test in the main check
 tool:pycache-profile	tool	pycache-profile	Where the time of a Fieldkit function or import goes (cProfile of MODULE:FUNC, -X importtime of MODULE); saved probe of the PreToolUse room step; slow hook	pycache profile|pycache-profile	fieldkit cards show pycache-profile	
 tool:pycache-warm	tool	pycache-warm	Compile fieldkit/*.py into the bytecode cache (idempotent, seconds) and with --install-pth keep .pyc writing on despite PYTHONDONTWRITEBYTECODE=1; slow hook recompile every call	pycache warm|pycache-warm	fieldkit cards show pycache-warm	
 tool:pyliterals	tool	pyliterals	Python strings with stray backslashes ("\d+", "C:\Users") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path	pyliterals	fieldkit cards show pyliterals	
+tool:queue	tool	queue	What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan	queue	fieldkit cards show queue	
 tool:rationale-check	tool	rationale-check	Every tool card says why it exists in plain words (fieldkit/desk/rationale/); a new or changed card without one fails	cards rationale|cards-rationale|rationale-check	fieldkit cards show rationale-check	
 tool:recycle-bin-viewer	tool	See what is in the recycle bin	Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click "View with Fieldkit"; never deletes	copy a file out of the recycle bin|preview a deleted picture|recycle bin trash deleted browse view restore|recycle-bin-viewer|recyclebin|restore only some deleted files|see what is in the recycle bin|vad ce e in cosul de gunoi	fieldkit cards show recycle-bin-viewer	
 tool:refcheck	tool	refcheck	Which files named in a list (manifest), link or import do not exist	refcheck	fieldkit cards show refcheck	
@@ -1666,7 +1694,7 @@ tool:repro-compare	tool	repro-compare	Two builds of the same source compared byt
 tool:review	tool	review	ONE review of everything waiting on the owner - parked ideas (I-nn) first, then open inbox items (#nnn), each with its plain-language why and the command it would run, answered once (a / p / f / numbers / both, words after ':' recorded as the owner's note); --open opens state/REVIEW.md, rewritten on every inbox or ideas change	review	fieldkit cards show review	
 tool:room	tool	room	The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory	room	fieldkit cards show room	
 tool:rotate	tool	rotate	Session rotation - every live agent session measured (context per call, dollars), one verdict each OK / WARN / ROTATE, a monster session told at every prompt to hand over and start a fresh one, autopilot jobs restarted from their checkpoint in a new session, finished sessions listed for archive	rotate	fieldkit cards show rotate	
-tool:roundup	tool	roundup	Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)	roundup	fieldkit cards show roundup	
+tool:roundup	tool	roundup	Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)	roundup	fieldkit cards show roundup	
 tool:route	tool	route	Solo or Multiplayer and the model router - the owner accepts a mode (solo = one job at a time, nothing on another device; multi = up to 3), coding agent (antigravity, agy, codex, gorilla-opencode, claude), specific model (hydrogen, argon, carbon, codex-mini, o4-mini, o3, gpt-5-codex, qwen3-coder, haiku, sonnet, opus, fable), and thinking level (lowest, low, medium, high, max) once a day; every `task start` then scores the brief's risk and runs it on the cheapest model that needs, never above the accepted one	route	fieldkit cards show route	
 tool:rules	tool	rules	The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them	rules	fieldkit cards show rules	
 tool:rules-song	tool	rules-song	One song sheet: every project's agent instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, SKILL.md frontmatter, memory index) inventoried with tokens, linted for duplicates, conflicts and a token budget, hashed for sameness on both laptops, and the bytes each hook injects per turn	rules|rules-song	fieldkit cards show rules-song	
@@ -1740,12 +1768,14 @@ tool:tpfan-config-verify	tool	tpfan-config-verify	TPFanControl.ini: switch the A
 tool:trashmenu	tool	Empty the trash from the right click menu	Windows 11 first right-click menu entry "Empty with Gorilla Trash..." (signed sparse MSIX + IExplorerCommand DLL; build, trust, register, status)	add empty recycle bin to menu|empty bin trash right click menu|empty the trash from the right click menu|golesc cosul de gunoi|trashmenu	fieldkit cards show trashmenu	
 tool:triage	tool	Why did my build fail	Name a build, install or release failure from its log, and run the stored checks (old icon shadowing the new one, stale GNOME icon cache, rolling download URL deleted, push refused by the mandate); `triage self-test --kind install|release` proves they fire	de ce a esuat buildul|eroare la compilare|triage|what does this build error mean|why did my build fail	fieldkit cards show triage	
 tool:trim	tool	trim	Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code	trim	fieldkit cards show trim	
+tool:uk-data	tool	uk-data	UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher	uk-data	fieldkit cards show uk-data	
 tool:undo	tool	undo	One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)	anuleaza|undo	fieldkit cards show undo	
 tool:update-check	tool	What needs an update	What on this machine is behind what was published, and the line that fixes it	ce programe trebuie actualizate|check for updates|old programs|outdated software|programe vechi|update|update-check|updates|what needs an update	fieldkit cards show update-check	
 tool:validate-json	tool	validate-json	Check that every JSON file in a folder parses (UTF-8, BOM or UTF-16)	json-check|kit validate-json|validate-json	fieldkit cards show validate-json	
 tool:validate-pwsh	tool	validate-pwsh	Syntax-check every PowerShell script in a folder	kit validate-pwsh|pwsh-check|validate-pwsh	fieldkit cards show validate-pwsh	
 tool:version-sync	tool	version-sync	Every place a project states its version agrees - manifests, lock file, packaging, installer, headers, the built program	version-sync	fieldkit cards show version-sync	
 tool:videokit	tool	Edit a phone video	Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)	cut a video|edit a phone video|editez un film|videokit	fieldkit cards show videokit	
+tool:vision-check	tool	vision-check	Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only	ideas vision-check|vision|vision-check	fieldkit cards show vision-check	
 tool:voice-clean	tool	voice-clean	Remove voice models that are not the chosen one, only once it works	voice clean|voice-clean	fieldkit cards show voice-clean	
 tool:voice-doctor	tool	voice-doctor	What this machine has for speech, what it needs, and how it will SOUND	voice doctor|voice-doctor	fieldkit cards show voice-doctor	
 tool:voice-install	tool	Install a nicer voice	Fetch and wire up the neural voice, system-wide, user-level only	instaleaza o voce mai buna|install a nicer voice|natural speaking voice|voice install|voice robot robotic speech sounds speaking|voice-install	fieldkit cards show voice-install	
@@ -1803,4 +1833,5 @@ tool:worktree-classify-recycle	tool	worktree-classify-recycle	Classify git workt
 tool:xzcheck	tool	xzcheck	An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)	xzcheck	fieldkit cards show xzcheck	
 tool:zero	tool	zero	The agent net, the military way - 'Zero has been established': one net control station (Zero) for every agent session, an epoch that fences a second Zero out (split-brain refused), a 2IC for failover, check-ins on a lease (comms check / radio check), roll calls answered with a fixed sitrep, LATE / SILENT / MISSING stations on the PLAN.md Board and in the owner inbox, a dead cable revived, clocks compared, an append-only hash-chained net log with acked, retried messages; the command layer: orders per station (objective, ground, done), ground claims enforced by the PreToolUse hook (a write on another station's ground or outside its own is refused), drift and idle-without-done flagged by the scheduled check, a station idle asked why, Zero woken only by a NEW finding (the 2IC through the inbox when Zero is silent), orders carried across rotation. Also `fieldkit net VERB`; failover from any computer: depose on the owner's order, revoke a compromised computer, a succession order, a quorum-gated lease-expiry watchdog, health states, post-mortems, drills (docs/ZERO-FAILOVER.md).	zero	fieldkit cards show zero	
 tool:zero-anchor	tool	zero-anchor	Zero is never rotated, it compacts: its master plan, open jobs, standing orders, owed decisions and succession order are kept in a file and put back into its context; a job missing from its sitrep is a finding	zero anchor|zero-anchor	fieldkit cards show zero-anchor	
+tool:zero-chain	tool	zero-chain	The chain of command for long unattended runs: worker, coordinator, site Zero, global Zero, owner; a question goes up one level and the owner is reached only through the daily inbox	zero chain|zero-chain	fieldkit cards show zero-chain	
 tool:zero-hooks	tool	zero-hooks	Inspect native Zero inbox hooks for Codex, Gemini CLI, and Antigravity with live station check-in evidence	zero hooks|zero-hooks	fieldkit cards show zero-hooks	
