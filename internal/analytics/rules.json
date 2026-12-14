@@ -1,0 +1,11 @@
+{
+  "repos": ["gorillanobakaa-dot/Gorilla.Opencode"],
+  "rules": [
+    {"class": "timeout",     "match": "(?i)timed out|deadline exceeded|cancell?ed after"},
+    {"class": "lint",        "match": "(?i)golangci|lint|clippy|rustfmt|gofmt|prettier"},
+    {"class": "build",       "match": "(?i)build failed|cannot find package|undefined:|compile|error\\[E\\d+\\]"},
+    {"class": "test",        "match": "(?i)--- FAIL|test failed|assertion|panic: test"},
+    {"class": "dependency",  "match": "(?i)go mod|npm err|cargo.*(resolve|fetch)|could not resolve|404 not found"},
+    {"class": "runner",      "match": "(?i)runner.*(lost|shutdown)|no space left|out of memory|rate limit"}
+  ]
+}
