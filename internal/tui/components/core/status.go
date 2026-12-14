@@ -95,6 +95,11 @@ const errorMessageTTL = 40 * time.Second
 // to close it come first so truncation cannot cut them off.
 func (m statusCmp) shownMessage() string {
 	msg := m.info.Msg
+	// G7.5a: a notice with several lines is one line per fact in the transcript;
+	// the one-row bar shows the first and says how many more there are.
+	if first, rest, ok := strings.Cut(msg, "\n"); ok {
+		msg = fmt.Sprintf("%s (+%d more, see above)", first, strings.Count(rest, "\n")+1)
+	}
 	if m.info.Type == util.InfoTypeError {
 		msg = "(esc closes) " + msg
 	}
