@@ -3219,13 +3219,30 @@ func (a appModel) footerView() string {
 	if statusRows < 1 {
 		statusRows = 1
 	}
+	// G5.1: the live token meter is a line of its own under the status bar. The
+	// row is reserved whenever the meter is on, empty or not, so the frame keeps
+	// its height between turns.
+	meter, meterOn := "", false
+	if mp, ok := a.pages[a.currentPage].(chat.MeterFooter); ok {
+		meter, meterOn = mp.MeterView(a.width)
+	}
+	if meterOn {
+		statusRows++
+	}
 	budget := a.height - statusRows
 	if budget < chat.FooterReservedRows+1 {
 		budget = chat.FooterReservedRows + 1
 	}
-	return clampToWidth(
-		lipgloss.JoinVertical(lipgloss.Top, page.FooterView(budget), status),
-		a.width)
+	parts := []string{page.FooterView(budget), status}
+	if meterOn {
+		if meter == "" {
+			meter = " "
+		} else {
+			meter = lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(meter)
+		}
+		parts = append(parts, meter)
+	}
+	return clampToWidth(lipgloss.JoinVertical(lipgloss.Top, parts...), a.width)
 }
 
 // clampToWidth truncates every line of the frame to the terminal width.

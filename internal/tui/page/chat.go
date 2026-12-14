@@ -475,6 +475,14 @@ func (p *chatPage) SetSize(width, height int) tea.Cmd {
 	return p.layout.SetSize(width, height)
 }
 
+// MeterView is the live token meter line for the bottom of the screen (G5.1).
+func (p *chatPage) MeterView(width int) (string, bool) {
+	if mf, ok := p.messagesFooter.(chat.MeterFooter); ok {
+		return mf.MeterView(width)
+	}
+	return "", false
+}
+
 func (p *chatPage) GetSize() (int, int) {
 	return p.layout.GetSize()
 }
