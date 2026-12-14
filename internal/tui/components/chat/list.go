@@ -976,11 +976,17 @@ func NewMessagesCmp(app *app.App) tea.Model {
 
 // meterRow renders the live token meter line, empty when there is nothing to say.
 func (m *messagesCmp) meterRow() string {
-	line, _ := m.MeterView(m.width)
+	line := m.meterLine(m.width)
 	if line == "" {
 		return ""
 	}
 	return styles.BaseStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(line)
+}
+
+// meterLine is the meter text alone.
+func (m *messagesCmp) meterLine(width int) string {
+	line, _ := m.MeterView(width) // enabled is only for the footer, which reserves the row
+	return line
 }
 
 // MeterView is the live token meter (G5.1) as one line of at most width
