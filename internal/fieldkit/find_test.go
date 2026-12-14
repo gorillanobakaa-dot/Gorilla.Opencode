@@ -274,3 +274,44 @@ func TestOnlyReadQuestionsGetTheLsHint(t *testing.T) {
 		}
 	}
 }
+
+// G3.8, owner 2026-12-14: "what's in this folder?" got a 15-minute audit. A look,
+// list or what-is question must lead to a listing (the built-in ls) and offer
+// no audit, scan, build or any other card the words did not name.
+func TestASmallQuestionLeadsToAListingNotAnAudit(t *testing.T) {
+	for _, m := range []string{
+		"what's in this folder?",
+		"What's in this folder",
+		"what is in this folder?",
+		"what is here?",
+		"what's in this directory?",
+		"list this directory",
+		"ls",
+		"ce e in dosarul asta?",
+	} {
+		if !IsReadQuestion(m) {
+			t.Errorf("%q is not seen as a read question", m)
+			continue
+		}
+		rh := ReadHint(m)
+		if !strings.Contains(rh, "ls") || !strings.Contains(rh, "Do not start a slow or heavy tool") {
+			t.Errorf("%q: no listing hint: %q", m, rh)
+		}
+		h := hint(t, m, true, true)
+		for _, bad := range []string{"audit", "scan", "build", "gorilla-"} {
+			if strings.Contains(strings.ToLower(h), bad) {
+				t.Errorf("%q was offered %q:\n%s", m, bad, h)
+			}
+		}
+		if h != "" {
+			t.Errorf("%q: a read question offers nothing but the built-in ls, got:\n%s", m, h)
+		}
+	}
+}
+
+// The words that name a heavy job still reach it, even beside a look.
+func TestNamingTheAuditStillOffersIt(t *testing.T) {
+	if h := hint(t, "audit this folder", true, true); !strings.Contains(h, "gorilla-audit") {
+		t.Errorf("an audit asked for by name was not offered:\n%s", h)
+	}
+}

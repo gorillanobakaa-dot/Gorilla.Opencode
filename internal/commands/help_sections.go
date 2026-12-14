@@ -182,6 +182,12 @@ var AutomaticBehaviors = []HelpItem{
 		Detail:  "/arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves.",
 	},
 	{
+		Label:   "Small question, small answer",
+		Setting: "/find, /settings (always on; nothing to switch)",
+		Summary: "A look, list or what-is question gets one quick look and an answer, never a heavy job",
+		Detail:  "\"What's in this folder?\" is answered with the built-in ls or view in about a second. An audit, scan or build starts only when you name it or confirm it, and the Fieldkit suggestions shown beside your message leave out everything you did not ask for. Slash suggestions while you type list only commands that match the typed words.",
+	},
+	{
 		Label:   "Live token meter",
 		Setting: "tui.meter, tui.meterStyle (/settings)",
 		Summary: "Counts tokens on a line of its own under the status bar while the AI works",
