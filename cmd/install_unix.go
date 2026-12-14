@@ -79,6 +79,53 @@ func refreshCaches(icons, apps string) {
 	}
 }
 
+// writeBinaryAtomic replaces path with data without ever writing into the old
+// file. Overwriting a running executable fails with "text file busy" (ETXTBSY),
+// so a per-user upgrade while the program ran (a headless job, a second
+// terminal) never landed and the machine stayed on the old version. A temp file
+// in the same directory plus rename swaps the name; running copies keep the old
+// inode. No sudo and no package manager involved.
+func writeBinaryAtomic(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".new-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	_, werr := tmp.Write(data)
+	cerr := tmp.Close()
+	if werr == nil {
+		werr = cerr
+	}
+	if werr == nil {
+		werr = os.Chmod(name, 0o755)
+	}
+	if werr == nil {
+		werr = os.Rename(name, path)
+	}
+	if werr != nil {
+		_ = os.Remove(name)
+	}
+	return werr
+}
+
+// warnPathShadow says so when the copy just installed is not the one a shell
+// finds first (an older .deb in /usr/bin, or ~/.local/bin missing from PATH),
+// because then the install looks like it did nothing.
+func warnPathShadow(binDir, binPath string) {
+	found, err := exec.LookPath(appBinName)
+	if err != nil {
+		fmt.Printf("note: %s is not on your PATH. Add it: export PATH=\"%s:$PATH\"\n", binDir, binDir)
+		return
+	}
+	if a, _ := filepath.EvalSymlinks(found); a != "" {
+		found = a
+	}
+	want, _ := filepath.EvalSymlinks(binPath)
+	if found != want {
+		fmt.Printf("note: your shell runs %s first, not the new copy. Put %s earlier in PATH or run: %s\n", found, binDir, binPath)
+	}
+}
+
 // platformInstall performs the Unix installation.
 func platformInstall() error {
 	binDir, iconRoot, appsDir := installPaths()
@@ -99,10 +146,11 @@ func platformInstall() error {
 		if err != nil {
 			return fmt.Errorf("reading running binary: %w", err)
 		}
-		if err := os.WriteFile(binPath, data, 0o755); err != nil {
+		if err := writeBinaryAtomic(binPath, data); err != nil {
 			return fmt.Errorf("writing %s: %w", binPath, err)
 		}
 		fmt.Println("installed binary:", binPath)
+		warnPathShadow(binDir, binPath)
 	} else {
 		fmt.Println("binary already running from:", binPath)
 	}
