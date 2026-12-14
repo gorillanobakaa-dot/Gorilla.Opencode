@@ -91,7 +91,7 @@ func TestFindDescriptionNamesTheToolsItReplaces(t *testing.T) {
 		assert.Contains(t, firstPara, name,
 			"the FIRST paragraph must name %q as replaced — small models will not read further to find out", name)
 	}
-	assert.Contains(t, firstPara, "REPLACES")
+	assert.Contains(t, firstPara, "replaces")
 }
 
 func runFind(t *testing.T, params FindParams) ToolResponse {
