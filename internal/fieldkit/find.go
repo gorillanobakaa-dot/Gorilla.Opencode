@@ -257,9 +257,17 @@ func HintExcept(message string, server, shell bool, seen map[string]bool) (strin
 	}
 	var hits []Hit
 	var used []string
+	readQuestion := IsReadQuestion(message)
 	for _, h := range found {
 		if h.Tool != nil && h.Tool.Cost == "heavy" && !explicit(h, message) {
 			continue // P59: "what is in your work folder?" must never start an audit
+		}
+		// G3.8: a look/list/what-is question is answered by the built-in ls, view
+		// and find (ReadHint). Nothing else is offered unless the words name it,
+		// so no command, skill or recipe card (an audit, a scan, a build) rides
+		// along with it.
+		if readQuestion && !explicit(h, message) {
+			continue
 		}
 		if k := h.Kind + ":" + h.Name; !seen[k] {
 			hits = append(hits, h)
@@ -374,6 +382,8 @@ func explicit(h Hit, message string) bool {
 // Romanian; the matcher knows no other language yet.
 var readPhrases = []string{
 	"what is in", "what s in", "whats in", "what are in", "what do you have in", "what is inside", "what s inside",
+	"what is here", "what s here", "whats here", "what do i have here", "what is in here", "what is this folder", "what s this folder",
+	"what is this directory", "what s this directory", "what is in this directory", "list the directory", "list this directory", "list directory",
 	"list the files", "list files", "list the folder", "list folder", "ls", "show files", "show me the files", "show the files", "show folder", "files in", "contents of", "content of",
 	"what files", "which files", "see the files", "look in", "look at the folder",
 	"ce este in", "ce e in", "ce am in", "ce ai in", "ce fisiere", "ce contine", "listeaza", "arata fisierele", "arata-mi fisierele",

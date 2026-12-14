@@ -14,7 +14,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
-	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -104,7 +103,7 @@ type messagesCmp struct {
 	// and resets when the phase changes.
 	coldStartWarned bool
 	// meter is the live token counter in the status bar (livemeter.go).
-	meter       liveMeter
+	meter       meterBar
 	// tool times the tool call that is running (toolline.go).
 	tool toolWatch
 	attachments viewport.Model
@@ -366,7 +365,6 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.taskLabel = ""
 		m.taskSince = time.Time{}
 		m.coldStartWarned = false
-		m.meter.Reset()
 	}
 	return m, tea.Batch(cmds...)
 }
@@ -976,34 +974,37 @@ func NewMessagesCmp(app *app.App) tea.Model {
 	}
 }
 
-// meterRow renders the second bottom line, empty when there is nothing to say.
+// meterRow renders the live token meter line, empty when there is nothing to say.
 func (m *messagesCmp) meterRow() string {
-	running := m.IsAgentWorking() && len(m.messages) > 0
-	var live string
-	var snap provider.Progress
-	var waited time.Duration
-	if running {
-		live = m.meterText()
-		snap = provider.CurrentProgress()
-		waited = time.Since(m.meter.start)
-	}
-	last, _ := agent.LastSpeed(m.session.ID)
-	toolLine := m.tool.Observe(time.Now(), m.messages)
-	line := meterLine(running, live, m.meter.firstAt.IsZero(), snap, waited, last)
-	if running && toolLine != "" {
-		line = toolLine // a running tool is what the person waits for, not the model's last figures
-	}
+	line := m.meterLine(m.width)
 	if line == "" {
 		return ""
 	}
-	return styles.BaseStyle().Width(m.width).Foreground(theme.CurrentTheme().TextMuted()).
-		Render(ansi.Truncate(line, m.width, ""))
+	return styles.BaseStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(line)
 }
 
-// meterText feeds the live meter with what the model has sent so far in this turn.
-func (m *messagesCmp) meterText() string {
-	think, answer := m.turnChars()
-	return m.meter.ObserveWith(time.Now(), think, answer, provider.CurrentProgress())
+// meterLine is the meter text alone.
+func (m *messagesCmp) meterLine(width int) string {
+	line, _ := m.MeterView(width) // enabled is only for the footer, which reserves the row
+	return line
+}
+
+// MeterView is the live token meter (G5.1) as one line of at most width
+// columns. enabled is false when /settings turned it off, so the caller knows
+// whether to reserve the row. The line is "" before the first turn.
+func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
+	if !config.MeterEnabled() {
+		return "", false
+	}
+	working := m.IsAgentWorking() && len(m.messages) > 0
+	tool, toolFor := "", time.Duration(0)
+	m.tool.Observe(time.Now(), m.messages) // also files a finished tool's time in the history
+	if working && m.tool.id != "" {
+		tool, toolFor = toolName(m.tool.name), time.Since(m.tool.since)
+	}
+	total := m.session.CumulativePromptTokens + m.session.CumulativeCompletionTokens
+	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), total)
+	return renderMeter(d, width, config.MeterStyle()), true
 }
 
 // turnChars counts the thinking and answer characters received in this turn.

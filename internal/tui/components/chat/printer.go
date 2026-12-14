@@ -31,6 +31,13 @@ type ScrollbackFooter interface {
 	FooterView() string
 }
 
+// MeterFooter is optionally implemented alongside ScrollbackFooter: the live
+// token meter (G5.1), one line drawn under the status bar. enabled is false when
+// the person turned the meter off, so no row is reserved for it.
+type MeterFooter interface {
+	MeterView(width int) (line string, enabled bool)
+}
+
 // TaskChecklistFooter is optionally implemented alongside ScrollbackFooter to
 // expose the live task checklist while the agent is working.
 type TaskChecklistFooter interface {

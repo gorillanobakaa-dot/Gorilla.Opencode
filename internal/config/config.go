@@ -155,6 +155,10 @@ type LSPConfig struct {
 // TUIConfig defines the configuration for the Terminal User Interface.
 type TUIConfig struct {
 	Theme string `json:"theme,omitempty"`
+	// MeterOff hides the live token meter line (G5.1). The zero value is "on".
+	MeterOff bool `json:"meterOff,omitempty"`
+	// MeterStyle is "auto" (default: full words from 120 columns), "compact" or "full".
+	MeterStyle string `json:"meterStyle,omitempty"`
 }
 
 // ShellConfig defines the configuration for the shell used by the bash tool.
