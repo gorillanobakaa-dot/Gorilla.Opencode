@@ -130,3 +130,23 @@ func TestBannerSaysWhenTheTabUsesAnotherFontProfile(t *testing.T) {
 		t.Fatal("hint shown in our own profile")
 	}
 }
+
+// G7.5a: the banner is printed once and never redrawn. Screenshot 081543
+// showed "model Claude Sonnet 5.5" in it while Gemini answered after a switch,
+// so the line must say it names the start model, never read as the live one.
+func TestSessionBannerModelLineSaysItIsTheStartModel(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	out := ansi.Strip(SessionBanner(200))
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "model ") {
+			t.Fatalf("banner line reads as the live model, but it is never redrawn: %q", l)
+		}
+	}
+	if cfg := config.Get(); cfg != nil {
+		if _, ok := cfg.Agents[config.AgentCoder]; ok && !strings.Contains(out, "start model") {
+			t.Fatalf("banner names a coder model without saying it is the start model:\n%s", out)
+		}
+	}
+}

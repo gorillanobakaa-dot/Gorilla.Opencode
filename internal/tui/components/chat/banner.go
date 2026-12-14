@@ -30,6 +30,13 @@ import (
 	"github.com/opencode-ai/opencode/internal/wtprofile"
 )
 
+// BannerModelLabel and BannerModelSuffix make the printed model line say it
+// is the model at the start, not the model now (G7.5a).
+const (
+	BannerModelLabel  = "start model "
+	BannerModelSuffix = "  (a switch prints a new line; the footer shows the live one)"
+)
+
 // SessionBanner is the block printed at the start of a session: what this program
 // is, which version, where it is pointed, and which model will answer.
 //
@@ -58,7 +65,12 @@ func SessionBanner(width int) string {
 			if m, ok := models.SupportedModels[agent.Model]; ok && m.Name != "" {
 				label = models.DisplayNameWithEffort(m, agent.ReasoningEffort)
 			}
-			lines = append(lines, dim.Render("model   ")+lipgloss.NewStyle().Foreground(t.Text()).Render(label))
+			// G7.5a: this block is printed once and cannot be redrawn, so it
+			// must not read as the live model. Screenshot 081543 showed
+			// "model Claude Sonnet 5.5" here while Gemini answered after a
+			// switch. It names the START model; each switch prints its own
+			// "Model set to ..." line below, and the footer shows the live one.
+			lines = append(lines, dim.Render(BannerModelLabel)+lipgloss.NewStyle().Foreground(t.Text()).Render(label+dim.Render(BannerModelSuffix)))
 		}
 	}
 	// One plain sentence about the thing that is genuinely new, because a user who
