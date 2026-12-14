@@ -999,7 +999,12 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 				continue
 			}
 		}
-		r := toMarkdown(seg.text, false, segW)
+		var r string
+		if inner, ok := blockQuoteInner(seg.text); ok && !seg.wide {
+			r = renderQuoteWithBars(inner, segW)
+		} else {
+			r = toMarkdown(seg.text, false, segW)
+		}
 		r = strings.Trim(r, "\n")
 		if !seg.wide {
 			r = fixRenderedListAndOrphans(r, segW)
@@ -1018,6 +1023,12 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 			continue
 		}
 		if lipgloss.Width(line) > fullContentW {
+			if wrapped, ok := rewrapQuoteLine(line, fullContentW); ok {
+				for _, hl := range wrapped {
+					out = append(out, "  "+hl)
+				}
+				continue
+			}
 			hard := ansi.Hardwrap(line, fullContentW, false)
 			for _, hl := range strings.Split(hard, "\n") {
 				out = append(out, "  "+hl)
@@ -1308,7 +1319,7 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	}
 
 	t := theme.CurrentTheme()
-	hdrStyle := lipgloss.NewStyle().Bold(true).Foreground(t.Text())
+	hdrStyle := lipgloss.NewStyle().Foreground(t.Text()) // not bold (wanted/10.png)
 	cellStyle := lipgloss.NewStyle().Foreground(t.MarkdownText())
 	borderStyle := lipgloss.NewStyle().Foreground(t.TextMuted())
 
@@ -1351,4 +1362,74 @@ func renderMarkdownTable(mdTable string, maxWidth int) (string, bool) {
 	}
 
 	return strings.Join(out, "\n"), true
+}
+
+// rewrapQuoteLine splits a too-wide block quote line so that every piece keeps
+// the quote bar (plan row B3.2). ok is false when line is not a quote line.
+func rewrapQuoteLine(line string, w int) ([]string, bool) {
+	plain := ansi.Strip(line)
+	lead := len(plain) - len(strings.TrimLeft(plain, " "))
+	if !strings.HasPrefix(plain[lead:], styles.VLine+" ") {
+		return nil, false
+	}
+	pw := lead + lipgloss.Width(styles.VLine+" ")
+	if w-pw < 8 {
+		return nil, false
+	}
+	prefix := ansi.Cut(line, 0, pw)
+	body := ansi.Cut(line, pw, lipgloss.Width(line))
+	wrapped := ansi.Hardwrap(ansi.Wrap(body, w-pw, ""), w-pw, false)
+	var res []string
+	for _, wl := range strings.Split(wrapped, "\n") {
+		if strings.TrimSpace(ansi.Strip(wl)) == "" {
+			continue
+		}
+		res = append(res, prefix+wl)
+	}
+	return res, len(res) > 0
+}
+
+// blockQuoteInner returns the text of a markdown block quote with its ">"
+// markers removed; ok is false unless every non-blank line starts with ">".
+func blockQuoteInner(md string) (string, bool) {
+	var out []string
+	seen := false
+	for _, l := range strings.Split(strings.TrimSpace(md), "\n") {
+		t := strings.TrimLeft(l, " ")
+		if strings.TrimSpace(t) == "" {
+			out = append(out, "")
+			continue
+		}
+		if !strings.HasPrefix(t, ">") {
+			return "", false
+		}
+		t = strings.TrimPrefix(t, ">")
+		out = append(out, strings.TrimPrefix(t, " "))
+		seen = true
+	}
+	return strings.Join(out, "\n"), seen
+}
+
+// renderQuoteWithBars renders the text of a block quote and puts the quote bar
+// on every line, wrapped or not (plan row B3.2, wanted/10.png).
+func renderQuoteWithBars(inner string, w int) string {
+	bar := lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(styles.VLine + " ")
+	barW := lipgloss.Width(styles.VLine + " ")
+	body := strings.Trim(toMarkdown(inner, false, max(8, w-barW)), "\n")
+	var out []string
+	for _, l := range strings.Split(body, "\n") {
+		if strings.TrimSpace(ansi.Strip(l)) == "" {
+			out = append(out, bar)
+			continue
+		}
+		l = strings.TrimRight(l, " ")
+		if lipgloss.Width(l) > w-barW {
+			for _, wl := range strings.Split(ansi.Hardwrap(l, w-barW, false), "\n") {
+				out = append(out, bar+wl)
+			}
+			continue
+		}
+		out = append(out, bar+l)
+	}
+	return strings.Join(out, "\n")
 }
