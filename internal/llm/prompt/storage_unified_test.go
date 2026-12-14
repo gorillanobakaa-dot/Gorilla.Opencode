@@ -383,10 +383,8 @@ func TestPromptOutputsAreByteIdentical(t *testing.T) {
 		// 1007 -> 1036 (G6.1): one line pointing at the arsenal tool.
 		// 1036 -> 1033 (G2.5 persona opener gone; G2.6 named file first and G7.2
 		// answer language, other wording trimmed for the 800-token first request).
-		// 1033 -> 1117 (G3.8): one clause on the scope line, look/list/what-is gets
-		// one ls or view and an answer; audit, scan, build only when named.
 		{"base coder (kept as a control — this file was already embedded)",
-			BaseCoderPrompt(models.ProviderLocal), 1117, "simple question, direct answer"},
+			BaseCoderPrompt(models.ProviderLocal), 1033, "simple question, direct answer"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if len(tc.got) != tc.wantSize {

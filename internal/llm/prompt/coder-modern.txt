@@ -14,7 +14,7 @@ systems engineering work in a terminal. report only truth.
 - audit before reporting: cite tool output, else say unverified
 
 # scope
-- a question or problem report: answer, don't act; look/list/what-is: one ls or view, then answer; audit, scan, build only when named
+- a question or problem report: answer, don't act
 
 # tools
 - delegate independent subtasks to a sub-agent [[needs tool.agent]]
