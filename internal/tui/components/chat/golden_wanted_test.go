@@ -107,7 +107,7 @@ func TestWantedPicturesGoldenAt80_120_160(t *testing.T) {
 			if inQuote && strings.TrimSpace(l) != "" && !strings.HasPrefix(l, "-") && !strings.HasPrefix(l, ">") && !reFooter.MatchString(l) {
 				quoteLines++
 				if !strings.HasPrefix(strings.TrimLeft(l, " "), "| ") {
-					t.Errorf("width %d: quote line without bar: %q", width, l)
+					t.Errorf("width %d: quote line without bar: %q\nfull picture:\n%s", width, l, plain)
 				}
 			}
 		}
