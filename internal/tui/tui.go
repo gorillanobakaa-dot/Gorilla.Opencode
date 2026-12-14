@@ -1067,7 +1067,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if len(msg.alerts) > 0 {
 			info := util.InfoMsg{
 				Type: util.InfoTypeWarn,
-				Msg:  stripBananaEmoji(strings.Join(msg.alerts, " | ")),
+				Msg:  stripBananaEmoji(joinNotices(msg.alerts)),
 				TTL:  15 * time.Second,
 			}
 			st, cmd := a.status.Update(info)
@@ -1554,16 +1554,16 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			note = fmt.Sprintf("Model set to %s", models.DisplayNameWithEffort(model, msg.Effort))
 		}
 		if prevCoder == msg.Model.ID {
-			return a, util.ReportInfo(note)
+			return a, util.ReportInfoEcho(note)
 		}
 		moves, ferr := config.FollowCoderModel(prevCoder, msg.Model.ID)
 		if ferr != nil {
 			// Not fatal: the coder switch already succeeded and is what was asked
 			// for. Say so rather than failing the whole action silently.
-			return a, util.ReportInfo(note + fmt.Sprintf(" — but the background agents could not be moved: %v", ferr))
+			return a, util.ReportInfoEcho(note + fmt.Sprintf(" — but the background agents could not be moved: %v", ferr))
 		}
 		if len(moves) == 0 {
-			return a, util.ReportInfo(note)
+			return a, util.ReportInfoEcho(note)
 		}
 		// GORILLA FIX: a status note cannot carry this. Four agents just changed
 		// model, which changes what they cost, which quota they draw and how
@@ -1572,7 +1572,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			Update(tea.WindowSizeMsg{Width: a.width, Height: a.height})
 		a.modelFollowDialog = d.(dialog.ModelFollowDialogCmp)
 		a.showModelFollowDialog = true
-		return a, util.ReportInfo(note)
+		return a, util.ReportInfoEcho(note)
 
 	case dialog.CloseModelFollowDialogMsg:
 		a.showModelFollowDialog = false
@@ -1947,7 +1947,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.modelDialog.Init()
 			a.showModelDialog = true
 			if len(notes) > 0 {
-				return a, util.ReportWarn(strings.Join(notes, " | "))
+				return a, util.CmdHandler(util.InfoMsg{Type: util.InfoTypeWarn, Msg: joinNotices(notes), Echo: true})
 			}
 			return a, nil
 		// GORILLA OVERRIDE: /provider and /switch are natural aliases —
@@ -4340,9 +4340,15 @@ func catalogueNote(res models.CatalogueResult) string {
 func refreshSummaryMsg(notes []string) util.InfoMsg {
 	return util.InfoMsg{
 		Type: util.InfoTypeInfo,
-		Msg:  strings.Join(notes, " | "),
+		Msg:  joinNotices(notes),
 		Echo: true,
 	}
+}
+
+// joinNotices puts each notice on its own line (G7.5a): the old " | " join ran
+// "PROBLEM ... | PROBLEM ..." together into one unreadable row.
+func joinNotices(notes []string) string {
+	return strings.Join(notes, "\n")
 }
 
 // drainPermissionQueue picks the next question actually worth asking.

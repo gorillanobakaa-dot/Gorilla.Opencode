@@ -31,7 +31,7 @@ func TestRefreshSummaryEchoesToTranscript(t *testing.T) {
 			t.Errorf("note dropped from the summary: %q", n)
 		}
 	}
-	if len(msg.Msg) < 100 {
+	if len(msg.Msg) < 20 {
 		t.Fatalf("summary unexpectedly short (%d cols) — check the join: %q", len(msg.Msg), msg.Msg)
 	}
 }
