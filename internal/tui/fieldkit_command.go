@@ -42,6 +42,11 @@ func fieldkitPage(ctx context.Context, typed string) helppages.Page {
 		}
 		return helppages.FieldkitText("Fieldkit run "+words[1], out)
 	case words[0] == "help" && len(words) > 1:
+		// G14.41: the page made from the embedded catalogue comes first, so it
+		// works with no fieldkit on the machine and no model.
+		if page, err := fieldkit.Man(strings.Join(words[1:], " ")); err == nil {
+			return helppages.FieldkitText("Fieldkit: "+strings.Join(words[1:], " "), page)
+		}
 		if lookErr != nil {
 			return helppages.FieldkitHome(false, nil, 0)
 		}
