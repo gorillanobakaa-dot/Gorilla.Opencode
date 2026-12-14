@@ -19,6 +19,26 @@ What happens when a conversation grows too long to fit in the AI's memory.
 - **Accepts:** on or off
 - **Default:** `ON`
 
+### Live token meter
+
+A line at the very bottom that counts tokens (the small pieces of text the AI reads and writes) while it works: how fast it reads your prompt, how fast it writes, how much this turn and this chat used, and how long it took to say its first word.
+
+- **ON:** the meter line is shown and keeps its last values until the next request
+- **OFF:** no meter line; nothing else changes
+- **Setting:** `tui.meter`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `ON`
+
+### Token meter wording
+
+How the live token meter is written. auto uses short labels (R, W, tok/s) on narrow windows and full words from 120 columns; compact always uses short labels; full always uses full words and drops the least useful figures when the window is narrow.
+
+- **Setting:** `tui.meterStyle`
+- **Type:** choice
+- **Accepts:** auto / compact / full
+- **Default:** `auto`
+
 ### Longest single AI reply
 
 The most the AI may write in one reply. Higher lets it produce bigger files in one go, but each reply can cost more and take longer.

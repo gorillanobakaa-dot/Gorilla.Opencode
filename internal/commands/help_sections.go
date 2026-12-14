@@ -182,6 +182,12 @@ var AutomaticBehaviors = []HelpItem{
 		Detail:  "/arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves.",
 	},
 	{
+		Label:   "Live token meter",
+		Setting: "tui.meter, tui.meterStyle (/settings)",
+		Summary: "Counts tokens on a line of its own under the status bar while the AI works",
+		Detail:  "Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. A ~ marks an estimate; exact figures are used when the endpoint reports them. The last values stay until the next request. Short labels (R, W, tok/s) fit 80 columns; full words from 120. Turn it off or choose compact or full in /settings.",
+	},
+	{
 		Label:   "Scrollback vs alternate screen",
 		Setting: "alternateScreen (config.json) / /settings",
 		Summary: "Writes finished turns into your terminal's real scrollback",
