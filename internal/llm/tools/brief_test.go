@@ -54,7 +54,7 @@ func TestOrder17_Part3_BriefDescriptionsShortenAndPreserveSchema(t *testing.T) {
 		byName[tl.Info().Name] = tl.Info().Description
 	}
 	checks := map[string][]string{
-		EditToolName:       {"EXACTLY", "unique", "absolute"},
+		EditToolName:       {"exactly", "unique", "absolute"},
 		ViewToolName:       {"OCR", "2000"},
 		WriteToolName:      {"Read existing files", "view"},
 		PatchToolName:      {"*** Begin Patch", "*** End Patch", "absolute"},

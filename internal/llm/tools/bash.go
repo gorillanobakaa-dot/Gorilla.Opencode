@@ -195,7 +195,7 @@ func bashDescription() string {
 			chainAdvice = "use ';' or '&&' to separate them (PowerShell 7 accepts '&&' and '||')"
 		} else {
 			trailer = powerShellGuidance(ps51Chaining)
-			chainAdvice = "use ';' to separate them. NEVER '&&' or '||': Windows PowerShell 5.1 rejects them as a syntax error"
+			chainAdvice = "use ';' to separate them; Windows PowerShell 5.1 rejects '&&' and '||' as a syntax error"
 		}
 	}
 
@@ -218,10 +218,10 @@ Output: over %d characters it is truncated; errors are included.
 Usage notes:
 - The command argument is required.
 - You can specify an optional timeout in milliseconds (up to 600000ms / 10 minutes). If not specified, a command is stopped after 60 seconds, so pass a larger timeout for a build or a test run.
-- VERY IMPORTANT: You MUST avoid running shell search/read commands ('grep', 'rg', 'cat', 'head', 'tail', 'ls', and the shell command 'find'). Use the find TOOL to search and list, and the view tool to read files — they are bounded and ranked; raw shell output is not.
-- When issuing multiple commands, %s. DO NOT use newlines (newlines are ok in quoted strings).
-- IMPORTANT: All commands share the same shell session. Shell state (environment variables, virtual environments, current directory, etc.) persist between commands. For example, if you set an environment variable as part of a command, the environment variable will persist for subsequent commands.
-- Try to maintain your current working directory throughout the session by using absolute paths and avoiding usage of 'cd'. You may use 'cd' if the User explicitly requests it.
+- Search and read with the find and view tools, not grep, rg, cat, head, tail, ls or shell find: their output is bounded and ranked.
+- To chain commands, %s. Newlines are fine only inside quoted strings.
+- All commands share one shell session: environment variables, virtual environments and the working directory persist.
+- Prefer absolute paths to 'cd'.
 - %s
 - Permission prompts: a command that is not read-only asks the user once. When the user answers "Allow family", every later command that begins with the same approved prefix runs without asking, so prefer repeating an approved command shape with a different tail over inventing a new spelling of it.
 <good-example>
@@ -252,7 +252,7 @@ func trashGuidance() string {
 		how += " or `fieldkit size recycle <paths> --json`"
 	}
 	return "Trash: rm/Remove-Item/del/rd delete FOR GOOD. For the trash or Recycle Bin use " + how +
-		"; if that fails, ask. NEVER fall back to a plain delete."
+		"; if that fails, ask rather than falling back to a plain delete."
 }
 
 // Summary is bash's line in the system prompt's tool table: on Windows it says

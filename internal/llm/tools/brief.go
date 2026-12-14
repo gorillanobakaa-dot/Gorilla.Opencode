@@ -23,7 +23,7 @@ Matches come with 2 lines of context. Build output, hidden and .gitignore files 
 
 const editBrief = `Edit a file by replacing ONE exact occurrence of old_string with new_string.
 - Read the file with view first. Always use an absolute file_path.
-- old_string must match the file EXACTLY (whitespace and indentation) and be unique (include 3-5 lines of context); fails if 0 or >1 matches.
+- old_string must match the file exactly (whitespace and indentation) and be unique (include 3-5 lines of context); fails if 0 or >1 matches.
 - New file: leave old_string empty. Delete text: leave new_string empty.
 - For multiple edits in one file, send multiple edit calls; for full rewrites, use write.`
 

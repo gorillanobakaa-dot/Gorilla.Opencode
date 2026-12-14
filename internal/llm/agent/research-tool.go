@@ -714,13 +714,13 @@ func researchMethod(steps int, doctrine string) string {
 }
 
 const researchOutputContract = `
-OUTPUT — use EXACTLY these five headings, in this order, and nothing else at the
+OUTPUT — use these five headings, in this order, and nothing else at the
 top level. Your reply is parsed. A missing heading is reported as malformed.
 
 ## ANSWER
 Two to five sentences answering YOUR LANE directly. No preamble.
 
-Then this line, ALWAYS, as the last line of the section:
+Then, as the last line of the section:
 BASIS: <the single strongest EVIDENCE below that this answer rests on> | TIER: <tier>
 
 If the answer rests on nothing you actually looked at, say exactly that:
@@ -1069,7 +1069,7 @@ func buildPrompt(role researchRole, question, sharedContext, peerFindings string
 // are named from their own table, because the `roles` parameter above lists
 // the standard ids and those are refused on a dossier run.
 func dossierSchemaBlurb() string {
-	return "\n\nDOSSIER DOCTRINE (armed on this install). Pass doctrine=\"dossier\" ONLY when the user " +
+	return "\n\nDOSSIER DOCTRINE (armed on this install). Pass doctrine=\"dossier\" only when the user " +
 		"chose it through /osint — never volunteer it, the run costs several times an ordinary question. " +
 		"It replaces the lanes above with open-source lanes that never touch this machine (role ids: " +
 		strings.Join(roleIDs(dossierRoles), ", ") + "), switches helpers to two-axis intelligence " +
@@ -1085,7 +1085,7 @@ func dossierParamSchema() map[string]any {
 		"type": "string",
 		"enum": []string{"standard", "dossier"},
 		"description": "Investigation discipline. \"standard\" (default): the everyday run. \"dossier\": the " +
-			"professional product — ONLY when the user explicitly chose it via /osint; it multiplies cost.",
+			"professional product — only when the user explicitly chose it via /osint; it multiplies cost.",
 	}
 }
 
@@ -1242,7 +1242,7 @@ const dossierDutiesFooter = `
 3. THE FILE. Write the complete dossier as markdown into a NEW file under
    %s (create the folder if missing), filename
    dossier-<YY-MM-DD-HH-MM>-<four-word-slug>.md, and tell the user the exact
-   path. NEVER write it into the working folder: working folders end up in git
+   path. Not into the working folder: working folders end up in git
    repositories, and a private question must never end up in a public commit.
    In the conversation, give the bottom line and key findings only.
 `

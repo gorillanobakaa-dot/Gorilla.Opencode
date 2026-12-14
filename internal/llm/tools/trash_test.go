@@ -309,7 +309,7 @@ func TestTheHugeDeleteRefusalStillComesFirst(t *testing.T) {
 func TestToolGuidanceTeachesTheRecycleWay(t *testing.T) {
 	g := trashGuidance()
 	assert.Contains(t, g, "delete FOR GOOD")
-	assert.Contains(t, g, "NEVER fall back to a plain delete")
+	assert.Contains(t, g, "ask rather than falling back to a plain delete")
 	assert.Contains(t, bashDescription(), g)
 	a := RecycleAdvice()
 	switch runtime.GOOS {

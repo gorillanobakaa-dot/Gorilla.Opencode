@@ -167,7 +167,7 @@ START FROM corroborated. Those are lines flagged independently by two or more di
 				"enum": []string{"quick", "security", "full"},
 				"description": "How much to run. 'quick' = linters and formatters only, for a fast sanity check: " +
 					"no static analysis, no security tools, no secret scan. " +
-					"'security' = ONLY the secret scanners, security analysers and static analysers, with the deep " +
+					"'security' = only the secret scanners, security analysers and static analysers, with the deep " +
 					"pass forced over every file; no linters or formatters run at all, and only security, secrets and " +
 					"static-analysis findings are listed. 'full' = every analyser of every kind, deep pass forced over " +
 					"every file. " +

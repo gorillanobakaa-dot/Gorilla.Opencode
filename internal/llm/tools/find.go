@@ -107,12 +107,12 @@ const (
 	// guard that real calls can approach.
 	findTimeout = 30 * time.Second
 
-	findDescription = `Search code and find files. THIS TOOL REPLACES grep, glob, ls, rg, ripgrep, list_dir, search_files and file_search — there are no separate tools for those here. Any time you want to search text, find a file, or see what is in a folder, call find. It works on very large trees (a 3.4 GB, 120,000-file kernel checkout searches in about 1.6 seconds).
+	findDescription = `Search code and find files. This tool replaces grep, glob, ls, rg, ripgrep, list_dir, search_files and file_search — there are no separate tools for those here. Any time you want to search text, find a file, or see what is in a folder, call find. It works on very large trees (a 3.4 GB, 120,000-file kernel checkout searches in about 1.6 seconds).
 
 WHAT IT RETURNS
-By default it returns each matching line WITH 2 LINES OF CONTEXT either side, grouped under the file path. That is usually enough to answer the question, so do NOT follow it with a call to read the whole file unless you actually need more.
+By default it returns each matching line with 2 lines of context either side, grouped under the file path, usually enough to answer without reading the whole file.
 
-Search results are RANKED, best first: matches on the file's NAME, matches in its CONTENT, and how recently it changed are combined, so the likeliest file comes first even when you do not know the filename. The query text itself matches EXACTLY: query="media decoder" finds that exact phrase, not the two words separately. Directory listings and glob-only file finds are plain lists, not ranked.
+Search results are ranked, best first: matches on the file's NAME, matches in its CONTENT, and how recently it changed are combined, so the likeliest file comes first even when you do not know the filename. The query text itself matches exactly: query="media decoder" finds that exact phrase, not the two words separately. Directory listings and glob-only file finds are plain lists, not ranked.
 
 HOW TO USE IT
 - Search inside files:      query="ath9k_hw_init"
@@ -139,11 +139,11 @@ A kernel or browser checkout holds hundreds of thousands of files. An unnarrowed
 - path is the next strongest. If you know the subsystem, point at it.
 - glob accepts *.ext, src/**/*.ts, and !*.min.js to EXCLUDE.
 
-IMPORTANT
-- query is a LITERAL string unless you set regex=true. Search for "foo(bar)" or "a.b" directly; you do not need to escape anything.
+Notes
+- query is a literal string unless you set regex=true. Search for "foo(bar)" or "a.b" directly; you do not need to escape anything.
 - Skipped automatically: hidden files, anything .gitignore excludes, and common build/dependency junk (node_modules, build, dist, minified/compiled files). Search those explicitly by path if you really need them.
-- Output is capped. If the result says TRUNCATED, "more matches in this file", or "only N shown", it is INCOMPLETE — narrow it with type, path or glob and search again. Do not draw conclusions from a cut-off result.
-- "No matches found" means the search RAN and nothing matched — try a shorter or less specific query before concluding the code is absent. A failed search says FAILED instead; do not treat a failure as absence.`
+- Output is capped. If the result says TRUNCATED, "more matches in this file", or "only N shown", it is incomplete — narrow it with type, path or glob and search again. Do not draw conclusions from a cut-off result.
+- "No matches found" means the search ran and nothing matched — try a shorter or less specific query before concluding the code is absent. A failed search says FAILED instead, which is not absence.`
 )
 
 // countSummary parses pfind's --count stderr line:

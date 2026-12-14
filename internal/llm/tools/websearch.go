@@ -202,12 +202,11 @@ needs a password.
 `
 	better := `
 BETTER - their own private SearXNG, which gives better results and reports
-which search engines failed. If they want it, run EXACTLY:
+which search engines failed. If they want it, run:
 
   /usr/share/gorilla-opencode/setup-searxng.sh
 
-DO NOT improvise either installation, and do not retype the script's steps from
-memory. It encodes two failures that are easy to reproduce and hard to spot:
+Do not improvise either installation or retype the script's steps. It encodes two failures that are easy to reproduce and hard to spot:
 SearXNG's build needs msgspec and pyyaml present before "pip install -e ." will
 work, and its JSON API is disabled by default so this tool gets 403 without one
 line in settings.yml. It verifies itself with a live query and exits non-zero if
