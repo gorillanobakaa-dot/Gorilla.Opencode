@@ -31,6 +31,10 @@ const fixtureMaxTokens = firstRequestMaxTokens + 400
 // realGlobalRulesPath is where the owner's global rules file really is.
 const realGlobalRulesPath = `C:\Users\gorilla1\.gorilla-opencode\AGENTS.md`
 
+// firstRequestPromptProfile, when set by a test, puts the measured request on
+// that prompt profile (full, compact or minimal) instead of the default.
+var firstRequestPromptProfile string
+
 type toolWireSize struct {
 	Name   string
 	Bytes  int
@@ -38,13 +42,13 @@ type toolWireSize struct {
 }
 
 type firstRequestBreakdown struct {
-	TotalBytes    int
-	TotalTokens   int
-	PromptBytes   int
-	PromptTokens  int
-	ToolsBytes    int
-	ToolsTokens   int
-	PerTool       []toolWireSize
+	TotalBytes   int
+	TotalTokens  int
+	PromptBytes  int
+	PromptTokens int
+	ToolsBytes   int
+	ToolsTokens  int
+	PerTool      []toolWireSize
 }
 
 // hermeticMachine fixes the one thing the budget depends on that CI and a real
@@ -117,6 +121,20 @@ func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstReques
 	isolateConfigDir(t)
 	realUserShape(t)
 	restoreLoadoutComponents(t)
+	if firstRequestPromptProfile != "" {
+		for i := 0; i < 3 && config.PromptProfile("") != firstRequestPromptProfile; i++ {
+			dir := -1
+			if firstRequestPromptProfile == config.ProfileFull {
+				dir = +1
+			}
+			if _, err := config.StepPromptProfile("", dir); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := config.PromptProfile(""); got != firstRequestPromptProfile {
+			t.Fatalf("prompt profile is %q, want %q", got, firstRequestPromptProfile)
+		}
+	}
 	prevLoaded := mcpLoaded
 	mcpLoaded = true
 	t.Cleanup(func() { mcpLoaded = prevLoaded })
@@ -268,5 +286,49 @@ func TestP54_TheLoadoutScreenFigureMatchesTheRealFirstRequest(t *testing.T) {
 	}
 	if diff*10 > b.TotalTokens {
 		t.Fatalf("screen says %d tokens, the real first request is %d (more than 10%% apart)", got, b.TotalTokens)
+	}
+}
+
+// firstRequestProfileCeiling is the owner's order of 2026-12-12 as a hard
+// ceiling for EVERY profile: the first request, with all 1,419 Fieldkit tools
+// behind the MCP servers, is at most 2,500 tokens. The default profile keeps
+// its tighter gate above (800 bare, 1,200 with the fixture).
+const firstRequestProfileCeiling = 2500
+
+// G2.1: the real first request on every profile the owner can pick: three
+// prompt profiles, each with and without the small-model tool profile (six
+// real schemas). The test builds the request the program sends, so a part that
+// grows (prompt, tool block, rules pointer, MCP list) fails here with the table.
+func TestG21_FirstRequestStaysUnderTheCeilingOnEveryProfile(t *testing.T) {
+	for _, small := range []bool{false, true} {
+		for _, profile := range []string{config.ProfileFull, config.ProfileCompact, config.ProfileMinimal} {
+			name := profile + "/default-tools"
+			if small {
+				name = profile + "/small-tools"
+			}
+			t.Run(name, func(t *testing.T) {
+				hermeticMachine(t, true)
+				if small {
+					t.Setenv(smallProfileEnv, "1")
+				} else {
+					t.Setenv(smallProfileEnv, "")
+				}
+				firstRequestPromptProfile = profile
+				t.Cleanup(func() { firstRequestPromptProfile = "" })
+				b := measureFirstRequest(t)
+				t.Logf("G2.1 %s: total=%d system=%d tools=%d tokens", name, b.TotalTokens, b.PromptTokens, b.ToolsTokens)
+				if err := checkFirstRequestLimit(b, firstRequestProfileCeiling); err != nil {
+					t.Fatal(err)
+				}
+				if !small && profile == config.ProfileFull {
+					return
+				}
+				// A smaller profile never costs more than the full one.
+				firstRequestPromptProfile = config.ProfileFull
+				if full := measureFirstRequest(t); !small && b.TotalTokens > full.TotalTokens {
+					t.Errorf("%s is %d tokens, more than full (%d)", name, b.TotalTokens, full.TotalTokens)
+				}
+			})
+		}
 	}
 }
