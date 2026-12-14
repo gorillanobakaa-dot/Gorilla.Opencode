@@ -1145,6 +1145,17 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 			}
 			chosen = []backend{{"Gorilla.Web", gorillaWebThen(older.name, older.fn)}}
 		}
+		// GORILLA (G14.2): last, a headless browser through fieldkit, when the
+		// routes above gave nothing. Not behind a SearXNG (that case broke out above).
+		if fieldkitFound() {
+			var last backend
+			name := "headless browser"
+			if len(chosen) > 0 {
+				last = chosen[0]
+				name = last.name + " + headless browser"
+			}
+			chosen = []backend{{name, t.browserSearchThen(last.name, last.fn)}}
+		}
 	case "scholar":
 		chosen = []backend{{"OpenAlex", t.searchOpenAlex}}
 	case "medical":
