@@ -54,6 +54,25 @@ func TestARequestFindsItsTool(t *testing.T) {
 	}
 }
 
+// G14.38: the embedded catalogue must know session-review (Fieldkit PR 722), so a
+// request to export an Antigravity session reaches it, not a stale list without it.
+func TestAnAntigravitySessionExportFindsSessionReview(t *testing.T) {
+	for _, message := range []string{
+		"export my Antigravity session to a file",
+		"find an Antigravity session and export it as Markdown",
+	} {
+		found := false
+		for _, n := range names(t, message) {
+			if n == "session-review" || strings.HasPrefix(n, "session-review ") {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%q did not select session-review: %v", message, names(t, message))
+		}
+	}
+}
+
 // A hint is sent again with every later call, so ordinary work must bring none.
 // "bananas" and "id_rsa" were measured on 2026-10-21 (about 290 tokens each).
 func TestOrdinaryWorkOffersNothing(t *testing.T) {
