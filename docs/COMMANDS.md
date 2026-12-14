@@ -379,7 +379,7 @@ It exists because a capability was found sitting unused: a model reported that i
 
 Slackware style: take a whole group, walk it item by item, or pick single tools. Every entry says in plain words what it is FOR, what the agent gains, and — the part most documentation leaves out — what will disappoint you about it. On Linux (apt or pacman) the cost is measured against your own machine by your own package manager, allowing for everything already installed, and is shown in minutes as well as megabytes. On Windows (Scoop) the size cannot be known before installing, and the screen says so instead of showing a figure.
 
-It NEVER installs anything and never asks for your password. It shows the exact command on its own install plan and you decide whether to run it. Nothing is sent to the model unless you press ? there, which hands your selection to the model to talk over, costs one model turn, and tells it not to run anything. Everything listed is free and needs no account.
+It never installs anything and never asks for your password. It shows the exact command on its own install plan and you decide whether to run it. Nothing is sent to the model unless you press ? there, which hands your selection to the model to talk over, costs one model turn, and tells it not to run anything. Everything listed is free and needs no account.
 
 ### `/context [usage|loadout]`
 

@@ -49,16 +49,7 @@ The patch text must follow this format:
 *** Delete File: /path/to/file/to/delete
 *** End Patch
 
-Before using this tool:
-1. Use the FileRead tool to understand the files' contents and context
-2. Verify all file paths are correct (use the find tool)
-
-CRITICAL REQUIREMENTS FOR USING THIS TOOL:
-
-1. UNIQUENESS: Context lines MUST uniquely identify the specific sections you want to change
-2. PRECISION: All whitespace, indentation, and surrounding code must match exactly
-3. VALIDATION: Ensure edits result in idiomatic, correct code
-4. PATHS: Always use absolute file paths (starting with /)
+Read the files first and use absolute paths. Context lines must match the file exactly, whitespace included, and identify one place only.
 
 The tool will apply all changes in a single atomic operation.`
 )

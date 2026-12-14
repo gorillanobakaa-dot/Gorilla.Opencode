@@ -214,7 +214,7 @@ var All = []Command{
 			"manager, allowing for everything already installed, and is shown in minutes as " +
 			"well as megabytes. On Windows (Scoop) the size cannot be known before installing, " +
 			"and the screen says so instead of showing a figure.\n\n" +
-			"It NEVER installs anything and never asks for your password. It shows the exact " +
+			"It never installs anything and never asks for your password. It shows the exact " +
 			"command on its own install plan and you decide whether to run it. Nothing is sent " +
 			"to the model unless you press ? there, which hands your selection to the model to " +
 			"talk over, costs one model turn, and tells it not to run anything. Everything " +
