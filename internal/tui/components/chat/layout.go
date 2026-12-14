@@ -999,7 +999,12 @@ func renderAnswerCompact(md string, width int, info ...string) string {
 				continue
 			}
 		}
-		r := toMarkdown(seg.text, false, segW)
+		var r string
+		if inner, ok := blockQuoteInner(seg.text); ok && !seg.wide {
+			r = renderQuoteWithBars(inner, segW)
+		} else {
+			r = toMarkdown(seg.text, false, segW)
+		}
 		r = strings.Trim(r, "\n")
 		if !seg.wide {
 			r = fixRenderedListAndOrphans(r, segW)
@@ -1382,4 +1387,49 @@ func rewrapQuoteLine(line string, w int) ([]string, bool) {
 		res = append(res, prefix+wl)
 	}
 	return res, len(res) > 0
+}
+
+// blockQuoteInner returns the text of a markdown block quote with its ">"
+// markers removed; ok is false unless every non-blank line starts with ">".
+func blockQuoteInner(md string) (string, bool) {
+	var out []string
+	seen := false
+	for _, l := range strings.Split(strings.TrimSpace(md), "\n") {
+		t := strings.TrimLeft(l, " ")
+		if strings.TrimSpace(t) == "" {
+			out = append(out, "")
+			continue
+		}
+		if !strings.HasPrefix(t, ">") {
+			return "", false
+		}
+		t = strings.TrimPrefix(t, ">")
+		out = append(out, strings.TrimPrefix(t, " "))
+		seen = true
+	}
+	return strings.Join(out, "\n"), seen
+}
+
+// renderQuoteWithBars renders the text of a block quote and puts the quote bar
+// on every line, wrapped or not (plan row B3.2, wanted/10.png).
+func renderQuoteWithBars(inner string, w int) string {
+	bar := lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(styles.VLine + " ")
+	barW := lipgloss.Width(styles.VLine + " ")
+	body := strings.Trim(toMarkdown(inner, false, max(8, w-barW)), "\n")
+	var out []string
+	for _, l := range strings.Split(body, "\n") {
+		if strings.TrimSpace(ansi.Strip(l)) == "" {
+			out = append(out, bar)
+			continue
+		}
+		l = strings.TrimRight(l, " ")
+		if lipgloss.Width(l) > w-barW {
+			for _, wl := range strings.Split(ansi.Hardwrap(l, w-barW, false), "\n") {
+				out = append(out, bar+wl)
+			}
+			continue
+		}
+		out = append(out, bar+l)
+	}
+	return strings.Join(out, "\n")
 }
