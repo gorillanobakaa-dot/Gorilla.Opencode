@@ -14,6 +14,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/spf13/viper"
 )
 
 func gitRepo(t *testing.T, remote, name, email string) string {
@@ -110,5 +112,36 @@ func TestIdentityMatchingIsNotJustAnythingGoes(t *testing.T) {
 	dir := gitRepo(t, "https://github.com/microsoft/vscode", "gorillanobakaa-dot", "279212134+gorillanobakaa-dot@users.noreply.github.com")
 	if v := AutoLoadProjectInstructions(dir); v.Loaded {
 		t.Fatal("an unrelated account matched the local git identity")
+	}
+}
+
+// The owner's other repository, with a placeholder git identity, is still the
+// owner's: the remote account matches this program's own account.
+func TestOwnersOtherRepositoryLoadsWithPlaceholderIdentity(t *testing.T) {
+	dir := gitRepo(t, "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit.git",
+		"Your GitHub Username", "your-email@example.com")
+	v := AutoLoadProjectInstructions(dir)
+	if !v.Loaded {
+		t.Fatalf("the owner's own repository was called someone else's: %s", v.Reason)
+	}
+}
+
+func TestOwnerListInSettingsMakesAnAccountYours(t *testing.T) {
+	dir := gitRepo(t, "git@github.com:my-second-account/tool.git", "Your GitHub Username", "your-email@example.com")
+	if AutoLoadProjectInstructions(dir).Loaded {
+		t.Fatal("unlisted account was loaded")
+	}
+	viper.Set(ownRepoOwnersKey, []string{"My-Second-Account"})
+	defer viper.Set(ownRepoOwnersKey, nil)
+	if v := AutoLoadProjectInstructions(dir); !v.Loaded {
+		t.Fatalf("listed account refused: %s", v.Reason)
+	}
+}
+
+// Look-alike account names must not pass: the match is exact, not substring.
+func TestLookAlikeOwnerStaysStranger(t *testing.T) {
+	dir := gitRepo(t, "https://github.com/gorillanobakaa-dot-evil/x", "Your GitHub Username", "your-email@example.com")
+	if AutoLoadProjectInstructions(dir).Loaded {
+		t.Fatal("a look-alike account was trusted")
 	}
 }

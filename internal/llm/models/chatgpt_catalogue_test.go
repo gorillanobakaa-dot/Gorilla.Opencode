@@ -278,3 +278,14 @@ func snapshotChatGPT() func() {
 		}
 	}
 }
+
+func TestChatGPTPlanNotice(t *testing.T) {
+	if ChatGPTPlanNotice("free") == "" || ChatGPTPlanNotice("Free") == "" {
+		t.Fatal("a Free sign-in got no explanation for the short model list")
+	}
+	for _, p := range []string{"plus", "pro", "", "team"} {
+		if n := ChatGPTPlanNotice(p); n != "" {
+			t.Fatalf("plan %q got a warning: %q", p, n)
+		}
+	}
+}

@@ -2480,16 +2480,20 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			return a, util.ReportError(fmt.Errorf("login failed: %w", msg.err))
 		}
-		// Re-run config validation so the new OAuth creds are picked up
-		cfg := config.Get()
-		if cfg != nil {
-			if _, ok := cfg.Providers[models.ProviderGeminiCA]; !ok {
-				cfg.Providers[models.ProviderGeminiCA] = config.Provider{APIKey: "oauth-login"}
+		if msg.Provider != models.ProviderChatGPT {
+			// Re-run config validation so the new OAuth creds are picked up
+			cfg := config.Get()
+			if cfg != nil {
+				if _, ok := cfg.Providers[models.ProviderGeminiCA]; !ok {
+					cfg.Providers[models.ProviderGeminiCA] = config.Provider{APIKey: "oauth-login"}
+				}
 			}
 		}
+		// GORILLA OVERRIDE: the line names the provider that was signed in to. It
+		// used to say "Select a Gemini Code Assist model" after a ChatGPT sign-in.
 		a.showModelDialog = true
 		return a, tea.Batch(
-			util.ReportInfo(fmt.Sprintf("Signed in as %s. Select a Gemini Code Assist model to begin.", msg.Email)),
+			util.ReportInfo(loginDoneMessage(msg)),
 			a.modelDialog.Init(),
 		)
 
@@ -3789,7 +3793,38 @@ If there are Cursor rules (in .cursor/rules/ or .cursorrules) or Copilot rules (
 
 type loginResultMsg struct {
 	Email string
-	err   error
+	// Provider is who was signed in to. Empty means Gemini Code Assist, the
+	// original /login flow.
+	Provider models.ModelProvider
+	// Plan and Models are filled for a ChatGPT sign-in only.
+	Plan   string
+	Models int
+	err    error
+}
+
+// loginDoneMessage is the line shown after /login. It names the provider that
+// was signed in to, and for ChatGPT it says which plan the account is on, since
+// the plan decides how many models the backend offers.
+func loginDoneMessage(msg loginResultMsg) string {
+	who := msg.Email
+	if msg.Provider == models.ProviderChatGPT {
+		if who == "" {
+			who = "your ChatGPT account"
+		}
+		plan := msg.Plan
+		if plan == "" {
+			plan = "unknown"
+		}
+		line := fmt.Sprintf("Signed in to ChatGPT as %s (plan: %s).", who, plan)
+		if msg.Models > 0 {
+			line += fmt.Sprintf(" %d models available.", msg.Models)
+		}
+		if n := models.ChatGPTPlanNotice(plan); n != "" {
+			line += " " + n
+		}
+		return line + " Select a ChatGPT model to begin."
+	}
+	return fmt.Sprintf("Signed in to Gemini Code Assist as %s. Select a Gemini Code Assist model to begin.", who)
 }
 
 // loginURLMsg carries the sign-in URL out of the OAuth flow so the TUI can
@@ -3804,6 +3839,42 @@ type logoutDoneMsg struct {
 }
 
 func (a *appModel) runLogin() tea.Cmd {
+	// GORILLA OVERRIDE: sign in to the provider the session is using. /login
+	// always ran the Google flow, so a ChatGPT user who typed /login was signed
+	// in to Gemini and told to pick a Gemini model.
+	if coderProvider() == models.ProviderChatGPT {
+		return a.runChatGPTLogin()
+	}
+	return a.runGeminiLogin()
+}
+
+func (a *appModel) runChatGPTLogin() tea.Cmd {
+	prog := runningProgram.Load()
+	return func() tea.Msg {
+		ctx := auth.WithAuthPrompt(context.Background(), func(url string) {
+			if prog != nil {
+				prog.Send(loginURLMsg{URL: url})
+			}
+		})
+		creds, err := auth.ChatGPTLogin(ctx)
+		if err != nil {
+			return loginResultMsg{err: err}
+		}
+		if err := creds.Save(); err != nil {
+			return loginResultMsg{err: fmt.Errorf("saving credentials: %w", err)}
+		}
+		res := loginResultMsg{Email: creds.Email, Provider: models.ProviderChatGPT, Plan: creds.PlanType}
+		// Best effort, like the portal: a failed listing must not undo a sign-in.
+		if status, body, ferr := creds.ProbeBackend(ctx); ferr == nil && status == 200 {
+			if r, rerr := models.RefreshChatGPT(config.CacheBase(), []byte(body)); rerr == nil && r != nil {
+				res.Models = r.Usable
+			}
+		}
+		return res
+	}
+}
+
+func (a *appModel) runGeminiLogin() tea.Cmd {
 	// The URL is reported through the context and pushed into the TUI as a
 	// message. Send() is safe from this goroutine and is how a background task
 	// hands work back to the event loop; writing to stdout instead is what
@@ -4195,6 +4266,12 @@ func (a *appModel) refreshModelCatalogues() tea.Cmd {
 			notes = append(notes, fmt.Sprintf("ChatGPT failed: %v", rerr))
 		} else {
 			note := fmt.Sprintf("ChatGPT %d usable", res.Usable)
+			if creds.PlanType != "" {
+				note += " (plan: " + creds.PlanType + ")"
+			}
+			if n := models.ChatGPTPlanNotice(creds.PlanType); n != "" {
+				note += ". " + n
+			}
 			if len(res.Added) > 0 || len(res.Removed) > 0 {
 				note += fmt.Sprintf(" (+%d, -%d)", len(res.Added), len(res.Removed))
 			}
