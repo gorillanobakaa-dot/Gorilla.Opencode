@@ -28,8 +28,48 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/spf13/viper"
+
 	"github.com/opencode-ai/opencode/internal/osutil"
 )
+
+// ProjectHomeRemote is this program's own public repository. Its owner is the
+// owner of this fork, so every other repository under that GitHub account is
+// the user's own work. Reading the owner out of one URL keeps it in one place.
+const ProjectHomeRemote = "https://github.com/gorillanobakaa-dot/Gorilla.Opencode"
+
+// ownRepoOwnersKey is the settings key (config file or viper) holding extra
+// GitHub accounts whose repositories count as the user's own, for people who
+// use more than one account. A list of account names, case-insensitive.
+const ownRepoOwnersKey = "ownRepoOwners"
+
+// trustedOwners is every GitHub account whose repositories are the user's own:
+// the owner of ProjectHomeRemote plus the configured list.
+func trustedOwners() []string {
+	var out []string
+	if o, ok := remoteOwner(ProjectHomeRemote); ok {
+		out = append(out, strings.ToLower(o))
+	}
+	for _, o := range viper.GetStringSlice(ownRepoOwnersKey) {
+		if o = strings.ToLower(strings.TrimSpace(o)); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+func ownerIsTrusted(owner string) bool {
+	owner = strings.ToLower(strings.TrimSpace(owner))
+	if owner == "" {
+		return false
+	}
+	for _, t := range trustedOwners() {
+		if t == owner {
+			return true
+		}
+	}
+	return false
+}
 
 // AgentsFile is the open-standard project instructions filename.
 //
@@ -81,7 +121,11 @@ func AutoLoadProjectInstructions(dir string) ProjectInstructionsVerdict {
 	}
 	v.Remote = remote
 
-	if owner, ok := remoteOwner(remote); ok && ownerLooksLikeUs(dir, owner) {
+	// Exact account match against the program's own owner and the settings list
+	// first: the local git identity may be a deliberate placeholder (a public
+	// repository's commits carry no real name), which made the owner's own
+	// repositories look like a stranger's.
+	if owner, ok := remoteOwner(remote); ok && (ownerIsTrusted(owner) || ownerLooksLikeUs(dir, owner)) {
 		v.IsOwned = true
 		v.Loaded = true
 		v.Reason = "origin belongs to you (" + owner + ")"

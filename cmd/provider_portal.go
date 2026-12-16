@@ -1096,7 +1096,17 @@ func refreshChatGPTCatalogue(ctx context.Context) {
 	if err != nil || res == nil {
 		return
 	}
-	fmt.Printf("Model list refreshed from OpenAI: %d available.\n", res.Usable)
+	fmt.Printf("Model list refreshed from OpenAI: %d available (plan: %s).\n", res.Usable, planOrUnknown(creds.PlanType))
+	if n := models.ChatGPTPlanNotice(creds.PlanType); n != "" {
+		fmt.Println(n)
+	}
+}
+
+func planOrUnknown(plan string) string {
+	if plan == "" {
+		return "unknown"
+	}
+	return plan
 }
 
 // refreshAntigravityCatalogue asks the Antigravity backend what it currently
