@@ -239,3 +239,18 @@ func TestDoctorNotCheckedYetIsANoteNotAProblem(t *testing.T) {
 		t.Errorf("summary order: %v", lines)
 	}
 }
+
+// G14.101: start must not show "not checked yet" notes; problems and fixes stay.
+func TestStartupSummaryHidesNotCheckedYetNotes(t *testing.T) {
+	lines := StartupSummary([]Finding{
+		{Pending: true, Text: "the Gemini model list is not fetched yet"},
+		{Pending: true, Text: "no model on NVIDIA NIM has been checked yet"},
+		{Text: "p"}, {Fixed: true, Text: "f"},
+	})
+	if len(lines) != 2 || lines[0] != "fixed: f" || lines[1] != "PROBLEM: p" {
+		t.Errorf("startup summary: %v", lines)
+	}
+	if got := StartupSummary([]Finding{{Pending: true, Text: "n"}}); len(got) != 0 {
+		t.Errorf("only notes must print nothing at start: %v", got)
+	}
+}
