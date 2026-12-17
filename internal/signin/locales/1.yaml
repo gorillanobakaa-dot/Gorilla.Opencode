@@ -1,0 +1,9 @@
+# Sign-in screen text. Entry numbers are fixed: 1 name, 2 title, 3 none, 4 step, 5 out, 6 in, 7 nologout, 8 pick.
+1: "English"
+2: "Coding agents on this computer"
+3: "No coding agent found."
+4: "To use a free account, run these two lines in this window:"
+5: "1. Sign out"
+6: "2. Sign in with your free account"
+7: "(no sign-out command: sign in again and pick the free account)"
+8: "Type a number to open that agent's sign-in, or press Enter to leave"

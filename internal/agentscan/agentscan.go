@@ -1,5 +1,5 @@
 // Package agentscan records once which coding agents are on this computer
-// (G14.68). The list of known agents is a data file (agents.json), so a new
+// (G14.68). The list of known agents is a data file (agents.yaml), so a new
 // agent is one line, not code. Other tools read the profile instead of each
 // probing the disk on its own.
 package agentscan
@@ -12,19 +12,21 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
-//go:embed agents.json
-var agentsJSON []byte
+//go:embed agents.yaml
+var agentsYAML []byte
 
 // Agent is one known coding agent, from the data file.
 type Agent struct {
-	ID     string   `json:"id"`
-	Name   string   `json:"name"`
-	Exes   []string `json:"exes"`
-	Dirs   []string `json:"dirs"`
-	Login  string   `json:"login"`
-	Logout string   `json:"logout"`
+	ID     string   `json:"id" yaml:"id"`
+	Name   string   `json:"name" yaml:"name"`
+	Exes   []string `json:"exes" yaml:"exes"`
+	Dirs   []string `json:"dirs" yaml:"dirs"`
+	Login  string   `json:"login" yaml:"login"`
+	Logout string   `json:"logout" yaml:"logout"`
 }
 
 // Found is one agent seen on this computer.
@@ -43,7 +45,7 @@ type Profile struct {
 // Known returns the agents listed in the data file.
 func Known() ([]Agent, error) {
 	var a []Agent
-	err := json.Unmarshal(agentsJSON, &a)
+	err := yaml.Unmarshal(agentsYAML, &a)
 	return a, err
 }
 

@@ -58,3 +58,15 @@ func TestLoadSavesOnceThenReuses(t *testing.T) {
 		t.Fatal("refresh must rescan")
 	}
 }
+
+func TestAgentListIsYAMLAndComplete(t *testing.T) {
+	a, err := Known()
+	if err != nil || len(a) < 10 {
+		t.Fatalf("known: %v %d", err, len(a))
+	}
+	for _, x := range a {
+		if x.ID == "" || x.Name == "" || (len(x.Exes) == 0 && len(x.Dirs) == 0) || x.Login == "" {
+			t.Errorf("agent incomplete: %+v", x)
+		}
+	}
+}

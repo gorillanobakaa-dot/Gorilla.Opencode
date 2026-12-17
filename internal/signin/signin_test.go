@@ -56,3 +56,17 @@ func TestEmptyAndPick(t *testing.T) {
 		t.Fatal("pick")
 	}
 }
+
+func TestLocaleFilesHaveAllEightNumberedEntries(t *testing.T) {
+	l, err := Languages()
+	if err != nil || len(l) < 5 {
+		t.Fatalf("locales: %v %d", err, len(l))
+	}
+	for k, w := range l {
+		for i, s := range []string{w.Name, w.Title, w.None, w.Step, w.Out, w.In, w.NoLogout, w.Pick} {
+			if s == "" {
+				t.Errorf("locale %s entry %d empty", k, i+1)
+			}
+		}
+	}
+}
