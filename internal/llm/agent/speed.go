@@ -108,9 +108,9 @@ func withCallSpeed(ctx context.Context, msg *message.Message) {
 // costs one time read and one map write per tick, no goroutine per chunk.
 const liveMeterEvery = 250 * time.Millisecond
 
-// charsPerToken is the usual rough size of a token; the real count replaces the
+// liveCharsPerToken is the usual rough size of a token; the real count replaces the
 // estimate when the stream completes.
-const charsPerToken = 4
+const liveCharsPerToken = 4
 
 var (
 	liveSpeedMu sync.RWMutex
@@ -161,6 +161,6 @@ func (c *streamClock) live(ev provider.ProviderEvent, prompt int64) (message.Spe
 		FirstMS:      first.Sub(c.start).Milliseconds(),
 		StreamMS:     now.Sub(first).Milliseconds(),
 		PromptTokens: prompt,
-		OutputTokens: (c.chars + charsPerToken - 1) / charsPerToken,
+		OutputTokens: (c.chars + liveCharsPerToken - 1) / liveCharsPerToken,
 	}, true
 }
