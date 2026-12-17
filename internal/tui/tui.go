@@ -3385,10 +3385,6 @@ func (a appModel) placeOverlayShadow(overlay, bg string, shadow bool) string {
 	if width <= 0 {
 		width = lipgloss.Width(bg)
 	}
-	col := width/2 - lipgloss.Width(overlay)/2
-	if col < 0 {
-		col = 0
-	}
 
 	if a.scrollback {
 		// Grow by the dialog's FULL height and sit it at the top, so the footer
@@ -3396,16 +3392,21 @@ func (a appModel) placeOverlayShadow(overlay, bg string, shadow bool) string {
 		// dialog in a canvas the footer already occupies and draw over it, taking
 		// the prompt and the session numbers off screen for as long as the dialog
 		// was up.
-		return layout.PlaceOverlay(col, 0, overlay, strings.Repeat("\n", oh)+bg, shadow)
+		//
+		// P54: row 0 of the canvas is the notification row (layout.Plan.Notice).
+		// The dialog starts under it, so "Model set to ..." never lands on the
+		// dialog's top border.
+		plan := layout.NewPlan(width, oh+1+lipgloss.Height(bg)+1)
+		r := plan.PlaceDialog(lipgloss.Width(overlay), oh)
+		r.Y = plan.Notice.Bottom()
+		return layout.PlaceOverlay(r.X, r.Y, overlay, strings.Repeat("\n", oh+plan.Notice.Bottom())+bg, shadow)
 	}
 
 	// On the alternate screen the canvas is already a whole screen, so the
-	// dialog is centred in it as it always was.
-	row := lipgloss.Height(bg)/2 - oh/2
-	if row < 0 {
-		row = 0
-	}
-	return layout.PlaceOverlay(col, row, overlay, bg, shadow)
+	// dialog is centred in the area the plan leaves it (under the notice row).
+	plan := layout.NewPlan(width, lipgloss.Height(bg))
+	r := plan.PlaceDialog(lipgloss.Width(overlay), oh)
+	return layout.PlaceOverlay(r.X, r.Y, overlay, bg, shadow)
 }
 
 func (a appModel) View() string {
