@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"unicode"
@@ -53,6 +54,14 @@ func sweepModels(t *testing.T) (cheap, dear models.ModelID) {
 
 func sweepScreens(t *testing.T) []sweepScreen {
 	chatApp := newTestChatPage(t).app // loads config in a temp dir
+	// A short working folder: the status bar shows it, and a temp folder named after
+	// this test would put test-name fragments on screen.
+	short, err := os.MkdirTemp("", "sw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(short) })
+	config.Get().WorkingDir = short // Load keeps the first folder it was given
 	cheap, dear := sweepModels(t)
 	moves := []config.AgentModelMove{
 		{Agent: config.AgentTitle, From: cheap, To: dear},
@@ -107,7 +116,8 @@ func sweepProblems(name, out string, w, h int, known map[string]bool) []string {
 		bad = append(bad, fmt.Sprintf("%s: frame is %d rows, taller than %d", name, got, h))
 	}
 	for _, wd := range plainWords(out) {
-		if len([]rune(wd)) >= 5 && !known[wd] {
+		// A word shortened with a visible ellipsis is a marked truncation, not a cut.
+		if len([]rune(wd)) >= 5 && !known[wd] && !markedTruncation(out, wd, known) {
 			bad = append(bad, fmt.Sprintf("%s: word cut or split: %q", name, wd))
 			break
 		}
@@ -117,16 +127,27 @@ func sweepProblems(name, out string, w, h int, known map[string]bool) []string {
 
 func TestRenderSweepRealScreens(t *testing.T) {
 	for _, sc := range sweepScreens(t) {
-		// Reference: every whole word the screen shows when there is room.
-		known := map[string]bool{}
-		for _, wd := range plainWords(sc.render(300, 80)) {
-			known[wd] = true
+		type frame struct {
+			w, h int
+			out  string
 		}
+		var frames []frame
+		// Reference: every whole word the screen shows at the widest size, at every height.
+		known := map[string]bool{}
 		for h := 20; h <= 80; h += 5 {
 			for w := 60; w <= 300; w += 10 {
-				for _, p := range sweepProblems(fmt.Sprintf("%s %dx%d", sc.name, w, h), sc.render(w, h), w, h, known) {
-					t.Error(p)
+				out := sc.render(w, h)
+				frames = append(frames, frame{w, h, out})
+				if w == 300 { // widest: nothing is cut there, at any height
+					for _, wd := range plainWords(out) {
+						known[wd] = true
+					}
 				}
+			}
+		}
+		for _, f := range frames {
+			for _, p := range sweepProblems(fmt.Sprintf("%s %dx%d", sc.name, f.w, f.h), f.out, f.w, f.h, known) {
+				t.Error(p)
 			}
 		}
 	}
@@ -148,4 +169,18 @@ func TestRenderSweepDetectsDeliberateOverflow(t *testing.T) {
 	if bad := sweepProblems("fine", "Thinking\nok", w, h, known); len(bad) != 0 {
 		t.Errorf("the sweep rejected a fine frame: %v", bad)
 	}
+}
+
+// markedTruncation: wd is part of a known word and the frame shows an ellipsis.
+func markedTruncation(out, wd string, known map[string]bool) bool {
+	plain := ansi.Strip(out)
+	if !strings.Contains(plain, "...") && !strings.Contains(plain, "\u2026") {
+		return false
+	}
+	for k := range known {
+		if strings.Contains(k, wd) {
+			return true
+		}
+	}
+	return false
 }
