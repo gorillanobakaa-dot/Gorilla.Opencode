@@ -17,12 +17,16 @@ import (
 type streamClock struct {
 	start, first time.Time
 	now          func() time.Time
+	// live meter: characters streamed so far and when it was last published.
+	chars     int64
+	lastLive  time.Time
+	liveEvery time.Duration
 }
 
 func newStreamClock() *streamClock { return newStreamClockAt(time.Now) }
 
 func newStreamClockAt(now func() time.Time) *streamClock {
-	return &streamClock{start: now(), now: now}
+	return &streamClock{start: now(), now: now, liveEvery: liveMeterEvery}
 }
 
 // see notes the first token. Reasoning counts: the server has finished reading
@@ -98,4 +102,65 @@ func withCallSpeed(ctx context.Context, msg *message.Message) {
 	if s, ok := ctx.Value(speedKey{}).(message.Speed); ok {
 		msg.SetSpeed(s)
 	}
+}
+
+// liveMeterEvery throttles the live meter to about four updates a second. It
+// costs one time read and one map write per tick, no goroutine per chunk.
+const liveMeterEvery = 250 * time.Millisecond
+
+// charsPerToken is the usual rough size of a token; the real count replaces the
+// estimate when the stream completes.
+const charsPerToken = 4
+
+var (
+	liveSpeedMu sync.RWMutex
+	liveSpeed   = map[string]message.Speed{}
+)
+
+// LiveSpeed is the running estimate of the call being streamed now, for the
+// status bar. ok is false when nothing is streaming.
+func LiveSpeed(sessionID string) (message.Speed, bool) {
+	liveSpeedMu.RLock()
+	defer liveSpeedMu.RUnlock()
+	s, ok := liveSpeed[sessionID]
+	return s, ok
+}
+
+func setLiveSpeed(sessionID string, s message.Speed) {
+	liveSpeedMu.Lock()
+	liveSpeed[sessionID] = s
+	liveSpeedMu.Unlock()
+}
+
+func clearLiveSpeed(sessionID string) {
+	liveSpeedMu.Lock()
+	delete(liveSpeed, sessionID)
+	liveSpeedMu.Unlock()
+}
+
+// live counts one chunk and, at most every liveEvery, returns the running
+// speed. The prompt size is the previous call's (the server reports this call's
+// only at the end).
+func (c *streamClock) live(ev provider.ProviderEvent, prompt int64) (message.Speed, bool) {
+	switch ev.Type {
+	case provider.EventThinkingDelta, provider.EventContentDelta:
+	default:
+		return message.Speed{}, false
+	}
+	c.chars += int64(len(ev.Content) + len(ev.Thinking))
+	now := c.now()
+	if !c.lastLive.IsZero() && now.Sub(c.lastLive) < c.liveEvery {
+		return message.Speed{}, false
+	}
+	c.lastLive = now
+	first := c.first
+	if first.IsZero() {
+		first = now
+	}
+	return message.Speed{
+		FirstMS:      first.Sub(c.start).Milliseconds(),
+		StreamMS:     now.Sub(first).Milliseconds(),
+		PromptTokens: prompt,
+		OutputTokens: (c.chars + charsPerToken - 1) / charsPerToken,
+	}, true
 }

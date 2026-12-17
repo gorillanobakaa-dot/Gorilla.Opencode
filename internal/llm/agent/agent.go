@@ -861,8 +861,16 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	ctx = context.WithValue(ctx, tools.MessageIDContextKey, assistantMsg.ID)
 
 	// Process each event in the stream.
+	defer clearLiveSpeed(sessionID)
+	livePrompt := int64(0)
+	if prev, ok := LastSpeed(sessionID); ok {
+		livePrompt = prev.PromptTokens
+	}
 	for event := range eventChan {
 		clock.see(event)
+		if ls, ok := clock.live(event, livePrompt); ok {
+			setLiveSpeed(sessionID, ls)
+		}
 		// The speed is measured BEFORE processEvent and travels into it, so it
 		// is on the same write that marks the answer finished: the printer
 		// prints a finished answer once, and its TrackUsage session save
@@ -872,6 +880,7 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		if event.Type == provider.EventComplete && event.Response != nil {
 			s := clock.speed(event.Response.Usage)
 			noteLastSpeed(sessionID, s)
+			clearLiveSpeed(sessionID)
 			if note := slowLocalNotice(sessionID, a.prov().Model().ID, s); note != "" {
 				logging.WarnPersist(note, logging.PersistTimeArg, 60*time.Second)
 			}

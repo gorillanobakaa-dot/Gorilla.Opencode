@@ -90,3 +90,18 @@ func (m *Message) Speed() *Speed {
 	}
 	return nil
 }
+
+// LiveSummary is the running line shown while the answer is still streaming:
+// tokens in and out so far (out is an estimate until the call finishes) and the
+// rate. Plain ASCII, same reason as Summary.
+func (s Speed) LiveSummary() string {
+	parts := []string{}
+	if s.PromptTokens > 0 {
+		parts = append(parts, fmt.Sprintf("in %d", s.PromptTokens))
+	}
+	parts = append(parts, fmt.Sprintf("out ~%d", s.OutputTokens))
+	if r := s.TokensPerSecond(); r > 0 {
+		parts = append(parts, fmt.Sprintf("%.1f tok/s", r))
+	}
+	return strings.Join(parts, ", ")
+}
