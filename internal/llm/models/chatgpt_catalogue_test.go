@@ -301,3 +301,23 @@ func TestForgetChatGPTCatalogueRemovesTheCache(t *testing.T) {
 		t.Fatalf("cache still there: %v", err)
 	}
 }
+
+// G7.5a: a Plus account's nine models must all reach the picker; the list is
+// whatever the backend returns for the account, never a short fixed set.
+func TestNineModelsOfAPlusAccountAllReachThePicker(t *testing.T) {
+	slugs := []string{"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra",
+		"gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna"}
+	entries := make([]ChatGPTCatalogueEntry, len(slugs))
+	for i, s := range slugs {
+		entries[i] = ChatGPTCatalogueEntry{Slug: s, DisplayName: s, Visibility: "list", Priority: i + 1}
+	}
+	built := BuildChatGPTModels(entries)
+	if len(built) != 9 {
+		t.Fatalf("got %d models, want 9", len(built))
+	}
+	for i, s := range slugs {
+		if built[i].APIModel != s {
+			t.Errorf("position %d is %s, want %s", i, built[i].APIModel, s)
+		}
+	}
+}
