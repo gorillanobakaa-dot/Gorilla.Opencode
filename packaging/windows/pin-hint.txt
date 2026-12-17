@@ -1,0 +1,3 @@
+Gorilla OpenCode is installed.
+
+To keep it on the taskbar: open the Start menu, find Gorilla OpenCode, right-click it, choose Pin to taskbar.

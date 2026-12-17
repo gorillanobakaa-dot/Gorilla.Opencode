@@ -1,12 +1,65 @@
+# Installs the Windows candidate for real (per user, default folder) and checks each item of the installer
+# checklist on disk. Writes {id: true} to $env:FIELDKIT_CHECKS; an id that is not proven is left out and the
+# release is refused. Used by release-candidate.yml and installers-proof.yml (one script, two callers).
 $ErrorActionPreference = 'Stop'
-$install = Join-Path $env:RUNNER_TEMP ('gorilla-install-' + [guid]::NewGuid())
-if ([IO.Path]::GetExtension($env:FIELDKIT_INSTALLER) -eq '.msi') {
-  $process = Start-Process msiexec.exe -ArgumentList "/i `"$env:FIELDKIT_INSTALLER`" /qn /norestart INSTALLDIR=`"$install`"" -Wait -PassThru
-} else {
-  $process = Start-Process -FilePath $env:FIELDKIT_INSTALLER -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`"" -Wait -PassThru
+$checks = [ordered]@{}
+function Mark($id, $ok, $why) {
+  if ($ok) { $checks[$id] = $true; Write-Host "PASS $id" } else { Write-Host "FAIL $id : $why" }
 }
+function Save { if ($env:FIELDKIT_CHECKS) { ($checks | ConvertTo-Json -Compress) | Set-Content -LiteralPath $env:FIELDKIT_CHECKS -Encoding ascii } }
+
+$appName = 'Gorilla OpenCode'
+$aumid = 'org.gorilla.OpenCode'
+$dir = Join-Path $env:LOCALAPPDATA "Programs\$appName"
+$exe = Join-Path $dir 'gorilla-opencode.exe'
+$startLnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$appName.lnk"
+$deskLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "$appName.lnk"
+$uninstKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F3C2B1E-6A4D-4F7B-9C1E-0A7D5B3E2F41}_is1'
+
+function Test-Shortcut($path) {
+  if (-not (Test-Path -LiteralPath $path)) { return $false }
+  $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+  $iconFile = ($lnk.IconLocation -split ',')[0]
+  $target = [IO.Path]::GetFileName($lnk.TargetPath).ToLowerInvariant()
+  $bytes = [IO.File]::ReadAllBytes($path)
+  $hasId = [Text.Encoding]::Unicode.GetString($bytes).Contains($aumid)   # the AppUserModelID sits in the property store, UTF-16
+  $ok = ($target -eq 'conhost.exe') -and ($target -ne 'wt.exe') -and ($iconFile -ieq $exe) -and $hasId
+  if (-not $ok) { Write-Host "  $path : target=$($lnk.TargetPath) args=$($lnk.Arguments) icon=$($lnk.IconLocation) aumid=$hasId" }
+  return $ok
+}
+
+if (Test-Path -LiteralPath $dir) { throw "$dir exists before the install: the runner is not clean" }
+if ([IO.Path]::GetExtension($env:FIELDKIT_INSTALLER) -eq '.msi') { throw 'An .msi is not the installer of this project; the checklist is for the Inno Setup setup.exe' }
+$process = Start-Process -FilePath $env:FIELDKIT_INSTALLER -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if ($process.ExitCode) { throw "Installer exited $($process.ExitCode)" }
-$exe = @(Get-ChildItem -LiteralPath $install -File -Recurse -Filter 'gorilla-opencode.exe')
-if ($exe.Count -ne 1) { throw 'Expected one installed Gorilla OpenCode executable' }
-$version = & $exe[0].FullName --version
-if ($LASTEXITCODE -or $version -cne "v$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported $version" }
+
+Mark 'install_dir' (Test-Path -LiteralPath $exe) "no $exe"
+$version = if (Test-Path -LiteralPath $exe) { & $exe --version } else { '' }
+if ($version -cne "v$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported '$version', wanted v$env:FIELDKIT_VERSION" }
+
+Mark 'start_menu' (Test-Shortcut $startLnk) 'Start menu shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'
+Mark 'desktop_shortcut' (Test-Shortcut $deskLnk) 'Desktop shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'
+
+$userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Mark 'on_path' (($userPath -split ';') -contains $dir) 'the program folder is not on the user PATH'
+
+Add-Type -Namespace Fk -Name Icons -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint n);'
+$icons = [Fk.Icons]::ExtractIconEx($exe, -1, $null, $null, 0)
+Mark 'exe_icon' ($icons -ge 1) 'the .exe has no icon resource'
+
+$entry = Get-ItemProperty -LiteralPath $uninstKey -ErrorAction SilentlyContinue
+Mark 'apps_entry' ($entry -and $entry.UninstallString -and $entry.DisplayName -like "$appName*") 'no Settings > Apps entry with an uninstaller'
+
+$hint = Get-Content -Raw -LiteralPath 'packaging/windows/pin-hint.txt' -ErrorAction SilentlyContinue
+$iss = Get-Content -Raw -LiteralPath 'packaging/windows/gorilla-opencode.iss'
+Mark 'pin_hint' (($hint -match 'Pin to taskbar') -and ($iss -match 'InfoAfterFile=.*pin-hint\.txt')) 'the last installer page does not say: right-click > Pin to taskbar'
+
+$unins = Join-Path $dir 'unins000.exe'
+$un = Start-Process -FilePath $unins -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+Start-Sleep -Seconds 3
+$userPathAfter = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+$clean = ($un.ExitCode -eq 0) -and -not (Test-Path -LiteralPath $exe) -and -not (Test-Path -LiteralPath $startLnk) `
+  -and -not (Test-Path -LiteralPath $deskLnk) -and -not (Test-Path -LiteralPath $uninstKey)
+Mark 'uninstall_clean' $clean "files, shortcuts or the Apps entry are left after the uninstall (exit $($un.ExitCode))"
+if ($userPathAfter -split ';' -contains $dir) { Write-Host "NOTE the PATH entry stays after uninstall"; $checks.Remove('uninstall_clean') }
+Save
