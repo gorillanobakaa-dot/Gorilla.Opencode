@@ -103,6 +103,10 @@ def maintainer() -> str:
 def nfpm_yaml(version: str, files: list, gen: Path, release: str = "") -> str:
     """release "" for the .deb (Version: 0.1.152, as dpkg-deb wrote it), "1" for the .rpm (Release: 1)."""
     (gen / "postinst").write_bytes(POSTINST.encode())
+    # owner rule 2026-12-17: a new install is never hidden by an old copy (install/upgrade only: deb "configure", rpm 1 or 2)
+    snippet = (ROOT / "packaging/no-shadow.sh").read_text(encoding="utf-8")
+    call = f"case \"$1\" in configure|1|2) gorilla_no_shadow '{version}' /usr/bin/gorilla-opencode ;; esac\n"
+    (gen / "postinstall").write_bytes((POSTINST + snippet + call).encode())
     q = lambda p: str(p).replace("\\", "/")
     lines = [
         "name: gorilla-opencode", "arch: amd64", "platform: linux", f'version: "{version}"'] + (
@@ -115,7 +119,7 @@ def nfpm_yaml(version: str, files: list, gen: Path, release: str = "") -> str:
         # xz, as dpkg-deb and rpmbuild compress by default: gzip made the .deb 27 MB instead of ~20 MB,
         # a cost in download time on the slow links this program is built for.
         "deb:", "  compression: xz", "rpm:", "  compression: xz",
-        "scripts:", f'  postinstall: "{q(gen / "postinst")}"', f'  postremove: "{q(gen / "postinst")}"',
+        "scripts:", f'  postinstall: "{q(gen / "postinstall")}"', f'  postremove: "{q(gen / "postinst")}"',
         "contents:"]
     for src, dst, mode in files:
         lines += [f'  - src: "{q(src)}"', f'    dst: "{dst}"', "    file_info:", f"      mode: 0{mode:o}",

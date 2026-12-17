@@ -200,6 +200,10 @@ command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || true
 EOF
 cp "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/postrm"
+# Owner rule 2026-12-17: a new install is never hidden by an old copy. Install only (postrm is copied above, before this).
+{ cat "$ROOT/packaging/no-shadow.sh"
+  printf '%s\n' "[ \"\$1\" = configure ] && gorilla_no_shadow '$VERSION' /usr/bin/gorilla-opencode || true"
+} >> "$PKG/DEBIAN/postinst"
 chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/postrm"
 
 # GORILLA (2026-08-09): built packages go in Compiled.Builds/, never the repo

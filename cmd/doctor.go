@@ -14,6 +14,8 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/bootstrap"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/shadow"
+	"github.com/opencode-ai/opencode/internal/version"
 )
 
 var doctorCmd = &cobra.Command{
@@ -30,6 +32,10 @@ Everything it reports is optional. Nothing here is required to run.`,
 		// line says what is there and what is missing (gaps #12, #15).
 		fmt.Println("[Gorilla OpenCode] Tool capabilities")
 		for _, line := range tools.CapabilityStatus() {
+			fmt.Println("  " + line)
+		}
+		fmt.Println("[Gorilla OpenCode] Copies of this program")
+		for _, line := range shadow.DefaultEnv().Report(version.Version) {
 			fmt.Println("  " + line)
 		}
 		return nil
