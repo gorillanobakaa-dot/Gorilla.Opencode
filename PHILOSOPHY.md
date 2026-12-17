@@ -15,6 +15,48 @@ one: **if a person cannot understand it, it is not finished.**
   probably should not be here".
 - **People who are not native English speakers.** Plain words and short sentences.
 
+### The machine we build for
+
+Gorilla software is built for people with old hardware and little money: a kid in Africa, a pensioner, anyone with no
+credit card and data sold by the megabyte.
+
+Their computer is a budget laptop from about 2010 (we design for laptops: if it runs on a laptop of that era, it runs
+on a desktop of that era). A typical one: a 15.6-inch Acer, Toshiba or Dell, Core i3 or Celeron, 2 to 4 GB, 5,400 rpm
+disk, Windows 7. It is still the reality on the ground in many places today.
+
+| | Normal | Top of the range (rare) |
+|---|---|---|
+| Processor | Celeron, Pentium or first-generation Core i3: 2 cores, about 1.5 to 2.5 GHz, no AVX2 | Core i3 |
+| RAM | 2 to 4 GB | 8 GB (already a luxury) |
+| Disk | spinning hard disk, 5,400 rpm, 250 to 500 GB, nearly full | 7,200 rpm hard disk. No SSD, no NVMe |
+| Graphics | built into the processor (Intel GMA or HD) | a small separate card |
+| Cooling | one small fan, dust inside, dried thermal paste: the processor slows down when hot, then shuts down | a clean fan |
+| Battery | worn out: runs only on the charger | a few hours |
+| Screen | 1366 x 768 | the same |
+| System | Windows 7 or an old Linux, sometimes 32-bit | Windows 10 |
+| Network | a few KB/s, paid by the megabyte, often cut | slow broadband |
+
+**The rule: if it cannot run on that whole machine, it is wrong.** The limits come together, never one at a time:
+a Celeron, Pentium or sub-i3 processor (2 slow cores, no AVX2) AND 2 to 4 GB AND a 5,400 rpm disk AND one small dusty
+fan. "It has 4 GB but an i7" or "4 GB but an SSD" is not our user. Never assume a faster part to make a design fit.
+This holds for every tool, hook, loop, background job and build step, in every Gorilla project: past, present and
+future.
+
+What this means for the code:
+
+- **Memory:** all background work together fits in 300 MB. One listener per machine, under 50 MB.
+- **Processor:** a hook finishes in under 1 second on 2 slow cores and leaves nothing running. No busy loops.
+- **Disk:** a spinning disk is slow at many small reads and writes. Read and write few, large files; never rescan a
+  whole folder tree on every event.
+- **Heat:** a hot laptop slows down, then shuts down. Never keep every core busy for long. Leave room for the fan.
+- **Network:** work offline first; send only what is needed, small.
+
+A 64 GB workstation is the developer's machine, not the user's. Something that "works here" has not been tested.
+A computer that overheats or runs out of memory ends every long job. Protecting the machine comes before speed.
+
+Sources for the table: budget laptops of 2010 and 2011 (TechSpot buying guide, first half of 2011; Kotaku best
+notebooks of 2010).
+
 ## 2. The ideals
 
 ### The cage
