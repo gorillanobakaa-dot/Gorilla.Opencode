@@ -21,7 +21,7 @@ const (
 	ffModernTrueType = 0x36         // FF_MODERN (0x30) | TMPF_TRUETYPE (0x04) | fixed pitch
 	fontWeightNormal = 400
 	defaultWinFont   = "Cascadia Mono"
-	defaultWinSize   = 21 // owner decision 2026-12-13: 21 for everyone (was 22, 18)
+	defaultWinSize   = 20 // P54: one point smaller than 21 (was 22, 21, 18)
 	lfFacesize       = 32
 )
 
@@ -63,7 +63,7 @@ func preferredWindowsFonts() []string {
 	return out
 }
 
-// preferredWindowsFontSize returns the requested pixel height (default 21),
+// preferredWindowsFontSize returns the requested pixel height (default 20),
 // clamped to a legible console range [10, 48].
 func preferredWindowsFontSize() int16 {
 	if raw := strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")); raw != "" {
