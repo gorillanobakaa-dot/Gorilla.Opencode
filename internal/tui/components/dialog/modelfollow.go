@@ -129,7 +129,6 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 	if toKnown {
 		toName = config.ModelLabel(toModel)
 	}
-	_ = toName
 
 	fromModel, fromKnown := models.SupportedModels[m.moves[0].From]
 	// A model name with its provider is ONE unbreakable unit (see unit), and the
@@ -153,7 +152,7 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 	nameOf := func(id models.ModelID) string {
 		l := labelOf(id)
 		if shared != "" {
-			l, _ = splitProvider(l)
+			l, _ = splitProvider(l) // the provider is said once in the heading, so only the name is wanted here
 		}
 		return unit(l)
 	}

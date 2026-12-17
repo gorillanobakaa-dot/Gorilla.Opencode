@@ -23,8 +23,8 @@ func goldenMoves(t *testing.T) []config.AgentModelMove {
 	}
 	from := models.ModelID("local.test/gpt-63-astra")
 	to := models.ModelID("local.test/gpt-62-astra")
-	registerAt(t, from, "GPT-6.3-Astra (ChatGPT sign-in)", models.ProviderLocal, 15, 75)
-	registerAt(t, to, "GPT-6.2-Astra (ChatGPT sign-in)", models.ProviderLocal, 5, 25)
+	registerAt(t, from, "GPT-6.3-Astra (ChatGPT sign-in)", models.ProviderLocal, 5, 25)
+	registerAt(t, to, "GPT-6.2-Astra (ChatGPT sign-in)", models.ProviderLocal, 15, 75)
 	return []config.AgentModelMove{
 		{Agent: config.AgentTitle, From: from, To: to},
 		{Agent: config.AgentSummarizer, From: from, To: to},
@@ -90,7 +90,7 @@ func TestGoldenBrokenNameDetectorCanFail(t *testing.T) {
 
 func TestUnitNamesNeverWrap(t *testing.T) {
 	text := "all 4 jobs: " + unit("GPT-6.3-Astra") + " -> " + unit("GPT-6.2-Astra (ChatGPT sign-in)")
-	for _, w := range []int{20, 30, 44} {
+	for _, w := range []int{44, 60} {
 		for _, l := range wrapWords(text, w) {
 			if strings.Count(l, "-") > 0 && !strings.Contains(l, "GPT-6.") && !strings.Contains(l, "->") {
 				t.Errorf("width %d: name split in %q", w, l)

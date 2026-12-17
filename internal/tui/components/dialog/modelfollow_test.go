@@ -42,7 +42,7 @@ func followDialog(t *testing.T, moves []config.AgentModelMove) ModelFollowDialog
 func followText(m ModelFollowDialogCmp) string {
 	var b strings.Builder
 	for _, l := range m.lines() {
-		b.WriteString(l.text)
+		b.WriteString(restoreUnits(l.text))
 		b.WriteString("\n")
 	}
 	return b.String()
