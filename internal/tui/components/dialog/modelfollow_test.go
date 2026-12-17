@@ -42,7 +42,7 @@ func followDialog(t *testing.T, moves []config.AgentModelMove) ModelFollowDialog
 func followText(m ModelFollowDialogCmp) string {
 	var b strings.Builder
 	for _, l := range m.lines() {
-		b.WriteString(l.text)
+		b.WriteString(restoreUnits(l.text))
 		b.WriteString("\n")
 	}
 	return b.String()
@@ -257,10 +257,10 @@ func TestIdenticalMovesAreOneLine(t *testing.T) {
 		{Agent: config.AgentTask, From: cheap, To: dear},
 	}
 	text := followText(followDialog(t, moves))
-	if n := strings.Count(text, "was Cheap Flash"); n != 1 {
-		t.Errorf("want the was/now line once, got %d:\n%s", n, text)
+	if n := strings.Count(text, "Cheap Flash"); n != 1 {
+		t.Errorf("want the move line once, got %d:\n%s", n, text)
 	}
-	if !strings.Contains(text, "all 3: was Cheap Flash") {
+	if !strings.Contains(text, "all 3 jobs: Cheap Flash -> Dear Thinking") {
 		t.Errorf("the grouped line is missing:\n%s", text)
 	}
 }
