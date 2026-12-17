@@ -41,6 +41,8 @@ Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "gorilla-opencode.exe"; Flag
 
 ; Shortcuts: conhost + the exe, icon = the exe, AppUserModelID org.gorilla.OpenCode (checked by .github/scripts/installers-proof).
 [Icons]
+; Always conhost, never wt.exe: Windows Terminal owns the window and its taskbar icon (owner order 2026-12-17).
+; Guard: cmd/install_shortcut_guard_test.go and scripts/check-shortcuts.sh.
 Name: "{userprograms}\Gorilla OpenCode"; Filename: "{sys}\conhost.exe"; Parameters: """{app}\gorilla-opencode.exe"""; IconFilename: "{app}\gorilla-opencode.exe"; AppUserModelID: "org.gorilla.OpenCode"; WorkingDir: "{userdocs}"
 Name: "{userdesktop}\Gorilla OpenCode"; Filename: "{sys}\conhost.exe"; Parameters: """{app}\gorilla-opencode.exe"""; IconFilename: "{app}\gorilla-opencode.exe"; AppUserModelID: "org.gorilla.OpenCode"; WorkingDir: "{userdocs}"
 
