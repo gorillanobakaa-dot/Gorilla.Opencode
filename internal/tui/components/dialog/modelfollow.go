@@ -129,69 +129,52 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 	if toKnown {
 		toName = config.ModelLabel(toModel)
 	}
+	_ = toName
+
+	fromModel, fromKnown := models.SupportedModels[m.moves[0].From]
+	// A model name with its provider is ONE unbreakable unit (see unit), and the
+	// provider is said once when every move stays on it.
+	labelOf := func(id models.ModelID) string {
+		if mm, ok := models.SupportedModels[id]; ok {
+			return config.ModelLabel(mm)
+		}
+		return string(id)
+	}
+	shared := ""
+	for i, mv := range m.moves {
+		_, pf := splitProvider(labelOf(mv.From))
+		_, pt := splitProvider(labelOf(mv.To))
+		if pf == "" || pf != pt || (i > 0 && pf != shared) {
+			shared = ""
+			break
+		}
+		shared = pf
+	}
+	nameOf := func(id models.ModelID) string {
+		l := labelOf(id)
+		if shared != "" {
+			l, _ = splitProvider(l)
+		}
+		return unit(l)
+	}
+	toShown := nameOf(to)
 
 	add(kindDanger, "YOUR BACKGROUND HELPERS MOVED TOO.")
-	add(kindMuted, "You changed the model you chat with. These other jobs run on a model as well, and they have followed you to «%s».", toName)
-	add(kindMuted, "")
-
-	add(kindHeader, "WHAT MOVED")
-	// When every job moved the same way, say it once instead of once per job.
-	sameMove := len(m.moves) > 1
-	firstFrom := string(m.moves[0].From)
-	if fm, ok := models.SupportedModels[m.moves[0].From]; ok {
-		firstFrom = config.ModelLabel(fm)
-	}
-	for _, mv := range m.moves[1:] {
-		if mv.From != m.moves[0].From || mv.To != m.moves[0].To {
-			sameMove = false
-		}
-	}
-	for _, mv := range m.moves {
-		fromName := string(mv.From)
-		if fm, ok := models.SupportedModels[mv.From]; ok {
-			fromName = config.ModelLabel(fm)
-		}
-		job := whatEachAgentDoes[mv.Agent]
-		if job == "" {
-			job = string(mv.Agent)
-		}
-		kind := kindMeasured
-		if cheapWork[mv.Agent] {
-			kind = kindAssumed // this one is probably waste; say so below
-		}
-		add(kind, "%s", job)
-		if !sameMove {
-			add(kindMuted, "   was %s  ->  now %s", fromName, toName)
-		}
-	}
-	if sameMove {
-		add(kindMuted, "   all %d: was %s  ->  now %s", len(m.moves), firstFrom, toName)
-	}
-	add(kindMuted, "")
-
-	add(kindHeader, "WHAT IT COSTS YOU")
-	fromModel, fromKnown := models.SupportedModels[m.moves[0].From]
-	// The sourced, dated table where the provider bills per token (see
-	// models.Model.Rates), the catalogue's numbers otherwise.
+	// The cost verdict comes first, before any explanation.
 	toIn, _ := toModel.Rates()
 	fromIn, _ := fromModel.Rates()
 	switch {
 	case !toKnown || !fromKnown:
 		add(kindMuted, "No published price for one of these models, so there is no before-and-after figure to show you.")
 	case toIn == 0 && fromIn == 0:
-		add(kindMuted, "Neither model bills per token — both are on a flat or free tier.")
-		add(kindQuota, "You are not spending more MONEY. You are spending your «QUOTA» faster, because the new model is the one doing all of it now.")
+		add(kindQuota, "Not more MONEY: neither model bills per token. Your «QUOTA» goes faster, because the new model does all of it now.")
 	case fromIn == 0:
-		add(kindMoney, "These jobs used to cost nothing per token. Now they cost %s per 1M in.",
-			amount(toIn))
-		add(kindDanger, "That is a NEW bill that did not exist five seconds ago.")
+		add(kindMoney, "These jobs used to cost nothing per token. Now %s per 1M in: a NEW bill.", amount(toIn))
 	case toIn == 0:
-		add(kindMeasured, "These jobs got CHEAPER: %s per 1M in -> no per-token rate.",
-			amount(fromIn))
+		add(kindMeasured, "These jobs got CHEAPER: %s per 1M in -> no per-token rate.", amount(fromIn))
 	default:
 		ratio := toIn / fromIn
-		add(kindMoney, "Per million words in: %s  ->  %s",
-			amount(fromIn), amount(toIn))
+		add(kindMoney, "Per million words in: %s  ->  %s", amount(fromIn), amount(toIn))
 		switch {
 		case ratio >= 1.1:
 			add(kindDanger, "Background jobs now cost about «%.0f times» what they did.", ratio)
@@ -201,6 +184,60 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 			add(kindMuted, "Roughly the same price as before.")
 		}
 	}
+	add(kindMuted, "")
+
+	add(kindHeader, "WHAT MOVED")
+	if shared != "" {
+		add(kindMuted, "all on %s", unit(shared))
+	}
+	jobShort := map[config.AgentName]string{
+		config.AgentTitle: "chat names", config.AgentSummarizer: "squashing",
+		config.AgentTask: "helpers", config.AgentResearch: "/research",
+	}
+	sameMove := true
+	for _, mv := range m.moves[1:] {
+		if mv.From != m.moves[0].From || mv.To != m.moves[0].To {
+			sameMove = false
+		}
+	}
+	if sameMove {
+		add(kindMuted, "all %d jobs: %s -> %s", len(m.moves), nameOf(m.moves[0].From), toShown)
+	} else {
+		// One line per distinct move, roles that share it joined.
+		type key struct{ f, t models.ModelID }
+		var order []key
+		jobs := map[key][]string{}
+		for _, mv := range m.moves {
+			k := key{mv.From, mv.To}
+			if _, ok := jobs[k]; !ok {
+				order = append(order, k)
+			}
+			j := jobShort[mv.Agent]
+			if j == "" {
+				j = string(mv.Agent)
+			}
+			jobs[k] = append(jobs[k], j)
+		}
+		for _, k := range order {
+			add(kindMuted, "%s: %s -> %s", strings.Join(jobs[k], ", "), nameOf(k.f), nameOf(k.t))
+		}
+	}
+	add(kindMuted, "")
+
+	// Everything below is detail: it scrolls, the keys stay on screen.
+	add(kindHeader, "WHAT EACH JOB DOES")
+	for _, mv := range m.moves {
+		job := whatEachAgentDoes[mv.Agent]
+		if job == "" {
+			job = string(mv.Agent)
+		}
+		kind := kindMeasured
+		if cheapWork[mv.Agent] {
+			kind = kindAssumed // this one is probably waste; say so below
+		}
+		add(kind, "%s", job)
+	}
+	add(kindMuted, "")
 
 	// The separate-pool warning: a real, specific loss, not a generality.
 	if fromKnown && toKnown {
@@ -208,7 +245,7 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 			m.moves[0].From == bg && toModel.Provider == fromModel.Provider {
 			add(kindQuota, "")
 			add(kindQuota, "You have also LEFT A SEPARATE FREE ALLOWANCE.")
-			add(kindMuted, "   %s is billed from its own pool, apart from the one %s draws on. Running background jobs there used two allowances instead of one. Now everything shares one.", config.ModelLabel(fromModel), toName)
+			add(kindMuted, "   %s is billed from its own pool, apart from the one %s draws on. Running background jobs there used two allowances instead of one. Now everything shares one.", unit(config.ModelLabel(fromModel)), unit(toName))
 		}
 	}
 
@@ -268,9 +305,30 @@ func wrapWords(text string, width int) []string {
 		if open {
 			l += "»"
 		}
-		lines[i] = strings.TrimRight(l, " ")
+		lines[i] = strings.TrimRight(restoreUnits(l), " ")
 	}
 	return lines
+}
+
+// unit makes a name unbreakable: spaces and hyphens inside it become private
+// placeholders that wrapWords cannot break at, and restoreUnits turns back.
+func unit(s string) string {
+	return strings.NewReplacer(" ", "\ue000", "-", "\ue001").Replace(s)
+}
+
+func restoreUnits(s string) string {
+	return strings.NewReplacer("\ue000", " ", "\ue001", "-").Replace(s)
+}
+
+// splitProvider splits "GPT-6.3-Astra (ChatGPT sign-in)" into the name and the
+// provider in the last parentheses; no parentheses gives an empty provider.
+func splitProvider(label string) (name, prov string) {
+	if strings.HasSuffix(label, ")") {
+		if i := strings.LastIndex(label, " ("); i > 0 {
+			return label[:i], label[i+2 : len(label)-1]
+		}
+	}
+	return label, ""
 }
 
 type styledRow struct {

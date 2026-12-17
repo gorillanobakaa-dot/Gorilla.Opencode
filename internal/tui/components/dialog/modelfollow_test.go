@@ -257,10 +257,10 @@ func TestIdenticalMovesAreOneLine(t *testing.T) {
 		{Agent: config.AgentTask, From: cheap, To: dear},
 	}
 	text := followText(followDialog(t, moves))
-	if n := strings.Count(text, "was Cheap Flash"); n != 1 {
-		t.Errorf("want the was/now line once, got %d:\n%s", n, text)
+	if n := strings.Count(text, "Cheap Flash"); n != 1 {
+		t.Errorf("want the move line once, got %d:\n%s", n, text)
 	}
-	if !strings.Contains(text, "all 3: was Cheap Flash") {
+	if !strings.Contains(text, "all 3 jobs: Cheap Flash -> Dear Thinking") {
 		t.Errorf("the grouped line is missing:\n%s", text)
 	}
 }
