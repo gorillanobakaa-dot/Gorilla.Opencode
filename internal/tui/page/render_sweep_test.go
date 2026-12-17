@@ -61,9 +61,7 @@ func sweepScreens(t *testing.T) []sweepScreen {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(short) })
-	if _, err := config.Load(short, false); err != nil {
-		t.Fatal(err)
-	}
+	config.Get().WorkingDir = short // Load keeps the first folder it was given
 	cheap, dear := sweepModels(t)
 	moves := []config.AgentModelMove{
 		{Agent: config.AgentTitle, From: cheap, To: dear},
