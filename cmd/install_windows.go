@@ -102,23 +102,22 @@ func conhostLauncher(exe string) (target, args string) {
 	return conhost, `"` + exe + `"`
 }
 
-// shortcutLauncher picks what a shortcut starts: Windows Terminal when wt.exe
-// exists, else conhost (conhostLauncher).
+// appUserModelID is the taskbar identity every Gorilla OpenCode shortcut carries.
+// Same string as packaging/windows/gorilla-opencode.iss (a test keeps them equal).
+const appUserModelID = "org.gorilla.OpenCode"
+
+// shortcutLauncher returns what a shortcut starts: always conhost.
 //
-// GORILLA OVERRIDE (2026-12-10, owner approved inbox item 414): conhost draws
-// color emoji monochrome or striped; Windows Terminal draws them. The trade,
-// accepted with that approval: the window belongs to Windows Terminal, so the
-// taskbar button is Windows Terminal's.
-//
-// -p names the fragment's profile (internal/tui/consolefont_wt.go): without it
-// Windows Terminal opens its default profile, and the large crisp font is never used.
+// GORILLA OVERRIDE (owner order 2026-12-17 19:20, "fix it for Windows as well
+// and make sure it never happens again"): this REVERSES the 2026-12-10 trade
+// (inbox 414) where shortcuts opened Windows Terminal for colour emoji. Windows
+// Terminal owns its windows, so the taskbar, Alt+Tab and thumbnails showed
+// Windows Terminal's icon, and it has no per-window taskbar icon. conhost gives
+// the app its own window, so the gorilla shows. Accepted cost: colour emoji
+// draw monochrome in conhost. The font is conhost's large crisp one
+// (internal/wtprofile DefaultSize) and the window opens maximised.
+// Guard: TestNoShortcutLaunchesWindowsTerminal.
 func shortcutLauncher(exe, workDir string) (target, args string) {
-	if wt := windowsTerminal(); wt != "" {
-		// -w new: its own window, never a tab in one already open. -M: maximised,
-		// because WindowStyle on the .lnk does not reach the terminal window.
-		return wt, `-w new -M new-tab -p ` + wtQuote(appDisplayName) + ` --title ` + wtQuote(appDisplayName) +
-			` -d ` + wtQuote(workDir) + ` ` + wtQuote(exe)
-	}
 	return conhostLauncher(exe)
 }
 
@@ -230,6 +229,7 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 		// tiles; it picks the smaller entries out of the same group by itself.
 		"$s.IconLocation = " + psQuote(iconPath+",0"),
 		"$s.Save()",
+		aumidScript(lnkPath),
 	}, "; ")
 
 	cmd := osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
@@ -237,6 +237,28 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 		return fmt.Errorf("creating shortcut %s: %v: %s", lnkPath, err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// aumidCS sets System.AppUserModel.ID on a .lnk (WScript.Shell cannot).
+const aumidCS = `using System; using System.Runtime.InteropServices;
+public static class Aumid {
+ [StructLayout(LayoutKind.Sequential)] public struct PV { public ushort vt; public ushort a; public ushort b; public ushort c; public IntPtr p; public IntPtr q; }
+ [StructLayout(LayoutKind.Sequential, Pack=4)] public struct PK { public Guid g; public uint pid; }
+ [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ public interface IPS { int GetCount(out uint c); int GetAt(uint i, out PK k); int GetValue(ref PK k, out PV v); int SetValue(ref PK k, ref PV v); int Commit(); }
+ [DllImport("shell32.dll", CharSet=CharSet.Unicode)] static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr bc, int flags, ref Guid iid, out IPS ps);
+ public static void Set(string path, string id) {
+  Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"); IPS ps;
+  Marshal.ThrowExceptionForHR(SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2, ref iid, out ps));
+  PK k = new PK(); k.g = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); k.pid = 5;
+  PV v = new PV(); v.vt = 31; v.p = Marshal.StringToCoTaskMemUni(id);
+  Marshal.ThrowExceptionForHR(ps.SetValue(ref k, ref v)); Marshal.ThrowExceptionForHR(ps.Commit());
+ }
+}`
+
+// aumidScript is the PowerShell that stamps appUserModelID on the saved shortcut.
+func aumidScript(lnkPath string) string {
+	return "Add-Type -TypeDefinition " + psQuote(aumidCS) + "; [Aumid]::Set(" + psQuote(lnkPath) + ", " + psQuote(appUserModelID) + ")"
 }
 
 // addToUserPath appends dir to the user's PATH, if it is not already there.

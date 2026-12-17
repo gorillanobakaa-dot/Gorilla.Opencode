@@ -38,8 +38,10 @@ CloseApplications=no
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "gorilla-opencode.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Gorilla OpenCode"; Filename: "{app}\gorilla-opencode.exe"; WorkingDir: "{userdocs}"
-Name: "{userdesktop}\Gorilla OpenCode"; Filename: "{app}\gorilla-opencode.exe"; WorkingDir: "{userdocs}"
+; Always conhost, never wt.exe: Windows Terminal owns the window and its taskbar icon (owner order 2026-12-17).
+; Guard: cmd/install_shortcut_guard_test.go and scripts/check-shortcuts.sh.
+Name: "{userprograms}\Gorilla OpenCode"; Filename: "{sys}\conhost.exe"; Parameters: """{app}\gorilla-opencode.exe"""; IconFilename: "{app}\gorilla-opencode.exe"; AppUserModelID: "org.gorilla.OpenCode"; WorkingDir: "{userdocs}"
+Name: "{userdesktop}\Gorilla OpenCode"; Filename: "{sys}\conhost.exe"; Parameters: """{app}\gorilla-opencode.exe"""; IconFilename: "{app}\gorilla-opencode.exe"; AppUserModelID: "org.gorilla.OpenCode"; WorkingDir: "{userdocs}"
 
 [Registry]
 ; Put the program folder on the user's PATH once, so `gorilla-opencode` works in any terminal.
