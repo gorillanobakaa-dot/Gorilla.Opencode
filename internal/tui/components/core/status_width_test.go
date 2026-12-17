@@ -34,7 +34,7 @@ func TestFitPathKeepsDriveAndLastFolder(t *testing.T) {
 		}
 	}
 	got := fitPath(p, 30)
-	if !strings.HasPrefix(got, "C:") || !strings.HasSuffix(got, "project-name") || !strings.Contains(got, "…") {
+	if !strings.HasPrefix(got, "C:") || !strings.HasSuffix(got, "project-name") || !strings.Contains(got, "...") {
 		t.Errorf("want drive, ellipsis and last folder, got %q", got)
 	}
 	if fitPath(`C:\a`, 30) != `C:\a` {

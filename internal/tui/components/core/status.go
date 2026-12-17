@@ -163,10 +163,10 @@ func fitPath(p string, width int) string {
 		return ansi.Truncate(p, width, "")
 	}
 	rs := []rune(p)
-	keepHead := (width - 1) / 3
-	keepTail := width - 1 - keepHead
+	keepHead := (width - 3) / 3
+	keepTail := width - 3 - keepHead
 	for keepTail > 0 {
-		cand := string(rs[:min(keepHead, len(rs))]) + "…" + string(rs[max(0, len(rs)-keepTail):])
+		cand := string(rs[:min(keepHead, len(rs))]) + "..." + string(rs[max(0, len(rs)-keepTail):])
 		if ansi.StringWidth(cand) <= width {
 			return cand
 		}
