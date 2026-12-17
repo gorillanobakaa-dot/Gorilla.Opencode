@@ -131,7 +131,7 @@ package() {
     install -Dm755 "${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
 
     # Icons: hicolor sizes shipped in the repo
-    for size in 128 256 512 1024; do
+    for size in 16 32 48 64 128 256 512 1024; do
         install -Dm644 \
             "internal/assets/icons/${pkgname}-${size}.png" \
             "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/${pkgname}.png"

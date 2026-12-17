@@ -102,9 +102,6 @@ func conhostLauncher(exe string) (target, args string) {
 	return conhost, `"` + exe + `"`
 }
 
-// appUserModelID is the taskbar identity every Gorilla OpenCode shortcut carries.
-// Same string as packaging/windows/gorilla-opencode.iss (a test keeps them equal).
-const appUserModelID = "org.gorilla.OpenCode"
 
 // shortcutLauncher returns what a shortcut starts: always conhost.
 //

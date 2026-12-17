@@ -1,0 +1,133 @@
+# Every installer is installed for real and every item of the installer checklist is checked on disk.
+# Why: the Windows taskbar icon and the Linux dock icon each broke after a release and were repaired by hand
+# (owner, 2026-12-17). The same scripts run in release-candidate.yml, where a false item refuses the release.
+#
+# Windows: the exe, Start menu and Desktop shortcuts (icon = exe, AppUserModelID org.gorilla.OpenCode, target conhost,
+#          not wt.exe), PATH, Settings > Apps entry, clean uninstall.      .github/verify-candidate-install.ps1
+# Debian / Arch: /usr/bin binary, the .desktop (Terminal=false, StartupWMClass=org.gorilla.OpenCode, equal to the class
+#          `launch` gives its window), hicolor icons at every size, clean remove.   .github/verify-candidate-install.sh
+# macOS: proof is local (the MacBook Air; .github/fieldkit-release.yaml, proof: local).
+name: installers-proof
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'cmd/install*'
+      - 'cmd/launch*'
+      - 'internal/assets/**'
+      - '.goreleaser.yml'
+      - '.github/verify-candidate-install.*'
+      - '.github/scripts/require-checks.py'
+      - '.github/workflows/installers-proof.yml'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: installers-proof-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FIELDKIT_CHECKLIST_REF: feat/p54-installer-rule   # Fieldkit PR 1930; switch to main once it merges
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gorillanobakaa-dot/Gorilla.Fieldkit
+          ref: ${{ env.FIELDKIT_CHECKLIST_REF }}
+          path: .fieldkit
+          sparse-checkout: fieldkit/method/installer_checklist.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyyaml
+      - name: Build the installer (Inno Setup)
+        shell: bash
+        run: |
+          ver="$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$ver" -o gorilla-opencode.exe .
+          choco install innosetup --no-progress -y
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$ver" "/DSourceExe=$PWD\\gorilla-opencode.exe" "/DOutDir=$PWD\\dist" packaging/windows/gorilla-opencode.iss
+          ls dist
+      - name: Install it and check every item on disk
+        shell: pwsh
+        run: |
+          $env:FIELDKIT_INSTALLER = (Resolve-Path dist/*-setup.exe).Path
+          $env:FIELDKIT_VERSION = $env:VERSION
+          $env:FIELDKIT_CHECKS = Join-Path $env:RUNNER_TEMP 'checks.json'
+          pwsh -NoProfile -File .github/verify-candidate-install.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/scripts/require-checks.py windows $env:FIELDKIT_CHECKS
+          exit $LASTEXITCODE
+
+  debian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gorillanobakaa-dot/Gorilla.Fieldkit
+          ref: ${{ env.FIELDKIT_CHECKLIST_REF }}
+          path: .fieldkit
+          sparse-checkout: fieldkit/method/installer_checklist.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the .deb (the same nfpm entry as a release)
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          args: release --snapshot --clean --skip=publish,announce,validate
+      - name: Install it and check every item on disk
+        run: |
+          ls dist/*.deb
+          sudo --preserve-env=FIELDKIT_INSTALLER,FIELDKIT_CHECKS bash .github/verify-candidate-install.sh debian-x86_64
+          python3 .github/scripts/require-checks.py deb "$FIELDKIT_CHECKS"
+        env:
+          FIELDKIT_INSTALLER: ${{ github.workspace }}/dist/gorilla-opencode-linux-amd64.deb
+          FIELDKIT_CHECKS: ${{ runner.temp }}/checks.json
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 40
+    steps:
+      - name: tools
+        run: pacman -Syu --noconfirm --needed base-devel git go sudo python python-yaml
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gorillanobakaa-dot/Gorilla.Fieldkit
+          ref: ${{ env.FIELDKIT_CHECKLIST_REF }}
+          path: .fieldkit
+          sparse-checkout: fieldkit/method/installer_checklist.yaml
+          sparse-checkout-cone-mode: false
+      - name: Build the package from this commit (the release recipe, the source tarball made here)
+        run: |
+          git config --global --add safe.directory "$PWD"
+          ver="$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          useradd -m builder
+          mkdir /build
+          git archive --prefix="Gorilla.Opencode-$ver/" -o "/build/gorilla-opencode-$ver.tar.gz" HEAD
+          cp packaging/PKGBUILD packaging/setup-searxng.sh /build/
+          chown -R builder /build
+          cd /build
+          sudo -u builder makepkg --syncdeps --noconfirm --skipchecksums
+          ls /build/*.pkg.tar.zst
+      - name: Install it and check every item on disk
+        run: |
+          export FIELDKIT_INSTALLER="$(ls /build/gorilla-opencode-*-x86_64.pkg.tar.zst)"
+          export FIELDKIT_VERSION="$VERSION"
+          export FIELDKIT_CHECKS="$RUNNER_TEMP/checks.json"
+          bash .github/verify-candidate-install.sh arch-x86_64
+          python .github/scripts/require-checks.py arch "$FIELDKIT_CHECKS"

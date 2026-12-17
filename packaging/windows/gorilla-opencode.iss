@@ -32,11 +32,14 @@ SolidCompression=yes
 ChangesEnvironment=yes
 UninstallDisplayName=Gorilla OpenCode {#AppVersion}
 WizardStyle=modern
+; Windows has no way to pin from an installer: the last page says how.
+InfoAfterFile={#SourcePath}\pin-hint.txt
 CloseApplications=no
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "gorilla-opencode.exe"; Flags: ignoreversion
 
+; Shortcuts: conhost + the exe, icon = the exe, AppUserModelID org.gorilla.OpenCode (checked by .github/scripts/installers-proof).
 [Icons]
 ; Always conhost, never wt.exe: Windows Terminal owns the window and its taskbar icon (owner order 2026-12-17).
 ; Guard: cmd/install_shortcut_guard_test.go and scripts/check-shortcuts.sh.
@@ -61,4 +64,21 @@ begin
     exit;
   end;
   Result := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(Path) + ';') = 0;
+end;
+
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Path, Dir: string;
+  P: Integer;
+begin
+  if CurUninstallStep <> usPostUninstall then exit;
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then exit;
+  Dir := ExpandConstant('{app}');
+  P := Pos(';' + Uppercase(Dir), Uppercase(Path));
+  if P > 0 then
+  begin
+    Delete(Path, P, Length(Dir) + 1);
+    RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Path);
+  end;
 end;
