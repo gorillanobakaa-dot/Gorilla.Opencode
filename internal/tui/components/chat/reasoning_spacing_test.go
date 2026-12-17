@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/opencode-ai/opencode/internal/config"
 )
 
 var plainRe = regexp.MustCompile("\x1b\\[[0-9;]*m")
@@ -26,6 +27,10 @@ func plainLines(cmds []tea.Cmd) []string {
 // stacked with no separation, so the answer began on the line immediately below
 // the marker whose whole job is to say the thinking had ended.
 func TestClosingMarkerHasABlankLineOnEachSide(t *testing.T) {
+	// Streaming reasoning markers belong to full view (fullView).
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
+
 	m := printerFor(t, 100)
 	lines := plainLines(m.flushReasoning(reasoningMsg("m1", "first thought\nsecond thought")))
 
@@ -49,6 +54,9 @@ func TestClosingMarkerHasABlankLineOnEachSide(t *testing.T) {
 // Spacing that changes with the backend is spacing nobody can rely on.
 // Nemotron's reasoning begins with a newline; another provider's may not.
 func TestOpeningGapDoesNotDependOnTheProvider(t *testing.T) {
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
+
 	blanksAfterOpen := func(thinking string) int {
 		m := printerFor(t, 100)
 		lines := plainLines(m.flushReasoning(reasoningMsg("m1", thinking)))

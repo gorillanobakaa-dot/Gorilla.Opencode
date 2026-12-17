@@ -1,0 +1,127 @@
+package provider
+
+import (
+	"encoding/json"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Live progress of the model request in flight, for the status bar (P54).
+//
+// What each endpoint really reports:
+//   - llama.cpp server (and LM Studio builds on it) with "return_progress": true
+//     streams chunks carrying prompt_progress {total, cache, processed, time_ms}
+//     while it reads the prompt, and timings {prompt_n, predicted_n,
+//     predicted_per_second} on the last chunk. Those numbers are exact.
+//   - Any OpenAI-compatible stream: every content or reasoning delta is about
+//     one token, so deltas are counted; the final usage chunk then corrects the
+//     count. Until then the figure is an estimate and is marked "~".
+//   - Prompt size with no progress at all: the request body size divided by four.
+//     An estimate, marked "~", with no "done so far" part.
+//
+// The state is process wide, written by the stream goroutine and read by the
+// terminal on each frame; the latest stream wins. That is deliberate: a turn has
+// one model request at a time, and a new request in the same turn replaces the
+// last one's numbers.
+
+// Progress is one reading of the request in flight.
+type Progress struct {
+	Active bool      // a stream is open
+	Since  time.Time // when it was opened
+
+	PromptTotal int  // prompt tokens, 0 = unknown
+	PromptDone  int  // prompt tokens read so far, -1 = not reported
+	PromptExact bool // PromptTotal is reported by the endpoint, not guessed
+
+	Generated  int  // tokens generated so far
+	GenExact   bool // Generated is reported by the endpoint, not counted from deltas
+	TokPerSec  float64
+	firstDelta time.Time
+}
+
+var live struct {
+	mu sync.Mutex
+	p  Progress
+}
+
+// CurrentProgress returns the latest reading.
+func CurrentProgress() Progress {
+	live.mu.Lock()
+	defer live.mu.Unlock()
+	return live.p
+}
+
+func progressBegin(estPromptTokens int) {
+	live.mu.Lock()
+	live.p = Progress{Active: true, Since: time.Now(), PromptTotal: estPromptTokens, PromptDone: -1}
+	live.mu.Unlock()
+}
+
+func progressEnd() {
+	live.mu.Lock()
+	live.p.Active = false
+	live.mu.Unlock()
+}
+
+// progressDelta counts one content or reasoning delta.
+func progressDelta(now time.Time) {
+	live.mu.Lock()
+	defer live.mu.Unlock()
+	p := &live.p
+	if p.firstDelta.IsZero() {
+		p.firstDelta = now
+		if p.PromptTotal > 0 && p.PromptDone >= 0 {
+			p.PromptDone = p.PromptTotal
+		}
+	}
+	if !p.GenExact {
+		p.Generated++
+		if d := now.Sub(p.firstDelta).Seconds(); d >= 1 {
+			p.TokPerSec = float64(p.Generated) / d
+		}
+	}
+}
+
+// progressChunk reads the progress fields of one raw stream chunk.
+func progressChunk(raw string) {
+	hasPP := strings.Contains(raw, `"prompt_progress"`)
+	hasT := strings.Contains(raw, `"timings"`)
+	if !hasPP && !hasT {
+		return
+	}
+	var c struct {
+		PromptProgress *struct {
+			Total     int `json:"total"`
+			Processed int `json:"processed"`
+		} `json:"prompt_progress"`
+		Timings *struct {
+			PredictedN  int     `json:"predicted_n"`
+			PredictedPS float64 `json:"predicted_per_second"`
+		} `json:"timings"`
+	}
+	if json.Unmarshal([]byte(raw), &c) != nil {
+		return
+	}
+	live.mu.Lock()
+	defer live.mu.Unlock()
+	if pp := c.PromptProgress; pp != nil && pp.Total > 0 {
+		live.p.PromptTotal, live.p.PromptDone, live.p.PromptExact = pp.Total, pp.Processed, true
+	}
+	if t := c.Timings; t != nil && t.PredictedN > 0 {
+		live.p.Generated, live.p.GenExact = t.PredictedN, true
+		if t.PredictedPS > 0 {
+			live.p.TokPerSec = t.PredictedPS
+		}
+	}
+}
+
+// progressUsage takes the final usage report as the exact generated count.
+func progressUsage(completionTokens int) {
+	if completionTokens <= 0 {
+		return
+	}
+	live.mu.Lock()
+	live.p.Generated, live.p.GenExact = completionTokens, true
+	live.mu.Unlock()
+}

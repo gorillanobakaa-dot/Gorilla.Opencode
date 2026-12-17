@@ -81,8 +81,17 @@ var deferredByDefault = map[string]bool{
 	PeersToolName:       true,
 	SendMessageToolName: true,
 	UsageToolName:       true,
+	ArsenalToolName:     true,
 	WindowsToolName:     true,
 	"research":          true,
+	// GORILLA (2026-12-12, P54): the cost of the tool list is CONSTANT. Only
+	// bash, edit and view (and tool_search) carry a schema on every turn;
+	// everything else, find, write, patch and files included, is a stub (one
+	// catalogue line) until the model asks for it.
+	FindToolName:  true,
+	WriteToolName: true,
+	PatchToolName: true,
+	FilesToolName: true,
 }
 
 // mcpDeferred holds MCP tool names: every MCP tool is deferred, since one
@@ -90,12 +99,30 @@ var deferredByDefault = map[string]bool{
 var (
 	mcpDeferredMu sync.RWMutex
 	mcpDeferred   = map[string]bool{}
+	// mcpServerOf maps a deferred MCP tool name to its server, so the catalogue
+	// can carry ONE line per server instead of one per tool (P54).
+	mcpServerOf = map[string]string{}
 )
 
 // MarkMCPDeferrable registers an MCP tool name as deferred.
-func MarkMCPDeferrable(name string) {
+func MarkMCPDeferrable(name string) { MarkMCPServerTool("", name) }
+
+// MarkMCPServerTool registers an MCP tool as deferred and records its server.
+func MarkMCPServerTool(server, name string) {
 	mcpDeferredMu.Lock()
 	mcpDeferred[name] = true
+	if server != "" {
+		mcpServerOf[name] = server
+	}
+	mcpDeferredMu.Unlock()
+}
+
+// MarkMCPEager makes an MCP tool a stub that is always sent (Fieldkit's
+// discover): it is the one entry the model needs on every turn.
+func MarkMCPEager(name string) {
+	mcpDeferredMu.Lock()
+	delete(mcpDeferred, name)
+	delete(mcpServerOf, name)
 	mcpDeferredMu.Unlock()
 }
 
@@ -118,6 +145,10 @@ var NeverDeferred = map[string]bool{
 var (
 	discoveredMu sync.RWMutex
 	discovered   = map[string]map[string]bool{}
+	// discoveredOrder is the order each session found its tools in: the tools
+	// array grows at its END in that order, so a later discovery never moves an
+	// earlier one and the local server's cached prefix survives (P54).
+	discoveredOrder = map[string][]string{}
 )
 
 // MarkDiscovered records that a session may now use a tool.
@@ -133,6 +164,9 @@ func MarkDiscovered(sessionID string, names ...string) {
 		discovered[sessionID] = set
 	}
 	for _, n := range names {
+		if !set[n] {
+			discoveredOrder[sessionID] = append(discoveredOrder[sessionID], n)
+		}
 		set[n] = true
 	}
 }
@@ -156,6 +190,7 @@ func DiscoveredCount(sessionID string) int {
 func ForgetSession(sessionID string) {
 	discoveredMu.Lock()
 	delete(discovered, sessionID)
+	delete(discoveredOrder, sessionID)
 	discoveredMu.Unlock()
 	lastQueryMu.Lock()
 	delete(lastQuery, sessionID)
@@ -203,6 +238,30 @@ func IsDeferrable(name string) bool {
 	return mcpDeferred[name]
 }
 
+// IsDeferrableLocked is IsDeferrable for a caller already holding mcpDeferredMu.
+func IsDeferrableLocked(name string) bool {
+	if NeverDeferred[name] {
+		return false
+	}
+	return deferredByDefault[name] || mcpDeferred[name]
+}
+
+// maxSearchHits caps what one keyword search loads (plan G2.3).
+const maxSearchHits = 3
+
+// stubWords caps a stub line: name plus about twelve words, no schema.
+const stubWords = 12
+
+// StubLine is the one-line stub of a tool: its first sentence cut to about
+// twelve words.
+func StubLine(t BaseTool) string {
+	w := strings.Fields(firstSentence(firstParagraph(t.Info().Description)))
+	if len(w) > stubWords {
+		w = append(w[:stubWords], "...")
+	}
+	return strings.Join(w, " ")
+}
+
 // VisibleTools filters a toolset down to what this session should actually be
 // sent: everything non-deferred, plus whatever it has discovered.
 //
@@ -231,17 +290,26 @@ func VisibleTools(all []BaseTool, sessionID string, enabled bool) []BaseTool {
 		return all
 	}
 	stable := make([]BaseTool, 0, len(all))
-	found := make([]BaseTool, 0, 4)
+	foundBy := map[string]BaseTool{}
 	for _, t := range all {
 		name := t.Info().Name
 		switch {
 		case !IsDeferrable(name):
 			stable = append(stable, t)
 		case IsDiscovered(sessionID, name):
-			found = append(found, t)
+			foundBy[name] = t
 		}
 	}
-	return append(stable, found...)
+	// In the order the session discovered them, not the catalogue's.
+	discoveredMu.RLock()
+	order := append([]string(nil), discoveredOrder[sessionID]...)
+	discoveredMu.RUnlock()
+	for _, name := range order {
+		if t, ok := foundBy[name]; ok {
+			stable = append(stable, t)
+		}
+	}
+	return stable
 }
 
 // StableToolCount reports how many of a visible set are the always-present
@@ -266,7 +334,7 @@ type ToolSearchParams struct {
 	//   "select:review,patch_port"  exact names
 	//   "port a patch to a kernel"  keywords, scored against name+description
 	Query string `json:"query"`
-	// MaxResults caps how many tools are loaded at once. Default 5.
+	// MaxResults caps how many tools a keyword search loads. At most 3.
 	MaxResults int `json:"max_results"`
 }
 
@@ -291,7 +359,7 @@ func (t *toolSearchTool) Info() ToolInfo {
 			},
 			"max_results": map[string]any{
 				"type":        "number",
-				"description": "How many tools to load (default 5).",
+				"description": "How many tools a keyword search loads (at most 3).",
 			},
 		},
 		Required: []string{"query"},
@@ -309,12 +377,29 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 	if query == "" {
 		return NewTextErrorResponse("query is empty. Use \"select:name\" or describe what you need."), nil
 	}
-	limit := params.MaxResults
-	if limit <= 0 {
-		limit = 5
+	// On-demand full documentation for any tool (including always-sent tools
+	// whose wire description was shortened by variant B / local trim).
+	if strings.HasPrefix(strings.ToLower(query), "help:") {
+		want := strings.TrimSpace(query[len("help:"):])
+		if want == "" {
+			return NewTextErrorResponse("help: requires a tool name, e.g. query=\"help:edit\"."), nil
+		}
+		for _, c := range t.catalogue() {
+			info := c.Info()
+			if strings.EqualFold(info.Name, want) || (strings.EqualFold(want, PowerShellToolName) && info.Name == BashToolName) {
+				return NewTextResponse(fmt.Sprintf("%s — full documentation:\n\n%s", info.Name, info.Description)), nil
+			}
+		}
+		if strings.EqualFold(want, ToolSearchToolName) {
+			return NewTextResponse(fmt.Sprintf("%s — full documentation:\n\n%s", ToolSearchToolName, t.Info().Description)), nil
+		}
+		return NewTextErrorResponse(fmt.Sprintf("unknown tool %q for help: lookup.", want)), nil
 	}
-	if limit > 25 {
-		limit = 25
+	// Plan G2.3: a keyword search loads at most maxSearchHits. "select:" names
+	// every tool it wants and is not cut.
+	limit := params.MaxResults
+	if limit <= 0 || limit > maxSearchHits {
+		limit = maxSearchHits
 	}
 
 	sessionID, _ := GetContextValues(ctx)
@@ -376,9 +461,11 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 		"rest of this conversation. Call them normally.\n\n")
 	for _, m := range matches {
 		info := m.Info()
-		fmt.Fprintf(&b, "── %s ──\n%s\n", info.Name, firstParagraph(info.Description))
+		// One line per hit: the schema now goes with every request, and the
+		// long text is one "help:<name>" call away.
+		fmt.Fprintf(&b, "%s: %s", info.Name, StubLine(m))
 		if len(info.Required) > 0 {
-			fmt.Fprintf(&b, "required: %s\n", strings.Join(info.Required, ", "))
+			fmt.Fprintf(&b, " (required: %s)", strings.Join(info.Required, ", "))
 		}
 		b.WriteString("\n")
 	}
@@ -387,9 +474,14 @@ func (t *toolSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 
 func catalogueListing(candidates []BaseTool) string {
 	var b strings.Builder
-	for _, c := range candidates {
-		info := c.Info()
-		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 90))
+	// Capped: the answer must not grow with the number of tools (P54).
+	const maxListed = 25
+	for i, c := range candidates {
+		if i == maxListed {
+			fmt.Fprintf(&b, "  ... and %d more; search by keyword\n", len(candidates)-maxListed)
+			break
+		}
+		fmt.Fprintf(&b, "  %-14s %s\n", c.Info().Name, StubLine(c))
 	}
 	return b.String()
 }
@@ -579,27 +671,45 @@ func tokenise(s string) []string {
 // idea what to search for, and either never searches or searches blindly.
 func DeferredCatalogueBlock(all []BaseTool) string {
 	var deferred []BaseTool
+	servers := map[string]int{}
+	mcpDeferredMu.RLock()
 	for _, t := range all {
-		if IsDeferrable(t.Info().Name) {
-			deferred = append(deferred, t)
+		name := t.Info().Name
+		if !IsDeferrableLocked(name) {
+			continue
 		}
+		if srv := mcpServerOf[name]; srv != "" {
+			servers[srv]++
+			continue
+		}
+		deferred = append(deferred, t)
 	}
-	if len(deferred) == 0 {
+	mcpDeferredMu.RUnlock()
+	if len(deferred) == 0 && len(servers) == 0 {
 		return ""
 	}
 	sort.Slice(deferred, func(i, j int) bool {
 		return deferred[i].Info().Name < deferred[j].Info().Name
 	})
 	var b strings.Builder
-	b.WriteString("TOOLS YOU CAN LOAD BUT DO NOT HAVE YET\n\n")
-	b.WriteString("These exist. Their parameters are not loaded, so you cannot call them " +
-		"directly — use the " + ToolSearchToolName + " tool first and they become available " +
-		"for the rest of this conversation.\n\n")
+	// P54 (800-token budget): names only. Descriptions and parameters arrive with
+	// the tool when the model asks for it, so the list costs a few words per tool
+	// and one word per MCP server, however many tools a server holds.
+	b.WriteString("NOT LOADED (" + ToolSearchToolName + "): ")
+	names := make([]string, 0, len(deferred)+len(servers))
 	for _, t := range deferred {
-		info := t.Info()
-		fmt.Fprintf(&b, "  %-14s %s\n", info.Name, oneLineOf(firstParagraph(info.Description), 40))
+		names = append(names, t.Info().Name)
 	}
-	b.WriteString("\nNever tell the user a capability is missing without searching for it first.\n")
+	srvs := make([]string, 0, len(servers))
+	for srv := range servers {
+		srvs = append(srvs, srv)
+	}
+	sort.Strings(srvs)
+	for _, srv := range srvs {
+		names = append(names, fmt.Sprintf("%s (MCP, %d)", srv, servers[srv]))
+	}
+	b.WriteString(strings.Join(names, ", "))
+	b.WriteString("\n")
 
 	// REMOVED 2026-09-03, because it was measured and did nothing.
 	//

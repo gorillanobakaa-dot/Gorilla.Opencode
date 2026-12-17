@@ -10,9 +10,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"unsafe"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"golang.org/x/sys/windows"
 )
 
@@ -39,7 +39,7 @@ func archiverPath(string) (path string, gnu bool, err error) {
 	return p, false, nil
 }
 
-func hideConsole(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
+func hideConsole(cmd *exec.Cmd) { osutil.HideWindow(cmd) }
 
 // runRobocopy runs one robocopy pass with its log in a private temp file and
 // returns the parsed log and the exit code.
@@ -55,7 +55,7 @@ func runRobocopy(op syncOp, preview bool) (syncPlan, error) {
 		ctx = context.Background()
 	}
 	cmd := exec.CommandContext(ctx, robocopyPath(), robocopyArgs(op, preview, logPath)...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	osutil.HideWindow(cmd)
 	out, runErr := cmd.CombinedOutput()
 	code := 0
 	if runErr != nil {

@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // Result is one check's verdict with the reason, in words.
@@ -251,7 +253,7 @@ func checkRecycled(c Check, full string) (bool, string) {
 	stem := strings.TrimSuffix(name, filepath.Ext(name))
 	if runtime.GOOS == "windows" {
 		script := `$ErrorActionPreference='Stop'; (New-Object -ComObject Shell.Application).NameSpace(10).Items() | ForEach-Object { $_.Name }`
-		out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).Output()
+		out, err := osutil.HideWindow(exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)).Output()
 		if err != nil {
 			return false, "cannot list the Recycle Bin: " + err.Error()
 		}

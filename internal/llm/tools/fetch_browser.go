@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // GORILLA OVERRIDE (2026-10-30, plan P3c): a page whose HTTP body has no
@@ -51,8 +52,8 @@ var (
 	fieldkitLookPath = exec.LookPath
 	// runFieldkitFetch runs the fieldkit binary at path and returns stdout.
 	runFieldkitFetch = func(ctx context.Context, path, target string) ([]byte, error) {
-		cmd := exec.CommandContext(ctx, path, "web", "fetch", target, "--json",
-			"--timeout", fmt.Sprint(browserFallbackTimeout))
+		cmd := osutil.HideWindow(exec.CommandContext(ctx, path, "web", "fetch", target, "--json",
+			"--timeout", fmt.Sprint(browserFallbackTimeout)))
 		var out bytes.Buffer
 		cmd.Stdout = &limitedWriter{w: &out, left: browserFallbackMaxOut}
 		var errb bytes.Buffer

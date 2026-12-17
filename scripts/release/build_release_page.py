@@ -25,7 +25,7 @@ SYSTEMS = [("Windows", "windows-"), ("Linux", "linux-"), ("macOS", "darwin-")]
 # helper -> the text its first cell in PINS.md contains
 PIN_KEY = {"pfind": "pfind", "ast-grep": "ast-grep", "coreutils": "coreutils", "difft": "difftastic",
            "hyperfine": "hyperfine", "ninja": "ninja", "sd": "sd", "cwebp": "cwebp", "avifenc": "avifenc",
-           "oxipng": "oxipng", "7za": "7-zip", "ffmpeg": "ffmpeg", "ffprobe": "ffmpeg"}
+           "oxipng": "oxipng", "7za": "7-zip", "gorilla-web": "gorilla-web", "ffmpeg": "ffmpeg", "ffprobe": "ffmpeg"}
 # not carried: shown with their install command, from the arsenal manifest
 OUTSIDE = ["tesseract", "imagemagick", "powertoys"]
 MANAGERS = {"Windows": ["winget", "scoop"], "Linux": ["apt", "dnf", "pacman"], "macOS": ["brew"]}

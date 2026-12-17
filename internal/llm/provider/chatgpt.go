@@ -176,7 +176,7 @@ func cgConvertMessages(messages []message.Message) []cgItem {
 		switch msg.Role {
 		case message.User:
 			content := []cgContent{}
-			if txt := msg.Content().String(); txt != "" {
+			if txt := msg.AllText(); txt != "" {
 				content = append(content, cgContent{Type: "input_text", Text: txt})
 			}
 			for _, img := range msg.ImageURLContent() {
@@ -265,6 +265,19 @@ func (c *chatgptClient) buildRequest(messages []message.Message, ts []tools.Base
 		}
 	}
 	return req
+}
+
+// MarshalChatGPTRequest builds and JSON-marshals a real ChatGPT Responses API
+// request using the exact same buildRequest path as live sends. Used by tests
+// and measurement tools to size the real first request on the wire.
+func MarshalChatGPTRequest(apiModel, systemMessage string, messages []message.Message, ts []tools.BaseTool) ([]byte, error) {
+	c := &chatgptClient{
+		providerOptions: providerClientOptions{
+			model:         models.Model{APIModel: apiModel},
+			systemMessage: systemMessage,
+		},
+	}
+	return json.Marshal(c.buildRequest(messages, ts))
 }
 
 // ---------------------------------------------------------------------------
@@ -364,7 +377,7 @@ type cgEvent struct {
 			InputTokens        int64 `json:"input_tokens"`
 			OutputTokens       int64 `json:"output_tokens"`
 			InputTokensDetails struct {
-				CachedTokens int64 `json:"cached_tokens"`
+				CachedTokens *int64 `json:"cached_tokens"`
 			} `json:"input_tokens_details"`
 		} `json:"usage"`
 		Status string `json:"status"`
@@ -472,11 +485,8 @@ func (c *chatgptClient) stream(ctx context.Context, messages []message.Message, 
 
 			case "response.completed":
 				completed = true
-				usage = TokenUsage{
-					InputTokens:     ev.Response.Usage.InputTokens,
-					OutputTokens:    ev.Response.Usage.OutputTokens,
-					CacheReadTokens: ev.Response.Usage.InputTokensDetails.CachedTokens,
-				}
+				usage = chatgptUsage(ev.Response.Usage.InputTokens, ev.Response.Usage.OutputTokens,
+					ev.Response.Usage.InputTokensDetails.CachedTokens)
 
 			case "response.incomplete":
 				completed = true
@@ -545,4 +555,21 @@ func (c *chatgptClient) send(ctx context.Context, messages []message.Message, ts
 		}
 	}
 	return nil, fmt.Errorf("ChatGPT backend closed the stream before completing the response")
+}
+
+// chatgptUsage turns the backend's counts into a TokenUsage. The backend's
+// input_tokens already includes the cached ones, so they are taken out of
+// InputTokens (as the OpenAI-compatible path does) and counted once as
+// CacheReadTokens. CacheReported is true only when the backend sent the field.
+func chatgptUsage(input, output int64, cached *int64) TokenUsage {
+	u := TokenUsage{InputTokens: input, OutputTokens: output}
+	if cached != nil {
+		u.CacheReported = true
+		u.CacheReadTokens = *cached
+		u.InputTokens = input - *cached
+		if u.InputTokens < 0 {
+			u.InputTokens = 0
+		}
+	}
+	return u
 }

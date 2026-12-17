@@ -231,7 +231,10 @@ def main():
     want = {dst: mode for _, dst, mode in files}
     # The release's own notes must be in the package: twice (v0.1.39, v0.1.111) a glob silently
     # dropped exactly these while the older notes kept the folder looking full.
-    own = [f"{DOC}/v{version}-release-notes.layman.md", f"{DOC}/v{version}-release-notes.developer.md"]
+    # A build between releases is stamped git-describe style (0.1.172-98-gfbd256a9); its notes are those of the
+    # release it follows (v0.1.172), the newest ones written.
+    base = re.sub(r"-\d+-g[0-9a-f]+$", "", version)
+    own = [f"{DOC}/v{base}-release-notes.layman.md", f"{DOC}/v{base}-release-notes.developer.md"]
     if [p for p in own if p not in want]:
         sys.exit(f"this release's notes are not in the package: {[p for p in own if p not in want]}")
     got = deb_members(targets["deb"])

@@ -278,3 +278,46 @@ func snapshotChatGPT() func() {
 		}
 	}
 }
+
+func TestChatGPTPlanNotice(t *testing.T) {
+	if ChatGPTPlanNotice("free") == "" || ChatGPTPlanNotice("Free") == "" {
+		t.Fatal("a Free sign-in got no explanation for the short model list")
+	}
+	for _, p := range []string{"plus", "pro", "", "team"} {
+		if n := ChatGPTPlanNotice(p); n != "" {
+			t.Fatalf("plan %q got a warning: %q", p, n)
+		}
+	}
+}
+
+func TestForgetChatGPTCatalogueRemovesTheCache(t *testing.T) {
+	dir := t.TempDir()
+	p := chatgptCachePath(dir)
+	if err := os.WriteFile(p, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ForgetChatGPTCatalogue(dir)
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Fatalf("cache still there: %v", err)
+	}
+}
+
+// G7.5a: a Plus account's nine models must all reach the picker; the list is
+// whatever the backend returns for the account, never a short fixed set.
+func TestNineModelsOfAPlusAccountAllReachThePicker(t *testing.T) {
+	slugs := []string{"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra",
+		"gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna"}
+	entries := make([]ChatGPTCatalogueEntry, len(slugs))
+	for i, s := range slugs {
+		entries[i] = ChatGPTCatalogueEntry{Slug: s, DisplayName: s, Visibility: "list", Priority: i + 1}
+	}
+	built := BuildChatGPTModels(entries)
+	if len(built) != 9 {
+		t.Fatalf("got %d models, want 9", len(built))
+	}
+	for i, s := range slugs {
+		if built[i].APIModel != s {
+			t.Errorf("position %d is %s, want %s", i, built[i].APIModel, s)
+		}
+	}
+}

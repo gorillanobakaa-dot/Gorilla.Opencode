@@ -29,5 +29,7 @@ func geminiUsage(prompt, candidates, cached, thoughts int64) TokenUsage {
 		InputTokens:     input,
 		OutputTokens:    candidates + thoughts,
 		CacheReadTokens: cached,
+		// Gemini omits the field when nothing was cached, so only a positive count is a report.
+		CacheReported: cached > 0,
 	}
 }

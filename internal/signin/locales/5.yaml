@@ -1,0 +1,9 @@
+# Sign-in screen text. Entry numbers are fixed: 1 name, 2 title, 3 none, 4 step, 5 out, 6 in, 7 nologout, 8 pick.
+1: "Deutsch"
+2: "Coding-Agenten auf diesem Computer"
+3: "Kein Coding-Agent gefunden."
+4: "Für ein kostenloses Konto führe diese zwei Zeilen in diesem Fenster aus:"
+5: "1. Abmelden"
+6: "2. Mit dem kostenlosen Konto anmelden"
+7: "(kein Abmelde-Befehl: melde dich neu an und wähle das kostenlose Konto)"
+8: "Nummer eingeben, um die Anmeldung zu öffnen, oder Enter zum Beenden"

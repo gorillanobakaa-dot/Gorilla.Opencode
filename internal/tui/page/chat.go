@@ -29,6 +29,7 @@ type chatPage struct {
 	// its height. layout.Container hides the component, and the editor must never
 	// render more rows than the window can show — see editorCmp.heightCeiling.
 	editorCap chat.HeightCapped
+	editorVal interface{ Value() string }
 	// GORILLA OVERRIDE: the transcript component, typed for FooterView. Used only
 	// when the alternate screen is off, where the conversation is printed into the
 	// terminal and the pane itself is never drawn.
@@ -44,6 +45,8 @@ type chatPage struct {
 	layout               layout.SplitPaneLayout
 	session              session.Session
 	completionDialog     dialog.CompletionDialog
+	fileProvider         dialog.CompletionProvider
+	slashProvider        dialog.CompletionProvider
 	showCompletionDialog bool
 }
 
@@ -94,9 +97,12 @@ func (p *chatPage) FooterView(maxRows int) string {
 	}
 	prompt := p.editor.View()
 
-	var live, info string
+	var live, tasks, info string
 	if p.messagesFooter != nil {
 		live = p.messagesFooter.FooterView()
+		if tf, ok := p.messagesFooter.(chat.TaskChecklistFooter); ok {
+			tasks = tf.TaskChecklistView()
+		}
 	}
 	if p.sidebarInfo != nil {
 		info = p.sidebarInfo.CompactView(width)
@@ -133,8 +139,18 @@ func (p *chatPage) FooterView(maxRows int) string {
 	if strings.TrimSpace(info) != "" {
 		info = "\n" + info
 	}
+	if p.showCompletionDialog {
+		p.completionDialog.SetWidth(width)
+		if cv := p.completionDialog.View(); strings.TrimSpace(cv) != "" {
+			if tasks != "" {
+				tasks = tasks + "\n" + cv
+			} else {
+				tasks = cv
+			}
+		}
+	}
 	return reserveLiveRow(live, shedToFit(maxRows-chat.FooterReservedRows,
-		footerArrangements("", prompt, info)))
+		footerArrangements(tasks, prompt, info)))
 }
 
 // reserveLiveRow puts the working indicator above the rest of the footer,
@@ -295,13 +311,45 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// the built-in new-session keybinding does — reset the page's
 		// session and clear the sidebar, not just wipe the message list.
 		p.session = session.Session{}
+		p.showCompletionDialog = false // the /clear popup goes with the chat
 		return p, tea.Batch(
 			p.clearSidebar(),
 			util.CmdHandler(chat.SessionClearedMsg{}),
 		)
 	case tea.KeyMsg:
+		if p.showCompletionDialog {
+			context, contextCmd := p.completionDialog.Update(msg)
+			p.completionDialog = context.(dialog.CompletionDialog)
+			cmds = append(cmds, contextCmd)
+			switch msg.String() {
+			case "enter", "tab", "up", "down", "esc":
+				return p, tea.Batch(cmds...)
+			}
+			// Fall through so typed characters & backspace also update the editor.
+			u, cmd := p.layout.Update(msg)
+			cmds = append(cmds, cmd)
+			p.layout = u.(layout.SplitPaneLayout)
+			return p, tea.Batch(cmds...)
+		}
+		// Order 16 Part 4: "/" as the first character of an empty input opens
+		// slash-command completion (never on paste, never mid-sentence).
+		if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "/" &&
+			p.slashProvider != nil && p.editorValue() == "" {
+			p.completionDialog.SetProvider(p.slashProvider, true)
+			p.showCompletionDialog = true
+			context, contextCmd := p.completionDialog.Update(msg)
+			p.completionDialog = context.(dialog.CompletionDialog)
+			cmds = append(cmds, contextCmd)
+			u, cmd := p.layout.Update(msg)
+			cmds = append(cmds, cmd)
+			p.layout = u.(layout.SplitPaneLayout)
+			return p, tea.Batch(cmds...)
+		}
 		switch {
-		case key.Matches(msg, keyMap.ShowCompletionDialog):
+		case key.Matches(msg, keyMap.ShowCompletionDialog) && !msg.Paste:
+			if p.fileProvider != nil {
+				p.completionDialog.SetProvider(p.fileProvider, false)
+			}
 			p.showCompletionDialog = true
 			// Continue sending keys to layout->chat
 		case key.Matches(msg, keyMap.NewSession):
@@ -334,15 +382,10 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	if p.showCompletionDialog {
-		context, contextCmd := p.completionDialog.Update(msg)
-		p.completionDialog = context.(dialog.CompletionDialog)
-		cmds = append(cmds, contextCmd)
-
-		// Doesn't forward event if enter key is pressed
-		if keyMsg, ok := msg.(tea.KeyMsg); ok {
-			if keyMsg.String() == "enter" {
-				return p, tea.Batch(cmds...)
-			}
+		if _, isKey := msg.(tea.KeyMsg); !isKey {
+			context, contextCmd := p.completionDialog.Update(msg)
+			p.completionDialog = context.(dialog.CompletionDialog)
+			cmds = append(cmds, contextCmd)
 		}
 	}
 
@@ -389,8 +432,12 @@ func (p *chatPage) sendMessage(text string, attachments []message.Attachment) te
 	// replaced behind the person's back (config/model_choice.go). Until a
 	// model is picked, a send opens the picker and sends nothing.
 	if config.ModelChoicePending() {
+		open := util.CmdHandler(dialog.OpenModelChoiceMsg{})
+		if config.SaidBefore("model-choice-nothing-sent") {
+			return open
+		}
 		return tea.Batch(
-			util.CmdHandler(dialog.OpenModelChoiceMsg{}),
+			open,
 			util.ReportWarn("Nothing was sent: "+config.PendingChoiceSummary()+". Pick a model, then send again."),
 		)
 	}
@@ -428,6 +475,14 @@ func (p *chatPage) SetSize(width, height int) tea.Cmd {
 	return p.layout.SetSize(width, height)
 }
 
+// MeterView is the live token meter line for the bottom of the screen (G5.1).
+func (p *chatPage) MeterView(width int) (string, bool) {
+	if mf, ok := p.messagesFooter.(chat.MeterFooter); ok {
+		return mf.MeterView(width)
+	}
+	return "", false
+}
+
 func (p *chatPage) GetSize() (int, int) {
 	return p.layout.GetSize()
 }
@@ -461,8 +516,16 @@ func (p *chatPage) BindingKeys() []key.Binding {
 	return bindings
 }
 
+func (p *chatPage) editorValue() string {
+	if p.editorVal != nil {
+		return p.editorVal.Value()
+	}
+	return ""
+}
+
 func NewChatPage(app *app.App) tea.Model {
 	cg := completions.NewFileAndFolderContextGroup()
+	slashProv := completions.NewSlashCommandCompletionProvider()
 	completionDialog := dialog.NewCompletionDialogCmp(cg)
 
 	messagesModel := chat.NewMessagesCmp(app)
@@ -479,6 +542,7 @@ func NewChatPage(app *app.App) tea.Model {
 	)
 	editorModel := chat.NewEditorCmp(app)
 	editorCap, _ := editorModel.(chat.HeightCapped)
+	editorVal, _ := editorModel.(interface{ Value() string })
 	editorContainer := layout.NewContainer(
 		editorModel,
 		layout.WithBorder(true, false, false, false),
@@ -491,13 +555,16 @@ func NewChatPage(app *app.App) tea.Model {
 	return &chatPage{
 		app:       app,
 		editor:    editorContainer,
-		editorCap: editorCap,
-		messages:  messagesContainer,
+		editorCap:        editorCap,
+		editorVal:        editorVal,
+		messages:         messagesContainer,
 		// GORILLA OVERRIDE: read once, as the appModel does. The buffer is chosen
 		// when the program starts, so this cannot change mid-session.
 		scrollback:       !config.AlternateScreenEnabled(),
 		messagesFooter:   footer,
 		completionDialog: completionDialog,
+		fileProvider:     cg,
+		slashProvider:    slashProv,
 		layout: layout.NewSplitPane(
 			layout.WithLeftPanel(messagesContainer),
 			layout.WithBottomPanel(editorContainer),

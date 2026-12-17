@@ -267,10 +267,57 @@ pub fn short_nix(path: &str, enabled: bool) -> String {
     rx.replace_all(path, "${1}\u{2026}-").into_owned()
 }
 
+#[cfg(windows)]
+const DETACHED_PROCESS: u32 = 0x0000_0008;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[cfg(any(windows, test))]
+fn is_shell_or_script(prog: &Path) -> bool {
+    let name = prog
+        .file_name()
+        .map(|s| s.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    matches!(
+        name.as_str(),
+        "cmd" | "cmd.exe" | "powershell" | "powershell.exe" | "pwsh" | "pwsh.exe"
+    ) || name.ends_with(".bat")
+        || name.ends_with(".cmd")
+        || name.ends_with(".ps1")
+}
+
+#[cfg(any(windows, test))]
+fn is_scoop_shim(prog: &Path) -> bool {
+    if prog.with_extension("shim").is_file() {
+        return true;
+    }
+    if prog.components().count() == 1 {
+        if let Some(resolved) = which(&prog.to_string_lossy()) {
+            return resolved.with_extension("shim").is_file();
+        }
+    }
+    false
+}
+
+fn command(prog: &Path) -> Command {
+    let mut cmd = Command::new(prog);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let flags = if is_shell_or_script(prog) || is_scoop_shim(prog) {
+            CREATE_NO_WINDOW
+        } else {
+            DETACHED_PROCESS
+        };
+        cmd.creation_flags(flags);
+    }
+    cmd
+}
+
 /// Run a program with captured output and a timeout. None when it cannot start
 /// or overruns (the child is killed).
 pub fn run_capture(prog: &Path, args: &[&str], input: Option<&str>, timeout: Duration) -> Option<(i32, String, String)> {
-    let mut cmd = Command::new(prog);
+    let mut cmd = command(prog);
     cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
     cmd.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
     let mut child = cmd.spawn().ok()?;
@@ -632,4 +679,35 @@ pub fn mount_info(path: &str) -> Option<(String, String)> {
         m
     });
     m.get(&util::abspath_str(path)).cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn shell_and_shim_detection() {
+        #[cfg(windows)]
+        {
+            assert_eq!(DETACHED_PROCESS, 0x0000_0008);
+            assert_eq!(CREATE_NO_WINDOW, 0x0800_0000);
+        }
+        assert!(!is_shell_or_script(Path::new("git")));
+        assert!(is_shell_or_script(Path::new("cmd.exe")));
+        assert!(is_shell_or_script(Path::new("powershell.exe")));
+        assert!(is_shell_or_script(Path::new("tool.cmd")));
+
+        let dir = std::env::temp_dir().join(format!("pfind-meta-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join(if cfg!(windows) { "gh.exe" } else { "gh" });
+        fs::write(&exe, b"").unwrap();
+        fs::write(dir.join("gh.shim"), b"path = gh").unwrap();
+        assert!(is_scoop_shim(&exe));
+        let plain = dir.join("git.exe");
+        fs::write(&plain, b"").unwrap();
+        assert!(!is_scoop_shim(&plain));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

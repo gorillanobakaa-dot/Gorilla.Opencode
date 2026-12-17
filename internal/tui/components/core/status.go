@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -27,6 +28,7 @@ type StatusCmp interface {
 	// InfoBudget reports how many columns a status message survives here. The
 	// app asks before showing one, because a notice that does not fit must also
 	// be printed into the transcript rather than silently cut in half.
+	DismissError() StatusCmp
 	InfoBudget() int
 }
 
@@ -62,6 +64,8 @@ type statusCmp struct {
 	// messages vanish quite fast these days", worst in a burst where the last
 	// message could be cleared almost immediately by the first message's timer.
 	msgSeq int
+	// repeats counts identical messages in a row; the bar shows it once.
+	repeats int
 }
 
 // truncateStatusMsg fits a status/error message into width terminal COLUMNS.
@@ -86,6 +90,57 @@ type statusCmp struct {
 // provider entitlement failure — reading that, deciding, and typing /models does
 // not fit in ten seconds.
 const errorMessageTTL = 40 * time.Second
+
+// shownMessage is the toast as drawn: the repeat count and, on an error, how
+// to close it come first so truncation cannot cut them off.
+func (m statusCmp) shownMessage() string {
+	msg := m.info.Msg
+	// G7.5a: a notice with several lines is one line per fact in the transcript;
+	// the one-row bar shows the first and says how many more there are.
+	if first, rest, ok := strings.Cut(msg, "\n"); ok {
+		msg = fmt.Sprintf("%s (+%d more, see above)", first, strings.Count(rest, "\n")+1)
+	}
+	if m.info.Type == util.InfoTypeError {
+		msg = "(esc closes) " + msg
+	}
+	if m.repeats > 1 {
+		msg = fmt.Sprintf("(x%d) %s", m.repeats, msg)
+	}
+	return msg
+}
+
+// isDecoration reports a rune that only decorates a toast: emoji and pictograph
+// symbols (category So and the emoji blocks), variation selectors, joiners and
+// the keycap mark. Letters, digits and punctuation are never decoration.
+func isDecoration(r rune) bool {
+	switch {
+	case r == 0x200D || r == 0x20E3 || (r >= 0xFE00 && r <= 0xFE0F):
+		return true
+	case r >= 0x1F000 && r <= 0x1FAFF:
+		return true
+	}
+	return unicode.Is(unicode.So, r)
+}
+
+// plainToast makes a message one line and takes the emoji frame off both ends
+// ("⚠️ text ⚠️" becomes "text"). Emoji inside the sentence are left alone.
+func plainToast(msg string) string {
+	msg = strings.Join(strings.Fields(msg), " ")
+	trim := func(r rune) bool { return isDecoration(r) || unicode.IsSpace(r) }
+	if plain := strings.TrimFunc(msg, trim); plain != "" {
+		return plain
+	}
+	return msg
+}
+
+// DismissError closes an error that is still on the bar.
+func (m statusCmp) DismissError() StatusCmp {
+	if m.info.Type == util.InfoTypeError {
+		m.info = util.InfoMsg{}
+		m.msgSeq++
+	}
+	return m
+}
 
 func truncateStatusMsg(msg string, width int) string {
 	if width <= 0 {
@@ -147,6 +202,12 @@ func (m statusCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case LiveHelperCostMsg:
 		m.liveHelperCost = float64(msg)
 	case util.InfoMsg:
+		msg.Msg = plainToast(msg.Msg) // one line, no emoji frame
+		if msg.Msg == m.info.Msg && msg.Type == m.info.Type {
+			m.repeats++
+		} else {
+			m.repeats = 1
+		}
 		m.info = msg
 		m.msgSeq++
 		ttl := msg.TTL
@@ -186,7 +247,6 @@ func getHelpWidget() string {
 	return styles.Padded().
 		Background(t.TextMuted()).
 		Foreground(t.BackgroundDarker()).
-		Bold(true).
 		Render(helpText)
 }
 
@@ -316,7 +376,7 @@ func (m statusCmp) chrome() statusChrome {
 		speed := ""
 		if s, ok := agent.LastSpeed(m.session.ID); ok {
 			speed = styles.Padded().Background(styles.SpeedBg).
-				Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render(s.Summary())
+				Foreground(lipgloss.Color("#FFFFFF")).Render(s.Summary())
 		}
 		tokenInfoWidth = lipgloss.Width(tokens) + 2 + lipgloss.Width(speed)
 		c.tokens = tokensStyle.Render(tokens) + speed
@@ -331,7 +391,6 @@ func (m statusCmp) chrome() statusChrome {
 	c.diagnostics = styles.Padded().
 		Background(styles.SpeedBg).
 		Foreground(lipgloss.Color("#FFFFFF")).
-		Bold(true).
 		Render(m.projectDiagnostics())
 
 	// GORILLA OVERRIDE: live helper-agent count, session spawn telemetry, and
@@ -344,7 +403,6 @@ func (m statusCmp) chrome() statusChrome {
 		c.helpers = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("SOLO (0 helpers)")
 		helpersWidth = lipgloss.Width(c.helpers)
 	} else if n := agent.ActiveSubAgentCount(); n > 0 {
@@ -377,7 +435,6 @@ func (m statusCmp) chrome() statusChrome {
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			// ASCII on purpose: the radiation sign is double-width in a
 			// Windows console and pushed this chip off the end of the line.
 			Render("AUTO - approving without asking")
@@ -385,13 +442,11 @@ func (m statusCmp) chrome() statusChrome {
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("EDITS auto-approved")
 	case config.PermissionPlan:
 		c.yolo = styles.Padded().
 			Background(styles.SpeedBg).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
 			Render("PLAN — read-only")
 	default:
 		c.yolo = ""
@@ -414,11 +469,11 @@ func (m statusCmp) chrome() statusChrome {
 		}
 		switch permission.EffectiveMode(m.session.ID) {
 		case config.PermissionAuto:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("AUTO")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("AUTO")
 		case config.PermissionAcceptEdits:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("EDITS")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("EDITS")
 		case config.PermissionPlan:
-			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("PLAN")
+			c.yolo = styles.Padded().Background(styles.SpeedBg).Foreground(lipgloss.Color("#FFFFFF")).Render("PLAN")
 		}
 		if m.projectDiagnostics() == "No diagnostics" {
 			c.diagnostics = ""
@@ -461,7 +516,6 @@ func (m statusCmp) View() string {
 		infoStyle := styles.Padded().
 			Foreground(lipgloss.Color("#FFFFFF")).
 			Background(styles.StatusInfoBg).
-			Bold(true).
 			Width(c.avail)
 
 		switch m.info.Type {
@@ -471,7 +525,7 @@ func (m statusCmp) View() string {
 			infoStyle = infoStyle.Background(styles.StatusErrorBg)
 		}
 
-		msg := truncateStatusMsg(m.info.Msg, c.avail-infoPadding)
+		msg := truncateStatusMsg(m.shownMessage(), c.avail-infoPadding)
 		status += infoStyle.Render(msg)
 	} else {
 		status += styles.Padded().

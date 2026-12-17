@@ -582,7 +582,7 @@ const (
 // evidence supports its own claims. A weak claim can survive the verifier by
 // never being the conclusion it chose to attack.
 func supervisorPrompt(role researchRole, question, report string) string {
-	return fmt.Sprintf(`You are a SUPERVISOR auditing one researcher's report. You are not
+	return fmt.Sprintf(`SUPERVISOR AUDIT of one researcher's report. You are not
 researching. You are deciding whether their work can be trusted.
 
 THE QUESTION UNDER INVESTIGATION:
@@ -696,8 +696,8 @@ func researchMethod(steps int, doctrine string) string {
 %s
    - web_search: these sources work with no key:
      %s.
-     source web is the user's private search
-     engine; the tool says if it is missing. Start with one or two BROAD
+     source web is the open web; the tool
+     says if it is missing. Start with one or two BROAD
      queries to map the ground, then narrow. Short queries beat long ones.
    - web_fetch: read a page you already have the address of.
    If a term returns nothing, try its synonyms and neighbouring terms before
@@ -714,13 +714,13 @@ func researchMethod(steps int, doctrine string) string {
 }
 
 const researchOutputContract = `
-OUTPUT — use EXACTLY these five headings, in this order, and nothing else at the
+OUTPUT — use these five headings, in this order, and nothing else at the
 top level. Your reply is parsed. A missing heading is reported as malformed.
 
 ## ANSWER
 Two to five sentences answering YOUR LANE directly. No preamble.
 
-Then this line, ALWAYS, as the last line of the section:
+Then, as the last line of the section:
 BASIS: <the single strongest EVIDENCE below that this answer rests on> | TIER: <tier>
 
 If the answer rests on nothing you actually looked at, say exactly that:
@@ -822,7 +822,7 @@ func (r *researchTool) infoBase() tools.ToolInfo {
 			"and cost; an open-ended investigation or one where being wrong is expensive = 7+ and consider " +
 			"mode=supervised. Over-spawning is the main way this tool wastes the user's money.\n\n" +
 			"Helpers carry the find tool (local search: ranked, with context lines) and web_search " +
-			fmt.Sprintf("(%d sources that need no key, plus the user's private SearXNG when configured), and follow a ",
+			fmt.Sprintf("(%d sources that need no key, plus the open web when this machine has a route to it), and follow a ",
 				len(tools.KeylessSearchSources())) +
 			"collection method: direction, broad-then-narrow collection, source vetting, an explicit stop " +
 			"condition, and a SOURCES TRIED log including queries that returned nothing.\n\n" +
@@ -1069,7 +1069,7 @@ func buildPrompt(role researchRole, question, sharedContext, peerFindings string
 // are named from their own table, because the `roles` parameter above lists
 // the standard ids and those are refused on a dossier run.
 func dossierSchemaBlurb() string {
-	return "\n\nDOSSIER DOCTRINE (armed on this install). Pass doctrine=\"dossier\" ONLY when the user " +
+	return "\n\nDOSSIER DOCTRINE (armed on this install). Pass doctrine=\"dossier\" only when the user " +
 		"chose it through /osint — never volunteer it, the run costs several times an ordinary question. " +
 		"It replaces the lanes above with open-source lanes that never touch this machine (role ids: " +
 		strings.Join(roleIDs(dossierRoles), ", ") + "), switches helpers to two-axis intelligence " +
@@ -1085,7 +1085,7 @@ func dossierParamSchema() map[string]any {
 		"type": "string",
 		"enum": []string{"standard", "dossier"},
 		"description": "Investigation discipline. \"standard\" (default): the everyday run. \"dossier\": the " +
-			"professional product — ONLY when the user explicitly chose it via /osint; it multiplies cost.",
+			"professional product — only when the user explicitly chose it via /osint; it multiplies cost.",
 	}
 }
 
@@ -1242,7 +1242,7 @@ const dossierDutiesFooter = `
 3. THE FILE. Write the complete dossier as markdown into a NEW file under
    %s (create the folder if missing), filename
    dossier-<YY-MM-DD-HH-MM>-<four-word-slug>.md, and tell the user the exact
-   path. NEVER write it into the working folder: working folders end up in git
+   path. Not into the working folder: working folders end up in git
    repositories, and a private question must never end up in a public commit.
    In the conversation, give the bottom line and key findings only.
 `
@@ -1658,6 +1658,7 @@ func (r *researchTool) Run(ctx context.Context, call tools.ToolCall) (tools.Tool
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
+				defer logging.RecoverPanic("research-supervisor", nil)
 				sup := researchRole{ID: "supervisor:" + roles[i].ID, Title: "SUPERVISOR"}
 
 				// Supervisors are helpers too: visible while queued, killable
@@ -2027,6 +2028,7 @@ func launchWave(ctx context.Context, idxs []int, work func(i int)) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
+			defer logging.RecoverPanic("research-wave", nil)
 			work(i)
 		}(i)
 	}

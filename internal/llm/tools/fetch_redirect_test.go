@@ -25,6 +25,13 @@ import (
 // CheckRedirect hook or the dialer Control in fetch.go and the matching test
 // here fails - that is the non-vacuous check the original lacked.
 
+// guardTestTimeout is deliberately huge. These tests expect an immediate local
+// refusal, never a slow network. A wall-clock limit of seconds only fires when
+// the machine is paused (thermal guard at 84 C, suspend), and then turns a
+// correct refusal into a false failure (G14.83). A real hang is still caught
+// by go test's own -timeout.
+const guardTestTimeout = 30 * time.Minute
+
 // permissiveDial replaces only the dialer, so a test can reach a loopback
 // httptest server while leaving CheckRedirect under test.
 //
@@ -42,7 +49,7 @@ func permissiveDial(c *http.Client) *http.Client {
 		inner = polite.Base
 	}
 	tr := inner.(*http.Transport).Clone()
-	tr.DialContext = (&net.Dialer{Timeout: 5 * time.Second}).DialContext
+	tr.DialContext = (&net.Dialer{Timeout: guardTestTimeout}).DialContext
 	if wrapped {
 		polite.Base = tr
 		c.Transport = polite
@@ -59,7 +66,7 @@ func TestRefusesRedirectIntoLinkLocal(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := permissiveDial(newSafeClient(10 * time.Second))
+	client := permissiveDial(newSafeClient(guardTestTimeout))
 	resp, err := client.Get(srv.URL)
 	if err == nil {
 		resp.Body.Close()
@@ -77,7 +84,7 @@ func TestRefusesRedirectIntoPrivateLAN(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := permissiveDial(newSafeClient(10 * time.Second))
+	client := permissiveDial(newSafeClient(guardTestTimeout))
 	if resp, err := client.Get(srv.URL); err == nil {
 		resp.Body.Close()
 		t.Fatal("SSRF hole: a redirect into the private LAN was followed")
@@ -95,7 +102,7 @@ func TestDialerRefusesResolvedLoopback(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := newSafeClient(10 * time.Second) // real dialer, with Control
+	client := newSafeClient(guardTestTimeout) // real dialer, with Control
 	resp, err := client.Get(srv.URL)
 	if err == nil {
 		resp.Body.Close()

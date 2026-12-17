@@ -12,8 +12,10 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/session"
@@ -100,7 +102,11 @@ type messagesCmp struct {
 	// single phase — it fires once when the wait first crosses the threshold,
 	// and resets when the phase changes.
 	coldStartWarned bool
-	attachments     viewport.Model
+	// meter is the live token counter in the status bar (livemeter.go).
+	meter       meterBar
+	// tool times the tool call that is running (toolline.go).
+	tool toolWatch
+	attachments viewport.Model
 	// GORILLA OVERRIDE: throttle streaming re-renders (see below).
 	lastStreamRender time.Time
 	// GORILLA OVERRIDE: scrollback mode. When the alternate screen is off — the
@@ -111,8 +117,9 @@ type messagesCmp struct {
 	// printed records which message IDs have already been written out. Printing
 	// is irreversible, and every pubsub update carries the WHOLE message, so
 	// without this a streaming reply would be emitted again on every token.
-	printed    map[string]bool
-	printedAny bool
+	printed         map[string]bool
+	printedAny      bool
+	lastPrintedKind string
 	// reasonedLines is the watermark of how many COMPLETE reasoning lines have
 	// already been printed for a message still in flight, and reasoningOpened
 	// whether its "thinking" marker has been emitted. Both are keyed by message
@@ -178,6 +185,10 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 		return m, nil
+	case NoticePrintedMsg:
+		m.lastPrintedKind = "notice"
+		return m, nil
+
 	case SessionClearedMsg:
 		m.session = session.Session{}
 		m.messages = make([]message.Message, 0)
@@ -324,7 +335,9 @@ func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// sentence is safe (the footer is one row and cannot hold it). This is
 		// the human-facing twin of config.FirstByteTimeout: that bounds the
 		// silent wait, this explains it while it lasts.
-		if !m.coldStartWarned && shouldColdStartWarn(m.taskLabel, m.elapsedInPhase()) {
+		// A waiting line is never printed once words have arrived: it would be
+		// stamped after the reply it is no longer true for.
+		if th, an := m.turnChars(); th+an == 0 && !m.coldStartWarned && shouldColdStartWarn(m.taskLabel, m.elapsedInPhase()) {
 			m.coldStartWarned = true
 			// Echo: the sentence is longer than the status bar can show, and the
 			// half it drops is the half that tells the user what to do — so it also
@@ -529,14 +542,30 @@ func (m *messagesCmp) View() string {
 			)
 	}
 
+	view := m.viewport.View()
+	meterRow := m.meterRow()
+	if meterRow != "" {
+		// The meter takes one row; the viewport gives up its oldest one so the
+		// frame keeps its height.
+		if i := strings.IndexByte(view, '\n'); i >= 0 {
+			view = view[i+1:]
+		}
+	}
+	parts := []string{view}
+	if checklist := m.TaskChecklistView(); checklist != "" {
+		parts = append(parts, checklist)
+	}
+	parts = append(parts, m.working())
+	if meterRow != "" {
+		parts = append(parts, meterRow)
+	}
+	parts = append(parts, m.help())
 	return baseStyle.
 		Width(m.width).
 		Render(
 			lipgloss.JoinVertical(
 				lipgloss.Top,
-				m.viewport.View(),
-				m.working(),
-				m.help(),
+				parts...,
 			),
 		)
 }
@@ -670,6 +699,110 @@ func (m *messagesCmp) workingLabel(task string, elapsed time.Duration) string {
 	return task + suffix
 }
 
+// activeToolAction returns the current running tool's "<verb>: <detail>" label
+// (e.g. "running: go test ./...", "reading: layout.go") when an assistant
+// message has a tool call without a response yet.
+func activeToolAction(messages []message.Message) string {
+	for i := len(messages) - 1; i >= 0; i-- {
+		msg := messages[i]
+		if msg.Role != message.Assistant {
+			continue
+		}
+		calls := msg.ToolCalls()
+		for j := len(calls) - 1; j >= 0; j-- {
+			tc := calls[j]
+			if findToolResponse(tc.ID, messages) != nil {
+				continue
+			}
+			verb := liveToolVerb(tc)
+			det := toolStepDetail(tc)
+			if det != "" {
+				return verb + ": " + det
+			}
+			return verb
+		}
+		break
+	}
+	return ""
+}
+
+func liveToolVerb(tc message.ToolCall) string {
+	spec := stepSpecFor(tc)
+	switch spec.verb {
+	case "Ran":
+		return "running"
+	case "Read":
+		return "reading"
+	case "Edited":
+		return "editing"
+	case "Wrote":
+		return "writing"
+	case "Listed":
+		return "listing"
+	case "Searched":
+		return "searching"
+	case "Fetched":
+		return "fetching"
+	default:
+		return strings.ToLower(spec.verb)
+	}
+}
+
+// formatLiveGorillaLine builds the single in-place working line (order 10):
+//
+//	🦍 Gorilla is analyzing this... with science... | running: go test ./... | 21s
+//	🦍 Gorilla is thinking... (hard job) | 8s
+//
+// When maxWidth is too narrow, the action is shortened first, then the gorilla
+// message; the elapsed time is always visible and the line never wraps.
+func formatLiveGorillaLine(task, action string, elapsed time.Duration, maxWidth int) string {
+	secs := int(elapsed.Seconds())
+	timePart := fmt.Sprintf("%ds", secs)
+
+	var msgPart string
+	if action != "" {
+		msgPart = "🦍 Gorilla is analyzing this... with science..."
+	} else if task == "Thinking..." {
+		msgPart = "🦍 Gorilla is thinking... (hard job)"
+	} else {
+		msgPart = "🦍 Gorilla is analyzing this... with science..."
+		if task != "" {
+			action = strings.TrimSuffix(strings.ToLower(task), "...")
+		}
+	}
+
+	build := func(m, a string) string {
+		if a != "" {
+			return m + " | " + a + " | " + timePart
+		}
+		return m + " | " + timePart
+	}
+
+	line := build(msgPart, action)
+	if maxWidth <= 0 || lipgloss.Width(line) <= maxWidth {
+		return line
+	}
+	// Shorten action first.
+	if action != "" {
+		overhead := lipgloss.Width(msgPart) + len(" | ") + len(" | ") + lipgloss.Width(timePart)
+		if avail := maxWidth - overhead; avail >= 4 {
+			return build(msgPart, ansi.Truncate(action, avail, "..."))
+		}
+		// Drop action if it cannot fit at all.
+		action = ""
+		line = build(msgPart, "")
+		if lipgloss.Width(line) <= maxWidth {
+			return line
+		}
+	}
+	// Shorten message next, keeping timePart always visible.
+	overhead := len(" | ") + lipgloss.Width(timePart)
+	if avail := maxWidth - overhead; avail >= 4 {
+		return ansi.Truncate(msgPart, avail, "...") + " | " + timePart
+	}
+	return ansi.Truncate(timePart, maxWidth, "")
+}
+
 func (m *messagesCmp) working() string {
 	text := ""
 	if m.IsAgentWorking() && len(m.messages) > 0 {
@@ -677,6 +810,17 @@ func (m *messagesCmp) working() string {
 		baseStyle := styles.BaseStyle()
 
 		task := m.taskLabel_()
+		if isCompactLayout() {
+			action := activeToolAction(m.messages)
+			line := formatLiveGorillaLine(task, action, m.elapsedInPhase(), m.width)
+			if line != "" {
+				return baseStyle.
+					MaxWidth(m.width).
+					Foreground(t.Primary()).
+					Bold(true).
+					Render(line)
+			}
+		}
 		// GORILLA OVERRIDE: show how long this step has been quiet, and once it
 		// crosses the measured cold-start threshold, say so in words. Silence on
 		// a shared endpoint is usually a model warming up, not a crash — the
@@ -828,4 +972,51 @@ func NewMessagesCmp(app *app.App) tea.Model {
 		reasonedLines:   make(map[string]int),
 		reasoningOpened: make(map[string]bool),
 	}
+}
+
+// meterRow renders the live token meter line, empty when there is nothing to say.
+func (m *messagesCmp) meterRow() string {
+	line := m.meterLine(m.width)
+	if line == "" {
+		return ""
+	}
+	return styles.BaseStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(line)
+}
+
+// meterLine is the meter text alone.
+func (m *messagesCmp) meterLine(width int) string {
+	line, _ := m.MeterView(width) // enabled is only for the footer, which reserves the row
+	return line
+}
+
+// MeterView is the live token meter (G5.1) as one line of at most width
+// columns. enabled is false when /settings turned it off, so the caller knows
+// whether to reserve the row. The line is "" before the first turn.
+func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
+	if !config.MeterEnabled() {
+		return "", false
+	}
+	working := m.IsAgentWorking() && len(m.messages) > 0
+	tool, toolFor := "", time.Duration(0)
+	m.tool.Observe(time.Now(), m.messages) // also files a finished tool's time in the history
+	if working && m.tool.id != "" {
+		tool, toolFor = toolName(m.tool.name), time.Since(m.tool.since)
+	}
+	total := m.session.CumulativePromptTokens + m.session.CumulativeCompletionTokens
+	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), total)
+	return renderMeter(d, width, config.MeterStyle()), true
+}
+
+// turnChars counts the thinking and answer characters received in this turn.
+func (m *messagesCmp) turnChars() (think, answer int) {
+	for i := len(m.messages) - 1; i >= 0; i-- {
+		if m.messages[i].Role == message.User {
+			break
+		}
+		if m.messages[i].Role == message.Assistant {
+			think += len(m.messages[i].ReasoningContent().Thinking)
+			answer += len(m.messages[i].Content().Text)
+		}
+	}
+	return think, answer
 }

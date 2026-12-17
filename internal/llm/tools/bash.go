@@ -22,6 +22,9 @@ import (
 type BashParams struct {
 	Command string  `json:"command"`
 	Timeout FlexInt `json:"timeout"`
+	// Workdir runs the command from this folder (F8), so a model need not
+	// type `cd X; ...`. It must lie inside the workspace roots.
+	Workdir string `json:"workdir,omitempty"`
 	// Console and Input are the Windows console mode (gap #11): the command
 	// runs in a pseudoconsole and Input is typed into it.
 	Console bool   `json:"console,omitempty"`
@@ -43,6 +46,9 @@ type bashTool struct {
 
 const (
 	BashToolName = "bash"
+	// PowerShellToolName is what the model is told the shell tool is called on
+	// Windows. Only the provider boundary uses it (agent/shellalias.go).
+	PowerShellToolName = "powershell"
 
 	DefaultTimeout  = 1 * 60 * 1000  // 1 minutes in milliseconds
 	MaxTimeout      = 10 * 60 * 1000 // 10 minutes in milliseconds
@@ -191,32 +197,33 @@ func bashDescription() string {
 			chainAdvice = "use ';' or '&&' to separate them (PowerShell 7 accepts '&&' and '||')"
 		} else {
 			trailer = powerShellGuidance(ps51Chaining)
-			chainAdvice = "use ';' to separate them. NEVER '&&' or '||': Windows PowerShell 5.1 rejects them as a syntax error"
+			chainAdvice = "use ';' to separate them; Windows PowerShell 5.1 rejects '&&' and '||' as a syntax error"
 		}
 	}
 
-	return fmt.Sprintf(`Executes a given %s command in a persistent shell session with optional timeout, ensuring proper handling and security measures.
+	// The Windows shell rules come FIRST: a small model reads the top of the
+	// description and skims the rest.
+	lead := ""
+	if trailer != "" {
+		lead = strings.TrimSpace(trailer) + "\n\n"
+		trailer = ""
+	}
 
-Before executing the command, please follow these steps:
+	return lead + fmt.Sprintf(`Executes a given %s command in a persistent shell session with optional timeout, ensuring proper handling and security measures.
 
-1. Directory Verification:
- - If the command will create new directories or files, first use the find tool to verify the parent directory exists and is the correct location
- - For example, before running "mkdir foo/bar", first use find (path="foo") to check that "foo" exists and is the intended parent directory
+Before creating files or folders, use the find tool to check the parent folder exists.
 
-2. Security Check:
- - For security and to limit the threat of a prompt injection attack, some commands are limited or banned. If you use a disallowed command, you will receive an error message explaining the restriction. Explain the error to the User.
- - Verify that the command is not one of the banned commands: %s.
- - WHY those are banned, so you can explain it when asked: they are raw network fetchers and browsers. Run from a shell they bypass the audited, permission-gated web tools, which is exactly what a prompt-injection attack needs. Nothing is lost: use the websearch tool to search (it drives lynx + a private SearxNG under the hood) and the fetch tool to read a URL. Banned in the shell ≠ absent from the product.
+Security: some commands are banned (%s). They are raw network fetchers and browsers that bypass the permission-gated web tools; use the websearch tool to search and the fetch tool to read a URL. A banned command returns an error; explain it to the User.
 
-3. Output: over %d characters it is truncated; errors are included.
+Output: over %d characters it is truncated; errors are included.
 
 Usage notes:
 - The command argument is required.
 - You can specify an optional timeout in milliseconds (up to 600000ms / 10 minutes). If not specified, a command is stopped after 60 seconds, so pass a larger timeout for a build or a test run.
-- VERY IMPORTANT: You MUST avoid running shell search/read commands ('grep', 'rg', 'cat', 'head', 'tail', 'ls', and the shell command 'find'). Use the find TOOL to search and list, and the view tool to read files — they are bounded and ranked; raw shell output is not.
-- When issuing multiple commands, %s. DO NOT use newlines (newlines are ok in quoted strings).
-- IMPORTANT: All commands share the same shell session. Shell state (environment variables, virtual environments, current directory, etc.) persist between commands. For example, if you set an environment variable as part of a command, the environment variable will persist for subsequent commands.
-- Try to maintain your current working directory throughout the session by using absolute paths and avoiding usage of 'cd'. You may use 'cd' if the User explicitly requests it.
+- Search and read with the find and view tools, not grep, rg, cat, head, tail, ls or shell find: their output is bounded and ranked.
+- To chain commands, %s. Newlines are fine only inside quoted strings.
+- All commands share one shell session: environment variables, virtual environments and the working directory persist.
+- Prefer absolute paths to 'cd'.
 - %s
 - Permission prompts: a command that is not read-only asks the user once. When the user answers "Allow family", every later command that begins with the same approved prefix runs without asking, so prefer repeating an approved command shape with a different tail over inventing a new spelling of it.
 <good-example>
@@ -227,7 +234,7 @@ pytest /foo/bar/tests
 </bad-example>
 
 # Git and GitHub
-When asked to commit or open a PR, use this bash tool with git and the gh CLI. Before committing, run git status/diff/log so the message matches the repo's style, then write a concise message about the "why". Stage only files relevant to the change. Never update git config, never use interactive flags (e.g. git rebase -i, git add -i), never create empty commits, and do not push to a remote unless the user asks. Return an empty response after git/gh commands — the user sees the output directly.
+When asked to commit or open a PR, use this shell tool with git and the gh CLI. Before committing, run git status/diff/log so the message matches the repo's style, then write a concise message about the "why". Stage only files relevant to the change. Never update git config, never use interactive flags (e.g. git rebase -i, git add -i), never create empty commits, and do not push to a remote unless the user asks. Return an empty response after git/gh commands — the user sees the output directly.
 %s`, shellName, bannedCommandsStr, MaxOutputLength, chainAdvice, trashGuidance(), badChain, trailer)
 }
 
@@ -247,7 +254,7 @@ func trashGuidance() string {
 		how += " or `fieldkit size recycle <paths> --json`"
 	}
 	return "Trash: rm/Remove-Item/del/rd delete FOR GOOD. For the trash or Recycle Bin use " + how +
-		"; if that fails, ask. NEVER fall back to a plain delete."
+		"; if that fails, ask rather than falling back to a plain delete."
 }
 
 // Summary is bash's line in the system prompt's tool table: on Windows it says
@@ -274,6 +281,10 @@ func (b *bashTool) Info() ToolInfo {
 		"timeout": map[string]any{
 			"type":        "number",
 			"description": "Optional timeout in milliseconds (max 600000)",
+		},
+		"workdir": map[string]any{
+			"type":        "string",
+			"description": "Optional folder to run the command in, inside the project; use it instead of cd",
 		},
 	}
 	// Windows only (gap #11): the schema elsewhere does not pay for a mode
@@ -407,6 +418,24 @@ func (b *bashTool) bashPermissionRequest(sessionID, command string, v bashVerdic
 	}
 }
 
+// RunsWithoutAsking reports whether Run would start this exact command now with
+// no question to the person: it only reads, or a grant already covers it.
+// Anything that cannot be undone, deletes for good or is a hard stop is false.
+func (b *bashTool) RunsWithoutAsking(sessionID, command string) bool {
+	v := bashGateVerdict(command)
+	if v.Banned != "" || v.Irreversible != "" || v.HardStop != "" || v.PermanentDelete != "" {
+		return false
+	}
+	if v.ReadOnly {
+		return true
+	}
+	q := b.bashPermissionRequest(sessionID, command, v)
+	return b.permissions.IsCovered(permission.PermissionRequest{
+		SessionID: q.SessionID, ToolName: q.ToolName, Action: q.Action, Path: q.Path,
+		GrantKey: q.GrantKey, Egress: q.Egress, Irreversible: q.Irreversible, HardStop: q.HardStop,
+	})
+}
+
 func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error) {
 	var params BashParams
 	if err := UnmarshalToolInput(call.Input, &params); err != nil {
@@ -423,6 +452,11 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse("missing command"), nil
 	}
 
+	workdir, werr := resolveWorkdir(params.Workdir)
+	if werr != "" {
+		return NewTextErrorResponse(werr), nil
+	}
+
 	// GORILLA OVERRIDE (2026-08-18): check the WHOLE command line, not its first
 	// word. Upstream tested `strings.Fields(cmd)[0]` against the ban list and a
 	// prefix against the safe list, while shell.go hands the entire string to
@@ -431,6 +465,10 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	verdict := bashGateVerdict(params.Command)
 	if verdict.Banned != "" {
 		return NewTextErrorResponse(fmt.Sprintf("command '%s' is not allowed", verdict.Banned)), nil
+	}
+
+	if msg := OwnHostKillIn(params.Command, os.Getpid()); msg != "" {
+		return NewTextErrorResponse(msg), nil
 	}
 
 	if msg := bashReadRedirect(params.Command); msg != "" {
@@ -484,17 +522,35 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		// Console mode (gap #11): same permission gate as above, run in a
 		// pseudoconsole in the session's directory, its own Job Object.
 		timeout := time.Duration(params.Timeout.Int()) * time.Millisecond
-		res, cerr := shell.RunInConsole(ctx, "", params.Command, shellInstance.Cwd(), params.Input, timeout)
+		consoleDir := shellInstance.Cwd()
+		if workdir != "" {
+			consoleDir = workdir
+		}
+		res, cerr := shell.RunInConsole(ctx, "", params.Command, consoleDir, params.Input, timeout)
 		if cerr != nil {
 			return ToolResponse{}, fmt.Errorf("error executing command in a console: %w", cerr)
 		}
 		stdout, exitCode, interrupted = res.Output, res.ExitCode, res.Interrupted
 	} else {
+		// Plan F8: run the Linux shapes a model types by habit, and say so.
+		// Permission was asked above on the command as typed; the translation
+		// keeps its programs, arguments and order.
+		run, note := params.Command, ""
+		if shell.IsWindowsPowerShell() {
+			if t, ok := translateForPowerShell(params.Command); ok {
+				run, note = t, "Note: this shell is Windows PowerShell; your command ran as: "+t+"\n"
+			}
+		}
+		if workdir != "" {
+			run = workdirPrefix(shell.IsWindowsPowerShell(), workdir) + run
+			note += "Note: ran in " + workdir + "\n"
+		}
 		var err error
-		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, params.Command, params.Timeout.Int())
+		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, run, params.Timeout.Int())
 		if err != nil {
 			return ToolResponse{}, fmt.Errorf("error executing command: %w", err)
 		}
+		stdout = note + stdout
 	}
 
 	// GORILLA OVERRIDE: filter noisy build logs to their signal (errors,

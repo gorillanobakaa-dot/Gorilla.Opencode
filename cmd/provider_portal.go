@@ -6,6 +6,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -246,6 +247,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 			Warning: "Weekly quotas apply per model group (Gemini separate from " +
 				"Claude/GPT). Unofficial: it speaks the Antigravity app's protocol, so " +
 				"a Google-side change could break it without notice.",
+			SignIn:     true,
 			Configured: agReady,
 			Active:     curProv == models.ProviderAntigravity,
 		},
@@ -257,6 +259,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 				"tier. Gemini models only. No API key, no cost.",
 			Warning: "Free-tier daily quotas are real and can be small; heavy use can " +
 				"lock the account out for an extended period.",
+			SignIn:     true,
 			Configured: oauthReady,
 			Active:     curProv == models.ProviderGeminiCA,
 		},
@@ -301,6 +304,7 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 				"account is enough. " + portalModelSummary(models.ProviderChatGPT),
 			Warning: "Usage counts against your ChatGPT plan's limits, so a free plan " +
 				"will hit a cooldown rather than a bill.",
+			SignIn:     true,
 			Configured: cgReady,
 			Active:     curProv == models.ProviderChatGPT,
 		},
@@ -322,9 +326,9 @@ func providerPortalRows() ([]startup.ProviderRow, bool) {
 			Secret:      true,
 			// Refuse a value that cannot be an NVIDIA key BEFORE it is saved.
 			// See checkNIMKey.
-			Check: checkNIMKey,
-			Configured:  nimReady,
-			Active:      curEndpoint == nimName,
+			Check:      checkNIMKey,
+			Configured: nimReady,
+			Active:     curEndpoint == nimName,
 		},
 		// Everything else that costs nothing: your own machine, then free keys.
 		//
@@ -523,6 +527,23 @@ func reopenProviderPortal() error {
 	return nil
 }
 
+// savedSignInRefused renews a saved sign-in when it is due, and reports whether
+// the provider refused it, so that Enter asks for a new one only then.
+func savedSignInRefused[C interface {
+	Ensure(context.Context) (string, error)
+}](ctx context.Context, load func() (C, error)) bool {
+	creds, err := load()
+	if err == nil {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		if _, err = creds.Ensure(ctx); !errors.Is(err, auth.ErrSignInRefused) {
+			return false // valid, or not known because the network is down
+		}
+	}
+	fmt.Println("\nThe saved sign-in is no longer accepted. Sign in again in the browser.")
+	return true
+}
+
 // applyPortalChoice turns a selection into saved credentials and agent models.
 func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 	if prov, ok := paidKeyProviders[c.ID]; ok && c.CostAccepted {
@@ -532,8 +553,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 	}
 	switch c.ID {
 	case "antigravity":
-		if err := runAntigravityLogin(ctx); err != nil {
-			return err
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadAntigravityCreds) {
+			if err := runAntigravityLogin(ctx); err != nil {
+				return err
+			}
 		}
 		// GORILLA OVERRIDE: register the provider in-memory BEFORE setting agent
 		// models. config.Load enables it from the creds file, but that ran before
@@ -588,8 +611,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "chatgpt":
-		if err := runChatGPTPortalLogin(ctx); err != nil {
-			return err
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadChatGPTCreds) {
+			if err := runChatGPTPortalLogin(ctx); err != nil {
+				return err
+			}
 		}
 		// Same in-session registration as antigravity above: config.Load read
 		// the creds file before this login existed, so without this the provider
@@ -627,8 +652,10 @@ func applyPortalChoice(ctx context.Context, c startup.ProviderChoice) error {
 		return nil
 
 	case "google-oauth":
-		if err := runGoogleLogin(ctx, ""); err != nil {
-			return err
+		if c.SignIn || savedSignInRefused(ctx, auth.LoadGeminiCreds) {
+			if err := runGoogleLogin(ctx, ""); err != nil {
+				return err
+			}
 		}
 		// Same in-session registration as antigravity above.
 		if err := config.UpsertProviderKey(models.ProviderGeminiCA, oauthLoginPlaceholder); err != nil {
@@ -1069,7 +1096,17 @@ func refreshChatGPTCatalogue(ctx context.Context) {
 	if err != nil || res == nil {
 		return
 	}
-	fmt.Printf("Model list refreshed from OpenAI: %d available.\n", res.Usable)
+	fmt.Printf("Model list refreshed from OpenAI: %d available (plan: %s).\n", res.Usable, planOrUnknown(creds.PlanType))
+	if n := models.ChatGPTPlanNotice(creds.PlanType); n != "" {
+		fmt.Println(n)
+	}
+}
+
+func planOrUnknown(plan string) string {
+	if plan == "" {
+		return "unknown"
+	}
+	return plan
 }
 
 // refreshAntigravityCatalogue asks the Antigravity backend what it currently

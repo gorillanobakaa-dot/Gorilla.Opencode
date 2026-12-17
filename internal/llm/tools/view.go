@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/lsp"
 )
@@ -118,10 +117,11 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	}
 
 	// Handle relative paths
-	filePath := params.FilePath
-	if !filepath.IsAbs(filePath) {
-		filePath = filepath.Join(config.WorkingDirectory(), filePath)
+	filePath, translated, rerr := ResolvePath(params.FilePath)
+	if rerr != nil {
+		return NewTextErrorResponse(rerr.Error()), nil
 	}
+	viewNote := resolveNote(params.FilePath, filePath, translated)
 
 	// GORILLA OVERRIDE (2026-08-18): credential files outside the project are
 	// refused. Anything read here reaches the provider and the session database.
@@ -281,6 +281,8 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	// to be empty" whichever of the two it actually was.
 	if strings.TrimSpace(content) == "" {
 		if fileInfo.Size() == 0 {
+			// Read is read: without this, write refused the empty file for ever
+			// ("modified since it was last read ... read the file again").
 			recordFileRead(filePath)
 			return NewTextResponse(fmt.Sprintf(
 				"%s is empty (0 bytes). The read succeeded; there is nothing in the file.",
@@ -314,6 +316,9 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			params.Offset.Int()+len(strings.Split(content, "\n")))
 	}
 	output += "\n</file>\n"
+	if viewNote != "" {
+		output += viewNote + "\n"
+	}
 	output += getDiagnostics(filePath, v.lspClients)
 	recordFileRead(filePath)
 	return WithResponseMetadata(

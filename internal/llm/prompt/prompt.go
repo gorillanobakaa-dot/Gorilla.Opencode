@@ -24,12 +24,15 @@ func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) s
 	return GetAgentPromptFor(agentName, m)
 }
 
+// fallbackPrompt is for an agent with no prompt of its own. No persona (plan G2.5).
+const fallbackPrompt = "Answer the request. Report only what is true."
+
 func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	provider := model.Provider
-	basePrompt := ""
+	basePrompt, volatile := "", ""
 	switch agentName {
 	case config.AgentCoder:
-		basePrompt = CoderPromptFor(model)
+		basePrompt, volatile = coderPromptParts(model)
 	case config.AgentTitle:
 		basePrompt = TitlePrompt(provider)
 	case config.AgentTask:
@@ -42,7 +45,7 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 	case config.AgentSubCoder:
 		basePrompt = SubCoderPromptFor(model)
 	default:
-		basePrompt = "You are a helpful assistant"
+		basePrompt = fallbackPrompt
 	}
 
 	// Every agent that reads or changes the project gets the project's own
@@ -52,9 +55,16 @@ func GetAgentPromptFor(agentName config.AgentName, model models.Model) string {
 		// Add context from project-specific instruction files if they exist
 		contextContent := getContextFromPaths()
 		logging.Debug("Context content", "Context", contextContent)
-		if contextContent != "" {
-			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
+		// The global rules are one line, outside the project wrapper below.
+		if line := globalRulesPointer(); line != "" {
+			basePrompt += "\n" + line
 		}
+		if contextContent != "" {
+			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s\n%s", basePrompt, contextContent, volatile)
+		}
+	}
+	if volatile != "" {
+		basePrompt += "\n" + volatile
 	}
 	return basePrompt
 }
@@ -107,6 +117,9 @@ func getContextFromPaths() string {
 	cfg := config.Get()
 	primary := config.WorkingDirectory()
 	var parts []string
+	// GORILLA (Order 17 Part 6.3): read the user's global rules file under
+	// ConfigBase() once before project files, gated by its own /context switch.
+	// If the file does not exist, nothing changes.
 	for _, root := range config.Roots() {
 		paths := cfg.ContextPaths
 
@@ -141,6 +154,40 @@ func getContextFromPaths() string {
 	contextContent = strings.Join(parts, "\n")
 	contextLoaded = true
 	return contextContent
+}
+
+// GlobalRulesPath returns the path to the user's global rules file under ConfigBase.
+func GlobalRulesPath() string {
+	base := config.ConfigBase()
+	if base == "" {
+		return ""
+	}
+	return filepath.Join(base, config.AgentsFile)
+}
+
+// globalRulesPointer is the ONE line the request carries for the user's global
+// rules file: where it is, read on demand. The file itself is never spliced in
+// (owner, 2026-12-12: 2,060 tokens of rules rode every first request). Empty
+// when the switch is off or the file is missing or empty.
+func globalRulesPointer() string {
+	if !config.LoadoutEnabled("prompt.global_rules") {
+		return ""
+	}
+	p := GlobalRulesPath()
+	if p == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil || strings.TrimSpace(string(raw)) == "" {
+		return ""
+	}
+	return "Global rules: " + p
+}
+
+// GlobalRulesTokens reports the cost (bytes/4) of the pointer line that stands
+// for the user's global rules file, or 0 when there is no such file.
+func GlobalRulesTokens() int {
+	return (len(globalRulesPointer()) + 3) / 4
 }
 
 // processContextPaths reads every context file found under workDir for the given

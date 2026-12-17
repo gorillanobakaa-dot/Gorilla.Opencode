@@ -25,14 +25,19 @@ package cmd
 
 import (
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/tui"
+	"github.com/opencode-ai/opencode/internal/wtprofile"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
+	"github.com/opencode-ai/opencode/internal/version"
 )
 
 const (
-	appDisplayName = "Gorilla OpenCode"
+	appDisplayName = wtprofile.Name
 	appExeName     = appBinName + ".exe"
 	appIcoName     = appBinName + ".ico"
 )
@@ -97,6 +102,51 @@ func conhostLauncher(exe string) (target, args string) {
 	return conhost, `"` + exe + `"`
 }
 
+// shortcutLauncher picks what a shortcut starts: Windows Terminal when wt.exe
+// exists, else conhost (conhostLauncher).
+//
+// GORILLA OVERRIDE (2026-12-10, owner approved inbox item 414): conhost draws
+// color emoji monochrome or striped; Windows Terminal draws them. The trade,
+// accepted with that approval: the window belongs to Windows Terminal, so the
+// taskbar button is Windows Terminal's.
+//
+// -p names the fragment's profile (internal/tui/consolefont_wt.go): without it
+// Windows Terminal opens its default profile, and the large crisp font is never used.
+func shortcutLauncher(exe, workDir string) (target, args string) {
+	if wt := windowsTerminal(); wt != "" {
+		// -w new: its own window, never a tab in one already open. -M: maximised,
+		// because WindowStyle on the .lnk does not reach the terminal window.
+		return wt, `-w new -M new-tab -p ` + wtQuote(appDisplayName) + ` --title ` + wtQuote(appDisplayName) +
+			` -d ` + wtQuote(workDir) + ` ` + wtQuote(exe)
+	}
+	return conhostLauncher(exe)
+}
+
+// windowsTerminal is the path of the per-user wt.exe alias, or "" when Windows
+// Terminal is not installed. Lstat, not Stat: the file is an app execution
+// alias, a reparse point that Stat cannot follow.
+func windowsTerminal() string {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return ""
+	}
+	wt := filepath.Join(base, "Microsoft", "WindowsApps", "wt.exe")
+	if st, err := os.Lstat(wt); err != nil || st.IsDir() {
+		return ""
+	}
+	return wt
+}
+
+// wtQuote quotes one wt.exe argument. wt splits commands at ";" even inside
+// quotes, and a trailing backslash would escape the closing quote.
+func wtQuote(s string) string {
+	s = strings.ReplaceAll(s, ";", `\;`)
+	if strings.HasSuffix(s, `\`) {
+		s += `\`
+	}
+	return `"` + s + `"`
+}
+
 // psQuote renders a Go string as a PowerShell single-quoted literal.
 //
 // Single quotes, not double: PowerShell expands $variables and backticks inside
@@ -121,7 +171,8 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	}
 
 	// GORILLA OVERRIDE (2026-09-01): launch through conhost so the app owns its
-	// own window — and therefore its own taskbar icon.
+	// own window — and therefore its own taskbar icon. Since 2026-12-10 this is
+	// the fallback for a machine without wt.exe (see shortcutLauncher).
 	//
 	// Windows 11 defaults the terminal host to Windows Terminal. A console
 	// program started there does not get a window at all: it becomes a TAB
@@ -139,7 +190,6 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	// Git Bash, python, whatever else — is unaffected. Someone who prefers
 	// Windows Terminal can point the shortcut back at the exe directly and get
 	// the old behaviour, icon included in the trade.
-	target, args := conhostLauncher(target)
 
 	// The working directory is the USER'S OWN, not the install directory.
 	// Starting in %LOCALAPPDATA%\Programs meant the first thing the app asked
@@ -149,6 +199,7 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 	if workDir == "" {
 		workDir, _ = os.UserHomeDir()
 	}
+	target, args := shortcutLauncher(target, workDir)
 
 	script := strings.Join([]string{
 		"$ErrorActionPreference = 'Stop'",
@@ -181,7 +232,7 @@ func createShortcut(lnkPath, target, iconPath, description string) error {
 		"$s.Save()",
 	}, "; ")
 
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd := osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("creating shortcut %s: %v: %s", lnkPath, err, strings.TrimSpace(string(out)))
 	}
@@ -209,7 +260,7 @@ func addToUserPath(dir string) (added bool, err error) {
 		"Write-Output 'added'",
 	}, "; ")
 
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd := osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return false, fmt.Errorf("updating PATH: %v: %s", err, strings.TrimSpace(string(out)))
@@ -226,10 +277,15 @@ func removeFromUserPath(dir string) {
 		"$parts = $p -split ';' | Where-Object { $_ -ne '' -and $_ -ne $d }",
 		"[Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')",
 	}, "; ")
-	_ = exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script).Run()
+	_ = osutil.HideWindow(exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)).Run()
 }
 
 func platformInstall() error {
+	// GORILLA (2026-12-12): a developer build (+dirty, unstamped) never reaches
+	// an owner install by accident.
+	if version.IsDeveloper() && os.Getenv("GORILLA_ALLOW_DEV_INSTALL") == "" {
+		return fmt.Errorf("%s", version.InstallRefusal)
+	}
 	dir := installDir()
 	exePath := filepath.Join(dir, appExeName)
 	icoPath := filepath.Join(dir, appIcoName)
@@ -258,6 +314,14 @@ func platformInstall() error {
 	// The shortcut points at the EXE, not at "exe launch". Double-clicking a
 	// console program is how a terminal app is opened on Windows, and cobra's
 	// mousetrap guard is already disabled in main.go for exactly this.
+	// The Windows Terminal profile must exist BEFORE the first click, or wt.exe
+	// falls back to its default profile (small, thick font). Upgrades rewrite it.
+	// Not fatal: without it the shortcut still opens, in the default profile.
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		if err := tui.WriteWTProfile(base, exePath); err != nil {
+			fmt.Println("note: could not write the Windows Terminal profile:", err)
+		}
+	}
 	desc := "Terminal AI coding agent - bring your own API keys"
 	if err := createShortcut(desktopShortcut(), exePath, icoPath, desc); err != nil {
 		return err

@@ -493,6 +493,10 @@ func readOnlyList() []string {
 	return append(out, unixOnlyReadOnly...)
 }
 
+// CommandIsReadOnly reports whether cmd only reads, by the rule that lets a
+// command run without asking.
+func CommandIsReadOnly(cmd string) bool { return IsSafeReadOnly(cmd, readOnlyList()) }
+
 // powerShellReadOnlyList is the read-only list when the shell is PowerShell.
 func powerShellReadOnlyList() []string {
 	var out []string

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,6 +22,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/permission"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/session"
+	"github.com/opencode-ai/opencode/internal/sitrep"
 )
 
 // Common errors
@@ -116,6 +118,8 @@ type agent struct {
 	// sentSchemas holds, per session, the estimate of the tool definitions the
 	// last request carried; see addedSchemaTokens.
 	sentSchemas sync.Map
+	// cacheSeen: see resend_trim.go.
+	cacheSeen sync.Map
 
 	pendingRebuild atomic.Bool
 	configRev      atomic.Uint64
@@ -174,7 +178,23 @@ func (a *agent) getTools() []tools.BaseTool {
 	return a.tools
 }
 
-// visibleTools is what actually goes on the wire.
+// visibleTools is what actually goes on the wire. A model on this machine gets
+// the short descriptions (tools/brief.go) with the rest of the local trim.
+func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
+	sent := a.chosenTools(sessionID)
+	switch strings.ToUpper(strings.TrimSpace(os.Getenv("GORILLA_SCHEMA_VARIANT"))) {
+	case "FULL":
+		return sent
+	case "B":
+		return tools.WithBriefDescriptions(sent)
+	}
+	// P54: the three always-sent tools go out minimal for EVERY provider, not
+	// only local ones: brief descriptions and no per-property prose. Long help
+	// is one tool_search call away (query="help:<name>").
+	return tools.WithLeanSchemas(sent)
+}
+
+// chosenTools is which tools are sent.
 //
 // The filter sits here, above every provider, because deferral for a local
 // endpoint means NOT SENDING the schema -- there is no server to do it for us.
@@ -182,8 +202,11 @@ func (a *agent) getTools() []tools.BaseTool {
 //
 // Off by default, in which case this returns the full set unchanged and costs
 // one map lookup.
-func (a *agent) visibleTools(sessionID string) []tools.BaseTool {
+func (a *agent) chosenTools(sessionID string) []tools.BaseTool {
 	all := a.getTools()
+	if smallProfileOn() {
+		return smallProfileTools(all)
+	}
 	if !config.LoadoutEnabled(config.ToolSearchComponentID) {
 		return all
 	}
@@ -629,6 +652,17 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 	msgHistory := append(append(msgs, peerEntry...), userMsg)
 	// Messages from here on belong to this turn; see elideOldToolResults.
 	turnStart := len(msgs)
+	midTurnCompactFailed := false
+	msgHistory = a.trimResent(session, msgHistory, turnStart)
+	// G2.4: the spending stops of /work, coder turns only.
+	limits := config.WorkLimits{}
+	if a.agentName == config.AgentCoder {
+		limits = config.CurrentWorkLimits()
+	}
+	turnTokens := sessionTokens(session)
+	if over := workLimitStop(limits, session, turnTokens); over != "" {
+		return a.err(errors.New(over))
+	}
 
 	for {
 		// Check for cancellation before each iteration
@@ -640,8 +674,17 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 		}
 		agentMessage, toolResults, err := a.streamAndHandleEvents(ctx, sessionID, msgHistory)
 		if err != nil {
-			if errors.Is(err, errStaleLoadout) && ctx.Err() == nil {
-				logging.Info("restarting provider step with updated loadout revision", "session", sessionID, "rev", a.configRev.Load())
+			if errors.Is(err, context.Canceled) && ctx.Err() == nil && tookSteer(sessionID) {
+				// GORILLA OVERRIDE (2026-12-09, plan G1.5): the owner steered while
+				// the model was writing. Its partial answer stays in the history,
+				// the steer follows it, and the same turn goes on.
+				agentMessage.AddFinish(message.FinishReasonCanceled)
+				a.messages.Update(context.Background(), agentMessage)
+				msgHistory = append(msgHistory, agentMessage)
+				if toolResults != nil {
+					msgHistory = append(msgHistory, *toolResults)
+				}
+				msgHistory = a.appendQueued(ctx, sessionID, msgHistory)
 				continue
 			}
 			if errors.Is(err, context.Canceled) {
@@ -670,6 +713,27 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 			// GORILLA OVERRIDE (2026-11-13): words the person typed while this
 			// step ran reach the model now, at the tool boundary.
 			msgHistory = a.appendQueued(ctx, sessionID, msgHistory)
+
+			// GORILLA OVERRIDE (2026-12-08, Stage B2.1): if the conversation
+			// crossed the autoCompact threshold during a long multi-step turn,
+			// summarize between tool steps and continue the same request.
+			if compactedHist, didCompact, compactFailed := a.maybeCompactMidTurn(ctx, sessionID, msgHistory, *toolResults, midTurnCompactFailed); didCompact {
+				msgHistory = compactedHist
+				turnStart = 0
+				continue
+			} else if compactFailed {
+				midTurnCompactFailed = true
+			}
+
+			if limits != (config.WorkLimits{}) {
+				if s, err := a.sessions.Get(ctx, sessionID); err == nil {
+					if over := workLimitStop(limits, s, turnTokens); over != "" {
+						agentMessage.AddFinish(message.FinishReasonError, over)
+						a.messages.Update(context.Background(), agentMessage)
+						return a.err(errors.New(over))
+					}
+				}
+			}
 
 			// GORILLA OVERRIDE (2026-09-01): check the request FITS before
 			// spending a round trip discovering that it does not.
@@ -739,7 +803,7 @@ func (a *agent) createUserMessage(ctx context.Context, sessionID, content string
 	// GORILLA (2026-10-19): the main conversation gets the Fieldkit tools that
 	// fit the request beside it, as its own part (see fieldkit_hint.go).
 	if a.agentName == config.AgentCoder {
-		if hint := fieldkitHint(content); hint != "" {
+		if hint := fieldkitHint(sessionID, content); hint != "" {
 			parts = append(parts, message.TextContent{Text: hint})
 		}
 	}
@@ -819,10 +883,18 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	}
 	prov := a.prov()
 	clock := newStreamClock()
-	wireHistory := withPlanDirective(a.agentName, msgHistory)
+	wireHistory := withWireShellNames(withPlanDirective(a.agentName, msgHistory))
 	sentTools := a.visibleTools(sessionID)
 	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
-	eventChan := prov.StreamResponse(stepCtx, wireHistory, sentTools)
+	wireTools := withAdvertisedShell(sentTools)
+	captureRequest(a.agentName, a.prov().Model(), sessionID, wireHistory, wireTools)
+	// GORILLA OVERRIDE (2026-12-09, plan G1.5): the stream has its own cancel so
+	// a steer can stop the answer being written without ending the turn.
+	streamCtx, stopStream := context.WithCancel(ctx)
+	defer stopStream()
+	setRunningStream(sessionID, stopStream)
+	defer finishRunningStream(sessionID)
+	eventChan := a.prov().StreamResponse(streamCtx, wireHistory, wireTools)
 
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
@@ -856,6 +928,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		if event.Type == provider.EventComplete && event.Response != nil {
 			s := clock.speed(event.Response.Usage)
 			noteLastSpeed(sessionID, s)
+			if note := slowLocalNotice(sessionID, a.prov().Model().ID, s); note != "" {
+				logging.WarnPersist(note, logging.PersistTimeArg, 60*time.Second)
+			}
 			evCtx = withSpeed(ctx, s)
 			logging.Info("model call speed", "session", sessionID, "speed", s.Summary())
 		}
@@ -882,11 +957,12 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 			}
 			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), processErr
 		}
-		if ctx.Err() != nil {
+		if streamCtx.Err() != nil {
 			a.finishMessage(context.Background(), &assistantMsg, message.FinishReasonCanceled)
-			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), ctx.Err()
+			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), context.Canceled
 		}
 	}
+	finishRunningStream(sessionID) // tools run next: a steer now waits for the tool boundary
 	// GORILLA FIX (2026-10-05): a stream that closed WITHOUT saying it was
 	// finished is a failure, not an answer. A provider goroutine that returned
 	// early (a dropped connection, a cancelled retry wait) closed the channel
@@ -896,13 +972,15 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		return abortStaleAssistant()
 	}
 	if assistantMsg.FinishPart() == nil {
-		if ctx.Err() != nil {
+		if streamCtx.Err() != nil {
 			a.finishMessage(context.Background(), &assistantMsg, message.FinishReasonCanceled)
 			return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), ctx.Err()
 		}
 		incomplete := errors.New("the connection to the model ended before the reply was complete; nothing after this point was received. Send the message again")
 		assistantMsg.AddFinish(message.FinishReasonError, incomplete.Error())
-		_ = a.messages.Update(ctx, assistantMsg)
+		if err := a.messages.Update(ctx, assistantMsg); err != nil {
+			logging.Warn("could not save the incomplete-reply mark", "error", err)
+		}
 		return assistantMsg, a.cancelPendingToolCalls(&assistantMsg), incomplete
 	}
 
@@ -1020,12 +1098,36 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 				logging.Warn("tool call carried parameters the tool does not declare",
 					"tool", toolCall.Name, "unknown", unknown, "agent", string(a.agentName))
 			}
+			// `project build` and the like become the real command here, before
+			// the hooks and the permission question. See tools/project.go.
+			projectRan := ""
+			if tool.Info().Name == tools.BashToolName {
+				var answer string
+				toolCall.Input, projectRan, answer = tools.ExpandProject(toolCall.Input)
+				if answer != "" {
+					toolResults[i] = message.ToolResult{ToolCallID: toolCall.ID, Content: answer,
+						IsError: strings.HasPrefix(answer, "Nothing was run")}
+					continue
+				}
+			}
 			// GORILLA OVERRIDE (2026-10-09): the user's before_tool hooks may
 			// refuse this call; a refused call is not run. Keyed on the
 			// RESOLVED name, so a repaired name cannot slip past a filter. A
 			// refusal does not end the turn: the model is told and may adapt,
 			// and each later call is gated on its own. See hooks.go.
 			if refusal := a.runBeforeToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input); refusal != "" {
+				// The refusal may hold the right command; see corrected.go.
+				if res, ok := a.runCorrection(ctx, sessionID, tool, tools.ToolCall{
+					ID: toolCall.ID, Name: toolCall.Name, Input: toolCall.Input}, refusal); ok {
+					toolResults[i] = message.ToolResult{
+						ToolCallID: toolCall.ID,
+						Content:    res.Content,
+						Metadata:   res.Metadata,
+						IsError:    res.IsError,
+					}
+					ran[i] = true
+					continue
+				}
 				ran[i] = false // the user's gate said no; the model did not loop
 				toolResults[i] = message.ToolResult{
 					ToolCallID: toolCall.ID,
@@ -1166,6 +1268,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 				Metadata:   toolResult.Metadata,
 				IsError:    toolResult.IsError,
 			}
+			if projectRan != "" {
+				toolResults[i].Content += "\n\nnote: the command that ran is: " + projectRan
+			}
 			// The note travels with the RESULT, not to the log: a log line is not
 			// something the model can read, and the model is who needs to know.
 			if len(unknown) > 0 {
@@ -1204,7 +1309,7 @@ out:
 		// person can pick up from here. Only the next round trip is not made.
 		logging.Warn("turn stopped: the model was repeating itself",
 			"session", sessionID, "agent", string(a.agentName), "reason", stuckStop)
-		return assistantMsg, &msg, &StuckError{Reason: stuckStop}
+		return assistantMsg, &msg, &StuckError{Reason: stuckStop, Report: a.stopReport(sessionID)}
 	}
 
 	return assistantMsg, &msg, err
@@ -1212,7 +1317,22 @@ out:
 
 // StuckError ends a turn in which the model was going round in circles. Its
 // text is written for the person, not for a log.
-type StuckError struct{ Reason string }
+type StuckError struct {
+	Reason string
+	// Report is the /sitrep of the conversation at the stop, "" when the
+	// record could not be read. Front ends show it without being asked.
+	Report string
+}
+
+// stopReport builds the report from the recorded calls. No model is asked: the
+// one that was just stopped is the last to ask what happened.
+func (a *agent) stopReport(sessionID string) string {
+	msgs, err := a.messages.List(context.Background(), sessionID)
+	if err != nil || len(msgs) == 0 {
+		return ""
+	}
+	return strings.Join(sitrep.Build(sitrep.Env{}, msgs).Lines(), "\n")
+}
 
 func (e *StuckError) Error() string { return e.Reason }
 
@@ -1264,7 +1384,9 @@ func (a *agent) cancelPendingToolCalls(assistantMsg *message.Message) *message.M
 
 func (a *agent) finishMessage(ctx context.Context, msg *message.Message, finishReson message.FinishReason) {
 	msg.AddFinish(finishReson)
-	_ = a.messages.Update(ctx, *msg)
+	if err := a.messages.Update(ctx, *msg); err != nil {
+		logging.Warn("could not save the finish mark of a message", "error", err)
+	}
 }
 
 func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg *message.Message, event provider.ProviderEvent) error {
@@ -1294,7 +1416,9 @@ func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg
 		assistantMsg.AppendContent(event.Content)
 		return a.messages.Update(ctx, *assistantMsg)
 	case provider.EventToolUseStart:
-		assistantMsg.AddToolCall(*event.ToolCall)
+		started := *event.ToolCall
+		started.Name = storedShellName(started.Name)
+		assistantMsg.AddToolCall(started)
 		return a.messages.Update(ctx, *assistantMsg)
 	// TODO: see how to handle this
 	// case provider.EventToolUseDelta:
@@ -1328,7 +1452,7 @@ func (a *agent) processEvent(ctx context.Context, sessionID string, assistantMsg
 		}
 		return event.Error
 	case provider.EventComplete:
-		assistantMsg.SetToolCalls(event.Response.ToolCalls)
+		assistantMsg.SetToolCalls(storedToolCalls(event.Response.ToolCalls))
 		// GORILLA OVERRIDE (2026-08-18): if the model wrote a tool call as TEXT
 		// instead of making one, say so rather than printing the raw JSON as the
 		// answer. Labelled only, never dispatched — see leakedtoolcall.go.
@@ -1387,6 +1511,7 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 	a.lastUsageMu.Lock()
 	a.lastUsage = usage
 	a.lastUsageMu.Unlock()
+	a.noteCache(sessionID, usage)
 
 	sess, err := a.sessions.Get(ctx, sessionID)
 	if err != nil {
@@ -1554,15 +1679,6 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// Add a system message to guide the summarization
 		summarizePrompt := "Provide a detailed but concise summary of our conversation above. Focus on information that would be helpful for continuing the conversation, including what we did, what we're doing, which files we're working on, and what we're going to do next."
 
-		// Create a new message with the summarize prompt
-		promptMsg := message.Message{
-			Role:  message.User,
-			Parts: []message.ContentPart{message.TextContent{Text: summarizePrompt}},
-		}
-
-		// Append the prompt to the messages
-		msgsWithPrompt := append(msgs, promptMsg)
-
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
 			Progress: "Generating summary...",
@@ -1571,21 +1687,13 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		a.Publish(pubsub.CreatedEvent, event)
 
 		usedProv := sumProv
-		response, err := usedProv.SendMessages(
-			summarizeCtx,
-			msgsWithPrompt,
-			make([]tools.BaseTool, 0),
-		)
+		response, err := summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 		if err != nil {
 			if fallback := a.prov(); fallback != nil && fallback != usedProv {
 				logging.Warn("summarize provider failed; retrying with active coder model",
 					"summarize_model", usedProv.Model().ID, "fallback_model", fallback.Model().ID, "error", err)
 				usedProv = fallback
-				response, err = usedProv.SendMessages(
-					summarizeCtx,
-					msgsWithPrompt,
-					make([]tools.BaseTool, 0),
-				)
+				response, err = summarizeHistory(summarizeCtx, usedProv, msgs, summarizePrompt)
 			}
 		}
 		if err != nil {
@@ -1608,6 +1716,8 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			a.Publish(pubsub.CreatedEvent, event)
 			return
 		}
+		workDir := config.WorkingDirectory()
+		summary += BuildVerbatimCarryBlock(msgs, workDir, currentGitBranch(workDir))
 		summary += readCoverage(msgs)
 		event = AgentEvent{
 			Type:     AgentEventTypeSummarize,
@@ -1646,7 +1756,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 		// costs real tokens, and a ledger that forgets them at every
 		// compaction would understate a long session by exactly the amount
 		// the user is most likely to be asking about.
-		oldSession.CompletionTokens = response.Usage.OutputTokens
+		oldSession.CompletionTokens = min(response.Usage.OutputTokens, int64(estimateTokens(summary))) // a chunked summary (G1.2b) bills several calls
 		oldSession.PromptTokens = 0
 		oldSession.CumulativeCompletionTokens += response.Usage.OutputTokens
 		oldSession.CumulativePromptTokens += response.Usage.InputTokens +
@@ -1748,6 +1858,8 @@ func createAgentProviderWithConfig(agentName config.AgentName, agentConfig confi
 	}
 	// A saved or catalogue figure above what the model accepts is a 400.
 	maxTokens = models.ClampMaxOutput(model, maxTokens)
+	// A small window keeps most of itself for the conversation.
+	maxTokens = AnswerReserve(model.ContextWindow, maxTokens)
 	opts := []provider.ProviderClientOption{
 		provider.WithAPIKey(apiKey),
 		provider.WithModel(model),

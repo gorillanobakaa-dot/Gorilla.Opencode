@@ -50,16 +50,47 @@ type Command struct {
 	Detail string
 	// Args describes what may follow the command, or "" if it takes none.
 	Args string
+	// ArgChoices lists fixed argument values offered by slash completion
+	// (e.g. ["on", "off"] for /fullview, ["usage", "loadout"] for /context).
+	ArgChoices []string
+	// Class, Busy and Toggles say what the command does while a turn runs
+	// (busy.go); Toggles are the argument words a BusyRunsBare command also
+	// runs at once.
+	Class   Class
+	Busy    Busy
+	Toggles []string
+	// NeedsHelpers marks a command that only works with helper agents, so the
+	// helper leash refuses it with that reason.
+	NeedsHelpers bool
+}
+
+// RequiresArgs reports whether the command needs an argument before running
+// (its Args template contains a required placeholder such as <question> or
+// uppercase NAME, rather than only optional [bracketed] arguments).
+func (c Command) RequiresArgs() bool {
+	a := strings.TrimSpace(c.Args)
+	if a == "" {
+		return false
+	}
+	if strings.Contains(a, "<") {
+		return true
+	}
+	// Bare positional arg without brackets (e.g. "NAME text").
+	return !strings.HasPrefix(a, "[")
 }
 
 // All is the registry. Order within a group is display order.
 var All = []Command{
 	// ─── Your conversation ───────────────────────────────────────────
 	{
-		Name:    "research",
-		Group:   GroupHelpers,
-		Args:    "<question>",
-		Summary: "Send helper agents to investigate, each on one angle.",
+		Name:         "research",
+		Class:        ClassWork,
+		Busy:         BusyRunsBare,
+		Toggles:      []string{"help", "--help", "-h"},
+		NeedsHelpers: true,
+		Group:        GroupHelpers,
+		Args:         "<question>",
+		Summary:      "Send helper agents to investigate, each on one angle.",
 		// GORILLA FIX (2026-10-05): audit findings S8 and O1. This did not say that
 		// every run writes its findings to disk, or where; it promised a verifier
 		// that only runs from five helpers up while the dialog opens at four; and
@@ -84,11 +115,15 @@ var All = []Command{
 			"see /osint.",
 	},
 	{
-		Name:    "osint",
-		Aliases: []string{"dossier"},
-		Group:   GroupHelpers,
-		Args:    "<question>",
-		Summary: "The serious one. Professional dossier. Burns real money.",
+		Name:         "osint",
+		Class:        ClassWork,
+		Busy:         BusyRunsBare,
+		Toggles:      []string{"--recover", "help", "--help", "-h"},
+		NeedsHelpers: true,
+		Aliases:      []string{"dossier"},
+		Group:        GroupHelpers,
+		Args:         "<question>",
+		Summary:      "The serious one. Professional dossier. Burns real money.",
 		// GORILLA FIX (2026-10-05): audit findings O1, O2, O4 and O6. This said the
 		// command "plans your question into sub-questions" (there is no planning
 		// code), "collects from hundreds of free primary sources" (helpers are
@@ -121,7 +156,33 @@ var All = []Command{
 			"again and no helpers are sent out.",
 	},
 	{
+		Name:    "find",
+		Class:   ClassWork,
+		Busy:    BusyRuns,
+		Group:   GroupTuning,
+		Args:    "[what you want]",
+		Summary: "Say what you want; see what this computer can do.",
+		Detail: "Opens Fieldkit's search in this terminal. Write what you want in everyday words, " +
+			"for example /find my computer is slow, or only /find to choose from a list. " +
+			"It uses no model and sends nothing anywhere. Nothing that changes your computer " +
+			"runs without asking you first. It needs Fieldkit on this computer.",
+	},
+	{
+		Name:    "fieldkit",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
+		Aliases: []string{"fk"},
+		Group:   GroupTuning,
+		Args:    "[words | help NAME | run TOOL]",
+		Summary: "Search Fieldkit's ready-made commands (short: /fk).",
+		Detail: "/fieldkit alone says what Fieldkit is, whether it is installed and what areas it covers. " +
+			"/fieldkit WORDS shows matching cards, /fieldkit help NAME its manual, /fieldkit run TOOL runs a " +
+			"tool that changes nothing. No model is used.",
+	},
+	{
 		Name:    "arsenal",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"tools"},
 		Group:   GroupTuning,
 		Summary: "Built-in tools, what else you can add, and the cost.",
@@ -153,7 +214,7 @@ var All = []Command{
 			"manager, allowing for everything already installed, and is shown in minutes as " +
 			"well as megabytes. On Windows (Scoop) the size cannot be known before installing, " +
 			"and the screen says so instead of showing a figure.\n\n" +
-			"It NEVER installs anything and never asks for your password. It shows the exact " +
+			"It never installs anything and never asks for your password. It shows the exact " +
 			"command on its own install plan and you decide whether to run it. Nothing is sent " +
 			"to the model unless you press ? there, which hands your selection to the model to " +
 			"talk over, costs one model turn, and tells it not to run anything. Everything " +
@@ -161,6 +222,8 @@ var All = []Command{
 	},
 	{
 		Name:    "clear",
+		Class:   ClassSwap,
+		Busy:    BusyRuns,
 		Aliases: []string{"new"},
 		Group:   GroupSession,
 		Summary: "Start a fresh conversation.",
@@ -173,6 +236,8 @@ var All = []Command{
 	},
 	{
 		Name:    "plain",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"copyable"},
 		Group:   GroupSession,
 		Summary: "Switch to the interface you can select and copy.",
@@ -186,10 +251,41 @@ var All = []Command{
 			"a one-off.",
 	},
 	{
-		Name:    "review",
-		Aliases: []string{"audit", "codereview"},
-		Group:   GroupHelpers,
-		Args:    "[--quick|--security|--full] [--diff REF] [folder]",
+		Name:    "expand",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
+		Aliases: []string{"step", "show-step"},
+		Group:   GroupSession,
+		Args:    "[N]",
+		Summary: "Show the full output of a finished step.",
+		Detail: "In the default clean layout, finished tool calls and thinking are " +
+			"summarised on one line so the conversation stays easy to read. Nothing " +
+			"is thrown away: /expand prints the full output of the last step, or " +
+			"/expand 2 for the one before it.",
+	},
+	{
+		Name:       "fullview",
+		Class:      ClassShow,
+		Busy:       BusyRuns,
+		Aliases:    []string{"verbose"},
+		Group:      GroupSession,
+		Args:       "[on|off]",
+		ArgChoices: []string{"on", "off"},
+		Summary:    "Switch between compact steps and full output.",
+		Detail: "Turns the fullView setting on or off and saves your choice. " +
+			"When on, every tool call prints its full output and thinking streams " +
+			"in full, just like the older layout. When off (default), steps are " +
+			"compact one-line summaries and /expand shows any step in full.",
+	},
+	{
+		Name:       "review",
+		Class:      ClassWork,
+		Busy:       BusyQueued,
+		Toggles:    []string{"help", "--help", "-h"},
+		Aliases:    []string{"audit", "codereview"},
+		Group:      GroupHelpers,
+		Args:       "[--quick|--security|--full] [--diff REF] [folder]",
+		ArgChoices: []string{"--quick", "--security", "--full"},
 		// GORILLA FIX (2026-10-05): this text made five claims the code did not
 		// keep. "30 analysers" was typed and wrong. "Nothing is downloaded" was
 		// false: semgrep, cargo audit and the Go tools all reach the network.
@@ -258,6 +354,9 @@ var All = []Command{
 	},
 	{
 		Name:    "port",
+		Class:   ClassWork,
+		Busy:    BusyQueued,
+		Toggles: []string{"help", "--help", "-h"},
 		Aliases: []string{"patch", "backport", "forwardport"},
 		Group:   GroupHelpers,
 		Args:    "[operation] [--onto REF] [--series DIR] [--build CMD]",
@@ -292,6 +391,8 @@ var All = []Command{
 	},
 	{
 		Name:    "resume",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"continue", "handoff"},
 		Group:   GroupSession,
 		Summary: "Pick up work that stopped, or work another model started.",
@@ -316,6 +417,8 @@ var All = []Command{
 	},
 	{
 		Name:    "sessions",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"history"},
 		Group:   GroupSession,
 		Summary: "Every past conversation: search, reopen, save, erase.",
@@ -341,6 +444,8 @@ var All = []Command{
 	},
 	{
 		Name:    "copy",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"clip", "selectall"},
 		Group:   GroupSession,
 		Summary: "Copy the whole conversation to the clipboard.",
@@ -366,6 +471,8 @@ var All = []Command{
 	// GORILLA (2026-10-10): session-to-session messaging (internal/peers).
 	{
 		Name:    "peers",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Args:    "[name NEWNAME]",
 		Summary: "See the other sessions on this computer; name this one.",
@@ -380,6 +487,8 @@ var All = []Command{
 	},
 	{
 		Name:    "message",
+		Class:   ClassWork,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Args:    "NAME text",
 		Summary: "Send a short message to another session.",
@@ -393,6 +502,8 @@ var All = []Command{
 	},
 	{
 		Name:    "export",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Group:   GroupSession,
 		Summary: "Save this conversation to a file.",
 		Detail: "Asks you which folder and what to call it, then writes the whole " +
@@ -410,6 +521,8 @@ var All = []Command{
 	// ─── Which files the AI can see ──────────────────────────────────
 	{
 		Name:    "cd",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Group:   GroupWhere,
 		Args:    "[folder]",
 		Summary: "Switch to working in one folder.",
@@ -421,18 +534,25 @@ var All = []Command{
 	},
 	{
 		Name:    "add-dir",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"adddir", "dirs", "roots"},
 		Group:   GroupWhere,
 		Summary: "Work in more than one folder at once.",
 		Detail: "Adds a second (or third) folder alongside your main one — useful " +
 			"when a change spans two projects. Each folder you add is more for " +
 			"the AI to search, so add only what you need. To move to a single " +
-			"folder instead of adding one, use /cd.",
+			"folder instead of adding one, use /cd.\n\n" +
+			"Type /add-dir followed by a path to add it at once. It works while " +
+			"the AI is busy: the folder is usable from its next tool call and the " +
+			"AI is told about it; the turn is not stopped or queued.",
 	},
 
 	// ─── Models and accounts ─────────────────────────────────────────
 	{
 		Name:    "model",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"models"},
 		Group:   GroupModels,
 		Summary: "Choose which AI answers you.",
@@ -442,6 +562,8 @@ var All = []Command{
 	},
 	{
 		Name:    "connect",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"connections"},
 		Group:   GroupModels,
 		Summary: "Add or manage your AI accounts and keys.",
@@ -453,6 +575,8 @@ var All = []Command{
 	},
 	{
 		Name:    "purge",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"purgemodels", "purge-models"},
 		Group:   GroupModels,
 		Summary: "Empty the downloaded model lists and start clean.",
@@ -464,6 +588,8 @@ var All = []Command{
 	},
 	{
 		Name:    "update",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"updatemodels", "update-models", "refresh"},
 		Group:   GroupModels,
 		Summary: "Download fresh model lists from your providers.",
@@ -474,6 +600,8 @@ var All = []Command{
 	},
 	{
 		Name:    "connection",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"conn", "link"},
 		Group:   GroupModels,
 		Summary: "Tell the app how fast your internet is.",
@@ -486,6 +614,8 @@ var All = []Command{
 	},
 	{
 		Name:    "providers",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Aliases: []string{"provider", "switch"},
 		Group:   GroupModels,
 		Summary: "Switch to a different AI provider.",
@@ -496,19 +626,27 @@ var All = []Command{
 	},
 	{
 		Name:    "login",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Group:   GroupModels,
-		Summary: "Sign in with your Google account.",
-		Detail: "Opens your browser. Lets you use Google's models through your " +
-			"account instead of pasting an API key.",
+		Summary: "Sign in (Google, or ChatGPT: /login chatgpt).",
+		Detail: "Opens your browser. Lets you use Google's or ChatGPT's models " +
+			"through your account instead of pasting an API key. With no word it " +
+			"signs in to the provider in use; /login chatgpt or /login gemini " +
+			"chooses. The browser asks which account every time.",
 	},
 	{
 		Name:    "logout",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Group:   GroupModels,
 		Summary: "Sign out of your Google account.",
 		Detail:  "Removes the stored sign-in. Any API keys you typed are untouched.",
 	},
 	{
 		Name:    "usage",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Group:   GroupModels,
 		Summary: "Show your quota and balances — how many bananas are left.",
 		Detail: "Shows the current provider's quota and this conversation's cost. ChatGPT sign-in " +
@@ -520,10 +658,14 @@ var All = []Command{
 
 	// ─── Cost, speed and behaviour ───────────────────────────────────
 	{
-		Name:    "context",
-		Aliases: []string{"loadout", "tokens"},
-		Group:   GroupTuning,
-		Summary: "Turn features off to spend less.",
+		Name:       "context",
+		Class:      ClassShow,
+		Busy:       BusyRuns,
+		Aliases:    []string{"loadout", "tokens"},
+		Group:      GroupTuning,
+		Args:       "[usage|loadout]",
+		ArgChoices: []string{"usage", "loadout"},
+		Summary:    "Inspect context usage and turn features off to spend less.",
 		Detail: "Everything the AI can do is described to it on every single " +
 			"message, and you pay for that description each time. Switching off " +
 			"what you are not using makes every message cheaper. This is also " +
@@ -536,6 +678,8 @@ var All = []Command{
 	},
 	{
 		Name:    "settings",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"config", "prefs"},
 		Group:   GroupTuning,
 		Summary: "Every option, what it accepts, and its default.",
@@ -545,6 +689,8 @@ var All = []Command{
 	},
 	{
 		Name:    "prompts",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"prompt"},
 		Group:   GroupTuning,
 		Summary: "Read or change the AI's standing instructions.",
@@ -555,6 +701,8 @@ var All = []Command{
 	},
 	{
 		Name:    "reset",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"defaults"},
 		Group:   GroupTuning,
 		Summary: "Put things back the way they shipped.",
@@ -566,6 +714,8 @@ var All = []Command{
 	// the README. This page is live: it lists the hooks actually loaded.
 	{
 		Name:    "hooks",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Group:   GroupTuning,
 		Summary: "Your own checks before and after the AI's actions.",
 		Detail: "A hook is a command you write in your settings file. It runs before " +
@@ -579,6 +729,8 @@ var All = []Command{
 	// ─── Background helpers ──────────────────────────────────────────
 	{
 		Name:    "compact",
+		Class:   ClassSwap,
+		Busy:    BusyRuns,
 		Aliases: []string{"summarize", "summarise"},
 		Group:   GroupSession,
 		Summary: "Squeeze the conversation down so it keeps working.",
@@ -596,9 +748,12 @@ var All = []Command{
 	},
 	{
 		Name:    "plan",
+		Class:   ClassSetting,
+		Busy:    BusyRunsBare,
+		Toggles: []string{"off", "stop", "exit", "cancel"},
 		Group:   GroupSession,
 		Summary: "Plan first. /plan off leaves it, /plan go runs it.",
-		Detail: "Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the app always starts in ask. It tells the AI to inspect the " +
+		Detail: "Switches to plan mode: the AI may read and inspect everything (files, screenshots and OCR, searches; shell commands ask first) and may write the plan file, but changes nothing else until you approve. Plan mode is never remembered: the next start has the mode you had before it. It tells the AI to inspect the " +
 			"codebase and output a concrete, numbered execution plan (goal, files, " +
 			"steps, verification, risks) before changing anything.\n\n" +
 			"  /plan          turn plan mode on (works mid-turn too)\n" +
@@ -608,6 +763,8 @@ var All = []Command{
 	},
 	{
 		Name:    "init",
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
 		Group:   GroupWhere,
 		Summary: "Write the project notes file the AI reads first.",
 		Detail: "Looks through the project and writes a short file describing how to " +
@@ -618,6 +775,8 @@ var All = []Command{
 	},
 	{
 		Name:    "mode",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Aliases: []string{"permissions"},
 		Group:   GroupSession,
 		Summary: "How much the AI may do before asking. Shift+Tab cycles.",
@@ -638,17 +797,24 @@ var All = []Command{
 	},
 	{
 		Name:    "work",
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
 		Group:   GroupHelpers,
 		Summary: "Pick Economy, Time-sensitive or Fast helper-agent limit.",
 		Detail: "Three modes, saved so every conversation starts in the one you chose:\n\n" +
-			"economy — solo, no helper agents. The default, and the cheapest.\n" +
+			"economy — solo, no helper agents. The default. It limits helpers only: model, effort and tokens are unchanged.\n" +
 			"time-sensitive — up to 6 helper agents at once, for a deadline.\n" +
 			"fast — up to 1000 helper agents. Spends the most; use it on purpose.\n\n" +
 			"HOW TO PICK: type /work followed by the name, e.g. /work time-sensitive. /work alone shows the current one. It is the same dial " +
-			"as the helper limit in /context, which can also set any number in between.",
+			"as the helper limit in /context, which can also set any number in between.\n\n" +
+			"SPENDING LIMITS (off until you set them): /work tokens 200000 stops a turn at that many tokens; /work budget 5 stops the session at $5; " +
+			"/work reader cheap runs read-only helpers on the cheapest priced model of your provider. 0 or off removes each one.",
 	},
 	{
 		Name:    "yolo",
+		Class:   ClassSetting,
+		Busy:    BusyRunsBare,
+		Toggles: []string{"off"},
 		Aliases: []string{"auto", "autopilot", "goal"},
 		Group:   GroupHelpers,
 		Summary: "Approve everything for this conversation. No more prompts.",
@@ -672,6 +838,8 @@ var All = []Command{
 	},
 	{
 		Name:    "tasks",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"task", "agents", "kill"},
 		Group:   GroupHelpers,
 		Summary: "See and stop background helpers.",
@@ -683,6 +851,8 @@ var All = []Command{
 	// knowing to ask for them. This page says how.
 	{
 		Name:    "helpers",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"roles"},
 		Group:   GroupHelpers,
 		Summary: "The three kinds of helper and how to ask for each.",
@@ -698,6 +868,8 @@ var All = []Command{
 	// ─── Help ────────────────────────────────────────────────────────
 	{
 		Name:    "help",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"commands", "?"},
 		Group:   GroupReference,
 		Summary: "This list.",
@@ -707,6 +879,8 @@ var All = []Command{
 	// listed only in --help, which nobody inside the program sees.
 	{
 		Name:    "editor",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
 		Aliases: []string{"acp"},
 		Group:   GroupReference,
 		Summary: "Use this program inside Zed or a JetBrains editor.",
@@ -717,6 +891,21 @@ var All = []Command{
 			"permission question, the record of what ran) and what does not work " +
 			"there yet. Choose a provider here first; the editor uses it. Opening " +
 			"the page changes nothing.",
+	},
+	// GORILLA (2026-12-06, F20/F24/F25): the report is built from the recorded
+	// tool calls, not from what the model says it did.
+	{
+		Name:    "sitrep",
+		Class:   ClassShow,
+		Busy:    BusyRuns,
+		Group:   GroupReference,
+		Summary: "A status report read from what was recorded.",
+		Detail: "Shows where this conversation stands: the last thing that worked, " +
+			"the last thing that failed and why, the files written, whether a build " +
+			"or test was attempted and how it ended, the folders and permission " +
+			"mode in force, and the next action. Every line is read from the " +
+			"recorded tool calls and their results, so it cannot claim work that " +
+			"was never run. Opening it changes nothing.",
 	},
 }
 

@@ -2,9 +2,11 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/arsenal"
 	"github.com/opencode-ai/opencode/internal/auth"
 	"github.com/opencode-ai/opencode/internal/commands"
 	"github.com/opencode-ai/opencode/internal/config"
@@ -22,8 +25,10 @@ import (
 	"github.com/opencode-ai/opencode/internal/llm/cost"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/llm/tools/shell"
 	"github.com/opencode-ai/opencode/internal/logging"
+	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/permission"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/quota"
@@ -51,6 +56,7 @@ type keyMap struct {
 	CycleMode       key.Binding
 	ToggleSelection key.Binding
 	CopyTranscript  key.Binding
+	StepDetails     key.Binding
 }
 
 // ReopenProviderPortal reopens the every-launch provider picker from inside a
@@ -191,6 +197,10 @@ var keys = keyMap{
 		key.WithKeys("ctrl+o"),
 		key.WithHelp("ctrl+o", "model selection"),
 	),
+	StepDetails: key.NewBinding(
+		key.WithKeys("ctrl+g"),
+		key.WithHelp("ctrl+g", "toggle step details"),
+	),
 
 	SwitchTheme: key.NewBinding(
 		key.WithKeys("ctrl+t"),
@@ -308,8 +318,11 @@ type appModel struct {
 	connectDialog     dialog.ConnectDialog
 
 	// GORILLA OVERRIDE: /add-dir and /cd — workspace roots.
-	showAddDirDialog bool
-	showCommandHelp  bool
+	showAddDirDialog   bool
+	showCommandHelp    bool
+	showStepDetails    bool
+	stepDetailsContent string
+	stepDetailsScroll  int
 	// GORILLA OVERRIDE: /export now asks where to write and what to call it.
 	showExportDialog bool
 	// loginURL is the pending sign-in URL, shown as an overlay. GORILLA OVERRIDE.
@@ -356,6 +369,7 @@ type appModel struct {
 	// GORILLA OVERRIDE (2026-08-19): /arsenal — the capability map. See
 	// internal/arsenal.
 	arsenalPage dialog.ArsenalCmp
+	installOffer dialog.InstallOffer
 	showArsenal bool
 	// GORILLA OVERRIDE (2026-08-18): /sessions — the manager that can reach a
 	// conversation you are no longer in: search it, revive it, export it, erase
@@ -386,8 +400,12 @@ type appModel struct {
 	isCompacting      bool
 	compactingMessage string
 	compactAfterTurn  bool
+	queuedCommands    []chat.SlashCommandMsg // waiting for the turn to end
 	resentWarned      map[string]bool
-	planReturnMode    string
+	lastNotice        string // the last notice printed, to print it once
+	lastNoticeAt      time.Time
+	// startPrompt is the --start request: sent once, when the window has its size.
+	startPrompt string
 }
 
 type compactStartErrMsg struct{ err error }
@@ -453,6 +471,16 @@ func (a appModel) Init() tea.Cmd {
 		}
 	})
 
+	// G6.2: once per computer, offer one missing helper and say where the rest is.
+	cmds = append(cmds, func() tea.Msg {
+		o, ok := arsenal.FirstRunOffer(arsenal.DetectAll)
+		if !ok {
+			return nil
+		}
+		arsenal.Ask(o)
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Tip: /arsenal lists helper programs, /settings changes how Gorilla behaves."}
+	})
+
 	// Check if we should show the init dialog
 	cmds = append(cmds, func() tea.Msg {
 		shouldShow, err := config.ShouldShowInitDialog()
@@ -487,14 +515,26 @@ func (a appModel) Init() tea.Cmd {
 // refactor away from being silently emptied. The timestamp is mandatory - a
 // quota figure without a time is not a measurement, and two dated readings are
 // what give you a burn rate.
-// GORILLA OVERRIDE: quota alert lines are rendered bold + bright red (#FF0000)
+// GORILLA OVERRIDE: quota alert lines are rendered bright red (not bold, owner 2026-12-13) (#FF0000)
 // so they stand out in the scrollback. Plain text is invisible against normal
 // terminal output; the intent of the warn-colour change (0787f7b) was that
 // these messages scream, not whisper.
-var quotaAlertStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF0000"))
+var quotaAlertStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FF0000"))
 
 func formatQuotaScrollbackLine(at time.Time, line string) string {
 	return quotaAlertStyle.Render("  " + at.Format("15:04:05") + "  quota | " + line)
+}
+
+// wrapScrollback breaks a printed line at word boundaries so no row is wider
+// than width. The renderer counts one terminal row per printed line; a longer
+// line is wrapped by the terminal into a second row it did not count, and the
+// next frame (the rule above the input) is then drawn on the end of that row
+// ("(resets in 7d)────", owner 2026-12-13). Width <= 0 leaves the text alone.
+func wrapScrollback(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	return ansi.Hardwrap(ansi.Wrap(s, width, ""), width, false)
 }
 
 // quotaLineMsg carries a fetched quota reading.
@@ -854,7 +894,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		msg.Height -= statusHeight
 		if a.scrollback {
-			a.frames.resized(msg.Width, terminalRewraps())
+			if repair := a.frames.resized(msg.Width, terminalRewraps()); repair != "" {
+				cmds = append(cmds, tea.Println("\r"+repair))
+			}
 		}
 		msg.Width = usableWidth(msg.Width)
 		a.width, a.height = msg.Width, msg.Height
@@ -865,6 +907,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// was removed rather than repaired.
 		if cmd := a.bannerCmd(); cmd != nil {
 			cmds = append(cmds, cmd)
+		}
+
+		if a.startPrompt != "" {
+			cmds = append(cmds, util.CmdHandler(chat.SendMsg{Text: a.startPrompt}))
+			a.startPrompt = ""
 		}
 
 		s, _ := a.status.Update(msg)
@@ -980,7 +1027,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.quotaFractions = msg.fractions
 		}
 		if a.scrollback {
-			out := formatQuotaScrollbackLine(time.Now(), msg.line)
+			out := wrapScrollback(formatQuotaScrollbackLine(time.Now(), msg.line), a.width)
 			if len(msg.meters) > 0 || len(msg.balances) > 0 {
 				out += "\n\n" + renderQuotaPanel(msg.meters, msg.balances, a.width, time.Now()) + "\n"
 			}
@@ -1014,13 +1061,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if a.scrollback {
 			for _, al := range msg.alerts {
-				cmds = append(cmds, printAbove(formatQuotaScrollbackLine(time.Now(), al)))
+				cmds = append(cmds, printAbove(wrapScrollback(formatQuotaScrollbackLine(time.Now(), al), a.width)))
 			}
 		}
 		if len(msg.alerts) > 0 {
 			info := util.InfoMsg{
 				Type: util.InfoTypeWarn,
-				Msg:  stripBananaEmoji(strings.Join(msg.alerts, " | ")),
+				Msg:  stripBananaEmoji(joinNotices(msg.alerts)),
 				TTL:  15 * time.Second,
 			}
 			st, cmd := a.status.Update(info)
@@ -1037,41 +1084,12 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// only safe way to write above the inline frame, and scrollback is where
 		// the permanent copy belongs; the footer keeps its short flash. Same
 		// dual-channel pattern the quota reading uses.
-		if a.shouldEchoNotice(msg) {
-			t := theme.CurrentTheme()
-			// Bookend the transcript line with util.NoticeDeco (🦍⚠️ ⚠️ 🦍). Drop
-			// the message's own leading gorilla so the bookend supplies them all.
-			// The footer banner is untouched — this is transcript-only.
-			body := strings.TrimSpace(strings.TrimPrefix(msg.Msg, "🦍"))
-			plain := "  " + time.Now().Format("15:04:05") + "  " +
-				util.NoticeDeco + " " + body + " " + util.NoticeDeco
-
-			// WRAP to the terminal. Composed, this notice is ~188 columns; on a
-			// narrower terminal the tail wrapped and dumped the closing bookend
-			// alone on the next line at column 0, which read as broken output.
-			// Word-wrapping keeps the bookend at the end of the last line where
-			// it belongs. Width 0 means no WindowSizeMsg has arrived yet — leave
-			// it unwrapped rather than render into a zero-width style.
-			// Colour by severity. Every echoed notice used to be Warning
-			// amber, which was right when only the cold-start warning echoed;
-			// now that any oversized notice does, an ordinary /update report
-			// printed in the same amber as a provider failure reads as a
-			// problem. The footer already distinguishes the three — the
-			// transcript copy must agree with it.
-			style := lipgloss.NewStyle().Bold(true).Foreground(t.Warning())
-			switch msg.Type {
-			case util.InfoTypeInfo:
-				style = style.Foreground(t.Info())
-			case util.InfoTypeError:
-				style = style.Foreground(t.Error())
-			}
-			if a.width > 20 {
-				style = style.Width(a.width)
-			}
-			// One line, wrapped to the terminal. No blank lines, no rule: extra
-			// lines are just more that can render wrong, and the bookends already
-			// mark where the notice starts and ends.
-			cmds = append(cmds, printAbove(style.Render(plain)))
+		if a.shouldEchoNotice(msg) && !a.sameNoticeAgain(msg) {
+			a.lastNotice, a.lastNoticeAt = msg.Msg, time.Now()
+			block := noticeBlock(msg, time.Now(), a.width)
+			// One blank line above; the next block brings the one below, so
+			// tell the printer that a notice came last.
+			cmds = append(cmds, printAbove("\n"+block), util.CmdHandler(chat.NoticePrintedMsg{}))
 		}
 		s, cmd := a.status.Update(msg)
 		a.status = s.(core.StatusCmp)
@@ -1160,6 +1178,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.app.Permissions.GrantPersistant(msg.Permission)
 		case dialog.PermissionAllowFamily:
 			a.app.Permissions.GrantFamily(msg.Permission, msg.Family)
+		case dialog.PermissionTrustFolder:
+			a.app.Permissions.Grant(msg.Permission)
+			cmd = a.trustFolder(msg.Permission.Path, false)
 		case dialog.PermissionDeny:
 			a.app.Permissions.Deny(msg.Permission)
 		case dialog.PermissionYolo:
@@ -1278,17 +1299,38 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case pubsub.Event[agent.AgentEvent]:
 		payload := msg.Payload
+		if len(a.queuedCommands) > 0 && queueMayRun(payload, a.compactAfterTurn) {
+			cmds = append(cmds, util.CmdHandler(runQueuedMsg{}))
+		}
 		if payload.Error != nil {
 			a.isCompacting = false
 			a.compactAfterTurn = false
-			return a, util.ReportError(payload.Error)
+			// GORILLA OVERRIDE (2026-12-06): a turn stopped for going round in
+			// circles opens the /sitrep page by itself, unless the person is
+			// already reading something.
+			var stuck *agent.StuckError
+			if errors.As(payload.Error, &stuck) && !a.showInfoPage {
+				return a, tea.Batch(append(cmds, util.ReportError(payload.Error), a.sitrepCommand())...)
+			}
+			// Order 14d / 15f: when the error is already recorded on the
+			// assistant message (FinishReasonError), the conversation shows it
+			// once; avoid repeating the full error text a second and third time
+			// in a notice and the status bar.
+			if a.scrollback && payload.Message.FinishPart() != nil && payload.Message.FinishPart().Reason == message.FinishReasonError {
+				errLower := strings.ToLower(payload.Error.Error())
+				if strings.Contains(errLower, "401") || strings.Contains(errLower, "unauthorized") || strings.Contains(errLower, "sign-in") {
+					return a, tea.Batch(append(cmds, util.ReportWarn("Sign-in expired — run /login or /model to switch provider."))...)
+				}
+				return a, tea.Batch(cmds...)
+			}
+			return a, tea.Batch(append(cmds, util.ReportError(payload.Error))...)
 		}
 
 		a.compactingMessage = payload.Progress
 
 		if payload.Done && payload.Type == agent.AgentEventTypeSummarize {
 			a.isCompacting = false
-			return a, util.ReportInfo("Session summarization complete")
+			return a, tea.Batch(append(cmds, util.ReportInfo("Session summarization complete"))...)
 		} else if payload.Done && payload.Type == agent.AgentEventTypeResponse && a.selectedSession.ID != "" {
 			if a.compactAfterTurn {
 				a.compactAfterTurn = false
@@ -1333,7 +1375,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				cmds = append(cmds, util.ReportWarn(fmt.Sprintf("%d%% of this session's input was the old conversation re-sent. Run /compact or start a new session to cut cost.", int(100*sel.ResentShare()))))
 			}
 			usable := agent.UsableWindow(model)
-			if usable > 0 && tokens >= int64(float64(usable)*0.85) && config.Get().AutoCompact {
+			limit := config.AutoCompactLimit(int64(usable))
+			if limit > 0 && tokens >= limit && config.Get().AutoCompact {
 				cmds = append(cmds, util.CmdHandler(startCompactSessionMsg{}))
 			}
 		}
@@ -1365,6 +1408,10 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.CloseAddDirDialogMsg:
 		a.showAddDirDialog = false
 		return a, nil
+
+	// F22: trust or stop trusting a folder. Only a key press can send this.
+	case dialog.TrustFolderMsg:
+		return a, a.trustFolder(msg.Dir, msg.Revoke)
 
 	case dialog.CloseExportDialogMsg:
 		a.showExportDialog = false
@@ -1437,6 +1484,14 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.app.ReloadCoderTools() {
 			info += deferredNote
 		}
+		// F21: a folder added while the agent works is announced to the model at
+		// its next tool call. The tools already see it; only the system prompt
+		// is rebuilt after the turn.
+		if msg.Added != "" && a.selectedSession.ID != "" {
+			if agent.NoteFolderAdded(a.app.CoderAgent, a.selectedSession.ID, msg.Added) {
+				info += ". The agent is told at its next step"
+			}
+		}
 		return a, util.ReportInfo(info)
 
 	case dialog.RunGoogleLoginMsg:
@@ -1459,6 +1514,11 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.modelDialog.Init()
 		a.modelDialog.SwitchToProvider(dialog.ProviderAvailableNow)
 		a.showModelDialog = true
+		// Said once, in one plain line; later opens just show the picker, whose
+		// header carries the reason (owner, 2026-12-12).
+		if config.SaidBefore("model-choice-pending") {
+			return a, nil
+		}
 		return a, util.ReportWarn(config.PendingChoiceSummary() + " - pick the model to use; nothing is sent until you do")
 
 	case dialog.ModelSelectedMsg:
@@ -1494,16 +1554,16 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			note = fmt.Sprintf("Model set to %s", models.DisplayNameWithEffort(model, msg.Effort))
 		}
 		if prevCoder == msg.Model.ID {
-			return a, util.ReportInfo(note)
+			return a, util.ReportInfoEcho(note)
 		}
 		moves, ferr := config.FollowCoderModel(prevCoder, msg.Model.ID)
 		if ferr != nil {
 			// Not fatal: the coder switch already succeeded and is what was asked
 			// for. Say so rather than failing the whole action silently.
-			return a, util.ReportInfo(note + fmt.Sprintf(" — but the background agents could not be moved: %v", ferr))
+			return a, util.ReportInfoEcho(note + fmt.Sprintf(" — but the background agents could not be moved: %v", ferr))
 		}
 		if len(moves) == 0 {
-			return a, util.ReportInfo(note)
+			return a, util.ReportInfoEcho(note)
 		}
 		// GORILLA FIX: a status note cannot carry this. Four agents just changed
 		// model, which changes what they cost, which quota they draw and how
@@ -1512,7 +1572,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			Update(tea.WindowSizeMsg{Width: a.width, Height: a.height})
 		a.modelFollowDialog = d.(dialog.ModelFollowDialogCmp)
 		a.showModelFollowDialog = true
-		return a, util.ReportInfo(note)
+		return a, util.ReportInfoEcho(note)
 
 	case dialog.CloseModelFollowDialogMsg:
 		a.showModelFollowDialog = false
@@ -1520,6 +1580,23 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, util.ReportInfo("Background agents put back exactly as they were.")
 		}
 		return a, nil
+
+	// G6.2: the one question about a missing helper.
+	case pubsub.Event[arsenal.Offer]:
+		if !a.installOffer.Open() {
+			a.installOffer = dialog.OpenInstallOffer(msg.Payload, time.Now())
+		}
+		return a, tea.Batch(cmds...)
+
+	case installDoneMsg:
+		if msg.err != nil {
+			return a, util.ReportWarn("Install of " + msg.title + " failed: " + msg.err.Error())
+		}
+		return a, util.ReportInfo(msg.title + " installed.")
+
+	case fieldkitPageMsg:
+		a.showFieldkitPage(msg.page)
+		return a, tea.Batch(cmds...)
 
 	case dialog.ShowInitDialogMsg:
 		return a.openStartupOffer(msg.Show), nil
@@ -1673,9 +1750,17 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
+	case runQueuedMsg:
+		return a.runQueuedCommand()
+
 	case chat.SlashCommandMsg:
+		if queued, cmd, ok := a.queueWhileBusy(msg); ok {
+			return queued, cmd
+		}
 		// GORILLA OVERRIDE: dispatch editor slash commands.
-		switch msg.Name {
+		// The command table turns any alias into the command's name, so a case
+		// lists names only.
+		switch commands.Canonical(msg.Name) {
 		// GORILLA OVERRIDE: /research asks HOW to run before spending anything.
 		// The mode multiplies the bill (supervised is double), and the model
 		// picking it from a schema the user never sees is the wrong place for
@@ -1698,6 +1783,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if route == routeToolOff {
 				return a, a.requireTool(researchToolID, "/research")
 			}
+			if config.MaxSubAgents() == config.SubAgentsNuclear {
+				return a, util.ReportWarn(helpersOffReason("/research"))
+			}
 			a.researchDialog = dialog.NewResearchDialogCmp(q)
 			a.researchDialog.SetSize(a.width, a.height)
 			a.showResearchDialog = true
@@ -1718,21 +1806,27 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// could not be found from inside the program. Each now opens its own
 		// page; /hooks is built at the moment it opens, from the hooks loaded
 		// now. See infopage_route.go.
-		case "editor", "acp", "helpers", "roles", "hooks":
+		case "editor", "helpers", "hooks":
 			return a, a.openInfoPage(msg.Name)
+		case "sitrep":
+			return a, a.sitrepCommand()
 		// GORILLA (2026-10-10): session-to-session messaging. /peers opens a
 		// live page of the other sessions; /peers name NEW renames this one;
 		// /message NAME TEXT sends from the person. See peers.go.
 		case "peers":
 			return a, a.peersCommand(msg.Args)
+		case "find":
+			return a, findCommand(msg.Args)
+		case "fieldkit", "fk":
+			return a, fieldkitCommand(msg.Args)
 		case "message":
 			return a, a.messageCommand(msg.Args)
-		case "arsenal", "tools":
+		case "arsenal":
 			a.arsenalPage = dialog.NewArsenalCmp().OpenOnBuiltIn()
 			a.arsenalPage.SetSize(a.width, a.height)
 			a.showArsenal = true
 			return a, nil
-		case "osint", "dossier":
+		case "osint":
 			q := strings.TrimSpace(msg.Args)
 			// GORILLA OVERRIDE (2026-08-18): --recover is a FLAG, not a question.
 			//
@@ -1769,6 +1863,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if route == routeToolOff {
 				return a, a.requireTool(researchToolID, "/osint")
 			}
+			if config.MaxSubAgents() == config.SubAgentsNuclear {
+				return a, util.ReportWarn(helpersOffReason("/osint"))
+			}
 			a.osintDialog = dialog.NewOsintDialogCmp(q)
 			a.osintDialog.SetSize(a.width, a.height)
 			a.showOsintDialog = true
@@ -1782,7 +1879,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// code and say so. A command that printed findings and stopped would be
 		// the "looks complete, is half" failure the tool's own description
 		// warns about.
-		case "review", "audit", "codereview":
+		case "review":
 			// GORILLA FIX (2026-08-18): parse the arguments. The first version
 			// used the whole string as a path, so `/review --deep` asked for a
 			// review of a folder called "--deep" — the same flag-read-as-content
@@ -1814,7 +1911,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// deciding whether the result is right is not. A command that printed
 		// "applied" and stopped would be the looks-complete-is-half failure the
 		// tool's own description warns about.
-		case "port", "patch", "backport", "forwardport":
+		case "port":
 			if wantsCommandHelp(msg.Args) {
 				return a, a.explainCommand("port")
 			}
@@ -1827,7 +1924,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, util.CmdHandler(chat.SendMsg{Text: portPrompt(req)})
 
-		case "sessions", "history":
+		case "sessions":
 			if cmd := a.openSessionsManager(); cmd != nil {
 				return a, cmd
 			}
@@ -1836,21 +1933,21 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// picking up stalled work always starts with "which one" — and once you
 		// are there, reopening, exporting and erasing are the same three things
 		// you might want. The hint line tells you which key hands it over.
-		case "resume", "continue", "handoff":
+		case "resume":
 			if cmd := a.openSessionsManager(); cmd != nil {
 				return a, cmd
 			}
 			a.sessionsMgr.SetNotice("ctrl+r hands the highlighted work to this model in a fresh conversation.")
 			return a, nil
-		case "model", "models":
+		case "model":
 			// The doctor first (offline, instant): the list about to be shown
 			// must not offer the agent's own model as retired, or rows that read
 			// the same, without saying so.
-			notes := config.DoctorSummary(config.RunModelDoctor(config.CacheBase(), a.doctorSetAgent))
+			notes := config.NotesNotYetSaid(config.DoctorSummary(config.RunModelDoctor(config.CacheBase(), a.doctorSetAgent)))
 			a.modelDialog.Init()
 			a.showModelDialog = true
 			if len(notes) > 0 {
-				return a, util.ReportWarn(strings.Join(notes, " | "))
+				return a, util.CmdHandler(util.InfoMsg{Type: util.InfoTypeWarn, Msg: joinNotices(notes), Echo: true})
 			}
 			return a, nil
 		// GORILLA OVERRIDE: /provider and /switch are natural aliases —
@@ -1859,7 +1956,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// below). This dialog remains the detailed manager — add a local server,
 		// toggle a connection off, remove one for good — which is a different job
 		// from "the provider I picked does not work, show me the others".
-		case "connect", "connections":
+		case "connect":
 			a.connectDialog.Init()
 			a.showConnectDialog = true
 			return a, nil
@@ -1868,7 +1965,33 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// (there is no sandbox) — it loads that root's context files, scopes
 		// permissions to it, tells the model it exists, and watches it for
 		// diagnostics.
-		case "add-dir", "adddir", "dirs", "roots":
+		case "add-dir":
+			// F22: "/add-dir trust <path>", "/add-dir untrust <path>" and
+			// "/add-dir trusted" (the visible list).
+			if sub, rest, _ := strings.Cut(msg.Args, " "); strings.EqualFold(sub, "trust") ||
+				strings.EqualFold(sub, "untrust") || strings.EqualFold(sub, "trusted") {
+				if strings.EqualFold(sub, "trusted") {
+					list := permission.TrustedFolders(a.selectedSession.ID)
+					if len(list) == 0 {
+						return a, util.ReportInfo("No folder is trusted in this conversation. /add-dir trust <path> trusts one.")
+					}
+					return a, util.ReportInfo("Trusted in this conversation: " + strings.Join(list, "; ") + ". /add-dir untrust <path> revokes one.")
+				}
+				return a, a.trustFolder(strings.TrimSpace(rest), strings.EqualFold(sub, "untrust"))
+			}
+			// F21: "/add-dir <path>" adds the folder at once, even mid-turn.
+			if msg.Args != "" {
+				added, err := config.AddDir(msg.Args)
+				if err != nil {
+					return a, util.ReportError(err)
+				}
+				return a, util.CmdHandler(dialog.RootsChangedMsg{
+					Info:  fmt.Sprintf("added root %s", added),
+					Added: added,
+				})
+			}
+			sid := a.selectedSession.ID
+			dialog.TrustedFolders = func() []string { return permission.TrustedFolders(sid) }
 			a.addDirDialog.Init()
 			a.showAddDirDialog = true
 			return a, nil
@@ -1901,19 +2024,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, util.ReportInfo(info)
 		// GORILLA OVERRIDE: /prompts — see exactly what the AI is told, edit it
 		// in $EDITOR, or switch individual sections of the coder prompt off.
-		case "prompts", "prompt":
+		case "prompts":
 			a.promptsDialog.Init()
 			a.showPromptsDialog = true
 			return a, nil
 		// GORILLA OVERRIDE: /reset — undo config changes by scope. Never touches
 		// credentials (that is /connect) or sessions (that is /clear).
-		case "reset", "defaults":
+		case "reset":
 			a.resetDialog.Init()
 			a.showResetDialog = true
 			return a, nil
 		// GORILLA OVERRIDE: /settings — every option, its plain-language
 		// description, what it accepts, and its default, all on screen.
-		case "settings", "config", "prefs":
+		case "settings":
 			a.settingsDialog.Init()
 			a.showSettingsDialog = true
 			return a, nil
@@ -1922,19 +2045,19 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE (2026-09-01): /copy is the clipboard counterpart
 		// of /export. On Windows the terminal cannot select-all for us, so
 		// the program has to. See copyTranscript in export.go.
-		case "copy", "clip", "selectall":
+		case "copy":
 			return a, a.copyTranscript()
 		// GORILLA OVERRIDE: /plain switches to the copyable interface. It cannot
 		// take effect now — the renderer is already running and owns the screen —
 		// so it records the preference and says plainly that it applies next
 		// launch, rather than appearing to do nothing. The preference is what makes
 		// the mode reachable from the desktop icon, which passes no flags.
-		case "plain", "copyable":
+		case "plain":
 			if err := config.SetInterfaceMode(config.InterfacePlain); err != nil {
 				return a, util.ReportError(err)
 			}
 			return a, util.ReportInfo("Plain mode is set — quit and start again to use it. Everything will be ordinary terminal text you can select and copy. Use /settings to switch back.")
-		case "clear", "new":
+		case "clear":
 			// GORILLA OVERRIDE: /clear starts a fresh session, dropping
 			// the accumulated context. Routed through the chat page's
 			// full new-session flow so the editor/sidebar reset cleanly.
@@ -1950,36 +2073,44 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				a.app.CoderAgent.Cancel(old)
 				agent.DropQueued(old)
 				a.app.Permissions.RevokeAutoApprove(old)
+				permission.ForgetTrust(old)
 			}
 			a.selectedSession = session.Session{}
 			a.isCompacting = false
 			a.compactAfterTurn = false
+			a.queuedCommands = nil
 			// In the alternate screen the message list empties by itself. In
-			// scrollback mode the old text lives in the terminal's own buffer,
-			// so wipe the visible screen too; the terminal's scrollback, which
-			// can still be scrolled back to, is left alone.
+			// scrollback mode the old text lives in the terminal's own buffer.
 			if a.scrollback {
-				clearCmds = append(clearCmds, tea.ClearScreen)
+				clearCmds = append(clearCmds, util.WipeScreen(config.KeepHistoryOnClearEnabled()))
 			}
 			return a, tea.Batch(clearCmds...)
-		case "context", "loadout", "tokens":
-			// GORILLA OVERRIDE (2026-09-02): hand the dialog the live cache
-			// figures as it opens.
-			//
-			// Read here rather than held by the dialog, so the numbers are those
-			// of the turn that just happened rather than whenever the dialog was
-			// last constructed.
-			//
-			// reported distinguishes "the provider told us nothing" from
-			// "nothing was cached". They look identical in the numbers and mean
-			// opposite things: LM Studio reports no cache figures at all while
-			// demonstrably reusing the prefix, so a bare zero would report
-			// working caching as broken.
+		case "context":
 			if a.app != nil && a.app.CoderAgent != nil {
 				u := a.app.CoderAgent.LastUsage()
-				reported := u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
+				reported := u.CacheReported || u.CacheReadTokens > 0 || u.CacheCreationTokens > 0
 				a.loadoutDialog.SetLastUsage(u.InputTokens, u.CacheReadTokens,
 					u.CacheCreationTokens, reported)
+			}
+			// Build live /context Usage breakdown without contacting any model (Order 16 Part 3).
+			var msgs []message.Message
+			if a.app != nil && a.app.Messages != nil && a.selectedSession.ID != "" {
+				msgs, _ = a.app.Messages.List(context.Background(), a.selectedSession.ID)
+			}
+			var allTools []tools.BaseTool
+			if a.app != nil {
+				allTools = agent.CoderAgentTools(a.app.Permissions, a.app.Sessions, a.app.Messages, a.app.History, a.app.LSPClients)
+			}
+			var coderSvc agent.Service
+			if a.app != nil {
+				coderSvc = a.app.CoderAgent
+			}
+			a.loadoutDialog.SetUsageReport(agent.BuildSessionContextUsage(coderSvc, a.selectedSession, msgs, allTools))
+			sub := strings.ToLower(strings.TrimSpace(msg.Args))
+			if msg.Name == "context" && sub != "loadout" {
+				a.loadoutDialog.SetTab(dialog.ContextTabUsage)
+			} else {
+				a.loadoutDialog.SetTab(dialog.ContextTabLoadout)
 			}
 			a.showLoadoutDialog = true
 			return a, nil
@@ -2000,7 +2131,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE (2026-10-11): /mode — the standing permission mode,
 		// persisted, for every conversation. /yolo stays as the one-conversation
 		// switch it always was. See config/permissionmode.go.
-		case "mode", "permissions":
+		case "mode":
 			want := strings.TrimSpace(msg.Args)
 			if want == "" {
 				cur := config.PermissionMode()
@@ -2015,18 +2146,24 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// GORILLA (2026-11-23): economy / time-sensitive / fast = the helper
 			// leash by name (config/workmode.go).
 			want := strings.TrimSpace(msg.Args)
+			if done, text, err := config.SetWorkLimitFromArgs(want); done {
+				if err != nil {
+					return a, util.ReportError(err)
+				}
+				return a, util.ReportInfoEcho(text)
+			}
 			if want == "" {
 				// GORILLA FIX (2026-11-23): Echo keeps the text in the transcript; the
 				// status-bar toast alone vanished after ~10 s ("flashes and disappears").
-				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).", config.CurrentWorkMode()))
+				return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s. To pick one, type /work economy (solo, no helpers), /work time-sensitive (up to 6 helpers) or /work fast (up to 1000 helpers).\n%s", config.CurrentWorkMode(), config.WorkLimitsLine()))
 			}
 			wm := config.ParseWorkMode(want)
 			if wm == nil {
 				return a, util.ReportError(fmt.Errorf("unknown work mode %q — use economy, time-sensitive or fast", want))
 			}
 			config.SetWorkMode(*wm)
-			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.", wm.Name, wm.Layman))
-		case "yolo", "auto", "autopilot", "goal":
+			return a, util.ReportInfoEcho(fmt.Sprintf("Work mode: %s — %s.\n%s", wm.Name, wm.Layman, config.WorkLimitsLine()))
+		case "yolo":
 			// GORILLA OVERRIDE (2026-11-21): /yolo works mid-turn.
 			//
 			// It used to be refused while the agent ran (the editor never
@@ -2081,7 +2218,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// CLAUDE.md records for /usage: a palette RegisterCommand is not a
 		// typed command. /compact matters most on small-context models, where
 		// the window fills fast and the alternative is losing the thread.
-		case "compact", "summarize", "summarise":
+		case "compact":
 			if a.selectedSession.ID == "" {
 				return a, util.ReportWarn("Nothing to compact yet — this starts once a conversation exists.")
 			}
@@ -2099,7 +2236,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.showInitDialog = true
 			a.offerGate.armed = false // asked for: its keys are answers
 			return a, nil
-		case "task", "tasks", "agents", "kill":
+		case "tasks":
 			// GORILLA OVERRIDE: /tasks — live monitor + session spawn audit of
 			// helper agents; kill one, or the Nuclear Option (kill 'em all).
 			a.tasksDialog.SetSessionID(a.selectedSession.ID)
@@ -2122,12 +2259,49 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// GORILLA OVERRIDE: /help and /commands open the plain-language command
 		// reference. The program grew past the point where anyone could hold its
 		// command list in their head, including the person who asked for them.
-		case "help", "commands", "?":
+		case "help":
 			a.commandHelp.Init()
 			a.commandHelp.SetSize(a.width, a.height)
 			a.showCommandHelp = true
 			return a, nil
-		case "providers", "provider", "switch":
+		case "expand":
+			n := 1
+			if arg := strings.TrimSpace(msg.Args); arg != "" {
+				var parsed int
+				if _, err := fmt.Sscanf(arg, "%d", &parsed); err == nil && parsed > 0 {
+					n = parsed
+				}
+			}
+			if a.selectedSession.ID == "" {
+				return a, util.ReportInfo("No active session to expand.")
+			}
+			msgs, err := a.app.Messages.List(context.Background(), a.selectedSession.ID)
+			if err != nil {
+				return a, util.ReportError(err)
+			}
+			out, ok := chat.RenderExpandedStep(msgs, n, a.width)
+			if !ok {
+				return a, util.ReportInfo("No finished tool calls or thinking steps to expand yet.")
+			}
+			return a, tea.Println("\n" + out)
+		case "fullview":
+			want := !config.FullViewEnabled()
+			arg := strings.ToLower(strings.TrimSpace(msg.Args))
+			if arg == "on" || arg == "true" || arg == "1" || arg == "full" {
+				want = true
+			} else if arg == "off" || arg == "false" || arg == "0" || arg == "summary" {
+				want = false
+			} else if arg == "" && msg.Name == "verbose" {
+				want = true
+			}
+			if err := config.SetFullView(want); err != nil {
+				return a, util.ReportError(err)
+			}
+			if want {
+				return a, util.ReportInfo("Full view ON: future tool calls and thinking will print in full.")
+			}
+			return a, util.ReportInfo("Full view OFF: clean one-line step summaries active (/expand shows any step in full).")
+		case "providers":
 			// GORILLA OVERRIDE: the escape hatch, as a COMMAND rather than a key.
 			//
 			// A key binding was tried first and abandoned: ctrl+p is Print in most
@@ -2152,7 +2326,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return a.adoptPortalModel()
 			})
-		case "purge", "purgemodels", "purge-models":
+		case "purge":
 			// GORILLA OVERRIDE (2026-08-20): clears the FETCHED catalogues only.
 			// Compiled-in providers, bookmarks and the hidden list all survive -
 			// see internal/llm/models/purge.go for why each is spared.
@@ -2196,7 +2370,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, util.ReportInfo(msgText)
 
-		case "update", "updatemodels", "update-models", "refresh":
+		case "update":
 			// Refresh is a network round trip per provider, so it must not run
 			// while a turn is in flight competing for the same link.
 			if a.app.CoderAgent != nil && a.app.CoderAgent.IsBusy() {
@@ -2204,7 +2378,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, a.refreshModelCatalogues()
 
-		case "connection", "conn", "link":
+		case "connection":
 			// GORILLA OVERRIDE (2026-08-20): /connection — the profile picker.
 			// Dispatch happens through this switch, not the palette: a palette
 			// registration alone leaves a typed `/connection` reported as an
@@ -2233,7 +2407,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "login":
 			// GORILLA OVERRIDE: /login — run the browser OAuth flow
 			// to sign in with Google (Code Assist free tier).
-			return a, a.runLogin()
+			return a, a.runLoginFor(msg.Args)
 		case "logout":
 			// GORILLA OVERRIDE: /logout — drop stored OAuth creds
 			// and clear the gemini-oauth provider from config.
@@ -2306,14 +2480,22 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			return a, util.ReportError(fmt.Errorf("login failed: %w", msg.err))
 		}
-		// Re-run config validation so the new OAuth creds are picked up
-		cfg := config.Get()
-		if cfg != nil {
-			if _, ok := cfg.Providers[models.ProviderGeminiCA]; !ok {
-				cfg.Providers[models.ProviderGeminiCA] = config.Provider{APIKey: "oauth-login"}
+		if msg.Provider != models.ProviderChatGPT {
+			// Re-run config validation so the new OAuth creds are picked up
+			cfg := config.Get()
+			if cfg != nil {
+				if _, ok := cfg.Providers[models.ProviderGeminiCA]; !ok {
+					cfg.Providers[models.ProviderGeminiCA] = config.Provider{APIKey: "oauth-login"}
+				}
 			}
 		}
-		return a, util.ReportInfo(fmt.Sprintf("Signed in as %s. Select a Gemini Code Assist model to begin.", msg.Email))
+		// GORILLA OVERRIDE: the line names the provider that was signed in to. It
+		// used to say "Select a Gemini Code Assist model" after a ChatGPT sign-in.
+		a.showModelDialog = true
+		return a, tea.Batch(
+			util.ReportInfo(loginDoneMessage(msg)),
+			a.modelDialog.Init(),
+		)
 
 	case logoutDoneMsg:
 		if msg.err != nil {
@@ -2399,11 +2581,33 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 
 	case tea.KeyMsg:
+		// esc closes an error still on the status bar, and keeps doing what it
+		// did before (plan G4.5).
+		if msg.Type == tea.KeyEsc && a.status != nil {
+			a.status = a.status.DismissError()
+		}
 		// If multi-arguments dialog is open, let it handle the key press first
 		if a.showMultiArgumentsDialog {
 			args, cmd := a.multiArgumentsDialog.Update(msg)
 			a.multiArgumentsDialog = args.(dialog.MultiArgumentsDialogCmp)
 			return a, cmd
+		}
+		if a.showStepDetails {
+			switch msg.String() {
+			case "esc", "q", "ctrl+g":
+				a.showStepDetails = false
+			case "up", "k":
+				if a.stepDetailsScroll > 0 {
+					a.stepDetailsScroll--
+				}
+			case "down", "j":
+				a.stepDetailsScroll++
+			case "pgup", "b":
+				a.stepDetailsScroll = max(0, a.stepDetailsScroll-10)
+			case "pgdown", "f":
+				a.stepDetailsScroll += 10
+			}
+			return a, nil
 		}
 
 		switch {
@@ -2524,6 +2728,16 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		case key.Matches(msg, keys.CopyTranscript):
 			return a, a.copyTranscript()
+		case key.Matches(msg, keys.StepDetails):
+			if a.showStepDetails {
+				a.showStepDetails = false
+				return a, nil
+			}
+			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog && !a.showModelDialog && !a.showThemeDialog {
+				a.openStepDetails()
+				return a, nil
+			}
+			return a, nil
 		// GORILLA FIX (2026-09-01): Ctrl+Y must not turn mouse tracking ON.
 		//
 		// This pairing was written for the alternate screen. Outside it we
@@ -2826,6 +3040,18 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	if a.installOffer.Open() {
+		if key, ok := msg.(tea.KeyMsg); ok {
+			offer := a.installOffer.Offer
+			next, install, _ := a.installOffer.Key(key, time.Now())
+			a.installOffer = next
+			if install {
+				cmds = append(cmds, runInstall(offer))
+			}
+			return a, tea.Batch(cmds...)
+		}
+	}
+
 	if a.showInitDialog {
 		d, initCmd := a.initDialog.Update(msg)
 		a.initDialog = d.(dialog.InitDialogCmp)
@@ -2887,6 +3113,10 @@ func (a appModel) setPermissionMode(mode string) tea.Cmd {
 	if err := config.SetPermissionMode(mode); err != nil {
 		return util.ReportError(err)
 	}
+	return reportPermissionMode(mode)
+}
+
+func reportPermissionMode(mode string) tea.Cmd {
 	text := fmt.Sprintf("Permission mode: %s — %s", mode, config.PermissionModeLayman(mode))
 	if mode == config.PermissionAuto {
 		// Info, not Warn: a warning is drawn untruncated and pushed the AUTO
@@ -2906,27 +3136,14 @@ func (a appModel) handlePlanCommand(rawArgs string) (tea.Model, tea.Cmd) {
 	busy := a.selectedSession.ID != "" && a.app.CoderAgent.IsSessionBusy(a.selectedSession.ID)
 	switch lower {
 	case "off", "stop", "exit", "cancel":
-		prev := a.planReturnMode
-		if prev == "" || prev == config.PermissionPlan {
-			prev = config.PermissionAsk
-		}
-		a.planReturnMode = ""
-		return a, a.setPermissionMode(prev)
+		return a, reportPermissionMode(config.LeavePlanMode())
 	case "go", "approve", "execute":
 		if busy {
 			return a, util.ReportWarn("Wait for the current turn to finish before executing the plan.")
 		}
-		prev := a.planReturnMode
-		if prev == "" || prev == config.PermissionPlan {
-			prev = config.PermissionAsk
-		}
-		a.planReturnMode = ""
-		modeCmd := a.setPermissionMode(prev)
+		modeCmd := reportPermissionMode(config.LeavePlanMode())
 		execPrompt := "Plan approved. Execute the numbered plan above strictly step by step, in order, without deviating or adding unrequested changes."
 		return a, tea.Batch(modeCmd, util.CmdHandler(chat.SendMsg{Text: execPrompt}))
-	}
-	if cur := config.PermissionMode(); cur != config.PermissionPlan {
-		a.planReturnMode = cur
 	}
 	modeCmd := a.setPermissionMode(config.PermissionPlan)
 	if arg == "" {
@@ -3006,13 +3223,30 @@ func (a appModel) footerView() string {
 	if statusRows < 1 {
 		statusRows = 1
 	}
+	// G5.1: the live token meter is a line of its own under the status bar. The
+	// row is reserved whenever the meter is on, empty or not, so the frame keeps
+	// its height between turns.
+	meter, meterOn := "", false
+	if mp, ok := a.pages[a.currentPage].(chat.MeterFooter); ok {
+		meter, meterOn = mp.MeterView(a.width)
+	}
+	if meterOn {
+		statusRows++
+	}
 	budget := a.height - statusRows
 	if budget < chat.FooterReservedRows+1 {
 		budget = chat.FooterReservedRows + 1
 	}
-	return clampToWidth(
-		lipgloss.JoinVertical(lipgloss.Top, page.FooterView(budget), status),
-		a.width)
+	parts := []string{page.FooterView(budget), status}
+	if meterOn {
+		if meter == "" {
+			meter = " "
+		} else {
+			meter = lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(meter)
+		}
+		parts = append(parts, meter)
+	}
+	return clampToWidth(lipgloss.JoinVertical(lipgloss.Top, parts...), a.width)
 }
 
 // clampToWidth truncates every line of the frame to the terminal width.
@@ -3296,6 +3530,11 @@ func (a appModel) view() string {
 		appView = a.placeOverlay(overlay, appView)
 	}
 
+	if a.showStepDetails {
+		overlay := a.stepDetailsOverlay()
+		appView = a.placeOverlay(overlay, appView)
+	}
+
 	if a.loginURL != "" {
 		overlay := a.loginURLOverlay()
 		appView = a.placeOverlay(overlay, appView)
@@ -3374,6 +3613,10 @@ func (a appModel) view() string {
 	if a.showArsenal {
 		overlay := a.arsenalPage.View()
 		appView = a.placeOverlay(overlay, appView)
+	}
+
+	if a.installOffer.Open() {
+		appView = a.placeOverlay(a.installOffer.View(a.width), appView)
 	}
 
 	if a.showInitDialog {
@@ -3550,7 +3793,38 @@ If there are Cursor rules (in .cursor/rules/ or .cursorrules) or Copilot rules (
 
 type loginResultMsg struct {
 	Email string
-	err   error
+	// Provider is who was signed in to. Empty means Gemini Code Assist, the
+	// original /login flow.
+	Provider models.ModelProvider
+	// Plan and Models are filled for a ChatGPT sign-in only.
+	Plan   string
+	Models int
+	err    error
+}
+
+// loginDoneMessage is the line shown after /login. It names the provider that
+// was signed in to, and for ChatGPT it says which plan the account is on, since
+// the plan decides how many models the backend offers.
+func loginDoneMessage(msg loginResultMsg) string {
+	who := msg.Email
+	if msg.Provider == models.ProviderChatGPT {
+		if who == "" {
+			who = "your ChatGPT account"
+		}
+		plan := msg.Plan
+		if plan == "" {
+			plan = "unknown"
+		}
+		line := fmt.Sprintf("Signed in to ChatGPT as %s (plan: %s).", who, plan)
+		if msg.Models > 0 {
+			line += fmt.Sprintf(" %d models available.", msg.Models)
+		}
+		if n := models.ChatGPTPlanNotice(plan); n != "" {
+			line += " " + n
+		}
+		return line + " Select a ChatGPT model to begin."
+	}
+	return fmt.Sprintf("Signed in to Gemini Code Assist as %s. Select a Gemini Code Assist model to begin.", who)
 }
 
 // loginURLMsg carries the sign-in URL out of the OAuth flow so the TUI can
@@ -3564,7 +3838,71 @@ type logoutDoneMsg struct {
 	err error
 }
 
+// runLoginFor honours "/login chatgpt" and "/login gemini"; with no word it
+// follows the active provider. GORILLA OVERRIDE (G7.5a): a ChatGPT sign-in
+// typed while a Gemini model was active ran the Google flow and ended with
+// "timed out waiting for Google sign-in".
+func (a *appModel) runLoginFor(arg string) tea.Cmd {
+	switch loginProviderArg(arg) {
+	case models.ProviderChatGPT:
+		return a.runChatGPTLogin()
+	case models.ProviderGeminiCA:
+		return a.runGeminiLogin()
+	}
+	return a.runLogin()
+}
+
+// loginProviderArg maps the word after /login to a provider, or "".
+func loginProviderArg(arg string) models.ModelProvider {
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "chatgpt", "openai", "gpt":
+		return models.ProviderChatGPT
+	case "gemini", "google":
+		return models.ProviderGeminiCA
+	}
+	return ""
+}
+
 func (a *appModel) runLogin() tea.Cmd {
+	// GORILLA OVERRIDE: sign in to the provider the session is using. /login
+	// always ran the Google flow, so a ChatGPT user who typed /login was signed
+	// in to Gemini and told to pick a Gemini model.
+	if coderProvider() == models.ProviderChatGPT {
+		return a.runChatGPTLogin()
+	}
+	return a.runGeminiLogin()
+}
+
+func (a *appModel) runChatGPTLogin() tea.Cmd {
+	prog := runningProgram.Load()
+	return func() tea.Msg {
+		ctx := auth.WithAuthPrompt(context.Background(), func(url string) {
+			if prog != nil {
+				prog.Send(loginURLMsg{URL: url})
+			}
+		})
+		creds, err := auth.ChatGPTLogin(ctx)
+		if err != nil {
+			return loginResultMsg{err: err}
+		}
+		if err := creds.Save(); err != nil {
+			return loginResultMsg{err: fmt.Errorf("saving credentials: %w", err)}
+		}
+		res := loginResultMsg{Email: creds.Email, Provider: models.ProviderChatGPT, Plan: creds.PlanType}
+		// Best effort, like the portal: a failed listing must not undo a sign-in.
+		if status, body, ferr := creds.ProbeBackend(ctx); ferr == nil && status == 200 {
+			if r, rerr := models.RefreshChatGPT(config.CacheBase(), []byte(body)); rerr == nil && r != nil {
+				res.Models = r.Usable
+			}
+		} else {
+			// The listing belongs to the previous account; never show it as this one's.
+			models.ForgetChatGPTCatalogue(config.CacheBase())
+		}
+		return res
+	}
+}
+
+func (a *appModel) runGeminiLogin() tea.Cmd {
 	// The URL is reported through the context and pushed into the TUI as a
 	// message. Send() is safe from this goroutine and is how a background task
 	// hands work back to the event loop; writing to stdout instead is what
@@ -3596,8 +3934,37 @@ func (a *appModel) runLogout() tea.Cmd {
 		if err := auth.Logout(); err != nil {
 			return logoutDoneMsg{err: err}
 		}
+		// GORILLA OVERRIDE (G7.5a): sign-out clears the ChatGPT sign-in and its
+		// account-scoped model list too, so the next sign-in starts clean.
+		if err := auth.LogoutChatGPT(); err != nil {
+			return logoutDoneMsg{err: err}
+		}
+		models.ForgetChatGPTCatalogue(config.CacheBase())
 		return logoutDoneMsg{}
 	}
+}
+
+// trustFolder trusts (or stops trusting) a folder for the open conversation and
+// says so. It works mid-turn: the next permission question sees the change.
+// Only the person's key press or typed command reaches it.
+func (a appModel) trustFolder(dir string, revoke bool) tea.Cmd {
+	sid := a.selectedSession.ID
+	if revoke {
+		clean := dir
+		if abs, err := filepath.Abs(dir); err == nil {
+			clean = abs
+		}
+		if permission.UntrustFolder(sid, clean) {
+			return util.ReportInfo("Stopped trusting " + clean + ". It asks again from the next tool call.")
+		}
+		return util.ReportWarn(clean + " was not trusted in this conversation.")
+	}
+	clean, err := permission.TrustFolder(sid, dir)
+	if err != nil {
+		return util.ReportWarn(err.Error())
+	}
+	return util.ReportInfo("Trusted " + clean + " for this session: read, write, edit and run in it without asking. " +
+		"Irreversible actions, credential files and plan mode still ask. /add-dir untrust " + clean + " revokes it.")
 }
 
 // deferredNote says what is and is not live during a turn: the tool list is read
@@ -3933,6 +4300,12 @@ func (a *appModel) refreshModelCatalogues() tea.Cmd {
 			notes = append(notes, fmt.Sprintf("ChatGPT failed: %v", rerr))
 		} else {
 			note := fmt.Sprintf("ChatGPT %d usable", res.Usable)
+			if creds.PlanType != "" {
+				note += " (plan: " + creds.PlanType + ")"
+			}
+			if n := models.ChatGPTPlanNotice(creds.PlanType); n != "" {
+				note += ". " + n
+			}
 			if len(res.Added) > 0 || len(res.Removed) > 0 {
 				note += fmt.Sprintf(" (+%d, -%d)", len(res.Added), len(res.Removed))
 			}
@@ -4078,9 +4451,15 @@ func catalogueNote(res models.CatalogueResult) string {
 func refreshSummaryMsg(notes []string) util.InfoMsg {
 	return util.InfoMsg{
 		Type: util.InfoTypeInfo,
-		Msg:  strings.Join(notes, " | "),
+		Msg:  joinNotices(notes),
 		Echo: true,
 	}
+}
+
+// joinNotices puts each notice on its own line (G7.5a): the old " | " join ran
+// "PROBLEM ... | PROBLEM ..." together into one unreadable row.
+func joinNotices(notes []string) string {
+	return strings.Join(notes, "\n")
 }
 
 // drainPermissionQueue picks the next question actually worth asking.
@@ -4181,4 +4560,11 @@ func (a appModel) liveHelperSpend() float64 {
 		}
 	}
 	return total
+}
+
+// NewWithStart is New with a first request to send once the window is up.
+func NewWithStart(app *app.App, request string) tea.Model {
+	m := New(app).(*appModel)
+	m.startPrompt = request
+	return m
 }

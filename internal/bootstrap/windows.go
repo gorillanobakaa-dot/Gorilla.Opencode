@@ -28,6 +28,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"golang.org/x/term"
 )
 
@@ -133,7 +134,7 @@ func EnsureWindowsDependencies() {
 	// they leave a root that any user can write to, and this program no longer
 	// requires elevation at all (the manifest asks for asInvoker), so there is
 	// nothing left to work around.
-	if out, err := exec.Command("scoop", "bucket", "add", "extras").CombinedOutput(); err != nil {
+	if out, err := osutil.HideWindow(exec.Command("scoop", "bucket", "add", "extras")).CombinedOutput(); err != nil {
 		// A bucket that already exists is not an error worth reporting.
 		if !strings.Contains(string(out), "already exists") {
 			fmt.Fprintf(os.Stderr, "  (could not add the 'extras' bucket: %v)\n", err)
@@ -201,8 +202,8 @@ func RunDoctor() {
 	}
 	fmt.Println("\n[Gorilla OpenCode] Windows system checks")
 
-	if out, err := exec.Command("reg", "query",
-		`HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`, "/v", "LongPathsEnabled").Output(); err == nil {
+	if out, err := osutil.HideWindow(exec.Command("reg", "query",
+		`HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`, "/v", "LongPathsEnabled")).Output(); err == nil {
 		if !strings.Contains(string(out), "0x1") {
 			fmt.Println("  [!] LongPathsEnabled is off — paths over 260 characters may fail.")
 			fmt.Println("      Fix (as admin): reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem\" /v LongPathsEnabled /t REG_DWORD /d 1 /f")
@@ -211,9 +212,9 @@ func RunDoctor() {
 		}
 	}
 
-	if out, err := exec.Command("reg", "query",
+	if out, err := osutil.HideWindow(exec.Command("reg", "query",
 		`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock`, "/v",
-		"AllowDevelopmentWithoutDevLicense").Output(); err == nil {
+		"AllowDevelopmentWithoutDevLicense")).Output(); err == nil {
 		if !strings.Contains(string(out), "0x1") {
 			fmt.Println("  [!] Developer Mode is off — creating symlinks will need elevation.")
 		} else {

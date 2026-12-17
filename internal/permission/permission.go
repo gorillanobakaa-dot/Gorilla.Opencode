@@ -373,7 +373,14 @@ func (s *permissionService) IsCovered(p PermissionRequest) bool {
 		}
 	}
 	s.mu.RUnlock()
-	return s.familyCovers(root, p.ToolName, p.Action, p.Path, p.GrantKey, p.Irreversible, p.Egress)
+	if s.familyCovers(root, p.ToolName, p.Action, p.Path, p.GrantKey, p.Irreversible, p.Egress) {
+		return true
+	}
+	// F22: a folder the person trusted for this conversation (trust.go).
+	return loadMandate() == nil && trustCovers(root, CreatePermissionRequest{
+		SessionID: p.SessionID, ToolName: p.ToolName, Action: p.Action, Path: p.Path,
+		GrantKey: p.GrantKey, Egress: p.Egress, Irreversible: p.Irreversible, HardStop: p.HardStop,
+	})
 }
 
 // familyCovers reports whether an "Allow family" answer covers this request.
@@ -673,6 +680,7 @@ func (s *permissionService) Deny(permission PermissionRequest) {
 				s.personDenied = make(map[string]bool)
 			}
 			s.personDenied[p.sessionID] = true
+			rememberDenial(s.rootSession(p.sessionID), permission.ToolName, permission.GrantKey, permission.SessionClass)
 			s.mu.Unlock()
 			select {
 			case p.ch <- false:
@@ -811,6 +819,20 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 	fleet := s.hasFleetGrantLocked(root, opts.ToolName)
 	s.mu.RUnlock()
 
+	// F9: the person already said no to this, or to its class. Not asked again;
+	// the model reads it as the person's answer (TakePersonDenial).
+	if deniedBefore(root, opts) {
+		s.mu.Lock()
+		if s.personDenied == nil {
+			s.personDenied = make(map[string]bool)
+		}
+		s.personDenied[root] = true
+		s.mu.Unlock()
+		logging.Info("refused without asking: the person denied this before", "tool", opts.ToolName,
+			"grant_key", opts.GrantKey, "session", root)
+		return false
+	}
+
 	// GORILLA OVERRIDE (2026-10-11): the standing mode (config/permissionmode.go).
 	// See modeDecision in mode.go for plan and accept-edits; "auto" (the
 	// default) takes the same path /yolo takes. A job mandate is narrower than
@@ -921,6 +943,14 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 		logging.Info("covered by a fleet grant approved for this run",
 			"tool", permission.ToolName, "action", permission.Action,
 			"grant_key", permission.GrantKey, "session", root)
+		return true
+	}
+
+	// F22: a folder the person trusted for this conversation. Reached only after
+	// plan mode and the red lines above; never under a job mandate.
+	if mand == nil && trustCovers(root, opts) {
+		logging.Info("covered by a trusted folder", "tool", permission.ToolName,
+			"action", permission.Action, "path", permission.Path, "session", root)
 		return true
 	}
 

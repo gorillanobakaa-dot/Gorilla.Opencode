@@ -68,7 +68,7 @@ func (a *anthropicClient) convertMessages(messages []message.Message) (anthropic
 		}
 		switch msg.Role {
 		case message.User:
-			content := anthropic.NewTextBlock(msg.Content().String())
+			content := anthropic.NewTextBlock(msg.AllText())
 			if cache && !a.options.disableCache {
 				content.OfText.CacheControl = anthropic.CacheControlEphemeralParam{
 					Type: "ephemeral",
@@ -508,6 +508,7 @@ func (a *anthropicClient) usage(msg anthropic.Message) TokenUsage {
 		OutputTokens:        msg.Usage.OutputTokens,
 		CacheCreationTokens: msg.Usage.CacheCreationInputTokens,
 		CacheReadTokens:     msg.Usage.CacheReadInputTokens,
+		CacheReported:       true,
 	}
 }
 

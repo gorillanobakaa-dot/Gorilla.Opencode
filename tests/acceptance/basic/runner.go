@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // Call is one tool call the program recorded in its own receipt (never what
@@ -113,7 +115,7 @@ func RunJob(cfg Config, j Job) (JobResult, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, cfg.Exe, "-p", p.Vars.Expand(j.Prompt), "-c", p.Dir, "-f", "json", "-q")
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, cfg.Exe, "-p", p.Vars.Expand(j.Prompt), "-c", p.Dir, "-f", "json", "-q"))
 	cmd.Dir = p.Dir
 	cmd.Env = env
 	var stdout, stderr bytes.Buffer
@@ -299,7 +301,7 @@ func BuildExe(repo, out, helpersDir string) (embedded bool, err error) {
 		args = []string{"build", "-tags", "toolbox", "-trimpath", "-ldflags", "-s -w", "-o", out, "."}
 		embedded = true
 	}
-	cmd := exec.Command("go", args...)
+	cmd := osutil.HideWindow(exec.Command("go", args...))
 	cmd.Dir = repo
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if b, err := cmd.CombinedOutput(); err != nil {

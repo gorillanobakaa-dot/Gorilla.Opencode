@@ -1,0 +1,9 @@
+# Sign-in screen text. Entry numbers are fixed: 1 name, 2 title, 3 none, 4 step, 5 out, 6 in, 7 nologout, 8 pick.
+1: "Français"
+2: "Agents de programmation sur cet ordinateur"
+3: "Aucun agent trouvé."
+4: "Pour utiliser un compte gratuit, lancez ces deux lignes dans cette fenêtre :"
+5: "1. Se déconnecter"
+6: "2. Se connecter avec votre compte gratuit"
+7: "(pas de commande de déconnexion : reconnectez-vous et choisissez le compte gratuit)"
+8: "Tapez un numéro pour ouvrir la connexion, ou Entrée pour quitter"

@@ -6,37 +6,45 @@ package agent
 // an Office file and the cooling profile without ever calling discover.
 
 import (
+	"os/exec"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/fieldkit"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/logging"
 )
 
-// fieldkitHintLimit is how many tools the hint names: enough to cover a family
-// (hdmi-status, hdmi-diag...), few enough that a small model reads them all.
-const fieldkitHintLimit = 5
-
-// fieldkitHint returns the hint for a request, or "" when no Fieldkit MCP
-// server is configured (the model could not call the tools) or nothing fits.
-func fieldkitHint(request string) string {
+// fieldkitHint returns the hint for a request, or "" when nothing fits or this
+// computer has no Fieldkit: neither its MCP server nor its command.
+func fieldkitHint(sessionID, request string) string {
 	cfg := config.Get()
 	if cfg == nil {
-		return ""
-	}
-	if _, ok := cfg.MCPServers["fieldkit"]; !ok {
 		return ""
 	}
 	if !hasSearchIntent(request) {
 		return ""
 	}
-	c, err := fieldkit.Load()
-	if err != nil {
-		logging.Warn("fieldkit catalogue unreadable; no hint", "error", err)
-		return ""
+	// P59: a read question gets the cheap built-in tools first, always.
+	read := fieldkit.ReadHint(request)
+	_, server := cfg.MCPServers["fieldkit"]
+	_, err := exec.LookPath("fieldkit")
+	seen := hintsSeen(sessionID)
+	hint, used, err := fieldkit.HintExcept(request, server, err == nil, seen)
+	for _, k := range used {
+		seen[k] = true // never the same tool twice in one conversation
 	}
-	return fieldkit.Hint(c, request, fieldkitHintLimit)
+	if err != nil {
+		logging.Warn("the Fieldkit search failed; no hint", "error", err)
+	}
+	// GORILLA (2026-12-07): MCP tools are not loaded until searched for. A model
+	// told to call fieldkit_describe did not have it, and did the work by hand.
+	if strings.Contains(hint, "fieldkit_describe") {
+		tools.MarkDiscovered(sessionID, "fieldkit_describe", "fieldkit_run")
+	}
+	return read + hint
 }
 
 // fillerWords are the words of an approval or a "keep going" (English and
@@ -64,4 +72,22 @@ func hasSearchIntent(request string) bool {
 		}
 	}
 	return false
+}
+
+var (
+	seenMu    sync.Mutex
+	seenHints = map[string]map[string]bool{}
+)
+
+// hintsSeen is the set of hint entries already sent in this conversation.
+// One message at a time is built per session, so the set has one writer.
+func hintsSeen(sessionID string) map[string]bool {
+	seenMu.Lock()
+	defer seenMu.Unlock()
+	m := seenHints[sessionID]
+	if m == nil {
+		m = map[string]bool{}
+		seenHints[sessionID] = m
+	}
+	return m
 }

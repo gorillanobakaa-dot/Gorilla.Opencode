@@ -39,6 +39,7 @@
 package politehttp
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -152,61 +153,110 @@ func QPSFor(host string) float64 {
 	return defaultQPS
 }
 
-// Wait blocks until this host may be called again.
-func (l *Limiter) Wait(host string) {
+// sleepCtx waits d, or returns the context's error the moment it is done.
+func sleepCtx(ctx context.Context, d time.Duration) error {
+	if d <= 0 {
+		return ctx.Err()
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+// Wait blocks until this host may be called again, or until ctx is done, in
+// which case it returns at once with the context's error.
+//
+// The per-host lock is held only to RESERVE a slot (a point in time), never
+// while sleeping: a cancelled or stalled caller cannot hold up the others, and
+// two hosts never wait on each other. A caller that gives up returns its slot
+// when it is still the last one reserved.
+func (l *Limiter) Wait(ctx context.Context, host string) error {
 	if host == "" {
-		return
+		return nil
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	host = strings.ToLower(host)
 	interval := time.Duration(float64(time.Second) / QPSFor(host))
 
 	s := stateFor(host)
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	now := time.Now()
-	if !s.last.IsZero() {
-		if gap := interval - now.Sub(s.last); gap > 0 {
-			time.Sleep(gap)
+	prev := s.last
+	slot := time.Now()
+	if !prev.IsZero() {
+		if at := prev.Add(interval); at.After(slot) {
+			slot = at
 		}
 	}
-	if l.CrossProcess {
-		l.waitShared(host, interval)
+	s.last = slot
+	s.mu.Unlock()
+
+	giveBack := func() {
+		s.mu.Lock()
+		if s.last.Equal(slot) {
+			s.last = prev
+		}
+		s.mu.Unlock()
 	}
-	s.last = time.Now()
+
+	if err := sleepCtx(ctx, time.Until(slot)); err != nil {
+		giveBack()
+		return err
+	}
+	if l.CrossProcess {
+		if err := l.waitShared(ctx, host, interval); err != nil {
+			giveBack()
+			return err
+		}
+	}
+	return nil
 }
 
 // waitShared is the between-processes half. Every failure path here returns
-// silently: this is an optimisation, and a politeness mechanism that stops
-// the program when the temp directory is read-only would be indefensible.
-func (l *Limiter) waitShared(host string, interval time.Duration) {
+// silently (nil): this is an optimisation, and a politeness mechanism that
+// stops the program when the temp directory is read-only would be
+// indefensible. Only the context ending returns an error.
+func (l *Limiter) waitShared(ctx context.Context, host string, interval time.Duration) error {
 	path := filepath.Join(os.TempDir(), projectName+"-"+safeName(host)+".stamp")
 	lock := path + ".lock"
 
-	if !acquire(lock) {
-		return // someone else holds it; the in-process limit still applied
+	got, err := acquire(ctx, lock)
+	if err != nil {
+		return err
+	}
+	if !got {
+		return nil // someone else holds it; the in-process limit still applied
 	}
 	defer os.Remove(lock)
 
-	if b, err := os.ReadFile(path); err == nil {
-		if ns, err := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64); err == nil {
+	if b, rerr := os.ReadFile(path); rerr == nil {
+		if ns, perr := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64); perr == nil {
 			if gap := interval - time.Since(time.Unix(0, ns)); gap > 0 && gap < 10*time.Second {
-				time.Sleep(gap)
+				if err := sleepCtx(ctx, gap); err != nil {
+					return err
+				}
 			}
 		}
 	}
 	_ = os.WriteFile(path, []byte(strconv.FormatInt(time.Now().UnixNano(), 10)), 0o600)
+	return nil
 }
 
 // acquire takes the lock, or steals one left behind by a process that died
 // holding it. O_EXCL is atomic on both Windows and POSIX, so no platform
 // build tags and no x/sys dependency are needed for this.
-func acquire(lock string) bool {
+func acquire(ctx context.Context, lock string) (bool, error) {
 	for i := 0; i < 20; i++ {
 		f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
 			f.Close()
-			return true
+			return true, nil
 		}
 		// A lock older than two seconds belonged to something that is gone.
 		// Nothing here holds it for longer than one sleep interval.
@@ -214,9 +264,11 @@ func acquire(lock string) bool {
 			os.Remove(lock)
 			continue
 		}
-		time.Sleep(10 * time.Millisecond)
+		if err := sleepCtx(ctx, 10*time.Millisecond); err != nil {
+			return false, err
+		}
 	}
-	return false
+	return false, nil
 }
 
 // safeName keeps a host usable as a filename on Windows, where ':' is illegal
@@ -259,7 +311,9 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if lim == nil {
 		lim = &Limiter{}
 	}
-	lim.Wait(req.URL.Hostname())
+	if err := lim.Wait(req.Context(), req.URL.Hostname()); err != nil {
+		return nil, err
+	}
 
 	resp, err := t.Base.RoundTrip(req)
 	if err != nil || resp == nil {

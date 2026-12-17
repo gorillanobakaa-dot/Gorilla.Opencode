@@ -58,6 +58,20 @@ jobs:
         shell: bash
         run: PYTHONPATH="$RUNNER_TEMP/fieldkit" python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
 
+  # The ruleset for main requires a check named "build". build.yml has a job of that name, but it runs only on a
+  # push to main (it holds release rights), so a pull request never got the check and could not merge.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - run: go build ./...
+
   build-test:
     runs-on: ubuntu-latest
     steps:
@@ -87,6 +101,16 @@ jobs:
 
       - name: vet
         run: go vet ./...
+
+      # Stage B1.5 (P53 plan): the feature checklist runs on EVERY pull request, whatever the diff touches. The
+      # selector picks packages by changed files, and a new command, key, AI tool, built-in program, setting, hook
+      # event or helper role in one package leaves a screen in another behind, so it could merge hidden. The full
+      # suite (main, tags, the release recipe's test stage) runs these tests anyway.
+      - name: feature checklist (every feature is on its screen)
+        if: steps.select.outputs.mode != 'all'
+        run: >-
+          bash .github/scripts/go-test-annotate.sh ./internal/featurecheck/ ./internal/commands/ ./internal/config/ ./internal/lint/
+          -count=1 -run '^(TestTheRealTreeShowsEveryFeature|TestEachKindFails.*|TestEvery.*|TestCommandsDocIsUpToDate|TestSettingsDocIsCurrent|TestNoNew.*|TestAuditGates.*)$'
 
       # The script tees the output and turns each failure into an annotation:
       # annotations are public, the step log needs a login. Keep it.
@@ -182,6 +206,18 @@ jobs:
 
       - name: build (-tags toolbox)
         run: go build -tags toolbox ./...
+
+      - name: each system embeds only its own helpers
+        shell: bash
+        run: |
+          cd internal/toolbox
+          for os in windows linux darwin; do mkdir -p bin/$os-amd64; echo x > bin/$os-amd64/fake.gz; done
+          for os in windows linux darwin; do
+            GOOS=$os GOARCH=amd64 go vet -tags toolbox .
+            got=$(GOOS=$os GOARCH=amd64 go list -tags toolbox -f '{{join .EmbedFiles "\n"}}' . | grep fake)
+            test "$got" = "bin/$os-amd64/fake.gz" || { echo "::error::$os embeds: $got"; exit 1; }
+          done
+          rm -r bin/*-amd64
 
       - name: vet (-tags toolbox)
         run: go vet -tags toolbox ./internal/toolbox/... ./internal/llm/tools/...

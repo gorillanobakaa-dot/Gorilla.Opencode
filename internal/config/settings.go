@@ -231,12 +231,77 @@ var Settings = []Setting{
 			return updateCfgFile(set)
 		},
 	},
+	{
+		ID:      "tui.meter",
+		Group:   GroupConversation,
+		Name:    "Live token meter",
+		Layman:  "A line at the very bottom that counts tokens (the small pieces of text the AI reads and writes) while it works: how fast it reads your prompt, how fast it writes, how much this turn and this chat used, and how long it took to say its first word.",
+		WhenOn:  "the meter line is shown and keeps its last values until the next request",
+		WhenOff: "no meter line; nothing else changes",
+		Kind:    KindBool,
+		Default: true,
+		Get:     func() any { return MeterEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			set := func(c *Config) { c.TUI.MeterOff = !b }
+			set(cfg)
+			return updateCfgFile(set)
+		},
+	},
+	{
+		ID:      "tui.meterStyle",
+		Group:   GroupConversation,
+		Name:    "Token meter wording",
+		Layman:  "How the live token meter is written. auto uses short labels (R, W, tok/s) on narrow windows and full words from 120 columns; compact always uses short labels; full always uses full words and drops the least useful figures when the window is narrow.",
+		Kind:    KindEnum,
+		Default: "auto",
+		Options: []string{"auto", "compact", "full"},
+		Get:     func() any { return MeterStyle() },
+		Set: func(v any) error {
+			s, err := asString(v)
+			if err != nil {
+				return err
+			}
+			s = strings.ToLower(strings.TrimSpace(s))
+			switch s {
+			case "auto", "compact", "full":
+			default:
+				return fmt.Errorf("must be one of: auto, compact, full")
+			}
+			set := func(c *Config) { c.TUI.MeterStyle = s }
+			set(cfg)
+			return updateCfgFile(set)
+		},
+	},
 	agentMaxTokensSetting(AgentCoder, "Longest single AI reply",
 		"The most the AI may write in one reply. Higher lets it produce bigger files in one go, but each reply can cost more and take longer."),
 	agentMaxTokensSetting(AgentSummarizer, "Summariser reply length",
 		"How much room the summariser gets when it compresses an old conversation."),
 	agentMaxTokensSetting(AgentTask, "Helper AI reply length",
 		"How much room a helper sub-agent gets for its answer."),
+	{
+		ID:          "display.fontSize",
+		Group:       GroupAppearance,
+		Name:        "Text size",
+		Layman:      "How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).",
+		Kind:        KindInt,
+		Default:     22,
+		Min:         10,
+		Max:         48,
+		Unit:        "points",
+		ReadOnly:    true,
+		ReadOnlyWhy: "set with GORILLA_FONT_SIZE before starting; in Windows Terminal it comes from the Gorilla OpenCode profile, which the program refreshes at each start",
+		Get: func() any {
+			var n int
+			if _, err := fmt.Sscanf(strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")), "%d", &n); err == nil && n >= 10 && n <= 48 {
+				return n
+			}
+			return 22
+		},
+	},
 	{
 		ID:          "agents.title.maxTokens",
 		Group:       GroupConversation,

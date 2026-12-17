@@ -100,10 +100,15 @@ const (
 	// action=archive (zip/7z/tar.xz, level, password, dest outside the folder) and list details=true, and
 	// a description that says info/details cover owner, created, ACL, streams and Mark of the Web. GPT-6-Luna
 	// answered "list all your files and their attributes" with flags only and hand-wrote a .NET zip.
-	measuredDefaultToolSchemaTokens = 11614
+	// 2026-12-14 (G2.5 plain text): 11,083 on Windows, 10,295 on Linux (CI run on c814d374).
+	measuredDefaultToolSchemaTokens = 11083
 	// Linux CI run 40535301006 on 07e7e88: 10,947 without the windows tool (not ~11,163 as guessed above).
-	measuredDefaultToolSchemaTokensElsewhere = 10947 // +~160 expected from v0.1.156 files; inside the band, re-read from CI
-	measuredBasePromptTokens                 = 933
+	measuredDefaultToolSchemaTokensElsewhere = 10295 // +~160 expected from v0.1.156 files; inside the band, re-read from CI
+	// Order 16 Part 2.2: basePromptTokens is ONLY what no /context switch can
+	// remove. Every section of BaseCoderPrompt is now a switchable
+	// prompt.section.* row (previously counted twice: once in base=933 and once
+	// across the prompt.section.* rows), so the unswitchable base is 0.
+	measuredBasePromptTokens = 0
 	// The band is generous on purpose. It is a tripwire for "somebody added a
 	// tool with a 900-token description and nobody noticed", not a lock.
 	schemaDriftAllowance = 500

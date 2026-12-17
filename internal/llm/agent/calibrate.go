@@ -7,11 +7,14 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
+	"strings"
+	"sync"
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/history"
-	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/lsp"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -89,6 +92,8 @@ func CalibrateLoadout(
 	set(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	set(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
 	set(config.ConvertComponentID, tools.NewConvertTool(permissions))
+	set(config.ArsenalComponentID, tools.NewArsenalTool())
+	config.SetLoadoutTokens("prompt.global_rules", prompt.GlobalRulesTokens())
 	// The search tool's own schema is fixed, so an empty catalogue measures it
 	// correctly -- the catalogue affects what it FINDS, never what it costs to
 	// declare.
@@ -106,7 +111,11 @@ func CalibrateLoadout(
 	//
 	// Calibration runs at startup and already walks every tool, so doing it here
 	// too removes the ordering dependency entirely.
-	registerDeferredComponents()
+	if len(lspClients) == 0 {
+		registerDeferredComponents("tool.diagnostics")
+	} else {
+		registerDeferredComponents()
+	}
 	// GORILLA OVERRIDE: measure diagnostics unconditionally. This was guarded on
 	// having LSP clients, but the tool's SCHEMA is static — the clients only affect
 	// what it returns at call time, not what it costs to declare. With every
@@ -116,11 +125,12 @@ func CalibrateLoadout(
 	set("tool.diagnostics", tools.NewDiagnosticsTool(lspClients))
 
 	// Base system prompt (always on) and the switchable env/lsp blocks.
-	// Measure the full prompt, then the marginal cost of each block by
-	// difference isn't trivial here; instead record the assembled prompt
-	// as the base and keep env/lsp as their standalone sizes.
-	base := prompt.BaseCoderPrompt(models.ProviderLocal)
-	config.SetBasePromptTokens(len(base) / 4)
+	// Order 16 Part 2.2: count each part ONCE. BaseCoderPrompt is assembled
+	// from the switchable prompt.section.* rows (plus prompt.localtools and
+	// prompt.restraint), so the unswitchable base is only what no switch can
+	// remove (prompt.UnswitchableBaseTokens).
+	prompt.RefreshSectionTokenOverrides()
+	config.SetBasePromptTokens(prompt.UnswitchableBaseTokens())
 	config.SetLoadoutTokens("prompt.env", len(prompt.EnvironmentInfoBlock())/4)
 	// GORILLA FIX (2026-08-19): line-gated rows need measuring too. Rows gated
 	// per SECTION are measured by section; prompt.localtools is gated per LINE
@@ -130,4 +140,54 @@ func CalibrateLoadout(
 	config.SetLoadoutTokens("prompt.localtools", prompt.GatedLineTokens("prompt.localtools"))
 	config.SetLoadoutTokens("prompt.restraint", prompt.GatedLineTokens("prompt.restraint"))
 	config.SetLoadoutTokens("prompt.lsp", len(prompt.LSPInfoBlock())/4)
+	config.SetFirstRequestMeter(newFirstRequestMeter(permissions, sessions, messages, history, lspClients))
+}
+
+// newFirstRequestMeter counts the real first request: the system prompt and the
+// tool list exactly as the agent puts them on the wire for a one-word message.
+// The answer is kept until a switch, the prompt's inputs or the MCP load change.
+func newFirstRequestMeter(
+	permissions permission.Service,
+	sessions session.Service,
+	messages message.Service,
+	history history.Service,
+	lspClients map[string]*lsp.Client,
+) func() int {
+	var mu sync.Mutex
+	var lastKey string
+	var last int
+	return func() int {
+		defer func() { _ = recover() }()
+		var key strings.Builder
+		for _, c := range config.LoadoutComponents {
+			if config.LoadoutEnabled(c.ID) {
+				key.WriteString(c.ID)
+				key.WriteByte(',')
+			}
+		}
+		fmt.Fprintf(&key, "|%v|%d|%s", mcpLoaded, prompt.GlobalRulesTokens(), config.CoderModelID())
+		mu.Lock()
+		defer mu.Unlock()
+		if k := key.String(); k == lastKey && last > 0 {
+			return last
+		} else {
+			lastKey = k
+		}
+		last = measureFirstRequestTokens(CoderAgentTools(permissions, sessions, messages, history, lspClients))
+		return last
+	}
+}
+
+// measureFirstRequestTokens is the size of the first request over this tool list.
+func measureFirstRequestTokens(all []tools.BaseTool) int {
+	const sid = "loadout-first-request-meter"
+	defer tools.ForgetSession(sid)
+	wire := withAdvertisedShell((&agent{tools: all}).visibleTools(sid))
+	sys := prompt.GetAgentPrompt(config.AgentCoder, "")
+	msgs := []message.Message{{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: "yo"}}}}
+	payload, err := provider.MarshalChatGPTRequest("gpt-6-luna", sys, msgs, wire)
+	if err != nil {
+		return 0
+	}
+	return (len(payload) + 3) / 4
 }

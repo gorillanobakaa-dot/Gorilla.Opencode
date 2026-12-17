@@ -12,6 +12,7 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/opencode-ai/opencode/internal/logging"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 var (
@@ -60,7 +61,7 @@ func GetRgCmd(globPattern string) *exec.Cmd {
 	if roots := workspaceRoots(); len(roots) > 0 {
 		rgArgs = append(rgArgs, roots...)
 	}
-	cmd := exec.Command(rgPath, rgArgs...)
+	cmd := osutil.HideWindow(exec.Command(rgPath, rgArgs...))
 	cmd.Dir = "."
 	return cmd
 }
@@ -90,7 +91,7 @@ func GetFzfCmd(query string) *exec.Cmd {
 		"--read0",
 		"--print0",
 	}
-	cmd := exec.Command(fzfPath, fzfArgs...)
+	cmd := osutil.HideWindow(exec.Command(fzfPath, fzfArgs...))
 	cmd.Dir = "."
 	return cmd
 }
@@ -138,9 +139,13 @@ func SkipHidden(path string) bool {
 		"jspm_packages":    true,
 	}
 
-	parts := strings.Split(path, string(os.PathSeparator))
-	for _, part := range parts {
+	parts := strings.Split(filepath.ToSlash(path), "/")
+	for i, part := range parts {
 		if commonIgnoredDirs[part] {
+			return true
+		}
+		// G0.3: ".claude/worktrees/<name>" holds whole copies of the repository.
+		if part == ".claude" && i+1 < len(parts) && parts[i+1] == "worktrees" {
 			return true
 		}
 	}

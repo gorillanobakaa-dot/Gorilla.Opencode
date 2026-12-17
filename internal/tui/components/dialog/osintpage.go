@@ -72,7 +72,10 @@ const osintPageWidth = 96
 // para wraps one paragraph of page text. lead opens the first line ("1. LANES
 // — ", "  * ") and every later line is indented to the same depth, so a
 // numbered step or a bullet keeps its hanging indent.
-func para(kind, lead, text string) []osintLine {
+func para(kind, lead, text string) []osintLine { return paraW(osintPageWidth, kind, lead, text) }
+
+// paraW is para wrapped to w columns.
+func paraW(w int, kind, lead, text string) []osintLine {
 	indent := strings.Repeat(" ", len([]rune(lead)))
 	var out []osintLine
 	line, empty := lead, true
@@ -81,7 +84,7 @@ func para(kind, lead, text string) []osintLine {
 		case empty:
 			line += word
 			empty = false
-		case len([]rune(line))+1+len([]rune(word)) > osintPageWidth:
+		case len([]rune(line))+1+len([]rune(word)) > w:
 			out = append(out, osintLine{kind, line})
 			line = indent + word
 		default:
@@ -120,19 +123,23 @@ func para(kind, lead, text string) []osintLine {
 //     to the model provider and to the search and scholarly services. On the
 //     page whose whole job is explaining the feature, that omission was the
 //     misleading part. (O6)
-func osintContent() []osintLine {
+func osintContent() []osintLine { return osintContentAt(osintPageWidth) }
+
+// osintContentAt is the page wrapped to w columns, so a narrow terminal gets
+// whole lines instead of lines the frame cuts.
+func osintContentAt(w int) []osintLine {
 	armed := config.LoadoutEnabled(config.DossierComponentID)
 	researchOn := config.LoadoutEnabled(osintResearchComponentID)
 
 	var status []osintLine
 	switch {
 	case armed && researchOn:
-		status = para("red", "", "STATUS: ARMED. /osint <question> will show the burn-rate warning, then run on your say-so.")
+		status = paraW(w, "red", "", "STATUS: ARMED. /osint <question> will show the burn-rate warning, then run on your say-so.")
 	case armed:
-		status = para("red", "", "STATUS: ARMED, BUT IT CANNOT RUN. The research helpers are switched off, and a dossier is made of them. "+
+		status = paraW(w, "red", "", "STATUS: ARMED, BUT IT CANNOT RUN. The research helpers are switched off, and a dossier is made of them. "+
 			"Turn them on in /context (the row that mentions /research) and press space.")
 	default:
-		status = para("red", "", "STATUS: OFF. Arm it in /context -> \""+config.DossierRowName+"\" -> space. Until then /osint <question> refuses.")
+		status = paraW(w, "red", "", "STATUS: OFF. Arm it in /context -> \""+config.DossierRowName+"\" -> space. Until then /osint <question> refuses.")
 	}
 
 	minHelpers, maxHelpers := agent.ResearchMinAgents, agent.ResearchMaxAgents
@@ -147,13 +154,13 @@ func osintContent() []osintLine {
 	blank := osintLine{"", ""}
 
 	add(osintLine{"h1", "GORILLA " + config.AllSourceProductName + " — explained"})
-	add(osintLine{"mute", "up/down, PgUp/PgDn scroll | esc closes | /osint <question> runs it (after the warning)"})
+	add(osintLine{"mute", "up/down, PgUp/PgDn scroll | esc closes | /osint <question> runs it"})
 	add(blank)
 	add(status...)
 	add(blank)
 
 	add(osintLine{"h2", "What it is"})
-	add(para("", "", "An ALL-SOURCE assessment of your question — not a chat answer. \"All-source\" is the trade term for "+
+	add(paraW(w, "", "", "An ALL-SOURCE assessment of your question — not a chat answer. \"All-source\" is the trade term for "+
 		"fusing different KINDS of source — the official record, the research literature, the reporting, and "+
 		"the case against — and weighing them against each other, which is what makes it assessment rather "+
 		"than searching. The method is a civilianised version of the cycle real analysis shops run: collect by "+
@@ -161,71 +168,71 @@ func osintContent() []osintLine {
 	add(blank)
 
 	add(osintLine{"h2", "What actually happens when you run it"})
-	add(para("", "1. LANES   — ", fmt.Sprintf("the model in charge first writes the question's parts (at most %d, most "+
+	add(paraW(w, "", "1. LANES   — ", fmt.Sprintf("the model in charge first writes the question's parts (at most %d, most "+
 		"important first; the program refuses more) and every helper is given them. The program then works the "+
 		"question in fixed lanes, one helper agent per lane, and you choose how many (%d to %d). The first %d always run:",
 		agent.ResearchMaxPlan, minHelpers, maxHelpers, minHelpers))...)
 	for _, title := range mandatory {
-		add(para("", "               * ", title)...)
+		add(paraW(w, "", "               * ", title)...)
 	}
-	add(para("", "             ", "More helpers add, in this order:")...)
+	add(paraW(w, "", "             ", "More helpers add, in this order:")...)
 	for _, title := range all[len(mandatory):] {
-		add(para("", "               * ", title)...)
+		add(paraW(w, "", "               * ", title)...)
 	}
-	add(para("", "             ", "No lane searches your own machine, and dossier helpers are not given the tools to.")...)
-	add(para("", "2. COLLECT — ", fmt.Sprintf("each helper searches the web and fetches pages, starting from a built-in atlas of "+
+	add(paraW(w, "", "             ", "No lane searches your own machine, and dossier helpers are not given the tools to.")...)
+	add(paraW(w, "", "2. COLLECT — ", fmt.Sprintf("each helper searches the web and fetches pages, starting from a built-in atlas of "+
 		"%d sources (scholarly indexes, official statistics, filings, humanitarian data, news; %d of them "+
 		"want a free registration key). The atlas is a starting map; helpers may go beyond it. Nothing here "+
 		"promises a source was reached: the dossier's SOURCES TRIED section lists what actually was.",
 		atlas, atlasNeedKey))...)
-	add(para("", "3. GRADE   — ", "helpers are told to grade every claim on TWO axes: source reliability A-F (is this "+
+	add(paraW(w, "", "3. GRADE   — ", "helpers are told to grade every claim on TWO axes: source reliability A-F (is this "+
 		"outlet or institution trustworthy?) and information credibility 1-6 (is this specific claim confirmed "+
 		"independently?). A1 = official and independently confirmed. F6 = cannot judge.")...)
-	add(para("", "4. GAP     — ", fmt.Sprintf("an optional follow-up. If the first pass leaves a gap the answer depends on, the model MAY "+
+	add(paraW(w, "", "4. GAP     — ", fmt.Sprintf("an optional follow-up. If the first pass leaves a gap the answer depends on, the model MAY "+
 		"ask once more. The program holds that to %d helpers in the mode you chose and refuses a third call. "+
 		"Often there is no follow-up at all.", minHelpers))...)
-	add(para("", "5. PRODUCT — ", "the dossier: the direct answer FIRST (analysts call it BLUF — bottom line up front), "+
+	add(paraW(w, "", "5. PRODUCT — ", "the dossier: the direct answer FIRST (analysts call it BLUF — bottom line up front), "+
 		"then every finding with its grade, SOURCES TRIED (including the ones that failed), NOT ESTABLISHED "+
 		"(what could not be found out, stated plainly), and a recommended action.")...)
 	add(blank)
 
 	add(osintLine{"h2", "What the helpers are instructed to do — instructions, not guarantees"})
-	add(para("", "", "These are written into every helper's orders. The program does not check that a model obeyed "+
+	add(paraW(w, "", "", "These are written into every helper's orders. The program does not check that a model obeyed "+
 		"them, and models do disobey. They are listed so you know what to hold the dossier to:")...)
-	add(para("", "  * ", "Cite only a source it actually opened, and quote the words that say it. THE PROGRAM CHECKS "+
+	add(paraW(w, "", "  * ", "Cite only a source it actually opened, and quote the words that say it. THE PROGRAM CHECKS "+
 		"THIS ONE: every cited link is matched against the pages that helper fetched, and every quote against "+
 		"the text it got back; a claim that fails is marked UNSUPPORTED in the report before the dossier is "+
 		"written.")...)
-	add(para("", "  * ", "Trace a claim to its origin before counting a second source as confirmation: ten outlets "+
+	add(paraW(w, "", "  * ", "Trace a claim to its origin before counting a second source as confirmation: ten outlets "+
 		"repeating one press release are one source.")...)
-	add(para("", "  * ", "Say what it could NOT establish instead of papering over it.")...)
-	add(para("", "  * ", "Keep every grade attached to its claim.")...)
-	add(para("", "", "What the program itself does enforce: the lanes, the helper count, the one follow-up, no "+
+	add(paraW(w, "", "  * ", "Say what it could NOT establish instead of papering over it.")...)
+	add(paraW(w, "", "  * ", "Keep every grade attached to its claim.")...)
+	add(paraW(w, "", "", "What the program itself does enforce: the lanes, the helper count, the one follow-up, no "+
 		"local-file tools for dossier helpers, the report format and the grades, cited-but-never-opened and "+
 		"quotes that are not on the page, and saving every lane's report to disk before the write-up (with a "+
 		".jsonl record beside it that `fieldkit evidence check` can re-check later).")...)
 	add(blank)
 
 	add(osintLine{"h2", "How it states what it thinks (and why that is the anti-nonsense part)"})
-	add(para("", "", "The weakness of an AI answer is uniform confidence: everything sounds equally certain. The helpers "+
+	add(paraW(w, "", "", "The weakness of an AI answer is uniform confidence: everything sounds equally certain. The helpers "+
 		"and the write-up are told to follow the UK government's standard for intelligence assessment instead, "+
 		"which separates two things most writing muddles together:")...)
-	add(para("", "  LIKELIHOOD — ", "how likely the judgement is, in seven fixed words (remote chance, highly unlikely, "+
+	add(paraW(w, "", "  LIKELIHOOD — ", "how likely the judgement is, in seven fixed words (remote chance, highly unlikely, "+
 		"unlikely, realistic possibility, likely, highly likely, almost certain). No invented percentages.")...)
-	add(para("", "  CONFIDENCE — ", "how solid the basis is: HIGH, MODERATE or LOW, and which of information base, "+
+	add(paraW(w, "", "  CONFIDENCE — ", "how solid the basis is: HIGH, MODERATE or LOW, and which of information base, "+
 		"analytical rigour, or complexity set that level.")...)
-	add(para("", "", "So \"highly likely, LOW confidence — one source, uncorroborated\" is a legitimate answer, and a far more "+
+	add(paraW(w, "", "", "So \"highly likely, LOW confidence — one source, uncorroborated\" is a legitimate answer, and a far more "+
 		"useful one than a confident paragraph hiding the same thin evidence. Each line is also to be marked "+
 		"FACT, INFERENCE or ASSUMPTION, with rival explanations considered.")...)
 	add(blank)
 
 	add(osintLine{"h2", "Privacy — what stays here and what leaves"})
-	add(para("", "", "STAYS: the finished dossier, and every lane's raw findings, are written as files OUTSIDE your "+
+	add(paraW(w, "", "", "STAYS: the finished dossier, and every lane's raw findings, are written as files OUTSIDE your "+
 		"working folder, in a folder only your account can open:")...)
 	add(osintLine{"", "  " + config.DossierDir()})
-	add(para("", "", "Deliberate: working folders are often git repositories, and a private question must never end up "+
+	add(paraW(w, "", "", "Deliberate: working folders are often git repositories, and a private question must never end up "+
 		"in a commit pushed to the internet.")...)
-	add(para("red", "", "LEAVES: your question, in full, goes to the provider of the model you are using — to every helper "+
+	add(paraW(w, "red", "", "LEAVES: your question, in full, goes to the provider of the model you are using — to every helper "+
 		"session, not one. The search terms the helpers write go to the search and scholarly services they query "+
 		"(the scholarly indexes, the statistics and filings sites, and your SearXNG or the sites lynx fetches), "+
 		"and the pages they open see the request. Scholarly and data services are told this program's name; "+
@@ -234,23 +241,23 @@ func osintContent() []osintLine {
 		"GORILLA_OPENCODE_CONTACT_EMAIL). None of them gets "+
 		"your name from this program, but the words of the query are the query. Helpers are told to keep your name, email and exact location out of "+
 		"search terms; nothing checks that they did. Do not put in the question what must not leave the machine.")...)
-	add(para("", "", "The program asks your permission before helpers search, unless you have already allowed it for the session.")...)
+	add(paraW(w, "", "", "The program asks your permission before helpers search, unless you have already allowed it for the session.")...)
 	add(blank)
 
 	add(osintLine{"h2", "What it costs — the honest part"})
-	add(para("red", "", fmt.Sprintf("Every helper is a FULL model session. A %d-helper supervised run is %d sessions (%d of the %d "+
+	add(paraW(w, "red", "", fmt.Sprintf("Every helper is a FULL model session. A %d-helper supervised run is %d sessions (%d of the %d "+
 		"lanes audited), and an optional follow-up can add up to %d more. On paid API pricing that is real "+
 		"money at a real rate per minute; on a free tier it is a large bite of your quota. The warning screen "+
 		"before each run computes the figure for YOUR model at THAT moment — read it. It ships OFF for exactly "+
 		"this reason.", maxHelpers, maxSessions, maxAudited, maxHelpers, followUp))...)
 	add(blank)
-	add(para("", "", "Use /research for everyday questions about code and this machine (fixed engineering lanes, one "+
+	add(paraW(w, "", "", "Use /research for everyday questions about code and this machine (fixed engineering lanes, one "+
 		"pass, cheaper). Use /osint when the question is about the world and being wrong is more expensive than "+
 		"the run: health decisions, money decisions, claims you are about to build on.")...)
 	add(blank)
 
 	add(osintLine{"h2", "Who this is for"})
-	add(para("", "", "A cross between academic research and a government intelligence briefing, written for the person "+
+	add(paraW(w, "", "", "A cross between academic research and a government intelligence briefing, written for the person "+
 		"neither tradition serves. When someone with nobody to ask brings an honest question, this answers it "+
 		"the way an analyst briefs a principal: direct answer first, sources graded, limits stated, next step "+
 		"recommended — with the dignity the format itself enforces.")...)
@@ -267,7 +274,7 @@ func (m OsintPageCmp) View() string {
 	// a frame wider than a narrow terminal, which strands rows in scrollback.
 	w := dialogWidth(m.width, 104, 6)
 
-	lines := osintContent()
+	lines := osintContentAt(max(20, min(osintPageWidth, w-1)))
 	// Window the content to the terminal: chrome is border(2)+padding(2).
 	visible := len(lines)
 	if m.height > 0 {

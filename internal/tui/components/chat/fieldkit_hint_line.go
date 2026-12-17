@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/opencode-ai/opencode/internal/message"
@@ -29,13 +30,16 @@ func fieldkitHintLine(msg message.Message) string {
 		var ids []string
 		for _, l := range strings.Split(tc.Text, "\n") {
 			if strings.HasPrefix(l, "- ") {
-				if f := strings.Fields(l[2:]); len(f) > 0 {
-					id := f[0]
+				// a command's name has spaces: "ship push"
+				if id, _, ok := strings.Cut(l[2:], " ["); ok {
 					// a recipe is read, not run: the person sees which is which
 					if strings.Contains(l, "[RECIPE") {
 						id += " (recipe)"
 					}
-					ids = append(ids, id)
+					// a pipeline and a build recipe may share a name: shown once
+					if !slices.Contains(ids, id) {
+						ids = append(ids, id)
+					}
 				}
 			}
 		}

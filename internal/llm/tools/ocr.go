@@ -28,6 +28,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // ocrTimeout bounds a single page. Tesseract on a 1600x900 screenshot takes
@@ -135,7 +137,7 @@ func OCRImage(ctx context.Context, path string) (OCRResult, error) {
 
 	// "-" sends the text to stdout instead of writing a file next to the
 	// image. Reading a file must never leave anything behind.
-	cmd := exec.CommandContext(runCtx, tess, path, "-")
+	cmd := osutil.HideWindow(exec.CommandContext(runCtx, tess, path, "-"))
 	var out, errBuf strings.Builder
 	cmd.Stdout = &out
 	cmd.Stderr = &errBuf

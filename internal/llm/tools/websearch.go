@@ -87,10 +87,9 @@ hand-build search URLs for publisher sites; most block automated access and
 return 403.
 
 source:
-  web                the open web, via a self-hosted SearXNG. Only available if
-                     one is configured; if it is not, this tool SAYS SO and you
-                     must ask the user rather than guess a URL.
-  scholar (default)  OpenAlex — all disciplines, ~250M works
+  web (default)      the open web: pages, documentation, weather, prices, news.
+                     The last lines here say whether this machine has it.
+  scholar            OpenAlex — all disciplines, ~250M works
   medical            Europe PMC — indexes MEDLINE/PubMed
   preprints          bioRxiv, medRxiv and other preprints, via Europe PMC's
                      preprint index. NOT PEER REVIEWED — say so whenever you
@@ -118,8 +117,7 @@ Results tagged FREE LEGAL FULL TEXT cost nothing to read. Prefer them, and say
 when a paper is purchase-only — never leave someone assuming they must pay while
 an open copy exists.
 
-There is no built-in Google/Bing/DuckDuckGo and there never will be; source: web
-is the user's own private SearXNG.
+There is no built-in Google/Bing/DuckDuckGo and there never will be.
 
 If a search fails or returns nothing, SAY SO. A plausible citation that turns
 out to be a different paper is worse than an empty result.
@@ -204,12 +202,11 @@ needs a password.
 `
 	better := `
 BETTER - their own private SearXNG, which gives better results and reports
-which search engines failed. If they want it, run EXACTLY:
+which search engines failed. If they want it, run:
 
   /usr/share/gorilla-opencode/setup-searxng.sh
 
-DO NOT improvise either installation, and do not retype the script's steps from
-memory. It encodes two failures that are easy to reproduce and hard to spot:
+Do not improvise either installation or retype the script's steps. It encodes two failures that are easy to reproduce and hard to spot:
 SearXNG's build needs msgspec and pyyaml present before "pip install -e ." will
 work, and its JSON API is disabled by default so this tool gets 403 without one
 line in settings.yml. It verifies itself with a live query and exits non-zero if
@@ -334,6 +331,12 @@ func searxngEndpoint() string {
 	return strings.TrimRight(strings.TrimSpace(os.Getenv(searxngEnvVar)), "/")
 }
 
+// webSnippetNote goes above the results of a web search. On 2026-12-07 a model
+// read "a temperature of 28" in a snippet, which was Fahrenheit, and told the
+// user it was 28 C in Bucharest in December.
+const webSnippetNote = "Abstracts are the search engine's excerpts: they can be old, and a number may have lost its unit " +
+	"(US pages use Fahrenheit and mph). For a current value, web_fetch a page that states the unit and the time.\n"
+
 // webSearchDescription tells the model the truth about THIS machine.
 //
 // GORILLA OVERRIDE: the old static text spent two paragraphs warning that
@@ -344,12 +347,20 @@ func searxngEndpoint() string {
 // built at startup, so it can simply say which world it is in: when SearXNG
 // is configured, searching is free, private and encouraged; when it is not,
 // the honest refusal text stands.
+//
+// GORILLA FIX (2026-12-07): it asked about SearXNG only. With lynx installed and
+// working, every model was told that the web is NOT configured, and a live one
+// answered a weather question with papers about Bucharest.
 func webSearchDescription() string {
-	if searxngEndpoint() != "" {
+	if webRouteAvailable() {
+		route := "through public search engines, which see the query"
+		if searxngEndpoint() != "" {
+			route = "a private SearXNG"
+		}
 		return webSearchDescriptionBase + `
 
-source: web IS CONFIGURED on this machine (a private SearXNG). Searches are
-free, private, need no API key, and cost only their result tokens. USE THEM.
+source: web IS CONFIGURED on this machine (` + route + `). Searches are
+free, need no API key, and cost only their result tokens. USE THEM.
 Search instead of guessing whenever the answer could have changed since your
 training data or you are not certain: an unfamiliar error message, an exact
 CLI flag, a library or API you half-remember, version numbers, release notes,
@@ -374,7 +385,7 @@ func (t *webSearchTool) Info() ToolInfo {
 			},
 			"source": map[string]any{
 				"type":        "string",
-				"description": "Which index to search. Defaults to scholar. 'web' needs a self-hosted SearXNG.",
+				"description": "Which index to search. Defaults to web when this machine has it, else scholar.",
 				"enum":        webSearchSources,
 			},
 			"max_results": map[string]any{
@@ -1044,7 +1055,7 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	}
 	source := strings.ToLower(strings.TrimSpace(params.Source))
 	if source == "" {
-		source = "scholar"
+		source = defaultSearchSource(webRouteAvailable())
 	}
 	n := params.MaxResults
 	if n <= 0 {
@@ -1059,10 +1070,10 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	// trains them to approve without reading, and the answer would be the same
 	// whichever button they pressed. §3: prefer refusing over inventing state.
 	//
-	// Only refuse when BOTH routes are gone: a configured SearXNG, or lynx on
-	// PATH. lynx is a Recommends of the package, so in practice this fires only
-	// for someone who removed it.
-	if source == "web" && searxngEndpoint() == "" && lynxPath() == "" && !builtinReaderEnabled() {
+	// Only refuse when every route is gone (webRouteAvailable). lynx is a
+	// Recommends of the package, so in practice this fires only for someone who
+	// removed it.
+	if source == "web" && !webRouteAvailable() {
 		return NewTextErrorResponse(searxngSetup()), nil
 	}
 
@@ -1117,10 +1128,32 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 		// the same engines, and lynx is the one measured against them.
 		if searxngEndpoint() != "" {
 			chosen = []backend{{"SearXNG", t.searchSearxNG}}
-		} else if lynxPath() != "" {
+			break
+		}
+		if lynxPath() != "" {
 			chosen = []backend{{"lynx", t.searchLynx}}
-		} else {
+		} else if builtinReaderEnabled() {
 			chosen = []backend{{"built-in reader", t.searchBuiltin}}
+		}
+		// GORILLA (2026-12-07): never instead of a SearXNG. Someone who set one
+		// up chose that the public engines do not see their address.
+		if gorillaWebPath() != "" {
+			older := backend{}
+			if len(chosen) > 0 {
+				older = chosen[0]
+			}
+			chosen = []backend{{"Gorilla.Web", gorillaWebThen(older.name, older.fn)}}
+		}
+		// GORILLA (G14.2): last, a headless browser through fieldkit, when the
+		// routes above gave nothing. Not behind a SearXNG (that case broke out above).
+		if fieldkitFound() {
+			var last backend
+			name := "headless browser"
+			if len(chosen) > 0 {
+				last = chosen[0]
+				name = last.name + " + headless browser"
+			}
+			chosen = []backend{{name, t.browserSearchThen(last.name, last.fn)}}
 		}
 	case "scholar":
 		chosen = []backend{{"OpenAlex", t.searchOpenAlex}}
@@ -1210,6 +1243,9 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	if len(*warnings) > 0 {
 		fmt.Fprintf(&sb, "PARTIAL: %s\n", strings.Join(*warnings, "\n  "))
 	}
+	if source == "web" {
+		sb.WriteString(webSnippetNote)
+	}
 	for i, h := range hits {
 		if i >= n && source != "all" {
 			break
@@ -1270,6 +1306,9 @@ func (t *webSearchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 func webSearchConsent(source, query string) string {
 	var b strings.Builder
 	b.WriteString("**Allowing web search for this session.** Worth ten seconds now, and then you are not asked again.\n\n")
+	if source == "web" && searxngEndpoint() == "" && gorillaWebPath() != "" {
+		source = "public search engines (" + gorillaWebEngines + ", and those of the older route when these refuse)"
+	}
 	fmt.Fprintf(&b, "**What happens.** Search terms go to %s and the results come back as text.\n\n", source)
 	b.WriteString("**What it can reach.** The open web, through that one search service. Nothing on this machine: no files, no commands, no keys, no history.\n\n")
 	b.WriteString("**What you cannot take back.** A term that has left the machine has left it, and terms are written by the model from what it is working on, so they can carry details of your conversation.\n\n")

@@ -156,6 +156,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// left". Without it a model asked about "bananas" was measured spending 30
 	// tool calls hunting through files and the session database for it.
 	{UsageComponentID, "Usage and cost — what /usage shows", "asked about cost, quota or what is left, the agent cannot read it and goes looking through your files instead (measured: 30 calls for one question)", 120, true, false},
+	{ArsenalComponentID, "Arsenal: helper programs here and missing", "agent does not learn which helper programs (OCR, video, images) this computer has and says it cannot do what an installed program does", 120, true, false},
 	// GORILLA (2026-10-27, job 05): copy/mirror/move trees (robocopy, up to 128
 	// threads on Windows), attributes, bulk rename, details, delete to the
 	// Recycle Bin. Owner: the model "was not aware it can use robocopy with up
@@ -183,6 +184,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// still overwrites this at startup with a measured value.
 	{"prompt.env", "Environment info", "agent won't be told your cwd, OS, top-level files, or short git status", 150, true, false},
 	{"prompt.lsp", "LSP info", "agent won't be told which language servers are active", 100, true, false},
+	{"prompt.global_rules", "Global user rules", "agent won't read your personal global rules file before project instructions", 50, true, false},
 	// GORILLA OVERRIDE (2026-08-19): five hints that REPLACE WRONG INSTINCTS
 	// rather than add capability — adb backup has been dead since Android 12
 	// and fails silently, yt-dlp downloads the whole video unless told not to,
@@ -277,6 +279,8 @@ const (
 	PeersComponentID = "tool.peers"
 	// UsageComponentID gates the usage tool (session cost + allowance left).
 	UsageComponentID = "tool.usage"
+	// ArsenalComponentID gates the arsenal tool (helper programs).
+	ArsenalComponentID = "tool.arsenal"
 	// FilesComponentID gates the files tool (internal/llm/tools/files.go).
 	FilesComponentID = "tool.files"
 	// WindowsComponentID gates the read-only windows tool
@@ -465,6 +469,8 @@ var lowBandwidthOff = map[string]bool{
 	ArchiveComponentID:       true,
 	// GORILLA (2026-11-30): used on demand, not part of an edit/build loop.
 	ConvertComponentID: true,
+	// G6.1: asked for only when a program is missing, never in an edit loop.
+	ArsenalComponentID: true,
 
 	// Components that ship OFF still belong here. The coverage test used to
 	// skip them, reasoning that something off by default costs nothing -- true
@@ -509,6 +515,8 @@ var lowBandwidthKeep = map[string]string{
 	"prompt.env": "cheap since the shallow project_summary change (~130 measured " +
 		"tokens) and MORE useful on a remote link, not less: knowing the cwd, OS and " +
 		"git state prevents a wasted round trip, which is the expensive thing here.",
+	"prompt.global_rules": "the user's own global rules apply on every connection " +
+		"and cost 0 tokens when the file is absent.",
 }
 
 const loadoutFileName = "loadout.json"
@@ -860,6 +868,27 @@ func LoadoutActiveTokens() int {
 	return up
 }
 
+// ProfileOmitsComponent reports whether modelID's active prompt profile
+// leaves out the given loadout row (Order 16 Part 2.4).
+func ProfileOmitsComponent(modelID, id string) bool {
+	if strings.HasPrefix(id, "prompt.section.") {
+		return !ProfileKeeps(modelID, strings.TrimPrefix(id, "prompt.section."))
+	}
+	if id == "prompt.lsp" {
+		return !ProfileKeeps(modelID, "lsp")
+	}
+	return false
+}
+
+// ComponentTokensForModel returns the component's effective token cost under
+// modelID's active prompt profile (0 when omitted by the profile).
+func ComponentTokensForModel(c LoadoutComponent, modelID string) int {
+	if ProfileOmitsComponent(modelID, c.ID) {
+		return 0
+	}
+	return ComponentTokens(c)
+}
+
 // LoadoutTokenRange reports what a turn costs NOW and what it would cost with
 // every deferred tool loaded.
 //
@@ -879,13 +908,20 @@ func LoadoutTokenRange() (upfront, ceiling int) {
 	base := basePromptTokens
 	tokenOverrideMu.RUnlock()
 
+	modelID := CoderModelID()
+	nuclear := MaxSubAgents() == SubAgentsNuclear
 	upfront, ceiling = base, base
 	deferring := LoadoutEnabled(ToolSearchComponentID)
 	for _, c := range LoadoutComponents {
 		if !LoadoutEnabled(c.ID) {
 			continue
 		}
-		n := ComponentTokens(c)
+		// Nuclear leash omits agent, research and dossier schemas from the wire
+		// (tools.go), so do not count them in the per-turn range either.
+		if nuclear && (c.ID == "tool.agent" || c.ID == "tool.research" || c.ID == DossierComponentID) {
+			continue
+		}
+		n := ComponentTokensForModel(c, modelID)
 		ceiling += n
 		if deferring && deferredComponentIDs[c.ID] {
 			continue // enabled, but withheld until the model asks
@@ -917,6 +953,33 @@ func SetDeferredComponents(ids map[string]bool, indexTokens int) {
 	deferredComponentIDs = ids
 	deferredIndexTokens = indexTokens
 	loadoutMu.Unlock()
+}
+
+// firstRequestMeter builds the REAL first request and counts it (set by the
+// agent package, which owns the tools and the prompt).
+var firstRequestMeter func() int
+
+// SetFirstRequestMeter registers the counter of the real first request.
+func SetFirstRequestMeter(f func() int) {
+	tokenOverrideMu.Lock()
+	firstRequestMeter = f
+	tokenOverrideMu.Unlock()
+}
+
+// MeasuredFirstRequestTokens is the size of the first request as it goes on the
+// wire now (system prompt plus the schemas actually sent), or false before the
+// agent has registered its counter. The context screen quotes this, not the sum
+// of its rows: the rows price every tool at full schema, and the request sends
+// stubs (owner, 2026-12-12: screen said 5,208, the server counted 3.1K).
+func MeasuredFirstRequestTokens() (int, bool) {
+	tokenOverrideMu.RLock()
+	f := firstRequestMeter
+	tokenOverrideMu.RUnlock()
+	if f == nil {
+		return 0, false
+	}
+	n := f()
+	return n, n > 0
 }
 
 // LoadoutBaseTokens is the fixed, non-switchable overhead (base prompt).
@@ -1584,6 +1647,37 @@ func FirstByteTimeout() time.Duration {
 	}
 	return CurrentConnProfile().FirstByte
 }
+
+// LocalFirstByteTimeout is FirstByteTimeout for a model server on this machine
+// or the local network (LM Studio, llama.cpp, Ollama).
+//
+// GORILLA OVERRIDE (2026-12-09, qwen.4 trial, plan G1.1): for such a server
+// the wait for headers is not a link fault but prompt reading. LM Studio sends
+// no headers until it has read the whole prompt; at ~25 tok/s a 5K-token prompt
+// takes 3 minutes and a full 32K window over 20. The link profile's 60 s
+// (Unconstrained) cancelled every request of that trial ("Client disconnected.
+// Stopping generation", 8 times), so no answer and no summary ever arrived.
+// A dead local server fails at connect, which the dial timeout still bounds.
+//
+// GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT sets it ("45m"; "0" = unbounded);
+// otherwise an explicit GORILLA_OPENCODE_FIRST_BYTE_TIMEOUT applies to every
+// server; otherwise 30 minutes.
+func LocalFirstByteTimeout() time.Duration {
+	if v := os.Getenv("GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+	}
+	if v := os.Getenv("GORILLA_OPENCODE_FIRST_BYTE_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+	}
+	return LocalFirstByteDefault
+}
+
+// LocalFirstByteDefault: a full 32K-token window read at ~25 tok/s, with room.
+const LocalFirstByteDefault = 30 * time.Minute
 
 // StreamStallTimeout bounds a gap BETWEEN chunks once an answer has started.
 //

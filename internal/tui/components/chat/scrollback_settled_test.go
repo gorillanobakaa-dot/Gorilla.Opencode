@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/message"
 )
 
@@ -60,6 +61,10 @@ func TestToolTurnIsHeldUntilItsResultsExist(t *testing.T) {
 // Once the result lands, the turn prints WITH it — the user sees what the tool
 // was asked and what came back, in the terminal's real history.
 func TestToolTurnPrintsWithItsResult(t *testing.T) {
+	// Full view prints the tool result body directly into scrollback.
+	_ = config.SetFullView(true)
+	t.Cleanup(func() { _ = config.SetFullView(false) })
+
 	msgs := crocodileTurn(true)
 
 	if !ScrollbackSettled(msgs[0], msgs) {

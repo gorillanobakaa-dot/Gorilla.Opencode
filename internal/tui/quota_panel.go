@@ -294,12 +294,23 @@ func renderMeterSection(m quota.Meter, inlineAccount bool, cells int,
 			status += " | " + phrase
 		}
 		b.WriteString(wrapIndent(status, 4) + "\n")
+		b.WriteString(wrapIndent(quotaPlainSentence(left, bar.Reset, now), 4) + "\n")
 	}
 	if m.Footer != "" {
 		muted := lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted())
 		b.WriteString("\n" + muted.Render(wrapIndent(m.Footer, 0)) + "\n")
 	}
 	return b.String()
+}
+
+// quotaPlainSentence says the reading in one sentence without the joke, and
+// what the colour means: the tip of the bar is green when plenty is left.
+func quotaPlainSentence(left int, reset string, now time.Time) string {
+	out := fmt.Sprintf("%d%% of your allowance is left", left)
+	if phrase := meterResetPhrase(reset, now); phrase != "" {
+		out += "; it " + phrase
+	}
+	return out + ". A green tip on the bar means plenty, red means nearly empty."
 }
 
 // meterResetPhrase accepts either an already-worded phrase (the ChatGPT adapter

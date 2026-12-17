@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/tui/util"
 )
 
@@ -53,5 +55,32 @@ func TestQuotaScrollbackLineFormat(t *testing.T) {
 	}
 	if !strings.Contains(got, "Gemini 16%") {
 		t.Errorf("the reading itself was lost: %q", got)
+	}
+}
+
+// The red quota line is longer than a narrow window. It must be broken into
+// rows that fit, or the terminal wraps it behind the renderer's back and the
+// rule under it is drawn on the end of the second row.
+func TestQuotaScrollbackLineWrapsToWidth(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 8, 7, 5, 28, 17, 0, time.UTC)
+	line := "Antigravity (Google AI Pro) weekly quota - Gemini Models: 17% (resets in 21h 45m) · Claude and GPT models: 100% (resets in 7d)"
+	for _, w := range []int{120, 80, 40, 20} {
+		got := wrapScrollback(formatQuotaScrollbackLine(at, line), w)
+		for _, row := range strings.Split(got, "\n") {
+			if lw := lipgloss.Width(row); lw > w {
+				t.Errorf("width %d: row is %d columns: %q", w, lw, row)
+			}
+		}
+		if !strings.Contains(ansi.Strip(got), "100%") {
+			t.Errorf("width %d: text lost: %q", w, got)
+		}
+	}
+}
+
+func TestQuotaLineIsNotBold(t *testing.T) {
+	t.Parallel()
+	if quotaAlertStyle.GetBold() {
+		t.Error("quota line must not be bold (owner 2026-12-13)")
 	}
 }

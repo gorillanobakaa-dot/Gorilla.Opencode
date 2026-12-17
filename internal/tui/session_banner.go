@@ -43,5 +43,5 @@ func (a *appModel) bannerCmd() tea.Cmd {
 		return nil
 	}
 	a.bannerShown = true
-	return printAbove(banner)
+	return printAbove(banner + "\n")
 }

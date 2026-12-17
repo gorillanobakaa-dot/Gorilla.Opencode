@@ -46,6 +46,9 @@ type Extra struct {
 	What    string // what you get when it is ON
 	Cost    ExtraCost
 	Default bool
+	// On and Off say what a free display extra does in each position, so that no
+	// two rows in /settings read the same.
+	On, Off string
 }
 
 // Extras is the registry.
@@ -71,6 +74,8 @@ var Extras = []Extra{
 		What:    "the reasoning appears in the conversation instead of only in an export",
 		Cost:    CostFree,
 		Default: true,
+		On:      "the reasoning appears in the conversation, at no extra cost",
+		Off:     "the reasoning stays out of the conversation and is only in an export — this saves you NOTHING, because the work has already been done and paid for",
 	},
 	{
 		ID:      "extras-toolcalls-show",
@@ -78,6 +83,8 @@ var Extras = []Extra{
 		What:    "you see each command or file operation the agent runs, and what came back",
 		Cost:    CostFree,
 		Default: true,
+		On:      "each command and file operation is listed with its result, at no extra cost",
+		Off:     "commands and their results are not listed — this saves you NOTHING, because the work has already been done and paid for",
 	},
 	{
 		ID:      "extras-timestamps-show",
@@ -85,6 +92,8 @@ var Extras = []Extra{
 		What:    "you can tell exactly when something happened and build a timeline",
 		Cost:    CostFree,
 		Default: true,
+		On:      "every message carries the time it happened, at no extra cost",
+		Off:     "messages carry no time — this saves you NOTHING, because the work has already been done and paid for",
 	},
 }
 
@@ -257,9 +266,7 @@ func init() {
 				"(or more CPU on a local model) and every reply takes longer"
 			row.WhenOff = "you only get the answer, and nothing extra is generated or spent"
 		default:
-			row.WhenOn = "it is shown to you, at no extra cost"
-			row.WhenOff = "it is hidden — but this saves you NOTHING, because the work " +
-				"has already been done and paid for; you simply see less"
+			row.WhenOn, row.WhenOff = e.On, e.Off
 		}
 		Settings = append(Settings, row)
 	}
@@ -368,6 +375,43 @@ func SetAlternateScreen(on bool) error {
 	return updateCfgFile(func(c *Config) { c.AlternateScreen = on })
 }
 
+// KeepHistoryOnClearEnabled reports whether /clear leaves the scrollback.
+func KeepHistoryOnClearEnabled() bool { return cfg != nil && cfg.KeepHistoryOnClear }
+
+// SetKeepHistoryOnClear records the preference and persists it.
+func SetKeepHistoryOnClear(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.KeepHistoryOnClear = on
+	return updateCfgFile(func(c *Config) { c.KeepHistoryOnClear = on })
+}
+
+// FullViewEnabled reports whether the verbose layout (full tool output and
+// streaming reasoning) is enabled instead of compact one-line step summaries.
+func FullViewEnabled() bool { return cfg != nil && cfg.FullView }
+
+// SetFullView records the fullView preference and persists it.
+func SetFullView(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.FullView = on
+	return updateCfgFile(func(c *Config) { c.FullView = on })
+}
+
+// SmallProfileEnabled reports whether the 6-tool small-model profile is enabled.
+func SmallProfileEnabled() bool { return cfg != nil && cfg.SmallProfile }
+
+// SetSmallProfile records the smallProfile preference and persists it.
+func SetSmallProfile(on bool) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	cfg.SmallProfile = on
+	return updateCfgFile(func(c *Config) { c.SmallProfile = on })
+}
+
 func init() {
 	Settings = append(Settings, Setting{
 		ID:      "alternateScreen",
@@ -389,6 +433,60 @@ func init() {
 				return err
 			}
 			return SetAlternateScreen(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "keepHistoryOnClear",
+		Group:   GroupExtras,
+		Name:    "Keep the old text when /clear is typed",
+		Layman:  "Whether /clear leaves the old conversation in your terminal's scroll-back. Leave OFF for a clean screen with one prompt; the old conversation stays in /sessions either way.",
+		WhenOn:  "/clear erases only the visible screen; scrolling up still shows the old text",
+		WhenOff: "/clear erases the screen and the terminal's scroll-back, so no old text or old status bar is left",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return KeepHistoryOnClearEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetKeepHistoryOnClear(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "fullView",
+		Group:   GroupExtras,
+		Name:    "Show full tool output and reasoning (verbose view)",
+		Layman:  "Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.",
+		WhenOn:  "every tool call prints its full output and thinking streams line by line, matching the older verbose layout",
+		WhenOff: "finished tool calls and thinking appear as compact one-line summaries (failures and edit diffs still show details), and /expand prints any step in full",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return FullViewEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetFullView(b)
+		},
+	})
+	Settings = append(Settings, Setting{
+		ID:      "smallProfile",
+		Group:   GroupExtras,
+		Name:    "Small-model profile (6 core tools only)",
+		Layman:  "Sends only 6 core tools (view, write, edit, files, find, bash) and drops patch, tool_search, and all deferred/MCP tools to save context for small local models.",
+		WhenOn:  "only the 6 core tools are sent; patch, tool_search, web search, review, and MCP tools are unavailable",
+		WhenOff: "the full default tool set and deferred tool_search catalogue are available",
+		Kind:    KindBool,
+		Default: false,
+		Get:     func() any { return SmallProfileEnabled() },
+		Set: func(v any) error {
+			b, err := asBool(v)
+			if err != nil {
+				return err
+			}
+			return SetSmallProfile(b)
 		},
 	})
 }

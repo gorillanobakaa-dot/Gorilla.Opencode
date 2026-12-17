@@ -3,7 +3,7 @@
 
     python3 package.py                 # build both, into ./dist
     python3 package.py --only linux    # or windows
-    python3 package.py --version 1.1.0
+    python3 package.py --version 1.1.1
 
 WHY TWO DIFFERENT ARCHIVE FORMATS, RATHER THAN TWO ZIPS
 -------------------------------------------------------
@@ -47,13 +47,13 @@ import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_VERSION = "1.1.0"
+DEFAULT_VERSION = "1.1.1"
 
 # Everything a bundle needs. Directories are taken whole.
 PAYLOAD_FILES = [
     "code_review.py", "patch_port.py", "doctor.py", "findings.py",
     "heuristics.py", "install_tools.py", "llm_client.py", "local_tier.py",
-    "rules.py", "tools_registry.py", "baseline.py",
+    "rules.py", "tools_registry.py", "baseline.py", "batch.py",
     "README.md", "PLAYBOOK.md",
 ]
 PAYLOAD_DIRS = ["rule_docs", "configs", "tests"]

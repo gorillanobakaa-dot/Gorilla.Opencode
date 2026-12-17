@@ -229,6 +229,11 @@ func outcomeForCommand(tool, command string, tr message.ToolResult) string {
 	if tr.IsError {
 		return "failed"
 	}
+	// The call is stored as the model sent it; what ran is in the result.
+	if rest, ok := strings.CutPrefix(c, agent.CorrectedPrefix); ok {
+		line, _, _ := strings.Cut(rest, "\n")
+		return "ok, corrected, ran instead: " + clip(line)
+	}
 	return "ok"
 }
 

@@ -44,7 +44,7 @@ func TestParseSectionsShapeOfTheShippedPrompt(t *testing.T) {
 	// "precedence" added 2026-08-06 and deliberately FIRST: it governs how every
 	// section below it is read, so it is placed directly after the preamble.
 	// Order matters to this assertion, not just membership.
-	want := []string{"precedence", "method", "build discipline", "verification", "honesty", "change reporting", "scope", "delegation", "memory", "tools", "output", "conduct"}
+	want := []string{"precedence", "method", "verification", "honesty", "scope", "tools", "output", "conduct"} // P54: 800-token cut; delegation moved into tools
 	var got []string
 	for _, s := range secs[1:] {
 		got = append(got, s.Header)

@@ -18,13 +18,23 @@ package chat
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 	"github.com/opencode-ai/opencode/internal/version"
+	"github.com/opencode-ai/opencode/internal/wtprofile"
+)
+
+// BannerModelLabel and BannerModelSuffix make the printed model line say it
+// is the model at the start, not the model now (G7.5a).
+const (
+	BannerModelLabel  = "start model "
+	BannerModelSuffix = "  (a switch prints a new line; the footer shows the live one)"
 )
 
 // SessionBanner is the block printed at the start of a session: what this program
@@ -55,12 +65,25 @@ func SessionBanner(width int) string {
 			if m, ok := models.SupportedModels[agent.Model]; ok && m.Name != "" {
 				label = models.DisplayNameWithEffort(m, agent.ReasoningEffort)
 			}
-			lines = append(lines, dim.Render("model   ")+lipgloss.NewStyle().Foreground(t.Text()).Render(label))
+			// G7.5a: this block is printed once and cannot be redrawn, so it
+			// must not read as the live model. Screenshot 081543 showed
+			// "model Claude Sonnet 5.5" here while Gemini answered after a
+			// switch. It names the START model; each switch prints its own
+			// "Model set to ..." line below, and the footer shows the live one.
+			lines = append(lines, dim.Render(BannerModelLabel)+lipgloss.NewStyle().Foreground(t.Text()).Render(label+dim.Render(BannerModelSuffix)))
 		}
 	}
 	// One plain sentence about the thing that is genuinely new, because a user who
 	// upgraded has no other way to discover it.
 	lines = append(lines, "", dim.Render("This conversation is ordinary terminal output: scroll it, select it, copy it."))
+
+	// Wrong Windows Terminal tab: the font is not the clear one.
+	if hint := wtprofile.WrongProfileHint(os.Getenv); hint != "" {
+		lines = append(lines, "")
+		for _, l := range strings.Split(ansi.Wrap(hint, width, ""), "\n") {
+			lines = append(lines, dim.Render(l))
+		}
+	}
 
 	out := make([]string, 0, len(lines))
 	for _, l := range lines {

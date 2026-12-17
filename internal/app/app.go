@@ -214,6 +214,9 @@ func (a *App) RunNonInteractive(ctx context.Context, prompt string, outputFormat
 		a.printReceipt(os.Stderr, sess.ID)
 		var stuck *agent.StuckError
 		if errors.As(result.Error, &stuck) {
+			if stuck.Report != "" {
+				fmt.Fprintf(os.Stderr, "--- report at the stop (from the record, not written by the AI) ---\n%s\n\n", stuck.Report)
+			}
 			return errors.New(stuck.Reason)
 		}
 		return fmt.Errorf("agent processing failed: %w", result.Error)
@@ -326,6 +329,13 @@ func (app *App) ReloadCoderTools() (deferred bool) {
 	if app.CoderAgent == nil {
 		return false
 	}
+	agent.CalibrateLoadout(
+		app.Permissions,
+		app.Sessions,
+		app.Messages,
+		app.History,
+		app.LSPClients,
+	)
 	app.CoderAgent.ReloadTools(agent.CoderAgentTools(
 		app.Permissions,
 		app.Sessions,

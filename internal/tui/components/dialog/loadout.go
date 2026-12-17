@@ -13,6 +13,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/opencode-ai/opencode/internal/config"
+	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/tui/layout"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
@@ -42,14 +43,26 @@ type LoadoutDialog interface {
 	// cache figures at all, which is a different question from whether
 	// anything was cached.
 	SetLastUsage(input, cacheRead, cacheCreate int64, reported bool)
+	SetTab(tab ContextTab)
+	ActiveTab() ContextTab
+	SetUsageReport(rep agent.ContextUsageReport)
 }
 
 type loadoutDialogCmp struct {
+	// Unified /context page tabs: Usage (Order 16 Part 3) and Loadout.
+	activeTab      ContextTab
+	usageReport    agent.ContextUsageReport
+	usageHasReport bool
+	usageSelected  int
+	usageDrillIdx  int
+	usageScroll    int
+
 	// Last turn's token usage, for the cache-reuse line. See SetLastUsage.
 	usageInput       int64
 	usageCacheRead   int64
 	usageCacheCreate int64
 	usageReported    bool
+	usageHasTurn     bool
 
 	// arsenalText is the "N built-in helpers, M installable" line, measured on
 	// first draw and kept while the dialog is open.
@@ -218,6 +231,7 @@ func (m *loadoutDialogCmp) SetLastUsage(input, cacheRead, cacheCreate int64, rep
 	m.usageCacheRead = cacheRead
 	m.usageCacheCreate = cacheCreate
 	m.usageReported = reported
+	m.usageHasTurn = input > 0 || cacheRead > 0 || cacheCreate > 0 || reported
 }
 
 func NewLoadoutDialogCmp() LoadoutDialog { return &loadoutDialogCmp{} }
@@ -239,6 +253,15 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.termWidth = msg.Width
 		m.termHeight = msg.Height
 	case tea.KeyMsg:
+		if m.activeTab == ContextTabUsage {
+			return m.updateUsageKey(msg)
+		}
+		if msg.String() == "tab" {
+			m.activeTab = ContextTabUsage
+			m.usageDrillIdx = -1
+			m.usageScroll = 0
+			return m, nil
+		}
 		switch {
 		case key.Matches(msg, loadoutKeys.Up):
 			if m.selectedIdx > 0 {
@@ -365,9 +388,9 @@ func (m *loadoutDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func promptSizeDesc() string {
 	switch config.PromptProfile(config.CoderModelID()) {
 	case config.ProfileCompact:
-		return "compact: fewer instructions (figures here show full)"
+		return "compact: fewer instructions (figures below match this profile)"
 	case config.ProfileMinimal:
-		return "minimal: core rules only (figures here show full)"
+		return "minimal: core rules only (figures below match this profile)"
 	}
 	return "full: every instruction you left on"
 }
@@ -439,6 +462,9 @@ func (m *loadoutDialogCmp) budgetHeight() int {
 }
 
 func (m *loadoutDialogCmp) View() string {
+	if m.activeTab == ContextTabUsage {
+		return m.renderUsageView()
+	}
 	total := max(1, len(config.LoadoutComponents))
 	// Progressively leaner, in priority order: the switches are the point of this
 	// dialog, so explanatory prose gives way before any row does. Same approach as
@@ -512,10 +538,17 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	// it becomes if it loads every withheld tool. Real usage sits between them
 	// and climbs through a session.
 	upfront, ceiling := config.LoadoutTokenRange()
+	// What the first request really weighs, counted from the request itself.
+	if n, ok := config.MeasuredFirstRequestTokens(); ok {
+		upfront = n
+		if ceiling < upfront {
+			ceiling = upfront
+		}
+	}
 	total := upfront
 	header := base.Foreground(t.Primary()).Bold(true).Width(w).
 		Render(fitLine("Context loadout — what every turn costs"))
-	costLine := fmt.Sprintf("~%s tokens sent on EVERY turn, even to say \"yo\"%s.",
+	costLine := fmt.Sprintf("~%s tokens in the first request, even to say \"yo\"%s.",
 		commaInt(total), loadoutCostSuffix())
 	if ceiling > upfront {
 		// The RANGE goes first, before anything that can be truncated.
@@ -525,7 +558,7 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		// was cut at "rising to". So the flattering number survived and the
 		// caveat was the part that vanished, which is precisely backwards for a
 		// screen whose job is to tell someone what they are about to spend.
-		costLine = fmt.Sprintf("~%s-%s tokens sent on EVERY turn, even to say \"yo\"%s "+
+		costLine = fmt.Sprintf("~%s-%s tokens in the first request, even to say \"yo\"%s "+
 			"(the low figure until the model loads a deferred tool, the high one after).",
 			commaInt(upfront), commaInt(ceiling), loadoutCostSuffix())
 	}
@@ -555,6 +588,8 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 	// content returns, and this is the other half: a person can see it too.
 	cacheLine := ""
 	switch {
+	case !m.usageHasTurn:
+		cacheLine = "cache reuse: no message sent yet"
 	case !m.usageReported:
 		// NOT the same as "nothing was cached". LM Studio sends no
 		// prompt_tokens_details at all (measured 2026-09-02) while demonstrably
@@ -703,7 +738,14 @@ func (m *loadoutDialogCmp) renderAt(featureRows int, compact bool) string {
 		if config.RunCostRow(c.ID) {
 			runMark = "+RUN"
 		}
-		rest := fmt.Sprintf("%-30s ~%-7s%-5s %s%s", c.Name, commaInt(config.ComponentTokens(c)), runMark, tradeoffText(on, c.Tradeoff), mark)
+		modelID := config.CoderModelID()
+		omittedByProfile := config.ProfileOmitsComponent(modelID, c.ID)
+		tokCount := config.ComponentTokensForModel(c, modelID)
+		note := tradeoffText(on, c.Tradeoff)
+		if omittedByProfile {
+			note = fmt.Sprintf("omitted by %s profile (%s)", config.PromptProfile(modelID), note)
+		}
+		rest := fmt.Sprintf("%-30s ~%-7s%-5s %s%s", c.Name, commaInt(tokCount), runMark, note, mark)
 		selected := m.selectedIdx == i+numDials
 		// GORILLA OVERRIDE: the two money-burners render bright red — several
 		// full LLM sessions per use — and the user must never lose sight of

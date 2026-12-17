@@ -19,6 +19,26 @@ What happens when a conversation grows too long to fit in the AI's memory.
 - **Accepts:** on or off
 - **Default:** `ON`
 
+### Live token meter
+
+A line at the very bottom that counts tokens (the small pieces of text the AI reads and writes) while it works: how fast it reads your prompt, how fast it writes, how much this turn and this chat used, and how long it took to say its first word.
+
+- **ON:** the meter line is shown and keeps its last values until the next request
+- **OFF:** no meter line; nothing else changes
+- **Setting:** `tui.meter`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `ON`
+
+### Token meter wording
+
+How the live token meter is written. auto uses short labels (R, W, tok/s) on narrow windows and full words from 120 columns; compact always uses short labels; full always uses full words and drops the least useful figures when the window is narrow.
+
+- **Setting:** `tui.meterStyle`
+- **Type:** choice
+- **Accepts:** auto / compact / full
+- **Default:** `auto`
+
 ### Longest single AI reply
 
 The most the AI may write in one reply. Higher lets it produce bigger files in one go, but each reply can cost more and take longer.
@@ -71,7 +91,7 @@ How long the AI may think before answering. Only some models support this; on th
 
 ### Permission mode
 
-How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
+How much the AI may do before asking you. ask: every change asks. accept-edits: file edits in your project are approved, commands and the web still ask. plan: read-only, the AI describes instead of doing; it is never saved, the next start has the mode you had before it. auto: approved without asking, except an irreversible command, sudo or an install for the whole computer, or a path outside your workspace. Shift+Tab cycles through them; /mode sets one by name. Shown in the status bar whenever it is not "ask".
 
 - **Setting:** `permissions.mode`
 - **Type:** choice
@@ -104,8 +124,8 @@ the model works through the problem step by step and you can read how it reached
 
 the reasoning appears in the conversation instead of only in an export.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** the reasoning appears in the conversation, at no extra cost
+- **OFF:** the reasoning stays out of the conversation and is only in an export — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-reasoning-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -115,8 +135,8 @@ the reasoning appears in the conversation instead of only in an export.
 
 you see each command or file operation the agent runs, and what came back.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** each command and file operation is listed with its result, at no extra cost
+- **OFF:** commands and their results are not listed — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-toolcalls-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -126,8 +146,8 @@ you see each command or file operation the agent runs, and what came back.
 
 you can tell exactly when something happened and build a timeline.
 
-- **ON:** it is shown to you, at no extra cost
-- **OFF:** it is hidden — but this saves you NOTHING, because the work has already been done and paid for; you simply see less
+- **ON:** every message carries the time it happened, at no extra cost
+- **OFF:** messages carry no time — this saves you NOTHING, because the work has already been done and paid for
 - **Setting:** `extras-timestamps-show`
 - **Type:** on/off
 - **Accepts:** on or off
@@ -154,6 +174,39 @@ Whether the interface takes over the screen on a scratch buffer your terminal ke
 - **Accepts:** on or off
 - **Default:** `OFF`
 - **Takes effect:** next launch
+
+### Keep the old text when /clear is typed
+
+Whether /clear leaves the old conversation in your terminal's scroll-back. Leave OFF for a clean screen with one prompt; the old conversation stays in /sessions either way.
+
+- **ON:** /clear erases only the visible screen; scrolling up still shows the old text
+- **OFF:** /clear erases the screen and the terminal's scroll-back, so no old text or old status bar is left
+- **Setting:** `keepHistoryOnClear`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
+### Show full tool output and reasoning (verbose view)
+
+Whether every finished tool call prints its full output and thinking streams in full, instead of one-line step summaries. Leave OFF for a clean readable transcript; /expand still prints any step in full.
+
+- **ON:** every tool call prints its full output and thinking streams line by line, matching the older verbose layout
+- **OFF:** finished tool calls and thinking appear as compact one-line summaries (failures and edit diffs still show details), and /expand prints any step in full
+- **Setting:** `fullView`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
+
+### Small-model profile (6 core tools only)
+
+Sends only 6 core tools (view, write, edit, files, find, bash) and drops patch, tool_search, and all deferred/MCP tools to save context for small local models.
+
+- **ON:** only the 6 core tools are sent; patch, tool_search, web search, review, and MCP tools are unavailable
+- **OFF:** the full default tool set and deferred tool_search catalogue are available
+- **Setting:** `smallProfile`
+- **Type:** on/off
+- **Accepts:** on or off
+- **Default:** `OFF`
 
 ### Mouse wheel scrolling
 
@@ -248,6 +301,18 @@ Where this program keeps its database and logs. One folder for the whole machine
 - **Takes effect:** next launch
 
 ## Appearance
+
+### Text size
+
+How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).
+
+- **Setting:** `display.fontSize`
+- **Type:** number
+- **Accepts:** 10-48
+- **Default:** `22`
+- **Unit:** points
+- **Read-only:** set with GORILLA_FONT_SIZE before starting; in Windows Terminal it comes from the Gorilla OpenCode profile, which the program refreshes at each start
+
 
 ### Colour scheme
 

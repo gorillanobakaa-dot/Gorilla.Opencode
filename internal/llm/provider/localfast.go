@@ -13,6 +13,7 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/logging"
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // GORILLA (2026-11-09, plan P22, owner idea I-24): a model on this machine
@@ -32,7 +33,12 @@ func localPromptCache(id models.ModelID) []option.RequestOption {
 	if !models.IsOnMachine(id) {
 		return nil
 	}
-	return []option.RequestOption{option.WithJSONSet("cache_prompt", true)}
+	// return_progress (P54): llama.cpp then streams how much of the prompt it has
+	// read (prompt_progress), which the status bar shows. Ignored where unknown.
+	return []option.RequestOption{
+		option.WithJSONSet("cache_prompt", true),
+		option.WithJSONSet("return_progress", true),
+	}
 }
 
 // tunedOnce holds, per model name, the state of its tuning. Only an applied
@@ -115,7 +121,7 @@ func ensureTuned(ctx context.Context, id models.ModelID, apiModel string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, tuneTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, tuneArgs(apiModel)...).CombinedOutput()
+	out, err := osutil.HideWindow(exec.CommandContext(ctx, bin, tuneArgs(apiModel)...)).CombinedOutput()
 	line := lastLines(string(out), 3)
 	if err != nil {
 		logging.Debug("local tune did not apply", "model", apiModel, "err", err.Error(), "output", line)

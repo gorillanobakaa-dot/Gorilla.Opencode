@@ -7,6 +7,7 @@
 package tui
 
 import (
+	"github.com/opencode-ai/opencode/internal/wtprofile"
 	"os"
 	"strconv"
 	"strings"
@@ -20,7 +21,7 @@ const (
 	ffModernTrueType = 0x36         // FF_MODERN (0x30) | TMPF_TRUETYPE (0x04) | fixed pitch
 	fontWeightNormal = 400
 	defaultWinFont   = "Cascadia Mono"
-	defaultWinSize   = 18
+	defaultWinSize   = 21 // owner decision 2026-12-13: 21 for everyone (was 22, 18)
 	lfFacesize       = 32
 )
 
@@ -62,7 +63,7 @@ func preferredWindowsFonts() []string {
 	return out
 }
 
-// preferredWindowsFontSize returns the requested pixel height (default 18),
+// preferredWindowsFontSize returns the requested pixel height (default 21),
 // clamped to a legible console range [10, 48].
 func preferredWindowsFontSize() int16 {
 	if raw := strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")); raw != "" {
@@ -92,11 +93,24 @@ func decodeFaceName(buf [lfFacesize]uint16) string {
 }
 
 // EnsureConsoleFont configures a crisp TrueType monospace font (Cascadia Mono
-// 18 by default) when running inside Windows conhost.exe. Skips cleanly when
+// 21 by default) when running inside Windows conhost.exe. Skips cleanly when
 // running inside Windows Terminal (WT_SESSION set), when redirected/non-TTY, or
 // when GORILLA_NO_FONT_OVERRIDE is set. Returns the applied font name, or "".
 func EnsureConsoleFont() string {
-	if os.Getenv("GORILLA_NO_FONT_OVERRIDE") != "" || os.Getenv("WT_SESSION") != "" {
+	if os.Getenv("GORILLA_NO_FONT_OVERRIDE") != "" {
+		return ""
+	}
+	if os.Getenv("WT_SESSION") != "" {
+		// Windows Terminal owns its font: ship/refresh the "Gorilla OpenCode"
+		// profile fragment (see internal/wtprofile). Nothing is applied to
+		// the running window, so nothing is reported as applied.
+		if base, exe := os.Getenv("LOCALAPPDATA"), ""; base != "" {
+			exe, _ = os.Executable()
+			faces := preferredWindowsFonts()
+			if exe != "" && len(faces) > 0 {
+				_, _ = wtprofile.Write(base, exe, faces[0], int(preferredWindowsFontSize()))
+			}
+		}
 		return ""
 	}
 	h, _, _ := procGetStdHandle.Call(stdOutputHandle)
@@ -131,4 +145,14 @@ func EnsureConsoleFont() string {
 		}
 	}
 	return ""
+}
+
+// WriteWTProfile writes the "Gorilla OpenCode" Windows Terminal profile
+// fragment under base (the Local AppData folder) for the exe at exe. The
+// installer calls it before it creates the shortcut, so the very first click
+// finds the profile. Same font and size the running program would write.
+func WriteWTProfile(base, exe string) error {
+	faces := preferredWindowsFonts()
+	_, err := wtprofile.Write(base, exe, faces[0], int(preferredWindowsFontSize()))
+	return err
 }

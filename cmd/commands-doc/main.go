@@ -80,6 +80,7 @@ func main() {
 				fmt.Fprintf(&b, "*Also: %s*\n\n", "`/"+strings.Join(c.Aliases, "`, `/")+"`")
 			}
 			fmt.Fprintf(&b, "**%s**\n\n", c.Summary)
+			fmt.Fprintf(&b, "*While the agent works:* %s\n\n", c.BusyText())
 			// Detail carries its own paragraph breaks; emit them as written so
 			// the reference reads the same on the page as it does on screen.
 			for _, para := range strings.Split(c.Detail, "\n\n") {
@@ -90,6 +91,26 @@ func main() {
 			}
 		}
 	}
+
+	// Stage B1.3: the same extra groups /help shows (keys, what happens by
+	// itself, the AI's tools), so the page and the screen list the same things.
+	items := func(g commands.Group, intro string, list []commands.HelpItem) {
+		fmt.Fprintf(&b, "## %s\n\n%s\n\n", string(g), intro)
+		b.WriteString("| | What it does | Setting |\n|---|---|---|\n")
+		for _, it := range list {
+			setting := it.Setting
+			if setting == "" {
+				setting = "-"
+			}
+			fmt.Fprintf(&b, "| `%s` | %s. %s | %s |\n", it.Label, it.Summary, it.Detail, setting)
+		}
+		b.WriteString("\n")
+	}
+	items(commands.GroupKeys, "Keyboard shortcuts, the same list as the Keys group of `/help`.", commands.Keys)
+	items(commands.GroupAuto, "What Gorilla OpenCode does without being asked, and the setting that controls each.",
+		commands.AutomaticBehaviors)
+	items(commands.GroupTools, "Every tool the AI may call. You do not type these: the AI picks them, and the "+
+		"Setting column says when it asks you first.", commands.AITools)
 
 	b.WriteString("---\n\n")
 	b.WriteString("*This page is generated. If a command is missing from it, that is a bug in\n")

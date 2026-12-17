@@ -174,7 +174,7 @@ func caConvertMessages(messages []message.Message, withToolIDs bool) []caContent
 	for _, msg := range messages {
 		switch msg.Role {
 		case message.User:
-			parts := []caPart{{Text: msg.Content().String()}}
+			parts := []caPart{{Text: msg.AllText()}}
 			for _, bin := range msg.BinaryContent() {
 				mime := bin.MIMEType
 				if i := strings.IndexByte(mime, '/'); i >= 0 {

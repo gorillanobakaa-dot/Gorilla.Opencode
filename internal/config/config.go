@@ -155,6 +155,10 @@ type LSPConfig struct {
 // TUIConfig defines the configuration for the Terminal User Interface.
 type TUIConfig struct {
 	Theme string `json:"theme,omitempty"`
+	// MeterOff hides the live token meter line (G5.1). The zero value is "on".
+	MeterOff bool `json:"meterOff,omitempty"`
+	// MeterStyle is "auto" (default: full words from 120 columns), "compact" or "full".
+	MeterStyle string `json:"meterStyle,omitempty"`
 }
 
 // ShellConfig defines the configuration for the shell used by the bash tool.
@@ -199,6 +203,16 @@ type Config struct {
 	// omitempty is safe here precisely because the default is false: an absent key
 	// and an explicit false mean the same thing, so nothing is lost by dropping it.
 	AlternateScreen bool `json:"alternateScreen,omitempty"`
+	// KeepHistoryOnClear stops /clear from erasing the terminal's scrollback.
+	KeepHistoryOnClear bool `json:"keepHistoryOnClear,omitempty"`
+	// GORILLA OVERRIDE: show full tool output and full streaming reasoning instead
+	// of the compact one-line step summary layout. OFF by default; /fullview toggles
+	// it and /expand prints any finished step in full on demand.
+	FullView bool `json:"fullView,omitempty"`
+	// SmallProfile limits the model to 6 core tools (view, write, edit, files,
+	// find, bash) and drops patch, tool_search, and all deferred/MCP tools.
+	// OFF by default; GORILLA_SMALL_PROFILE=1 also switches it on.
+	SmallProfile bool `json:"smallProfile,omitempty"`
 	// GORILLA OVERRIDE: which interface to start. "full" (default) or "plain".
 	//
 	// This is a persisted SETTING and not only a flag because the desktop entry
@@ -256,7 +270,11 @@ type Config struct {
 	ContextPaths     []string                          `json:"contextPaths,omitempty"`
 	TUI              TUIConfig                         `json:"tui"`
 	Shell            ShellConfig                       `json:"shell,omitempty"`
-	AutoCompact      bool                              `json:"autoCompact,omitempty"`
+	AutoCompact          bool                              `json:"autoCompact,omitempty"`
+	// GORILLA (2026-12-08, Stage B2.3): fixed token ceiling for automatic
+	// compaction. Effective threshold is min(85% of usable window, cap).
+	// Default: DefaultAutoCompactMaxTokens (150,000).
+	AutoCompactMaxTokens int64                             `json:"autoCompactMaxTokens,omitempty"`
 	// GORILLA (2026-10-21): the status bar warns, once per step, each time a
 	// session's cost passes another multiple of this many dollars, and the cost
 	// chip turns red. Default 5; 0 switches it off. No omitempty: an explicit 0
@@ -415,10 +433,14 @@ func Load(workingDir string, debug bool) (*Config, error) {
 
 	// GORILLA FIX (2026-11-23): plan mode is a per-task state, never a standing
 	// one. /plan persisted it, so the next launch started read-only and the owner
-	// was refused on the first command. Start in "ask" instead (in memory; the
-	// file is rewritten on the next mode change).
+	// was refused on the first command. It is no longer written
+	// (SetPermissionMode), but files from before still hold it, and the mode the
+	// person had before it is gone from them. Such a file starts in the default,
+	// auto: starting in "ask" brought every approval question back into long jobs
+	// (owner, 2026-12-07).
+	modeBeforePlan = ""
 	if cfg.Permissions.Mode == PermissionPlan {
-		cfg.Permissions.Mode = PermissionAuto
+		cfg.Permissions.Mode = ""
 	}
 
 	// Validate configuration
@@ -469,6 +491,7 @@ func setDefaults(debug bool) {
 	viper.SetDefault("contextPaths", defaultContextPaths)
 	viper.SetDefault("tui.theme", "opencode")
 	viper.SetDefault("autoCompact", true)
+	viper.SetDefault("autoCompactMaxTokens", DefaultAutoCompactMaxTokens)
 	viper.SetDefault("costWarnUSD", 5.0)
 
 	// GORILLA OVERRIDE (2026-09-01): do NOT default shell.path here.

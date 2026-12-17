@@ -1,0 +1,61 @@
+# Coding agents Gorilla OpenCode knows. A new agent is one block here, not code.
+- id: "claude"
+  name: "Claude Code"
+  exes: ["claude"]
+  dirs: ["~/.claude"]
+  login: "claude /login"
+  logout: "claude /logout"
+- id: "codex"
+  name: "Codex / ChatGPT"
+  exes: ["codex"]
+  dirs: ["~/.codex"]
+  login: "codex login"
+  logout: "codex logout"
+- id: "agy"
+  name: "agy"
+  exes: ["agy"]
+  dirs: []
+  login: "agy"
+  logout: ""
+- id: "antigravity"
+  name: "Antigravity IDE"
+  exes: ["antigravity"]
+  dirs: ["~/.antigravity", "~/.gemini/antigravity"]
+  login: "antigravity"
+  logout: ""
+- id: "kiro"
+  name: "Kiro"
+  exes: ["kiro", "kiro-cli"]
+  dirs: ["~/.kiro"]
+  login: "kiro-cli login"
+  logout: "kiro-cli logout"
+- id: "kiro-crew"
+  name: "Kiro Crew"
+  exes: ["kiro-crew"]
+  dirs: ["~/.kiro-crew"]
+  login: "kiro-crew login"
+  logout: ""
+- id: "bob"
+  name: "IBM Bob"
+  exes: ["bob"]
+  dirs: ["~/.bob"]
+  login: "bob login"
+  logout: "bob logout"
+- id: "copilot"
+  name: "GitHub Copilot"
+  exes: ["copilot"]
+  dirs: ["~/.copilot"]
+  login: "copilot /login"
+  logout: "copilot /logout"
+- id: "qwen"
+  name: "Qwen Code"
+  exes: ["qwen"]
+  dirs: ["~/.qwen"]
+  login: "qwen"
+  logout: ""
+- id: "gorilla-opencode"
+  name: "Gorilla OpenCode"
+  exes: ["gorilla-opencode", "opencode"]
+  dirs: []
+  login: "gorilla-opencode login"
+  logout: ""

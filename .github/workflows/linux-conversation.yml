@@ -119,3 +119,43 @@ jobs:
           done
           test "$ok" = 1 || { echo "::error::no attempt produced a tool call that ran"; exit 1; }
           echo "A real AI was asked on Linux, called the tool, and the program ran it and recorded it."
+
+  # E8: one long scripted request, headless, with a low compaction limit so a
+  # summary is certain. Same script as on Windows (scripts/e8-long-request.sh).
+  long-request:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODEL: "qwen2.5:3b"
+      GORILLA_OPENCODE_HEADLESS_TIMEOUT: "30m"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build from this source
+        run: |
+          go build -ldflags "-s -w" -o gorilla-opencode .
+          sudo install -m755 gorilla-opencode /usr/local/bin/gorilla-opencode
+      - name: start Ollama and fetch the model
+        run: |
+          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=32768 ollama/ollama:latest
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/tags >/dev/null && break; sleep 2; done
+          curl -sf http://localhost:11434/api/pull -d "{\"name\":\"$MODEL\",\"stream\":false}"
+      - name: point the program at it
+        run: |
+          mkdir -p "$HOME/.gorilla-opencode"
+          cat > "$HOME/.gorilla-opencode/config.json" <<EOF2
+          {
+            "localEndpoints": [{"name": "Ollama", "baseURL": "http://localhost:11434/v1"}],
+            "agents": {
+              "coder":      {"model": "local.$MODEL"},
+              "summarizer": {"model": "local.$MODEL"},
+              "task":       {"model": "local.$MODEL"},
+              "title":      {"model": "local.$MODEL"}
+            }
+          }
+          EOF2
+      - name: long request with a forced summary
+        run: bash scripts/e8-long-request.sh "$PWD/ws-e8"

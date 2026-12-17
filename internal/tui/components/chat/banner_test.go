@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/tui/screentest"
 	"github.com/opencode-ai/opencode/internal/version"
@@ -108,6 +109,44 @@ func TestFooterCarriesTheVersionOnTheRight(t *testing.T) {
 	for i, line := range strings.Split(narrow, "\n") {
 		if got := lipgloss.Width(line); got != 40 {
 			t.Errorf("narrow line %d is %d columns, want 40", i, got)
+		}
+	}
+}
+
+func TestBannerSaysWhenTheTabUsesAnotherFontProfile(t *testing.T) {
+	t.Setenv("WT_SESSION", "abc")
+	t.Setenv("WT_PROFILE_ID", "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}")
+	out := ansi.Strip(SessionBanner(60))
+	if !strings.Contains(out, "another font profile") {
+		t.Fatalf("no hint:\n%s", out)
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if lipgloss.Width(l) > 60 {
+			t.Errorf("row wider than the window: %q", l)
+		}
+	}
+	t.Setenv("WT_PROFILE_ID", "{6f1a9c52-3d7e-4b0a-9a55-6f0c6a7e4d21}")
+	if strings.Contains(ansi.Strip(SessionBanner(60)), "another font profile") {
+		t.Fatal("hint shown in our own profile")
+	}
+}
+
+// G7.5a: the banner is printed once and never redrawn. Screenshot 081543
+// showed "model Claude Sonnet 5.5" in it while Gemini answered after a switch,
+// so the line must say it names the start model, never read as the live one.
+func TestSessionBannerModelLineSaysItIsTheStartModel(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	out := ansi.Strip(SessionBanner(200))
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "model ") {
+			t.Fatalf("banner line reads as the live model, but it is never redrawn: %q", l)
+		}
+	}
+	if cfg := config.Get(); cfg != nil {
+		if _, ok := cfg.Agents[config.AgentCoder]; ok && !strings.Contains(out, "start model") {
+			t.Fatalf("banner names a coder model without saying it is the start model:\n%s", out)
 		}
 	}
 }

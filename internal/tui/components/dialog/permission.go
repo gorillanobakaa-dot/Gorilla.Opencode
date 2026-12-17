@@ -28,6 +28,9 @@ const (
 	// later command that begins with the family shown on the dialog. See
 	// tools/commandfamily.go for what a family may cover and what it never does.
 	PermissionAllowFamily PermissionAction = "allow_family"
+	// PermissionTrustFolder approves the request AND trusts the folder it names
+	// for this conversation (permission/trust.go). Only a person can choose it.
+	PermissionTrustFolder PermissionAction = "trust_folder"
 	PermissionDeny        PermissionAction = "deny"
 	// PermissionYolo is the Y key: turn YOLO on for the whole conversation from
 	// the very dialog that is in the way. Not a button, so Enter can never land
@@ -59,6 +62,7 @@ type permissionsMapping struct {
 	Allow        key.Binding
 	AllowSession key.Binding
 	AllowFamily  key.Binding
+	TrustFolder  key.Binding
 	Deny         key.Binding
 	Tab          key.Binding
 	FamilyLess   key.Binding
@@ -90,6 +94,10 @@ var permissionsKeys = permissionsMapping{
 	AllowFamily: key.NewBinding(
 		key.WithKeys("f"),
 		key.WithHelp("f", "allow family"),
+	),
+	TrustFolder: key.NewBinding(
+		key.WithKeys("t"),
+		key.WithHelp("t", "trust this folder"),
 	),
 	Deny: key.NewBinding(
 		key.WithKeys("d"),
@@ -217,6 +225,15 @@ func (p *permissionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return p, nil
 			}
 			return p, p.respond(PermissionAllowFamily)
+		case key.Matches(msg, permissionsKeys.TrustFolder):
+			// Only moves the highlight: the sentence under the buttons says what
+			// it grants, and Enter is the explicit choice.
+			for i, o := range p.options {
+				if o == PermissionTrustFolder {
+					p.selectedOption = i
+				}
+			}
+			return p, nil
 		case key.Matches(msg, permissionsKeys.FamilyLess):
 			if p.familyIdx > 0 {
 				p.familyIdx--
@@ -251,6 +268,7 @@ var buttonLabels = map[PermissionAction]string{
 	PermissionAllow:           "Allow (a)",
 	PermissionAllowForSession: "Allow for session (s)",
 	PermissionAllowFamily:     "Allow family (f)",
+	PermissionTrustFolder:     "Trust this folder (t)",
 	PermissionDeny:            "Deny (d)",
 }
 
@@ -268,6 +286,11 @@ func (p *permissionDialogCmp) renderButtons() string {
 		parts = append(parts, style.Padding(0, 1).Render(buttonLabels[o]), spacerStyle.Render("  "))
 	}
 	content := lipgloss.JoinHorizontal(lipgloss.Left, parts...)
+	if p.currentAction() == PermissionTrustFolder {
+		content = lipgloss.JoinVertical(lipgloss.Left, content,
+			baseStyle.Background(styles.PanelBackground()).Foreground(t.TextMuted()).Width(p.width).
+				Render(TrustFolderSentence))
+	}
 
 	remainingWidth := p.width - lipgloss.Width(content)
 	if remainingWidth > 0 {
@@ -811,6 +834,9 @@ func (p *permissionDialogCmp) SetPermissions(permission permission.PermissionReq
 	p.options = []PermissionAction{PermissionAllow, PermissionAllowForSession}
 	if p.family() != "" {
 		p.options = append(p.options, PermissionAllowFamily)
+	}
+	if p.permission.CanOfferTrust() {
+		p.options = append(p.options, PermissionTrustFolder)
 	}
 	p.options = append(p.options, PermissionDeny)
 

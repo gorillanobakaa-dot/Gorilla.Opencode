@@ -122,3 +122,20 @@ func TestACallWithNoTokensHasNoRate(t *testing.T) {
 		t.Errorf("summary %q, want %q", s.Summary(), want)
 	}
 }
+
+// A burst of tokens arriving in under 100ms (e.g. 22 tokens in 10ms = 2100 tok/s)
+// is not a believable generation rate: omit tok/s, keep first word and token count.
+func TestBurstStreamOmitsUnbelievableTokPerSec(t *testing.T) {
+	f := &fakeNow{t: time.Unix(1_700_000_000, 0)}
+	c := newStreamClockAt(f.now)
+	f.advance(1900 * time.Millisecond)
+	c.see(provider.ProviderEvent{Type: provider.EventContentDelta, Content: "Hi"})
+	f.advance(10 * time.Millisecond)
+	s := c.speed(provider.TokenUsage{OutputTokens: 22})
+	if r := s.TokensPerSecond(); r != 0 {
+		t.Errorf("burst stream reported %.1f tok/s, want 0", r)
+	}
+	if want := "first word 1.9s, 22 tokens"; s.Summary() != want {
+		t.Errorf("summary %q, want %q", s.Summary(), want)
+	}
+}

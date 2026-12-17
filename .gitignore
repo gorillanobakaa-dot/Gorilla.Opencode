@@ -290,3 +290,6 @@ tools/pfind-rs/target/
 # (fieldkit integration check looks for it here), not a local script.
 !/scripts/release/
 !/scripts/release/build_release_page.py
+
+# Tool-written state (ship attempts, release-gate hotfix log): local only (plan row G0.2)
+state/

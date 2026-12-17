@@ -3,7 +3,7 @@ package styles
 const (
 	OpenCodeIcon string = "⌬"
 
-	CheckIcon    string = "✓"
+	CheckIcon    string = "√"
 	ErrorIcon    string = "✖"
 	WarningIcon  string = "⚠"
 	InfoIcon     string = ""

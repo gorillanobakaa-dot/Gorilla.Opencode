@@ -10,6 +10,8 @@ package agent
 // forgotten in the thirteenth.
 
 import (
+	"strings"
+
 	"github.com/opencode-ai/opencode/internal/llm/tools"
 	"github.com/opencode-ai/opencode/internal/message"
 )
@@ -19,14 +21,16 @@ import (
 var stuck = newStuckTracker()
 
 // finishToolResults masks and records every result whose tool actually ran.
-// ran[i] is false for a call that was cancelled or refused, which is not the
-// model repeating itself and has no output to mask.
+// ran[i] is false for a call that was cancelled or refused by the person, which
+// is not the model repeating itself and has no output to mask. A refusal by a
+// hook is recorded too: on 2026-12-07 a model sent nine calls in a row that were
+// all refused for one reason, and nothing told it or stopped it.
 //
 // It returns the sentence for the person if the turn must stop, or "".
 func finishToolResults(sessionID string, calls []message.ToolCall, results []message.ToolResult, ran []bool) string {
 	stop := ""
 	for i := range results {
-		if i >= len(calls) || i >= len(ran) || !ran[i] {
+		if i >= len(calls) || i >= len(ran) || (!ran[i] && !strings.HasPrefix(results[i].Content, HookRefusedPrefix)) {
 			continue
 		}
 		masked, n := tools.MaskSecrets(calls[i].Name, results[i].Content)

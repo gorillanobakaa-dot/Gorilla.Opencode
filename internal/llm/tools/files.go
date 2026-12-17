@@ -168,6 +168,9 @@ func (t filesTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	case "info":
 		return filesInfo(p)
 	case "list":
+		if why := refuseRootWalk(p); why != "" {
+			return NewTextErrorResponse(why), nil
+		}
 		return filesList(p)
 	case "delete":
 		return t.delete(ctx, p)
@@ -198,6 +201,9 @@ func filesHowto(name string) ToolResponse {
 // filesAbs makes a path absolute against the working directory.
 func filesAbs(p string) string {
 	p = strings.TrimSpace(p)
+	if r, _, err := ResolvePath(p); err == nil {
+		return r
+	}
 	if !filepath.IsAbs(p) {
 		p = filepath.Join(config.WorkingDirectory(), p)
 	}
@@ -241,6 +247,22 @@ func refuseRoot(role, p string) string {
 		return fmt.Sprintf("refused: the %s %s is the user profile folder itself; nothing was changed. Name a folder inside it.", role, p)
 	}
 	return ""
+}
+
+// refuseRootWalk refuses a recursive listing of a drive root, the profile
+// folder or a folder above it (plan G2.6): it walks the whole machine, and a
+// small model then re-reads the result on every turn. One level is allowed.
+func refuseRootWalk(p filesParams) string {
+	if !p.Recurse {
+		return ""
+	}
+	home, err := os.UserHomeDir()
+	above := err == nil && home != "" && pathutil.Same(p.Path, filepath.Dir(home))
+	if !above && !isVolumeRoot(p.Path) && !isProfileRoot(p.Path) {
+		return ""
+	}
+	return fmt.Sprintf("refused: a recursive listing of %s walks the whole machine. "+
+		"Name a folder inside it, list it without recurse, or use find with a glob to look for a file by name.", p.Path)
 }
 
 // refuseSync applies rule 3 to a tree action, before anything is asked.

@@ -65,6 +65,10 @@ var exemptFiles = map[string]string{
 		"scrolls away, and cannot strand debris in a frame that must be exactly its window height. " +
 		"Restored 2026-08-20 after a codebase-wide sweep (5e4cd97, 81 files) flattened it while " +
 		"fixing something else entirely. Locked by tui/quota_locked_test.go — change both or neither.",
+	"chat/layout.go": "owner (2026-12-08) chose U+25CF (filled circle) and U+25CB (empty circle) " +
+		"as colored step markers in interactive scrollback (green worked, yellow running, red failed, " +
+		"empty for thought), falling back to ASCII (*, x, o) in --plain / NO_COLOR / Ascii profile. " +
+		"Safe here because step lines print to scrollback, not into the fixed inline frame.",
 }
 
 func TestNothingThatDrawsUsesAmbiguousWidthCharacters(t *testing.T) {

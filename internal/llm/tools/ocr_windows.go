@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf16"
+
+	"github.com/opencode-ai/opencode/internal/osutil"
 )
 
 // GORILLA FIX (2026-10-27, job 09, gap #15): OCR without tesseract on
@@ -82,9 +84,9 @@ func encodePS(script string) string {
 
 // runWindowsOCR runs the script with extra environment entries.
 func runWindowsOCR(ctx context.Context, env ...string) (string, string, error) {
-	cmd := exec.CommandContext(ctx, windowsPowerShell51(),
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, windowsPowerShell51(),
 		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-		"-EncodedCommand", encodePS(windowsOCRScript))
+		"-EncodedCommand", encodePS(windowsOCRScript)))
 	cmd.Env = append(os.Environ(), env...)
 	var out, errBuf strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errBuf

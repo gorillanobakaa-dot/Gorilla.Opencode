@@ -86,3 +86,27 @@ func TestAWorkingCacheShowsTheSaving(t *testing.T) {
 		t.Errorf("a 6,408-token cache read rendered as 0%%:\n  %q", strings.TrimSpace(got))
 	}
 }
+
+// Order 16 Part 2.5: before the first message is sent, the cache reuse line
+// must NOT claim "this endpoint does not report it" — it must distinguish
+// "no message sent yet" from "not reported" and "reported 0".
+func TestOrder16_Part2_5_NoMessageSentYetHasDistinctText(t *testing.T) {
+	m := &loadoutDialogCmp{termWidth: 100}
+	out := m.renderAt(6, false)
+	var got string
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "cache reuse") {
+			got = line
+			break
+		}
+	}
+	if got == "" {
+		t.Fatal("no cache reuse line rendered before first message")
+	}
+	if strings.Contains(got, "does not report") {
+		t.Errorf("2.5: before first message, cache line wrongly says endpoint does not report it:\n  %q", strings.TrimSpace(got))
+	}
+	if !strings.Contains(strings.ToLower(got), "no message") {
+		t.Errorf("2.5: before first message, expected 'no message sent yet', got:\n  %q", strings.TrimSpace(got))
+	}
+}

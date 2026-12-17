@@ -22,21 +22,15 @@ var (
 	fileRecordMutex sync.RWMutex
 )
 
-func normaliseFileRecordKey(path string) string {
-	p := strings.TrimSpace(path)
-	if p == "" {
-		return ""
-	}
-	if !filepath.IsAbs(p) {
-		if wd := config.WorkingDirectory(); wd != "" {
-			p = filepath.Join(wd, p)
-		}
-	}
-	p = filepath.Clean(p)
+// fileRecordKey is one key per file: Windows paths differ only in letter case
+// when a model spells the same file twice (C:/Work/a.go, c:/work/A.go), and a
+// file read under one spelling was refused as "not read" under the other.
+func fileRecordKey(path string) string {
+	key := filepath.Clean(path)
 	if runtime.GOOS == "windows" {
-		p = strings.ToLower(p)
+		key = strings.ToLower(key)
 	}
-	return p
+	return key
 }
 
 func recordFileRead(path string) {
@@ -47,12 +41,12 @@ func recordFileRead(path string) {
 	fileRecordMutex.Lock()
 	defer fileRecordMutex.Unlock()
 
-	record, exists := fileRecords[key]
+	record, exists := fileRecords[fileRecordKey(path)]
 	if !exists {
 		record = fileRecord{path: key}
 	}
 	record.readTime = time.Now()
-	fileRecords[key] = record
+	fileRecords[fileRecordKey(path)] = record
 }
 
 func getLastReadTime(path string) time.Time {
@@ -63,7 +57,7 @@ func getLastReadTime(path string) time.Time {
 	fileRecordMutex.RLock()
 	defer fileRecordMutex.RUnlock()
 
-	record, exists := fileRecords[key]
+	record, exists := fileRecords[fileRecordKey(path)]
 	if !exists {
 		return time.Time{}
 	}
@@ -78,10 +72,10 @@ func recordFileWrite(path string) {
 	fileRecordMutex.Lock()
 	defer fileRecordMutex.Unlock()
 
-	record, exists := fileRecords[key]
+	record, exists := fileRecords[fileRecordKey(path)]
 	if !exists {
 		record = fileRecord{path: key}
 	}
 	record.writeTime = time.Now()
-	fileRecords[key] = record
+	fileRecords[fileRecordKey(path)] = record
 }

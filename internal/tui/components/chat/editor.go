@@ -1,8 +1,10 @@
 package chat
 
 import (
+	"context"
 	"fmt"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
+	"github.com/opencode-ai/opencode/internal/llm/models"
 	"os"
 	"os/exec"
 	"slices"
@@ -16,6 +18,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/app"
+	"github.com/opencode-ai/opencode/internal/commands"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -100,12 +103,13 @@ type editorCmp struct {
 	pasteUndrawn bool
 	drawnAt      time.Time
 	// rows is measureRows' answer for rowsValue at rowsWidth.
-	rows        int
-	rowsKnown   bool
-	rowsValue   string
-	rowsWidth   int
-	now         func() time.Time                     // nil = time.Now; tests set it
-	settleAfter func(time.Duration, tea.Msg) tea.Cmd // nil = tea.Tick; tests set it
+	rows             int
+	rowsKnown        bool
+	rowsValue        string
+	rowsWidth        int
+	now              func() time.Time                     // nil = time.Now; tests set it
+	settleAfter      func(time.Duration, tea.Msg) tea.Cmd // nil = tea.Tick; tests set it
+	lastQueueVersion int64
 }
 
 const (
@@ -394,6 +398,7 @@ func (m *editorCmp) SetHeightCeiling(rows int) {
 type EditorKeyMaps struct {
 	Send       key.Binding
 	OpenEditor key.Binding
+	PasteImage key.Binding
 }
 
 type bluredEditorKeyMaps struct {
@@ -415,6 +420,10 @@ var editorMaps = EditorKeyMaps{
 	OpenEditor: key.NewBinding(
 		key.WithKeys("ctrl+e"),
 		key.WithHelp("ctrl+e", "open editor"),
+	),
+	PasteImage: key.NewBinding(
+		key.WithKeys("ctrl+v"),
+		key.WithHelp("ctrl+v", "paste picture from clipboard"),
 	),
 }
 
@@ -477,78 +486,6 @@ func (m *editorCmp) Init() tea.Cmd {
 	return textarea.Blink
 }
 
-// controlCommands are slash commands that MUST work while the agent is busy.
-//
-// GORILLA OVERRIDE: /tasks was refused with "Agent is working, please wait..."
-// — the one moment it exists for. Its entire job is to show the helpers running
-// right now and stop them, so gating it behind "not busy" made the kill switch
-// unreachable exactly when a run was spending money. Reported 2026-08-14 with
-// a research run looping and no way to see or stop it.
-//
-// These open a local dialog and send nothing to the model, so letting them
-// through cannot interleave with a request in flight.
-// EXTENDED 2026-08-20, same complaint, wider: a model caught in a tool loop
-// left the user unable to change model or trim the tool set until it finished.
-// "I can't change model, I can't modify context, I just have to wait for it to
-// finish" is the failure the allowlist exists to prevent, and it only covered
-// the helper-management commands.
-//
-// Only /context (with its aliases) was added, and only because the machinery
-// already makes it safe: the loadout dialog is pure in-TUI state, and applying
-// it goes through RebuildProvider, which DEFERS when a turn is in flight
-// (pendingRebuild, drained on completion). So trimming the tool set mid-loop is
-// recorded now and takes effect when the turn ends.
-//
-// /model and /models were added here and REMOVED again on the same day. Opening
-// the dialog is inert, but CHOOSING from it calls CoderAgent.Update() and swaps
-// the provider out from under a request already in flight.
-// TestSendingCommandsAreStillGated had said so all along and it was right; the
-// criterion is the command's CONSEQUENCE, not how its dispatch looks.
-//
-// Deliberately NOT added: /providers, /switch and /connection. Those hand the
-// terminal over with tea.Exec to run a full-screen picker, and doing that while
-// a stream is writing to the same terminal corrupts the display.
-//
-// Also note esc already cancels the running turn (CoderAgent.Cancel, see
-// page/chat.go) — stopping was never blocked, only changing settings was.
-var controlCommands = map[string]bool{
-	"tasks": true, "task": true, "agents": true, "kill": true,
-	"help": true, "commands": true,
-	"context": true, "loadout": true, "tokens": true,
-}
-
-// yoloWords are the typed names of /yolo (see commands/registry.go).
-var yoloWords = map[string]bool{"yolo": true, "auto": true, "autopilot": true, "goal": true}
-
-// isLiveCommand reports whether a slash command must run even while the agent
-// is mid-turn.
-//
-// GORILLA OVERRIDE (2026-11-21): live commands that do not interleave a second
-// request with one already in flight:
-//
-//   - /yolo and /yolo off (and the aliases). Only the BARE form and "off" are
-//     live: "/yolo <task>" starts new work, so it still waits for an idle agent.
-//   - /plan and /plan off|stop|exit|cancel: flips standing mode without
-//     cancelling; "/plan <task>" and "/plan go" still wait for an idle agent.
-//   - /compact (bare, plus summarize/summarise): queues compaction to run as
-//     soon as the current turn finishes instead of refusing mid-session.
-//   - /clear and /new: cancels the abandoned turn and opens a fresh chat.
-func isLiveCommand(word, args string) bool {
-	a := strings.TrimSpace(args)
-	switch {
-	case yoloWords[word]:
-		return a == "" || strings.EqualFold(a, "off")
-	case word == "plan":
-		return a == "" || strings.EqualFold(a, "off") || strings.EqualFold(a, "stop") ||
-			strings.EqualFold(a, "exit") || strings.EqualFold(a, "cancel")
-	case word == "compact" || word == "summarize" || word == "summarise":
-		return a == ""
-	case word == "clear" || word == "new":
-		return true
-	}
-	return false
-}
-
 // pressEnter is what a pressed (not pasted) Enter does: a trailing backslash
 // becomes a line break, anything else is sent.
 func (m *editorCmp) pressEnter() tea.Cmd {
@@ -571,29 +508,31 @@ func (m *editorCmp) pressEnter() tea.Cmd {
 }
 
 func (m *editorCmp) send() tea.Cmd {
-	// Read the command word BEFORE the busy check, so a control command is not
-	// refused by it.
+	// A slash command is never refused here: the app runs it now or queues it
+	// by the command table (tui/busy_commands.go).
 	raw := strings.TrimSpace(m.textarea.Value())
 	if strings.HasPrefix(raw, "/") {
 		word, args, _ := strings.Cut(strings.TrimPrefix(raw, "/"), " ")
-		word = strings.ToLower(strings.TrimSpace(word))
-		if controlCommands[word] || isLiveCommand(word, args) {
-			m.textarea.Reset()
-			m.rememberSent(raw)
-			return util.CmdHandler(SlashCommandMsg{Name: word, Args: strings.TrimSpace(args)})
-		}
+		m.textarea.Reset()
+		m.rememberSent(raw)
+		return util.CmdHandler(SlashCommandMsg{Name: strings.ToLower(strings.TrimSpace(word)), Args: strings.TrimSpace(args)})
 	}
 
 	if m.app.CoderAgent.IsSessionBusy(m.session.ID) {
 		// GORILLA OVERRIDE (2026-11-13): plain text typed while the agent works
 		// is queued and reaches the model at its next tool boundary.
 		text := strings.TrimSpace(m.textarea.Value())
-		if text != "" && !strings.HasPrefix(text, "/") && agent.QueueUserMessage(m.app.CoderAgent, m.session.ID, text) {
+		if text != "" && agent.QueueUserMessage(m.app.CoderAgent, m.session.ID, text) {
 			m.textarea.Reset()
 			m.rememberSent(text)
-			return util.ReportInfo(fmt.Sprintf("Queued (%d): the agent gets it at its next step. esc cancels the turn.", agent.QueuedCount(m.session.ID)))
+			// GORILLA OVERRIDE (2026-12-09, plan G1.5): straight to the model. An
+			// answer being written is stopped and kept; a running tool finishes first.
+			if agent.SteerNow(m.session.ID) {
+				return util.ReportInfo("Sent: the model gets it now. Its answer so far is kept.")
+			}
+			return util.ReportInfo(fmt.Sprintf("Queued (%d): a tool is running; the model gets it as soon as the tool ends. esc stops the tool.", agent.QueuedCount(m.session.ID)))
 		}
-		return util.ReportWarn("Agent is working. esc cancels it. /yolo, /yolo off, /clear, /model, /context and /tasks still work.")
+		return util.ReportWarn("Agent is working. esc cancels it. These commands run now: " + commands.LiveNames() + ".")
 	}
 
 	value := m.textarea.Value()
@@ -605,21 +544,6 @@ func (m *editorCmp) send() tea.Cmd {
 		return nil
 	}
 	m.rememberSent(value)
-	// GORILLA OVERRIDE: slash commands. A message that is exactly a
-	// known slash command (e.g. "/model", "/models", "/export") is
-	// intercepted and dispatched instead of being sent to the model —
-	// the ergonomics users expect from the current OpenCode.
-	if cmd := strings.TrimSpace(value); strings.HasPrefix(cmd, "/") {
-		// GORILLA OVERRIDE: split the command word from its arguments, so
-		// `/cd ~/src/linux` reaches the handler with the path intact. Previously
-		// the entire line became the command Name, so anything with an argument
-		// fell through to "Unknown command".
-		word, args, _ := strings.Cut(strings.TrimPrefix(cmd, "/"), " ")
-		return util.CmdHandler(SlashCommandMsg{
-			Name: strings.ToLower(strings.TrimSpace(word)),
-			Args: strings.TrimSpace(args),
-		})
-	}
 	return tea.Batch(
 		util.CmdHandler(SendMsg{
 			Text:        value,
@@ -633,7 +557,7 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	burst := false // this key is part of a paste (see lastKeyAt)
 	if km, ok := msg.(tea.KeyMsg); ok {
 		burst = m.noteKey()
-		if burst && m.bufferPasted(km) {
+		if burst && !m.deleteMode && m.bufferPasted(km) {
 			return m, m.scheduleMeasure() // nothing on screen changed: frameKnown holds
 		}
 	}
@@ -653,6 +577,14 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.ThemeChangedMsg:
 		m.textarea = CreateTextArea(&m.textarea)
 	case dialog.CompletionSelectedMsg:
+		if msg.ReplaceAll {
+			m.textarea.SetValue(msg.CompletionValue)
+			m.frameKnown = false
+			if msg.Submit {
+				return m, m.pressEnter()
+			}
+			return m, nil
+		}
 		existingValue := m.textarea.Value()
 		modifiedValue := strings.Replace(existingValue, msg.SearchString, msg.CompletionValue, 1)
 
@@ -732,6 +664,9 @@ func (m *editorCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, util.ReportWarn("Agent is working, please wait...")
 			}
 			return m, m.openEditor()
+		}
+		if key.Matches(msg, editorMaps.PasteImage) {
+			return m, m.handleCtrlVPaste()
 		}
 		if key.Matches(msg, DeleteKeyMaps.Escape) {
 			m.deleteMode = false
@@ -830,6 +765,10 @@ func (m *editorCmp) overflowNotice() string {
 // only being buffered the field has not changed, so the last frame is reused;
 // rendering it again per key made a 15K-character paste take minutes to land.
 func (m *editorCmp) View() string {
+	if qv := agent.QueueVersion(); qv != m.lastQueueVersion {
+		m.lastQueueVersion = qv
+		m.frameKnown = false
+	}
 	if !m.frameKnown {
 		m.frame = m.render()
 		m.frameKnown = true
@@ -839,6 +778,82 @@ func (m *editorCmp) View() string {
 		}
 	}
 	return m.frame
+}
+
+func (m *editorCmp) activeModelSupportsImages() (bool, bool) {
+	cfg := config.Get()
+	if cfg == nil {
+		return true, false
+	}
+	ac, ok := cfg.Agents[config.AgentCoder]
+	if !ok || ac.Model == "" {
+		return true, false
+	}
+	md, ok := models.SupportedModels[ac.Model]
+	if !ok {
+		return true, false
+	}
+	return md.SupportsAttachments, true
+}
+
+func (m *editorCmp) handleCtrlVPaste() tea.Cmd {
+	if att, err := ReadClipboardImage(context.Background()); err == nil && att != nil {
+		if len(m.attachments) >= maxAttachments {
+			return util.ReportWarn(fmt.Sprintf("Cannot attach more than %d items.", maxAttachments))
+		}
+		m.attachments = append(m.attachments, *att)
+		m.frameKnown = false
+		var cmds []tea.Cmd
+		if h := m.desiredHeight(); h != m.lastReportedHeight {
+			m.lastReportedHeight = h
+			cmds = append(cmds, util.CmdHandler(EditorHeightMsg{Height: h}))
+		}
+		if ok, known := m.activeModelSupportsImages(); known && !ok {
+			cmds = append(cmds, util.ReportWarn("This model cannot see pictures — remove with Ctrl+R or switch model before sending."))
+		}
+		return tea.Batch(cmds...)
+	}
+	if text, err := ReadClipboardText(); err == nil && text != "" {
+		m.textarea.InsertString(text)
+		m.frameKnown = false
+		if h := m.desiredHeight(); h != m.lastReportedHeight {
+			m.lastReportedHeight = h
+			return util.CmdHandler(EditorHeightMsg{Height: h})
+		}
+	}
+	return nil
+}
+
+func (m *editorCmp) queueNotice() string {
+	if m.session.ID == "" {
+		return ""
+	}
+	t := theme.CurrentTheme()
+	muted := lipgloss.NewStyle().Foreground(t.TextMuted())
+	if waiting := agent.PeekQueued(m.session.ID); len(waiting) > 0 {
+		preview := strings.Join(strings.Fields(waiting[len(waiting)-1]), " ")
+		if len(preview) > 60 {
+			preview = preview[:57] + "..."
+		}
+		label := fmt.Sprintf("  waiting (queued %d): %s", len(waiting), preview)
+		if m.width > 0 {
+			label = ansi.Truncate(label, m.width, "...")
+		}
+		return muted.Render(label)
+	}
+	if delivered := agent.LastDelivered(m.session.ID); len(delivered) > 0 &&
+		m.app != nil && m.app.CoderAgent != nil && m.app.CoderAgent.IsSessionBusy(m.session.ID) {
+		preview := strings.Join(strings.Fields(delivered[len(delivered)-1]), " ")
+		if len(preview) > 60 {
+			preview = preview[:57] + "..."
+		}
+		label := fmt.Sprintf("  delivered: %s", preview)
+		if m.width > 0 {
+			label = ansi.Truncate(label, m.width, "...")
+		}
+		return muted.Render(label)
+	}
+	return ""
 }
 
 func (m *editorCmp) render() string {
@@ -867,23 +882,36 @@ func (m *editorCmp) render() string {
 		Bold(true).
 		Foreground(t.Primary())
 
+	qNotice := m.queueNotice()
 	if len(m.attachments) == 0 {
 		field := lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"), m.textarea.View())
 		// The notice costs a row. Only show it if that row is within budget —
 		// at a one-row ceiling the input line itself has to win.
+		var parts []string
+		if qNotice != "" {
+			parts = append(parts, qNotice)
+		}
 		if notice := m.overflowNotice(); notice != "" {
 			if m.heightCeiling <= 0 || m.textarea.Height()+1 <= m.heightCeiling {
-				return lipgloss.JoinVertical(lipgloss.Left, notice, field)
+				parts = append(parts, notice)
 			}
 		}
-		return field
+		parts = append(parts, field)
+		if len(parts) == 1 {
+			return field
+		}
+		return lipgloss.JoinVertical(lipgloss.Left, parts...)
 	}
-	m.textarea.SetHeight(m.height - 1)
-	return lipgloss.JoinVertical(lipgloss.Top,
-		m.attachmentsContent(),
-		lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"),
-			m.textarea.View()),
-	)
+	if m.height > 1 {
+		m.textarea.SetHeight(m.height - 1)
+	}
+	var parts []string
+	if qNotice != "" {
+		parts = append(parts, qNotice)
+	}
+	parts = append(parts, m.attachmentsContent(),
+		lipgloss.JoinHorizontal(lipgloss.Top, style.Render(">"), m.textarea.View()))
+	return lipgloss.JoinVertical(lipgloss.Left, parts...)
 }
 
 func (m *editorCmp) SetSize(width, height int) tea.Cmd {
@@ -926,6 +954,10 @@ func (m *editorCmp) attachmentsContent() string {
 		styledAttachments = append(styledAttachments, attachmentStyles.Render(filename))
 	}
 	content := lipgloss.JoinHorizontal(lipgloss.Left, styledAttachments...)
+	if summary := formatPictureAttachmentSummary(m.attachments); summary != "" {
+		summaryStyled := lipgloss.NewStyle().Foreground(t.TextMuted()).Render("  " + summary)
+		return lipgloss.JoinHorizontal(lipgloss.Left, content, summaryStyled)
+	}
 	return content
 }
 

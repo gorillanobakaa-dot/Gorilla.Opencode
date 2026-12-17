@@ -89,6 +89,13 @@ func chatgptCachePath(configDir string) string {
 	return filepath.Join(configDir, "chatgpt-models.json")
 }
 
+// ForgetChatGPTCatalogue drops the cached model list. The list is scoped to the
+// signed-in account by the backend, so it must not outlive a sign-out or an
+// account change.
+func ForgetChatGPTCatalogue(configDir string) {
+	_ = os.Remove(chatgptCachePath(configDir))
+}
+
 // usable decides whether a fetched entry belongs in a chat model picker.
 //
 // The only filter is the backend's own visibility flag. Measured against the
@@ -444,4 +451,20 @@ func PreferredChatGPTModels() (best, cheap ModelID) {
 		cheap = best
 	}
 	return best, cheap
+}
+
+// ChatGPTPlanNotice explains, in plain words, why a sign-in may list fewer
+// models than the official app. The backend scopes the list to the signed-in
+// ACCOUNT, so a Free account sees the Free list even when the same person has
+// a paid plan on another account. Measured 2026-12-16: one person, a Free
+// sign-in listed 2 models and the paid account's token listed 9.
+//
+// Returns "" when there is nothing to warn about (a paid or unknown plan).
+func ChatGPTPlanNotice(plan string) string {
+	if !strings.EqualFold(strings.TrimSpace(plan), "free") {
+		return ""
+	}
+	return "This sign-in is on the Free plan, which OpenAI lists fewer models for. " +
+		"If the official app shows more, it is a different account: /logout, then sign in " +
+		"again with the account that has the paid plan."
 }

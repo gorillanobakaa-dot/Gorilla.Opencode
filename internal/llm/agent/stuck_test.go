@@ -196,3 +196,95 @@ func TestFinishToolResultsRecordsOnlyCallsThatRan(t *testing.T) {
 		}
 	}
 }
+
+// F9: different calls that fail the same way are a loop too. A small model
+// that writes `a && b`, then `c && d`, never repeats a call.
+func TestDifferentCallsFailingTheSameWayAreWarnedThenStopped(t *testing.T) {
+	s := newStuckTracker()
+	fail := "The token '&&' is not a valid statement separator in this version.\nExit code 1"
+	var notes, stops []int
+	for i := 1; i <= stuckStopClass; i++ {
+		v := record(s, "bash", fmt.Sprintf(`{"command":"cd x%d && cargo check"}`, i), fail, false)
+		if v.Note != "" {
+			notes = append(notes, i)
+		}
+		if v.Stop != "" {
+			stops = append(stops, i)
+		}
+	}
+	if fmt.Sprint(notes) != fmt.Sprint([]int{stuckWarnClass, stuckStopClass}) {
+		t.Errorf("the model was told at attempts %v; want %d (warning) and %d (stop)", notes, stuckWarnClass, stuckStopClass)
+	}
+	if fmt.Sprint(stops) != fmt.Sprint([]int{stuckStopClass}) {
+		t.Errorf("the turn was stopped at attempts %v; want only at %d", stops, stuckStopClass)
+	}
+}
+
+func TestAnEditBetweenFailuresEndsTheClassRun(t *testing.T) {
+	s := newStuckTracker()
+	fail := "error: cannot find value `x` in this scope\nExit code 101"
+	for i := 0; i < 6; i++ {
+		v := record(s, "bash", fmt.Sprintf(`{"command":"cargo check %d"}`, i), fail, false)
+		if v.Stop != "" {
+			t.Fatalf("stopped at %d although a success came between the failures", i)
+		}
+		if v := record(s, "edit", fmt.Sprintf(`{"n":%d}`, i), "edited", false); v.Note != "" || v.Stop != "" {
+			t.Fatalf("an edit was told it is looping: %+v", v)
+		}
+	}
+}
+
+func TestAnExitWithNoTextIsNotAFailureClass(t *testing.T) {
+	s := newStuckTracker()
+	for i := 0; i < 6; i++ {
+		v := record(s, "bash", fmt.Sprintf(`{"command":"findstr q%d f"}`, i), "Exit code 1", false)
+		if v.Note != "" || v.Stop != "" {
+			t.Fatalf("a bare no-match exit at %d was called a loop: %+v", i, v)
+		}
+	}
+}
+
+func TestDigitsDoNotSplitAFailureClass(t *testing.T) {
+	a := failureClass("bash", "error at line 3\nExit code 1", false)
+	b := failureClass("bash", "error at line 97\nExit code 1", false)
+	if a == "" || a != b {
+		t.Errorf("classes differ or empty: %q vs %q", a, b)
+	}
+}
+
+// Seen live on 2026-12-07: nine view calls, nine files, one refusal.
+func TestHookRefusalsForOneReasonWarnAndThenStop(t *testing.T) {
+	defer stuck.Reset("hook-loop")
+	refuse := func(n int, why string) (string, string) {
+		call := []message.ToolCall{{Name: "view", Input: fmt.Sprintf(`{"file_path":"missing%d.txt"}`, n)}}
+		res := []message.ToolResult{{IsError: true, Content: HookRefusedPrefix + " (Fieldkit hard lines): " + why +
+			fmt.Sprintf("\n  missing%d.txt does not exist. The view tool was NOT run.", n)}}
+		stop := finishToolResults("hook-loop", call, res, []bool{false})
+		return stop, res[0].Content
+	}
+	for n := 1; n <= 4; n++ {
+		stop, text := refuse(n, "TOOL ROUTER: that file does not exist (static-file-read).")
+		if warned := strings.Contains(text, "YOU ARE REPEATING YOURSELF"); warned != (n == stuckWarnClass) {
+			t.Errorf("refusal %d: warned = %v", n, warned)
+		}
+		if (stop != "") != (n >= stuckStopClass) {
+			t.Errorf("refusal %d: stop = %q", n, stop)
+		}
+	}
+	stuck.Reset("hook-loop")
+	for n, why := range []string{"that file does not exist", "hand-made hash refused", "raw file read refused", "by-hand audit refused"} {
+		if stop, text := refuse(n, "TOOL ROUTER: "+why); stop != "" || strings.Contains(text, "REPEATING") {
+			t.Errorf("four different reasons are not one loop: %q", text)
+		}
+	}
+}
+
+func TestACallThePersonRefusedIsStillNotALoop(t *testing.T) {
+	defer stuck.Reset("denied")
+	for n := 0; n < 6; n++ {
+		res := []message.ToolResult{{IsError: true, Content: "Permission denied"}}
+		if stop := finishToolResults("denied", []message.ToolCall{{Name: "bash", Input: "{}"}}, res, []bool{false}); stop != "" {
+			t.Fatalf("stopped on the person's own refusal: %q", stop)
+		}
+	}
+}

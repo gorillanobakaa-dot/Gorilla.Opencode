@@ -3,6 +3,7 @@ package message
 import (
 	"encoding/base64"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/opencode-ai/opencode/internal/llm/models"
@@ -141,6 +142,22 @@ func (m *Message) Content() TextContent {
 		}
 	}
 	return TextContent{}
+}
+
+// AllText is every text part of the message, which is what a model must be
+// sent. Content is only the first: the person's own words, for the screen.
+//
+// GORILLA FIX (2026-12-07): every provider sent Content, so what the program
+// puts beside a message - the Fieldkit hint, the plan mode instructions - was
+// stored and drawn, and no model ever received it.
+func (m *Message) AllText() string {
+	var texts []string
+	for _, part := range m.Parts {
+		if c, ok := part.(TextContent); ok && c.Text != "" {
+			texts = append(texts, c.Text)
+		}
+	}
+	return strings.Join(texts, "\n\n")
 }
 
 func (m *Message) ReasoningContent() ReasoningContent {

@@ -22,6 +22,7 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/tools/codereview"
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/permission"
 )
 
@@ -251,7 +252,7 @@ func (p *patchPortTool) Run(ctx context.Context, call ToolCall) (ToolResponse, e
 	runCtx, cancel := context.WithTimeout(ctx, patchPortTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, python, args...)
+	cmd := osutil.HideWindow(exec.CommandContext(runCtx, python, args...))
 	cmd.Dir = tree
 	out, runErr := cmd.Output()
 

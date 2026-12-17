@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -98,7 +99,7 @@ func (o *openaiClient) convertMessages(messages []message.Message) (openaiMessag
 		switch msg.Role {
 		case message.User:
 			var content []openai.ChatCompletionContentPartUnionParam
-			textBlock := openai.ChatCompletionContentPartTextParam{Text: msg.Content().String()}
+			textBlock := openai.ChatCompletionContentPartTextParam{Text: msg.AllText()}
 			content = append(content, openai.ChatCompletionContentPartUnionParam{OfText: &textBlock})
 			for _, binaryContent := range msg.BinaryContent() {
 				imageURL := openai.ChatCompletionContentPartImageImageURLParam{URL: binaryContent.String(models.ProviderOpenAI)}
@@ -399,8 +400,17 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 
 	attempts := 0
 	eventChan := make(chan ProviderEvent)
+	// See thinkbudget.go.
+	think := newThinkBudget(o.providerOptions.model.ID, modelID, local)
 
 	go func() {
+		defer progressEnd()
+		// GORILLA (P54): prompt size guessed from the request body (four bytes a
+		// token); replaced by the endpoint's own figures when it streams them.
+		estPrompt := 0
+		if body, err := json.Marshal(params); err == nil {
+			estPrompt = len(body) / 4
+		}
 		// GORILLA (P22): before a request, until it has applied once for this model.
 		ensureTuned(ctx, o.providerOptions.model.ID, modelID)
 		for {
@@ -416,6 +426,7 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 			// stopping — headers arrived, so no header timeout can fire, and the
 			// read blocks forever. Armed by the first chunk, reset by every
 			// chunk after it. See stallguard.go.
+			progressBegin(estPrompt)
 			streamCtx, guard := newStallGuard(ctx, config.StreamStallTimeout())
 			openaiStream := o.client.Chat.Completions.NewStreaming(
 				streamCtx,
@@ -449,8 +460,10 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 				guard.Progress()
 				chunk := openaiStream.Current()
 				acc.AddChunk(chunk)
+				progressChunk(chunk.RawJSON())
 				if chunk.Usage.PromptTokens > 0 || chunk.Usage.CompletionTokens > 0 {
 					streamUsage = chunk.Usage
+					progressUsage(int(chunk.Usage.CompletionTokens))
 				}
 
 				for _, choice := range chunk.Choices {
@@ -469,6 +482,8 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 							Type:    EventThinkingDelta,
 							Content: r,
 						}
+						think.add(r)
+						progressDelta(time.Now())
 					}
 					if choice.Delta.Content != "" {
 						eventChan <- ProviderEvent{
@@ -476,7 +491,14 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 							Content: choice.Delta.Content,
 						}
 						currentContent += choice.Delta.Content
+						progressDelta(time.Now())
 					}
+					if len(choice.Delta.ToolCalls) > 0 {
+						think.acted()
+					}
+				}
+				if currentContent == "" && think.spent() {
+					break
 				}
 			}
 
@@ -501,6 +523,21 @@ func (o *openaiClient) stream(ctx context.Context, messages []message.Message, t
 			//   "ResourceExhausted: Worker local total request limit reached (N/...)".
 			// Closing here covers all three exits below: success, retry, error.
 			openaiStream.Close()
+			if ctx.Err() == nil && currentContent == "" && think.spent() {
+				// The same request, with the thinking closed for the model.
+				params.Messages = append(params.Messages, openai.AssistantMessage(think.close()))
+				logging.Info("thinking budget spent; the model continues without thinking", "model", modelID, "tokens", think.limit)
+				attempts--
+				continue
+			}
+			if think.closed && currentContent == "" && think.refused(err) {
+				// This server does not continue a started answer: ask as before,
+				// with no budget.
+				params.Messages = params.Messages[:len(params.Messages)-1]
+				logging.Warn("server refused a started answer; the thinking budget is off for this model", "model", modelID, "err", err)
+				attempts--
+				continue
+			}
 			if err == nil || errors.Is(err, io.EOF) {
 				// Stream completed successfully
 				//
@@ -759,6 +796,9 @@ func (o *openaiClient) shouldRetry(attempts int, err error, contentEmitted bool)
 		// down: a limit is only a limit if nothing above it multiplies it. So the
 		// first-byte timeout gets exactly one retry — enough to ride out a real
 		// dropout, not enough to sit on a dead model.
+		if isFirstByteTimeout(err) && attempts > 1 && o.isLocalServer() {
+			return false, 0, localFirstByteError(err)
+		}
 		if isFirstByteTimeout(err) && attempts > 1 {
 			// The wording matters and the first version of it was wrong. It said
 			// the model "is not actually being served". Measured 40 minutes
@@ -935,6 +975,7 @@ func (o *openaiClient) usage(completion openai.ChatCompletion) TokenUsage {
 		OutputTokens:        completion.Usage.CompletionTokens,
 		CacheCreationTokens: 0, // OpenAI doesn't provide this directly
 		CacheReadTokens:     cachedTokens,
+		CacheReported:       completion.Usage.PromptTokensDetails.JSON.CachedTokens.Raw() != "",
 		ReasoningTokens:     completion.Usage.CompletionTokensDetails.ReasoningTokens,
 	}
 }
@@ -975,4 +1016,25 @@ func WithReasoningEffort(effort string) OpenAIOption {
 		}
 		options.reasoningEffort = defaultReasoningEffort
 	}
+}
+
+// isLocalServer: the base URL points at this computer or the local network
+// (LM Studio, llama.cpp, Ollama), where the header wait is prompt reading.
+func (o *openaiClient) isLocalServer() bool {
+	u, err := url.Parse(o.options.baseURL)
+	return err == nil && o.options.baseURL != "" && isLocalModelHost(u.Hostname())
+}
+
+// localFirstByteError (plan G1.3, qwen.4 trial): the shared-endpoint advice
+// ("idle and has to start up") is wrong for a model on this computer, and the
+// trial showed it while the real cause was prompt reading. Say what happened
+// and what changes it.
+func localFirstByteError(err error) error {
+	return fmt.Errorf(
+		"the model server on this computer or network did not start answering within %s, twice. "+
+			"A local model sends nothing until it has read the whole prompt, and a long conversation "+
+			"on a laptop can take many minutes to read. Shorten the conversation with /compact or /clear, "+
+			"load the model with a smaller context, or wait longer with "+
+			"GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT (for example 60m): %w",
+		config.LocalFirstByteTimeout(), err)
 }

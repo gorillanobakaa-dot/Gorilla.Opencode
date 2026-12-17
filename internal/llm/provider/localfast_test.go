@@ -14,7 +14,7 @@ func TestPromptCacheIsAskedOnlyOfAModelOnThisMachine(t *testing.T) {
 	defer restore()
 	models.RegisterLocalRouteForTest("local.p22-x", "http://127.0.0.1:1234/v1", "")
 	models.RegisterLocalRouteForTest("remote.p22-y", "https://integrate.api.nvidia.com/v1", "")
-	if len(localPromptCache("local.p22-x")) != 1 {
+	if len(localPromptCache("local.p22-x")) != 2 {
 		t.Error("a loopback model must ask for prompt caching")
 	}
 	if len(localPromptCache("remote.p22-y")) != 0 {

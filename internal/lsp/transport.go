@@ -164,7 +164,7 @@ func (c *Client) handleMessages() {
 				case c.notificationSem <- struct{}{}:
 					go func() {
 						defer func() { <-c.notificationSem }()
-						handler(msg.Params)
+						runNotificationHandler(msg.Method, handler, msg.Params)
 					}()
 				default:
 					if debug {
@@ -295,3 +295,14 @@ type (
 	NotificationHandler  func(params json.RawMessage)
 	ServerRequestHandler func(params json.RawMessage) (any, error)
 )
+
+// runNotificationHandler calls one server notification handler; a panic in it
+// is logged and dropped instead of ending the program.
+func runNotificationHandler(method string, handler func(json.RawMessage), params json.RawMessage) {
+	defer func() {
+		if r := recover(); r != nil {
+			logging.Error("lsp: a notification handler panicked; the program keeps running", "method", method, "panic", r)
+		}
+	}()
+	handler(params)
+}

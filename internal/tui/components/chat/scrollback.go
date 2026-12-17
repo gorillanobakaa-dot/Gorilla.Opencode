@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/opencode-ai/opencode/internal/message"
+	"github.com/opencode-ai/opencode/internal/peers"
 )
 
 // RenderForScrollback renders one message exactly as the transcript pane would,
@@ -45,7 +46,13 @@ func RenderForScrollback(
 	case message.User:
 		// Never focused: focus is a cursor in a scrollable pane, and printed text
 		// has no cursor. Position is only used for click targeting, so it is 0.
-		blocks = append(blocks, renderUserMessage(msg, false, width, 0).content)
+		uContent := renderUserMessage(msg, false, width, 0).content
+		if msgIndex > 0 && isCompactLayout() && !peers.IsFence(msg.Content().String()) {
+			if rule := renderQuestionRule(width); rule != "" {
+				uContent = rule + "\n" + uContent
+			}
+		}
+		blocks = append(blocks, uContent)
 	case message.Assistant:
 		for _, m := range renderAssistantMessage(msg, msgIndex, allMessages, svc, "", false, width, 0, true) {
 			if strings.TrimSpace(m.content) != "" {
@@ -62,7 +69,11 @@ func RenderForScrollback(
 	// tool execution block with a blank line instead of stacking them directly
 	// on top of each other as a wall of text. Still ends with no trailing
 	// newline so tea.Println supplies the single line break.
-	return strings.TrimRight(strings.Join(blocks, "\n\n"), "\n")
+	out := strings.TrimRight(strings.Join(blocks, "\n\n"), "\n")
+	if isCompactLayout() {
+		return collapseBlankLines(out)
+	}
+	return out
 }
 
 // ScrollbackReady reports whether a message is settled enough to print.

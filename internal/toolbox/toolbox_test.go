@@ -324,6 +324,23 @@ func TestImageCodecsPinnedOnBothSystems(t *testing.T) {
 	}
 }
 
+// Gorilla.Web is carried on every system, each with its own program, as its repository's CI built them.
+func TestGorillaWebIsPinnedOnAllSystems(t *testing.T) {
+	pins, err := ParsePins(pinsText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"windows-amd64/gorilla-web.exe": "bb159af1f400b3eb5a8c46633ceb3d414e796f85e1c982481c86dabf981f3aed",
+		"linux-amd64/gorilla-web":       "216e8bc1661d2de7bc305aa1eb438ebd406093ea65f872684924fc2a559132d7",
+		"darwin-amd64/gorilla-web":      "ba998ce6b493efce9e9eb48aeceac0eec31d1922e01485faf8dfd54cd2d66a26",
+	} {
+		if pins[key] != want {
+			t.Errorf("%s: pinned %q, expected %q", key, pins[key], want)
+		}
+	}
+}
+
 // P5 stage 3a: ripgrep, fd and jq are pinned on all three systems under one name, each with a full sha256, and
 // each system's file is a different program. The pins are the fixed values measured on 2026-11-09; a wrong or
 // swapped hash fails here (and the fetch script refuses any other bytes).

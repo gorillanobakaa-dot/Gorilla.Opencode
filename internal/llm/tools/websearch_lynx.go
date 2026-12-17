@@ -9,9 +9,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
+	"github.com/opencode-ai/opencode/internal/osutil"
 	"github.com/opencode-ai/opencode/internal/politehttp"
 )
 
@@ -189,6 +192,14 @@ func plausibleTitle(s string) bool {
 	return letters*2 > len(s)
 }
 
+// isEngineProfile reports whether a link is the engine's own page on another
+// site (hackerone.com/brave, x.com/brave): the page footer, never a result. On
+// 2026-12-07 "Report a security issue" was the only answer to a weather question.
+func isEngineProfile(u *url.URL, ownHost string) bool {
+	name, _, _ := strings.Cut(ownHost, ".")
+	return strings.EqualFold(strings.Trim(u.Path, "/"), name)
+}
+
 // parseLynxDump turns `lynx -dump` output into hits.
 //
 // It keys off lynx's OWN formatting - a trailing "References" list of numbered
@@ -217,6 +228,7 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		order int
 	}
 	byURL := map[string]*entry{}
+	seenShown := map[string]bool{}
 	var order []string
 
 	lines := strings.Split(body, "\n")
@@ -235,8 +247,12 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 			continue
 		}
 		// Drop the engine's own chrome: nav, prefs, "next page", its own logo.
-		if host := strings.TrimPrefix(strings.ToLower(u.Host), "www."); host == ownHost ||
-			strings.HasSuffix(host, "."+ownHost) {
+		// Since December 2026 Brave links every result through its own redirect
+		// (search.brave.com/go/v1/...): those are the results, not chrome.
+		host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+		own := host == ownHost || strings.HasSuffix(host, "."+ownHost)
+		redirect := own && strings.HasPrefix(u.Path, "/go/")
+		if (own && !redirect) || isEngineProfile(u, ownHost) {
 			continue
 		}
 		inline := strings.TrimSpace(line[m[1]:])
@@ -253,7 +269,7 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		// past the block's furniture into the NEXT result's title. A plausible
 		// title on the wrong URL is the worst output this tool can produce -
 		// it survives a spot-check.
-		var title string
+		var title, shown string
 		snippetFrom := i + 1
 		if inline != "" {
 			if !plausibleTitle(inline) {
@@ -268,6 +284,9 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 				if lynxMarkRe.MatchString(lines[j]) {
 					break
 				}
+				if l := strings.TrimSpace(lines[j]); strings.HasPrefix(l, "http") {
+					shown = l
+				}
 				if plausibleTitle(lines[j]) {
 					title, snippetFrom = cleanTitle(lines[j]), j+1
 					break
@@ -276,6 +295,15 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 			if title == "" {
 				continue
 			}
+		}
+
+		// A redirect hides the site, and one result has several of them. Without
+		// the address the engine prints, nobody can tell where it leads.
+		if redirect {
+			if shown == "" || seenShown[shown+title] {
+				continue
+			}
+			seenShown[shown+title] = true
 		}
 
 		e, seen := byURL[target]
@@ -289,6 +317,9 @@ func parseLynxDump(dump, ownHost string, max int) []searchHit {
 		if e.hit.Title == "" || (looksLikeURLText(e.hit.Title) && !looksLikeURLText(title)) {
 			e.hit.Title = title
 			e.hit.Abstract = lynxSnippet(lines, snippetFrom)
+			if redirect {
+				e.hit.Abstract = strings.TrimSpace("Site: " + shown + " (the url opens the search engine's page that names the exact address). " + e.hit.Abstract)
+			}
 		}
 	}
 
@@ -332,17 +363,32 @@ func lynxSnippet(lines []string, from int) string {
 // lynxWait paces lynx's requests per host, sharing the state (and the
 // cross-process file) of politehttp's Transport. A variable so a test can see
 // it is called.
-var lynxWait = func(host string) { (&politehttp.Limiter{CrossProcess: true}).Wait(host) }
+var lynxWait = func(ctx context.Context, host string) error {
+	return (&politehttp.Limiter{CrossProcess: true}).Wait(ctx, host)
+}
 
-// runLynx renders one URL and returns the dump.
-func runLynx(ctx context.Context, bin, target string) (string, error) {
-	cmd := exec.CommandContext(ctx, bin,
+// lynxArgs is the command line for one page.
+func lynxArgs(target string) []string {
+	return []string{
 		"-dump",
 		"-connect_timeout=10",
 		"-read_timeout=20",
+		// At 80 columns a long address or title breaks over two lines, and the
+		// second half was taken for the title ("weather-forecast > 287430").
+		"-width=1000",
+		// Without these, on Windows, a degree sign arrives as a broken byte and
+		// the address separator as ">", which the title rules do not know.
+		"-assume_charset=utf-8",
+		"-display_charset=utf-8",
 		// No -useragent: see the header. Honest identification fails loudly,
 		// and a loud failure is the feature.
-		target)
+		target,
+	}
+}
+
+// runLynx renders one URL and returns the dump.
+func runLynx(ctx context.Context, bin, target string) (string, error) {
+	cmd := osutil.HideWindow(exec.CommandContext(ctx, bin, lynxArgs(target)...))
 	out, err := cmd.Output()
 	return string(out), err
 }
@@ -355,8 +401,73 @@ func (t *webSearchTool) searchLynx(ctx context.Context, q string, n int) ([]sear
 		return nil, fmt.Errorf("lynx is not installed")
 	}
 	return t.searchTextEngines(ctx, q, n, "lynx", func(ctx context.Context, target string) (string, error) {
-		return runLynx(ctx, bin, target)
+		return t.lynxOrReader(ctx, bin, target)
 	})
+}
+
+var askedToWaitRe = regexp.MustCompile(`(?i)please wait for (\d+) seconds?`)
+
+// askedToWait returns how long a busy engine asked to be left alone, or 0. On
+// 2026-12-07 Marginalia answered every second search with "Please wait for 1
+// seconds", a page a browser reloads by itself, and it was read as no results.
+// A longer wait than ten seconds is not worth the search's time limit.
+func askedToWait(dump string) time.Duration {
+	m := askedToWaitRe.FindStringSubmatch(dump)
+	if m == nil || strings.Count(dump, "\n") > 60 { // a long page is results, not a wait
+		return 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || n > 10 {
+		return 0
+	}
+	return time.Duration(n+1) * time.Second
+}
+
+// pauseFor waits, and reports false when the search was cancelled meanwhile. A
+// variable so a test does not have to wait.
+var pauseFor = func(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
+}
+
+// isCaptchaPage reports whether an engine asked for a captcha instead of
+// answering. Such a page has links of its own: on 2026-12-07 Brave's link to the
+// Tor manual was returned as the one result, and no other engine was tried. A
+// page with several results is an answer, even when the search is about captchas.
+func isCaptchaPage(dump string, hits int) bool {
+	return hits < 3 && strings.Contains(strings.ToLower(dump), "captcha")
+}
+
+// lynxNeverConnected reports whether what lynx printed is a failed connection
+// and not a page.
+func lynxNeverConnected(dump string) bool {
+	return strings.TrimSpace(dump) == "" ||
+		(strings.Contains(dump, "Retrying connection without TLS.") && !strings.Contains(dump, "\nReferences\n"))
+}
+
+// lynxOrReader renders one results page with lynx and, when lynx fails, with the
+// built-in reader. lynx 2.9.3 for Windows misreads the names in some valid
+// certificates ("host(www.ecosia.org)!=cert(>)") and refuses the site: on
+// 2026-12-07 Ecosia and Marginalia were unreachable that way. The reader checks
+// the certificate itself, so nothing is accepted that should not be. No new
+// channel opens: it is the same engine and the same query lynx was sending.
+//
+// Only a page lynx never reached is read again. An engine that answered with a
+// refusal or a captcha has answered, and is not asked a second time.
+func (t *webSearchTool) lynxOrReader(ctx context.Context, bin, target string) (string, error) {
+	dump, err := runLynx(ctx, bin, target)
+	if err == nil || !lynxNeverConnected(dump) {
+		return dump, err
+	}
+	text, rerr := t.fetchAsText(ctx, target)
+	if rerr != nil {
+		return text, fmt.Errorf("lynx: %v; built-in reader: %w", err, rerr)
+	}
+	return text, nil
 }
 
 // searchTextEngines runs the engine list through one renderer (lynx, or the
@@ -374,14 +485,24 @@ func (t *webSearchTool) searchTextEngines(ctx context.Context, q string, n int, 
 		// public engine eleven times in a second: exactly the burst that
 		// earns a CAPTCHA, which then reads as "no results".
 		if u, perr := url.Parse(target); perr == nil {
-			lynxWait(u.Hostname())
+			if werr := lynxWait(ctx, u.Hostname()); werr != nil {
+				return nil, werr
+			}
 		}
 		dump, err := render(ctx, target)
+		// One wait, as long as the engine asked for, and one more try.
+		if d := askedToWait(dump); d > 0 && pauseFor(ctx, d) {
+			dump, err = render(ctx, target)
+		}
 		if err != nil && strings.TrimSpace(dump) == "" {
 			tried = append(tried, fmt.Sprintf("%s (no response: %v)", e.name, err))
 			continue
 		}
 		hits := parseLynxDump(dump, e.ownHost, n)
+		if isCaptchaPage(dump, len(hits)) {
+			tried = append(tried, e.name+" (asked for a captcha: it is refusing automatic searches for now)")
+			continue
+		}
 		if len(hits) == 0 {
 			// The important case. A blocked engine can answer 200 with a
 			// plausible page - a CAPTCHA, a "no results" shell - so "it did not

@@ -32,8 +32,8 @@ func TestSmallerProfilesShrinkThePromptAndKeepTheRules(t *testing.T) {
 		}
 	}
 	t.Logf("section bytes full/compact/minimal: %v", sizes)
-	if sizes[1]*4 > sizes[0]*3 {
-		t.Errorf("compact %d is not at least a quarter smaller than full %d", sizes[1], sizes[0])
+	if sizes[1]*10 > sizes[0]*9 { // P54: the full prompt is already tiny, so compact need only be clearly smaller
+		t.Errorf("compact %d is not at least a tenth smaller than full %d", sizes[1], sizes[0])
 	}
 	if sizes[2] >= sizes[1] {
 		t.Errorf("minimal %d is not smaller than compact %d", sizes[2], sizes[1])

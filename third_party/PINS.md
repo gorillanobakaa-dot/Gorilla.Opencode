@@ -92,7 +92,7 @@ match `internal/toolbox/SHA256SUMS`. Rule for the tag: the newest release tag da
 | ninja | https://github.com/ninja-build/ninja | v1.13.2 | 2025-11-20 | 3441b633c2fe2c494e958780ba0f4227b1327634 | Apache-2.0 (ninja/COPYING, eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea) | ninja.exe, 1,341,440 B |
 | uutils coreutils | https://github.com/uutils/coreutils | 0.12.0 | 2026-09-17 | dc1efd89948a9ca4c78c3a4b9a6ac891019a8c69 | MIT (coreutils/LICENSE, 29953405eaa3dcc41c37d1621d55b6a47eee93e05613e439e73295029740b10c) | coreutils.exe (multicall, `--features windows`), 12,182,016 B |
 
-**Linux twins (2026-11-01).** The same six tools are pinned for linux-amd64 (`linux-amd64/<name>` in `internal/toolbox/SHA256SUMS`), built on the VAIO from the same sources, target `x86_64-unknown-linux-musl` (task T-20261027-012841-ee4400); ninja came out as a static glibc build. pfind for Linux is `cargo build --release --offline --locked --target x86_64-unknown-linux-musl` (rust-lld) of tools/pfind-rs on the Windows laptop. Run on Linux: not by this job.
+**Linux twins (2026-11-01).** The same six tools are pinned for linux-amd64 (`linux-amd64/<name>` in `internal/toolbox/SHA256SUMS`), built on the VAIO from the same sources, target `x86_64-unknown-linux-musl` (task T-20261027-012841-ee4400); ninja came out as a static glibc build. pfind for Linux is `cargo build --release --offline --locked --target x86_64-unknown-linux-musl` (rust-lld) of tools/pfind-rs on the Windows laptop, built again on 2026-12-07 with rustc 1.98.1 by `fieldkit emerge run opencode-pfind-linux`, without paths of that computer in it. Run on Linux: not by this job.
 
 Not shipped: `sg.exe` (upstream's deprecated alias of ast-grep, a second 50 MB copy on Windows). Upstream quirk:
 `sd --version` prints 1.0.0 at tag v1.1.0 (upstream did not bump Cargo.toml). hyperfine is the rule pick v2.0.0.
@@ -242,3 +242,17 @@ libavif 6330f741b93bc3914..., zlib 044f6f2ec86d0436..., libpng d17b16c34544187d.
 **ffmpeg and ffprobe caveat.** evermeet.cx and ffmpeg.martin-riedl.de (the 9.0.2 mac builds) disallow crawlers in robots.txt,
 so they were not fetched. osxexperts.net has Intel 8.0 only, and its Mach-O says macOS 11. macOS 10.13's loader ignores that
 load command, but a missing system symbol would stop it: only a run on the Mac settles it.
+
+## Gorilla.Web (ours, internal/toolbox, 2026-12-07)
+
+| tool | source | version | commit | license |
+|---|---|---|---|---|
+| gorilla-web | https://github.com/gorillanobakaa-dot/Gorilla.Web | 0.1.5 | f2287240c8 | AGPL-3.0-or-later (third_party/gorilla-web; the libraries inside it: THIRD_PARTY_LICENSES.md there) |
+
+Built by the `programs` job of https://github.com/gorillanobakaa-dot/Gorilla.Web/actions/runs/47794338679 (windows-msvc with a static C runtime, linux-musl, apple-darwin for macOS 10.13 or
+later); the job ran each program on its own system. Hashes measured with `fieldkit size hash` after the download; the
+Windows file was also run here. GitHub keeps the files of a CI run for a limited time and Gorilla.Web has no release yet,
+so `scripts/fetch-toolbox-extras.sh` cannot fetch it: until then the file comes from the seed folder of the build recipe.
+
+Threat model. Who can act: GitHub, whose machines built it, and the authors of the crates in its `Cargo.lock`. Who learns:
+the site of each page read, and the search engines asked (docs/FIELDKIT.md, "Gorilla.Web").

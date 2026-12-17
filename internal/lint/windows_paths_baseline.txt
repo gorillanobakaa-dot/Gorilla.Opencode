@@ -1,0 +1,8 @@
+cmd/install_windows.go	conhost = `C:\Windows\System32\conhost.exe`
+internal/llm/tools/files_windows.go	dir = `C:\Windows\System32`
+internal/llm/tools/files_windows.go	dir = `C:\Windows\System32`
+internal/llm/tools/ocr.go	"C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+internal/llm/tools/ocr.go	"C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe",
+internal/llm/tools/ocr_windows.go	root = `C:\Windows`
+internal/llm/tools/shell/shell.go	`C:\Program Files\Git\bin\bash.exe`,
+internal/llm/tools/shell/shell.go	`C:\Program Files (x86)\Git\bin\bash.exe`,

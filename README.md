@@ -242,6 +242,8 @@ whichever suits how you start the program:
   already running.
 - **From a shell, once:** `gorilla-opencode --plain`
 
+To open the full window with a first request already sent: `gorilla-opencode --start "your request"`.
+
 The flag is only one of four routes on purpose: the desktop entry runs
 `gorilla-opencode launch` with no arguments, so a mode reachable only by typing a
 flag would be a mode most people never get.

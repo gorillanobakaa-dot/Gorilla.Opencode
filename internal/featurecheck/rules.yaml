@@ -15,3 +15,51 @@ tool_surfaces:
   - {surface: "/arsenal",      glob: "internal/arsenal/manifest.json"}
   - {surface: "docs",          glob: "docs/COMMANDS.md"}
   - {surface: "release notes", glob: "release_docs_*/*.md"}
+
+# inventory (Stage B1.4): every kind of feature, found in the code by itself, and the screen source that must show
+#   each one. find: files (globs; _test.go files are never read) and a regular expression whose first group is
+#   the name. shown_on: the file a screen is drawn from and a regular expression in which {name} stands for the
+#   name. left_out: a name kept off the screens on purpose, with the reason in plain words. A reason is required,
+#   and a left-out name the code no longer has is a finding too, so the list cannot rot.
+#   Screens drawn from the registry itself (/settings from config.Settings, /context from the running tool list,
+#   /arsenal from manifest.json) need no line here: they cannot leave anything out.
+inventory:
+  - kind: command
+    find:
+      - {glob: "internal/commands/registry.go", pattern: '(?m)^\s*Name:\s*"([a-z0-9-]+)"'}
+    shown_on:
+      - {surface: "docs/COMMANDS.md", glob: "docs/COMMANDS.md", pattern: '`/{name}[` ]'}
+  - kind: key
+    find:
+      - {glob: "internal/tui/tui.go", pattern: 'key\.WithHelp\(\s*"([^"]+)"'}
+      - {glob: "internal/tui/page/chat.go", pattern: 'key\.WithHelp\(\s*"([^"]+)"'}
+      - {glob: "internal/tui/components/chat/editor.go", pattern: 'key\.WithHelp\(\s*"([^"]+)"'}
+      - {glob: "internal/tui/components/chat/list.go", pattern: 'key\.WithHelp\(\s*"([^"]+)"'}
+    shown_on:
+      - {surface: "/help Keys", glob: "internal/commands/help_sections.go", pattern: '(?i)"{name}"'}
+  - kind: tool
+    find:
+      - {glob: "internal/llm/tools/*.go", pattern: 'ToolName\s*=\s*"([a-z_]+)"'}
+      - {glob: "internal/llm/agent/*.go", pattern: 'ToolName\s*=\s*"([a-z_]+)"'}
+    shown_on:
+      - {surface: "/help Tools the AI can use", glob: "internal/commands/help_sections.go", pattern: 'Label:\s*"{name}"'}
+  - kind: built-in program
+    find:
+      - {glob: "internal/toolbox/SHA256SUMS", pattern: '(?m)^[0-9a-f]{64}\s+[a-z0-9]+-[a-z0-9]+/([A-Za-z0-9_.+-]+?)(?:\.exe)?\s*$'}
+    shown_on:
+      - {surface: "/arsenal built in", glob: "internal/toolbox/helpers.json", pattern: '"name":\s*"{name}"'}
+  - kind: setting
+    find:
+      - {glob: "internal/config/settings.go", pattern: '(?m)^\s*ID:\s*"([A-Za-z0-9.-]+)",'}
+    shown_on:
+      - {surface: "docs/SETTINGS.md", glob: "docs/SETTINGS.md", pattern: '`{name}`'}
+  - kind: hook event
+    find:
+      - {glob: "internal/config/hooks.go", pattern: 'Hook[A-Z]\w*\s*=\s*"([a-z_]+)"'}
+    shown_on:
+      - {surface: "/hooks", glob: "internal/helppages/helppages.go", pattern: '\b{name}\b'}
+  - kind: helper role
+    find:
+      - {glob: "internal/llm/agent/agent-tool.go", pattern: 'AgentRole[A-Z]\w*\s*=\s*"([a-z_]+)"'}
+    shown_on:
+      - {surface: "/helpers", glob: "internal/helppages/helppages.go", pattern: 'b\.h\("{name}:'}

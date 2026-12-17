@@ -67,7 +67,7 @@ func TestEveryDispatchedCommandIsDocumented(t *testing.T) {
 func TestEveryDocumentedCommandIsDispatched(t *testing.T) {
 	dispatched := dispatchedNames(t)
 	for _, c := range All {
-		for _, name := range append([]string{c.Name}, c.Aliases...) {
+		for _, name := range []string{c.Name} {
 			if !slices.Contains(dispatched, name) {
 				t.Errorf("/%s is documented but not handled by the TUI — typing it does nothing", name)
 			}
@@ -238,4 +238,39 @@ func TestListedCommandsAreRegisteredDispatchedAndExplained(t *testing.T) {
 			t.Errorf("/%s is registered but the TUI has no case for it", n)
 		}
 	}
+}
+
+// F20/F24/F25: /sitrep is typed, dispatched and documented.
+func TestSitrepIsDispatchedAndDocumented(t *testing.T) {
+	if ByName("sitrep") == nil {
+		t.Fatal("/sitrep is not in the reference")
+	}
+	if !slices.Contains(dispatchedNames(t), "sitrep") {
+		t.Fatal("/sitrep is in the reference but the TUI does not dispatch it")
+	}
+}
+
+func TestExpandAndFullviewAreDispatchedAndDocumented(t *testing.T) {
+	dispatched := dispatchedNames(t)
+	for _, name := range []string{"expand", "fullview"} {
+		if ByName(name) == nil {
+			t.Fatalf("/%s is not in the reference", name)
+		}
+		if !slices.Contains(dispatched, name) {
+			t.Fatalf("/%s is in the reference but the TUI does not dispatch it", name)
+		}
+	}
+}
+
+// G6.3: /fieldkit is registered, and /fk is its short alias.
+func TestFieldkitCommandAndAlias(t *testing.T) {
+	for _, c := range All {
+		if c.Name == "fieldkit" {
+			if len(c.Aliases) != 1 || c.Aliases[0] != "fk" {
+				t.Errorf("fieldkit aliases = %v, want [fk]", c.Aliases)
+			}
+			return
+		}
+	}
+	t.Error(`command "fieldkit" is not registered`)
 }

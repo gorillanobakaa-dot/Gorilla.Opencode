@@ -62,7 +62,7 @@ func TestAnIdleReadIsDroppedWithAStubThatSaysSo(t *testing.T) {
 	}
 	// A different file, so c1 is never superseded.
 	msgs = append(msgs, call("c2", "view", `{"path":"other.go"}`), result("c2", "view", big("OTHER ")))
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+1)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	got := contentOf(t, evictAgedReads(msgs), "c1")
 	if strings.Contains(got, "OLD FILE") {
@@ -124,7 +124,7 @@ func TestALoneAncientReadIsEvictedBecauseThatIsThePoint(t *testing.T) {
 		call("c1", "view", `{"path":"read-once.go"}`),
 		result("c1", "view", big("READ ONCE ")),
 	}
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+1)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	if got := contentOf(t, evictAgedReads(msgs), "c1"); strings.Contains(got, "READ ONCE") {
 		t.Error("a read-once-then-idle result survived. If this passes while the " +
@@ -165,7 +165,7 @@ func TestErrorsAndSmallResultsAreLeftAlone(t *testing.T) {
 		call("c2", "find", `{"q":"z"}`), result("c2", "find", "tiny"),
 		call("c3", "view", `{"path":"b.go"}`), result("c3", "view", big("B ")),
 	}
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+2)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	out := evictAgedReads(msgs)
 	if !strings.Contains(contentOf(t, out, "c1"), "BOOM") {
@@ -184,7 +184,7 @@ func TestPairingIsPreserved(t *testing.T) {
 		call("c2", "find", `{"q":"b"}`), result("c2", "find", big("B ")),
 		call("c3", "view", `{"path":"c.go"}`), result("c3", "view", big("C ")),
 	}
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+1)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	out := evictAgedReads(msgs)
 	if len(out) != len(msgs) {
@@ -205,7 +205,7 @@ func TestTheStoredMessagesAreNotMutated(t *testing.T) {
 		call("c1", "view", `{"path":"a.go"}`), result("c1", "view", original),
 		call("c2", "view", `{"path":"b.go"}`), result("c2", "view", big("B ")),
 	}
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+1)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	out := evictAgedReads(msgs)
 	if strings.Contains(contentOf(t, out, "c1"), "ORIGINAL") {
@@ -225,7 +225,7 @@ func TestASupersededResultIsNotStubbedTwice(t *testing.T) {
 		call("c1", "view", same), result("c1", "view", big("FIRST ")),
 		call("c2", "view", same), result("c2", "view", big("SECOND ")),
 	}
-	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+1)...)
+	msgs = append(msgs, assistantTurns(evictAfterAssistantTurns+evictBatchTurns)...)
 
 	out := evictAgedReads(supersedeStaleReads(msgs))
 	got := contentOf(t, out, "c1")
@@ -248,5 +248,36 @@ func TestNoEvictableToolsIsANoOp(t *testing.T) {
 	out := evictAgedReads(msgs)
 	if &out[0] != &msgs[0] && !strings.Contains(contentOf(t, out, "c1"), "OUT") {
 		t.Error("a conversation with no evictable tools was altered")
+	}
+}
+
+// A model server reads on from the first message that differs. A conversation
+// that grows by one step must therefore repeat the one before it exactly, except
+// when a batch is evicted. See evictBatchTurns for what the old way cost.
+func TestAGrowingConversationKeepsItsPrefix(t *testing.T) {
+	const steps = 48
+	var msgs, prev []message.Message
+	breaks := 0
+	for i := 0; i < steps; i++ {
+		id := fmt.Sprintf("c%d", i)
+		// A stored result often has no name; the stub must still name the tool.
+		msgs = append(msgs, call(id, "view", fmt.Sprintf(`{"path":"f%d.go"}`, i)), result(id, "", big(id)))
+		sent := evictAgedReads(msgs)
+		for j := range prev {
+			if fmt.Sprint(prev[j].Parts) != fmt.Sprint(sent[j].Parts) {
+				breaks++
+				break
+			}
+		}
+		prev = sent
+	}
+	if breaks == 0 {
+		t.Fatal("nothing was ever evicted: the test proves nothing")
+	}
+	if breaks > steps/evictBatchTurns {
+		t.Errorf("%d of %d steps changed text already sent; at most one in %d may", breaks, steps, evictBatchTurns)
+	}
+	if got := contentOf(t, prev, "c0"); !strings.Contains(got, "this view result") || !strings.Contains(got, "run view again") {
+		t.Errorf("the stub does not name the tool:\n%s", got)
 	}
 }
