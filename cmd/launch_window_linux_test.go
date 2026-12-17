@@ -7,23 +7,30 @@ import (
 	"testing"
 )
 
-// The first choice must open GNOME Terminal under the program's own application
-// id, and every command must run `launch` again inside the window, or the window
-// is named after the terminal and GNOME shows the terminal icon.
+// Every window command but the last-resort one must name the window
+// windowAppID, and every one must run `launch` with the arguments inside the
+// window. GNOME Terminal must never be on the list: its window name is fixed to
+// "Gnome-terminal", so GNOME always shows the Terminal icon for it.
 func TestWindowCommandsNameTheWindow(t *testing.T) {
 	cmds := windowCommands("/usr/bin/gorilla-opencode", []string{"--plain"})
-	first := strings.Join(cmds[0], " ")
-	if !strings.HasPrefix(first, "gnome-terminal --app-id "+windowAppID+" ") {
-		t.Errorf("first window command does not name the window %s: %s", windowAppID, first)
-	}
-	for _, c := range cmds {
+	for i, c := range cmds {
 		line := strings.Join(c, " ")
 		if !strings.HasSuffix(line, "/usr/bin/gorilla-opencode launch --plain") {
 			t.Errorf("window command does not run launch with the arguments: %s", line)
 		}
+		if c[0] == "gnome-terminal" {
+			t.Errorf("gnome-terminal cannot name its window; GNOME shows the Terminal icon: %s", line)
+		}
+		if i < len(cmds)-1 && !strings.Contains(line, " "+windowAppID+" ") {
+			t.Errorf("window command does not name the window %s: %s", windowAppID, line)
+		}
 	}
-	if !strings.Contains(strings.Join(cmds[1], " "), "-class "+windowAppID) {
-		t.Errorf("xterm fallback does not set the window class: %v", cmds[1])
+	names := map[string]bool{}
+	for _, c := range cmds {
+		names[c[0]] = true
+	}
+	if !names["xterm"] {
+		t.Error("xterm, the terminal the .deb depends on, is not a window command")
 	}
 }
 

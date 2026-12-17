@@ -2,27 +2,29 @@
 
 // GORILLA OVERRIDE (2026-12-17): the program's own window on the Linux desktop.
 //
-// The desktop entry used to say Terminal=true. GNOME then opened a plain GNOME
-// Terminal window, and that window belongs to the Terminal application: the dock,
-// the Activities overview and Alt+Tab showed the terminal icon, never the gorilla.
-// GNOME Terminal has no per-window class on Wayland (--class is ignored); the only
-// thing that names a window there is the application id of the server process
-// that draws it.
+// The desktop entry used to say Terminal=true. GNOME then opened a GNOME Terminal
+// window, and every GNOME Terminal window is named "Gnome-terminal": the name is
+// compiled into gnome-terminal-server (g_set_prgname / gdk_set_program_class), and
+// neither --class nor --app-id changes it. GNOME matches that name to the Terminal
+// application, so the dock, the Activities overview and Alt+Tab showed the
+// terminal icon, never the gorilla.
 //
-// So the entry now says Terminal=false and runs `launch` with no terminal at all.
-// `launch` sees that stdin is not a terminal, starts a GNOME Terminal server under
-// our own application id (windowAppID), and opens the window from that server.
-// The window's Wayland app_id (or X11 WM_CLASS) is then windowAppID, which the
-// desktop entry claims with StartupWMClass, so GNOME shows the gorilla icon.
-// Machines without GNOME Terminal fall back to xterm -class (same matching) and
-// then to x-terminal-emulator (a window, but with that terminal's icon).
+// So the entry now says Terminal=false, claims the window name windowAppID with
+// StartupWMClass, and runs `launch` with no terminal at all. `launch` sees that
+// stdin is not a terminal and opens a terminal that CAN name its window (foot,
+// kitty, alacritty, xterm), named windowAppID. GNOME matches the name to the
+// entry and shows the gorilla icon. Proven on the VAIO screen, 2026-12-17: an
+// xterm with -class org.gorilla.OpenCode plus an entry with
+// StartupWMClass=org.gorilla.OpenCode showed the gorilla in the dock, the
+// overview and Alt+Tab. The .deb depends on xterm (or one of the others), so one
+// is always there; x-terminal-emulator is the last resort (a window, but with
+// that terminal's icon).
 package cmd
 
 import (
 	"os"
 	"os/exec"
 	"syscall"
-	"time"
 )
 
 // windowAppID names the program's window for the desktop. It must equal
@@ -33,24 +35,24 @@ const windowAppID = "org.gorilla.OpenCode"
 // still has no terminal there never opens a second window in a loop.
 const inWindowEnv = "GORILLA_OPENCODE_IN_WINDOW"
 
-// gnomeTerminalServer is where Debian, Ubuntu and Fedora install the server.
-var gnomeTerminalServer = []string{
-	"/usr/libexec/gnome-terminal-server",
-	"/usr/lib/gnome-terminal/gnome-terminal-server",
-	"/usr/lib/gnome-terminal-server",
-}
+const windowTitle = "Gorilla OpenCode"
 
 // windowCommands lists, in order of preference, the commands that open the
 // program in its own window. Each runs `self launch ARGS` inside the window.
+// Every one but the last names the window windowAppID.
 func windowCommands(self string, args []string) [][]string {
 	inner := append([]string{self, "launch"}, args...)
-	var out [][]string
-	out = append(out, append([]string{"gnome-terminal", "--app-id", windowAppID,
-		"--title", "Gorilla OpenCode", "--"}, inner...))
-	out = append(out, append([]string{"xterm", "-class", windowAppID,
-		"-title", "Gorilla OpenCode", "-e"}, inner...))
-	out = append(out, append([]string{"x-terminal-emulator", "-e"}, inner...))
-	return out
+	with := func(head ...string) []string { return append(head, inner...) }
+	return [][]string{
+		with("foot", "--app-id", windowAppID, "--title", windowTitle),
+		with("kitty", "--class", windowAppID, "--title", windowTitle),
+		with("alacritty", "--class", windowAppID, "--title", windowTitle, "-e"),
+		with("xterm", "-name", windowAppID, "-class", windowAppID, "-title", windowTitle,
+			"-tn", "xterm-256color", "-fa", "Monospace", "-fs", "11",
+			"-bg", "black", "-fg", "white", "-geometry", "120x36",
+			"-xrm", "XTerm*selectToClipboard: true", "-e"),
+		with("x-terminal-emulator", "-e"),
+	}
 }
 
 // openOwnWindow opens the program in a window of its own and reports whether it
@@ -65,16 +67,6 @@ func openOwnWindow(self string, args []string) bool {
 		if err != nil {
 			continue
 		}
-		if c[0] == "gnome-terminal" {
-			server := firstExisting(gnomeTerminalServer)
-			if server == "" {
-				continue
-			}
-			if startGnomeTerminal(server, bin, c[1:], env) {
-				return true
-			}
-			continue
-		}
 		cmd := exec.Command(bin, c[1:]...)
 		cmd.Env = env
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
@@ -84,35 +76,4 @@ func openOwnWindow(self string, args []string) bool {
 		}
 	}
 	return false
-}
-
-// startGnomeTerminal starts a GNOME Terminal server under windowAppID (a second
-// copy exits on its own when one already holds the name) and asks it for a
-// window. The server needs a moment to take its name on the session bus, so the
-// request is retried for a few seconds.
-func startGnomeTerminal(server, client string, clientArgs, env []string) bool {
-	srv := exec.Command(server, "--app-id", windowAppID)
-	srv.Env = env
-	srv.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if srv.Start() == nil {
-		_ = srv.Process.Release()
-	}
-	for i := 0; i < 30; i++ {
-		cmd := exec.Command(client, clientArgs...)
-		cmd.Env = env
-		if cmd.Run() == nil {
-			return true
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	return false
-}
-
-func firstExisting(paths []string) string {
-	for _, p := range paths {
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			return p
-		}
-	}
-	return ""
 }

@@ -148,6 +148,11 @@ SIZE_KB=$(du -sk "$PKG" | cut -f1)
 #
 # 641 KB, and it buys the advertised behaviour on every install path. A promise
 # that only holds for people who install the expert way is not a promise.
+# GORILLA (2026-12-17): a terminal that can name its window is a DEPENDS. The menu
+# entry opens the program in its own window named org.gorilla.OpenCode
+# (cmd/launch_window_linux.go) so GNOME shows the gorilla icon in the dock and at
+# Alt+Tab. GNOME Terminal cannot name its window, so without one of these the
+# window falls back to x-terminal-emulator and shows that terminal's icon.
 cat > "$PKG/DEBIAN/control" <<EOF
 Package: gorilla-opencode
 Version: $VERSION
@@ -155,7 +160,7 @@ Section: devel
 Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE_KB
-Depends: lynx, python3, ripgrep, xclip | xsel | wl-clipboard
+Depends: lynx, python3, ripgrep, xclip | xsel | wl-clipboard, xterm | foot | kitty | alacritty
 Maintainer: gorillanobakaa <gorillanobakaa@gmail.com>
 Homepage: https://github.com/gorillanobakaa-dot/Gorilla.Opencode
 Description: Terminal AI coding agent (revived original OpenCode)
