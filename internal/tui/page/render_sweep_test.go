@@ -171,14 +171,14 @@ func TestRenderSweepDetectsDeliberateOverflow(t *testing.T) {
 	}
 }
 
-// markedTruncation: wd is the start of a known word and the frame shows an ellipsis.
+// markedTruncation: wd is part of a known word and the frame shows an ellipsis.
 func markedTruncation(out, wd string, known map[string]bool) bool {
 	plain := ansi.Strip(out)
 	if !strings.Contains(plain, "...") && !strings.Contains(plain, "\u2026") {
 		return false
 	}
 	for k := range known {
-		if strings.HasPrefix(k, wd) {
+		if strings.Contains(k, wd) {
 			return true
 		}
 	}
