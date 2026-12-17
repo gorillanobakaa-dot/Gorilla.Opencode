@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs as root after the .pkg copied its files. For the person who installed it (the console user):
+#  1. older copies that would hide the new one are moved aside, never deleted (renamed *.replaced-by-@VERSION@);
+#  2. the app goes into the Dock and a Desktop icon points at it.
+# Everything it does is written to /var/log/install.log with the prefix "gorilla-opencode:".
+log() { echo "gorilla-opencode: $*"; }
+USER_NAME="$(stat -f %Su /dev/console 2>/dev/null || true)"
+[ -n "$USER_NAME" ] && [ "$USER_NAME" != root ] || { log "no console user; Dock and Desktop left alone"; exit 0; }
+HOME_DIR="$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+[ -d "$HOME_DIR" ] || exit 0
+APP="/Applications/Gorilla OpenCode.app"
+as_user() { sudo -u "$USER_NAME" "$@"; }
+
+for old in "$HOME_DIR/.local/bin/gorilla-opencode" "$HOME_DIR/Applications/Gorilla OpenCode.app"; do
+  if [ -e "$old" ] || [ -L "$old" ]; then
+    mv "$old" "$old.replaced-by-@VERSION@" && log "moved aside an older copy: $old"
+  fi
+done
+
+desk="$HOME_DIR/Desktop/Gorilla OpenCode"
+if [ -L "$desk" ] || [ ! -e "$desk" ]; then
+  as_user ln -sfn "$APP" "$desk" && log "Desktop icon: $desk"
+fi
+
+if ! as_user defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "Gorilla%20OpenCode.app"; then
+  as_user defaults write com.apple.dock persistent-apps -array-add \
+    "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>file:///Applications/Gorilla%20OpenCode.app/</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>" \
+    && killall Dock 2>/dev/null; log "added to the Dock"
+fi
+exit 0
