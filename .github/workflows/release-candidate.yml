@@ -15,7 +15,7 @@ on:
         description: Installer to test
         required: true
         type: choice
-        options: [windows-x86_64, debian-x86_64, rpm-x86_64, arch-x86_64, macos-x86_64]
+        options: [windows-x86_64, debian-x86_64, rpm-x86_64, arch-x86_64]   # macOS: proof: local on the MacBook Air
 permissions:
   contents: read
   actions: read
@@ -47,7 +47,6 @@ jobs:
             debian-x86_64) runner='["ubuntu-latest"]'; container='debian:stable' ;;
             rpm-x86_64) runner='["ubuntu-latest"]'; container='fedora:latest' ;;
             arch-x86_64) runner='["ubuntu-latest"]'; container='archlinux:latest' ;;
-            macos-x86_64) runner='["self-hosted","linux","x64","fieldkit-release-mac-bridge"]'; container='' ;;
             *) exit 1 ;;
           esac
           printf 'runner=%s\ncontainer=%s\n' "$runner" "$container" >> "$GITHUB_OUTPUT"
@@ -72,7 +71,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: gorillanobakaa-dot/Gorilla.Fieldkit
-          ref: 4c8326faf715d286e276aed79befbc83681d4180
+          ref: dfbcce21b6dd34bf7d46150681e7f4033d1302d4   # Fieldkit installer rule (checklist + kind)
           path: .fieldkit
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -101,10 +100,6 @@ jobs:
           if [[ "$TARGET" == debian-x86_64 ]]; then extra+=(--cover-directory); fi
           PYTHONPATH="$PWD/.fieldkit" python3 -m fieldkit.method.installproof --target "$TARGET" --version "$VERSION" \
             --directory candidate "${extra[@]}" --output proof/proof.json -- bash .github/verify-candidate-install.sh "$TARGET"
-      - name: Install and verify on High Sierra over SSH
-        if: inputs.target == 'macos-x86_64'
-        shell: bash
-        run: bash .fieldkit/.github/high-sierra-proof.sh "$TARGET" "$VERSION" candidate proof/proof.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: install-proof-${{ inputs.target }}
