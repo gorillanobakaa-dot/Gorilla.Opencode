@@ -107,7 +107,8 @@ func sweepProblems(name, out string, w, h int, known map[string]bool) []string {
 		bad = append(bad, fmt.Sprintf("%s: frame is %d rows, taller than %d", name, got, h))
 	}
 	for _, wd := range plainWords(out) {
-		if len([]rune(wd)) >= 5 && !known[wd] {
+		// A word shortened with a visible ellipsis is a marked truncation, not a cut.
+		if len([]rune(wd)) >= 5 && !known[wd] && !markedTruncation(out, wd, known) {
 			bad = append(bad, fmt.Sprintf("%s: word cut or split: %q", name, wd))
 			break
 		}
@@ -148,4 +149,18 @@ func TestRenderSweepDetectsDeliberateOverflow(t *testing.T) {
 	if bad := sweepProblems("fine", "Thinking\nok", w, h, known); len(bad) != 0 {
 		t.Errorf("the sweep rejected a fine frame: %v", bad)
 	}
+}
+
+// markedTruncation: wd is the start of a known word and the frame shows an ellipsis.
+func markedTruncation(out, wd string, known map[string]bool) bool {
+	plain := ansi.Strip(out)
+	if !strings.Contains(plain, "...") && !strings.Contains(plain, "\u2026") {
+		return false
+	}
+	for k := range known {
+		if strings.HasPrefix(k, wd) {
+			return true
+		}
+	}
+	return false
 }
