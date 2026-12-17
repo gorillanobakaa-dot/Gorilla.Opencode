@@ -41,6 +41,8 @@ jobs:
         run: |
           CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$VERSION" -o gorilla-opencode.exe .
           choco install innosetup --no-progress -y
+          # Git Bash rewrites /D... arguments into paths; keep them as written.
+          export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
           "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VERSION" "/DSourceExe=$PWD\\gorilla-opencode.exe" "/DOutDir=$PWD\\out" packaging/windows/gorilla-opencode.iss
           ls out
       - uses: actions/upload-artifact@v4
@@ -68,8 +70,11 @@ jobs:
         shell: bash
         run: |
           mkdir out
-          cp dist/gorilla-opencode-linux-amd64.deb "out/gorilla-opencode_${VERSION}_amd64.deb"
-          cp dist/gorilla-opencode-linux-amd64.rpm "out/gorilla-opencode-${VERSION}-1.x86_64.rpm"
+          ls -l dist
+          deb=$(ls dist/*.deb | grep -E "amd64|x86_64" | head -1)
+          rpm=$(ls dist/*.rpm | grep -E "amd64|x86_64" | head -1)
+          cp "$deb" "out/gorilla-opencode_${VERSION}_amd64.deb"
+          cp "$rpm" "out/gorilla-opencode-${VERSION}-1.x86_64.rpm"
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
@@ -84,7 +89,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: tools
-        run: pacman -Syu --noconfirm --needed base-devel git go sudo
+        # makepkg runs as an unprivileged user and cannot install depends itself.
+        run: pacman -Syu --noconfirm --needed base-devel git go sudo lynx python ripgrep xclip xterm
       - uses: actions/checkout@v4
       - name: Build the Arch package from this commit
         run: |
