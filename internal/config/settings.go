@@ -288,7 +288,7 @@ var Settings = []Setting{
 		Name:        "Text size",
 		Layman:      "How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).",
 		Kind:        KindInt,
-		Default:     22,
+		Default:     20,
 		Min:         10,
 		Max:         48,
 		Unit:        "points",
@@ -299,7 +299,7 @@ var Settings = []Setting{
 			if _, err := fmt.Sscanf(strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")), "%d", &n); err == nil && n >= 10 && n <= 48 {
 				return n
 			}
-			return 22
+			return 20
 		},
 	},
 	{

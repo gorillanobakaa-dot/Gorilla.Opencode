@@ -11,7 +11,7 @@ import (
 // profile. So the program ships a profile fragment, "Gorilla OpenCode", which
 // Windows Terminal reads from %LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments.
 // The profile carries Cascadia Mono, normal weight, at the same size the
-// conhost path uses (GORILLA_FONT_SIZE, default 21). It appears in the
+// conhost path uses (GORILLA_FONT_SIZE, default 20). It appears in the
 // Terminal's profile list at its next start; nothing in the user's own
 // settings.json is edited.
 
@@ -20,7 +20,7 @@ import (
 const Name = "Gorilla OpenCode"
 
 // DefaultSize is the profile font size in points (owner decision 2026-12-13).
-const DefaultSize = 21
+const DefaultSize = 20
 
 // ProfileGUID is the guid of the Gorilla OpenCode profile.
 const ProfileGUID = "{6f1a9c52-3d7e-4b0a-9a55-6f0c6a7e4d21}"
