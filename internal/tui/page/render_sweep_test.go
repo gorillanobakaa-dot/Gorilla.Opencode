@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"unicode"
@@ -53,6 +54,16 @@ func sweepModels(t *testing.T) (cheap, dear models.ModelID) {
 
 func sweepScreens(t *testing.T) []sweepScreen {
 	chatApp := newTestChatPage(t).app // loads config in a temp dir
+	// A short working folder: the status bar shows it, and a temp folder named after
+	// this test would put test-name fragments on screen.
+	short, err := os.MkdirTemp("", "sw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(short) })
+	if _, err := config.Load(short, false); err != nil {
+		t.Fatal(err)
+	}
 	cheap, dear := sweepModels(t)
 	moves := []config.AgentModelMove{
 		{Agent: config.AgentTitle, From: cheap, To: dear},
@@ -120,8 +131,13 @@ func TestRenderSweepRealScreens(t *testing.T) {
 	for _, sc := range sweepScreens(t) {
 		// Reference: every whole word the screen shows when there is room.
 		known := map[string]bool{}
-		for _, wd := range plainWords(sc.render(300, 80)) {
-			known[wd] = true
+		// (words that only appear at some sizes, such as a scroll hint, count too)
+		for h := 20; h <= 80; h += 30 {
+			for w := 60; w <= 300; w += 120 {
+				for _, wd := range plainWords(sc.render(w, h)) {
+					known[wd] = true
+				}
+			}
 		}
 		for h := 20; h <= 80; h += 5 {
 			for w := 60; w <= 300; w += 10 {
