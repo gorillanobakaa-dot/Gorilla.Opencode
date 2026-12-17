@@ -65,6 +65,62 @@ begin
 end;
 
 
+{ Owner rule 2026-12-17: a new install is never hidden by an old copy. Every other gorilla-opencode.exe on the
+  user PATH, the machine PATH or in the usual per-user folders is renamed to gorilla-opencode.exe.replaced-by-<version>
+  (never deleted); each one is written to the install log (run setup with /LOG=file). }
+procedure MoveAsideIn(Dir: string);
+var
+  Exe, Dest: string;
+begin
+  Dir := RemoveBackslash(Trim(Dir));
+  if Dir = '' then exit;
+  if CompareText(Dir, RemoveBackslash(ExpandConstant('{app}'))) = 0 then exit;
+  Exe := Dir + '\gorilla-opencode.exe';
+  if not FileExists(Exe) then exit;
+  Dest := Exe + '.replaced-by-{#AppVersion}';
+  if FileExists(Dest) then Dest := Dest + '.' + GetDateTimeString('hhnnss', #0, #0);
+  if RenameFile(Exe, Dest) then
+    Log('moved older copy aside: ' + Exe + ' -> ' + Dest)
+  else
+    Log('could not move older copy aside (in use?): ' + Exe);
+end;
+
+procedure MoveAsideInPath(Path: string);
+var
+  P: Integer;
+begin
+  while Path <> '' do
+  begin
+    P := Pos(';', Path);
+    if P = 0 then
+    begin
+      MoveAsideIn(ExpandConstant(Path));
+      Path := '';
+    end else
+    begin
+      MoveAsideIn(ExpandConstant(Copy(Path, 1, P - 1)));
+      Delete(Path, 1, P);
+    end;
+  end;
+end;
+
+procedure MoveAsideOlderCopies;
+var
+  Path: string;
+begin
+  if RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then MoveAsideInPath(Path);
+  if RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'Path', Path) then MoveAsideInPath(Path);
+  MoveAsideIn(ExpandConstant('{localappdata}\Programs\gorilla-opencode'));
+  MoveAsideIn(ExpandConstant('{localappdata}\Programs\GorillaOpenCode'));
+  MoveAsideIn(ExpandConstant('{userpf}\Gorilla OpenCode'));
+  MoveAsideIn(ExpandConstant('{userdocs}\..\.local\bin'));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then MoveAsideOlderCopies;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Path, Dir: string;

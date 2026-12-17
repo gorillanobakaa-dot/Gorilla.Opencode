@@ -60,6 +60,7 @@ license=('MIT')
 #              session with no XWayland wants wl-clipboard instead; the error
 #              message names it, which is the honest fallback for a case a
 #              single dependency cannot express.
+install=gorilla-opencode.install
 depends=('lynx' 'python' 'ripgrep' 'xclip' 'xterm')
 makedepends=('go>=1.21')
 # GORILLA OVERRIDE (2026-10-05): no separate -debug package, and no second strip.

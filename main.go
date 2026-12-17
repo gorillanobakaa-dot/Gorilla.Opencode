@@ -8,6 +8,8 @@ import (
 	"github.com/opencode-ai/opencode/internal/bootstrap"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/osutil"
+	"github.com/opencode-ai/opencode/internal/shadow"
+	"github.com/opencode-ai/opencode/internal/version"
 	"github.com/spf13/cobra"
 
 	"github.com/opencode-ai/opencode/internal/dataroot"
@@ -30,6 +32,7 @@ func main() {
 	// anything reads a path. Only here: never from a library or a test.
 	moveToSingleRoot()
 	bootstrap.EnsureWindowsDependencies()
+	warnShadowCopy()
 	cmd.Execute()
 }
 
@@ -43,5 +46,17 @@ func moveToSingleRoot() {
 	case outcome == dataroot.Moved:
 		fmt.Fprintf(os.Stderr, "note: your settings, sign-ins and conversations were copied to %s.\n"+
 			"The old folders were left as they were.\n", dataroot.Root())
+	}
+}
+
+// warnShadowCopy prints one line on stderr when an older gorilla-opencode comes
+// first on PATH (owner rule 2026-12-17). The child run of `--version` that the
+// check itself makes sets GORILLA_NO_SHADOW_CHECK, so it cannot recurse.
+func warnShadowCopy() {
+	if os.Getenv("GORILLA_NO_SHADOW_CHECK") != "" {
+		return
+	}
+	if w := shadow.DefaultEnv().Warning(version.Version); w != "" {
+		fmt.Fprintln(os.Stderr, w)
 	}
 }

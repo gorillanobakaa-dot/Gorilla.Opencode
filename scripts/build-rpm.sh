@@ -53,6 +53,8 @@ rm -rf "%{buildroot}/DEBIAN"
 %post
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || true
+@NO_SHADOW@
+gorilla_no_shadow '@VERSION@' /usr/bin/gorilla-opencode || true
 
 %postun
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
@@ -64,6 +66,11 @@ EOF
   ( cd "$TREE" && find . -path ./DEBIAN -prune -o \( -type f -o -type l \) -print | sed 's|^\.||' | sort ) \
     | sed 's|^|"|; s|$|"|'
 } > "$STAGE/SPECS/gorilla-opencode.spec"
+# owner rule 2026-12-17: a new install is never hidden by an old copy (the %post above carries the snippet)
+awk -v snip="$ROOT/packaging/no-shadow.sh" -v ver="$VERSION" '
+  /^@NO_SHADOW@$/ { while ((getline l < snip) > 0) print l; next }
+  { gsub(/@VERSION@/, ver); print }' "$STAGE/SPECS/gorilla-opencode.spec" > "$STAGE/SPECS/spec.new" \
+  && mv "$STAGE/SPECS/spec.new" "$STAGE/SPECS/gorilla-opencode.spec"
 
 rpmbuild -bb --quiet \
   --define "_topdir $STAGE" --define "_rpmdir $STAGE/RPMS" --define "_build_id_links none" \
