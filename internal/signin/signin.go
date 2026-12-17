@@ -1,47 +1,50 @@
 // Package signin builds the free-account sign-in screen (G14.67): it lists
 // the coding agents found by agentscan (G14.68) and, for each, the two
 // commands that move it to a free account. English by default; other
-// languages are chosen by number and live in languages.json, so adding one
+// languages are chosen by number and live in locales/N.yaml, so adding one
 // is data, not code.
 package signin
 
 import (
-	_ "embed"
-	"encoding/json"
+	"embed"
 	"fmt"
+	"io/fs"
+	"path"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/opencode-ai/opencode/internal/agentscan"
 )
 
-//go:embed languages.json
-var languagesJSON []byte
+//go:embed locales/*.yaml
+var localeFS embed.FS
 
 // Words is one language's text.
 type Words struct {
 	Name, Title, None, Step, Out, In, NoLogout, Pick string
 }
 
-type rawWords struct {
-	Name     string `json:"name"`
-	Title    string `json:"title"`
-	None     string `json:"none"`
-	Step     string `json:"step"`
-	Out      string `json:"out"`
-	In       string `json:"in"`
-	NoLogout string `json:"nologout"`
-	Pick     string `json:"pick"`
-}
-
-// Languages returns the languages by number; "1" is English.
+// Languages returns the languages by number; "1" is English. Each file
+// locales/N.yaml holds numbered entries: 1 name, 2 title, 3 none, 4 step,
+// 5 out, 6 in, 7 nologout, 8 pick.
 func Languages() (map[string]Words, error) {
-	var raw map[string]rawWords
-	if err := json.Unmarshal(languagesJSON, &raw); err != nil {
+	files, err := fs.Glob(localeFS, "locales/*.yaml")
+	if err != nil {
 		return nil, err
 	}
 	out := map[string]Words{}
-	for k, r := range raw {
-		out[k] = Words(r)
+	for _, f := range files {
+		b, err := localeFS.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		var e map[int]string
+		if err := yaml.Unmarshal(b, &e); err != nil {
+			return nil, fmt.Errorf("%s: %w", f, err)
+		}
+		n := strings.TrimSuffix(path.Base(f), ".yaml")
+		out[n] = Words{e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]}
 	}
 	return out, nil
 }

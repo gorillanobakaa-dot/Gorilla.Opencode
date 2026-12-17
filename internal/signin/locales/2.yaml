@@ -1,0 +1,9 @@
+# Sign-in screen text. Entry numbers are fixed: 1 name, 2 title, 3 none, 4 step, 5 out, 6 in, 7 nologout, 8 pick.
+1: "Română"
+2: "Agenți de programare pe acest calculator"
+3: "Nu am găsit niciun agent de programare."
+4: "Pentru un cont gratuit, rulează aceste două linii în această fereastră:"
+5: "1. Ieși din cont"
+6: "2. Intră cu contul gratuit"
+7: "(nu există comandă de ieșire: intră din nou și alege contul gratuit)"
+8: "Scrie un număr ca să deschizi autentificarea agentului, sau apasă Enter pentru a ieși"
