@@ -38,7 +38,7 @@ cost before they start. Everything else is local.
 | `/update` · `/updatemodels` `/update-models` `/refresh` | Download fresh model lists from your providers. |
 | `/connection` · `/conn` `/link` | Tell the app how fast your internet is. |
 | `/providers` · `/provider` `/switch` | Switch to a different AI provider. |
-| `/login` | Sign in with your Google account. |
+| `/login` | Sign in (Google, or ChatGPT: /login chatgpt). |
 | `/logout` | Sign out of your Google account. |
 | `/usage` | Show your quota and balances — how many bananas are left. |
 | `/find [what you want]` | Say what you want; see what this computer can do. |
@@ -321,11 +321,11 @@ Reopens the same picker you saw when the app started, with the free options mark
 
 ### `/login`
 
-**Sign in with your Google account.**
+**Sign in (Google, or ChatGPT: /login chatgpt).**
 
 *While the agent works:* queued; it runs when the turn ends.
 
-Opens your browser. Lets you use Google's models through your account instead of pasting an API key.
+Opens your browser. Lets you use Google's or ChatGPT's models through your account instead of pasting an API key. With no word it signs in to the provider in use; /login chatgpt or /login gemini chooses. The browser asks which account every time.
 
 ### `/logout`
 

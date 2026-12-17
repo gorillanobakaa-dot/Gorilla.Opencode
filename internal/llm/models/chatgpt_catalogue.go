@@ -89,6 +89,13 @@ func chatgptCachePath(configDir string) string {
 	return filepath.Join(configDir, "chatgpt-models.json")
 }
 
+// ForgetChatGPTCatalogue drops the cached model list. The list is scoped to the
+// signed-in account by the backend, so it must not outlive a sign-out or an
+// account change.
+func ForgetChatGPTCatalogue(configDir string) {
+	_ = os.Remove(chatgptCachePath(configDir))
+}
+
 // usable decides whether a fetched entry belongs in a chat model picker.
 //
 // The only filter is the backend's own visibility flag. Measured against the

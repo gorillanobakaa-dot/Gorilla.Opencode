@@ -289,3 +289,15 @@ func TestChatGPTPlanNotice(t *testing.T) {
 		}
 	}
 }
+
+func TestForgetChatGPTCatalogueRemovesTheCache(t *testing.T) {
+	dir := t.TempDir()
+	p := chatgptCachePath(dir)
+	if err := os.WriteFile(p, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ForgetChatGPTCatalogue(dir)
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Fatalf("cache still there: %v", err)
+	}
+}
