@@ -17,6 +17,10 @@ Yes. Download it. Update from 0.1.172; uninstall nothing first, the installer re
 In the unpublished 0.1.173 the top of the screen was cut off and a table ran past the edge, even on a large screen.
 On a Mac with macOS 10.13 the program crashed at start. Both are fixed and checked.
 
+## Screenshot
+
+[![Gorilla OpenCode 0.1.175 on Windows 11 showing the gorilla icon in the window title and on the taskbar, not the Terminal icon](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.175/docs/screenshots/gallery/v0175-windows-taskbar-gorilla.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.175/docs/screenshots/gallery/v0175-windows-taskbar-gorilla.png)
+
 ---
 # In plain language: everything in this release
 
