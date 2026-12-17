@@ -110,8 +110,8 @@ def nfpm_yaml(version: str, files: list, gen: Path, release: str = "") -> str:
         "section: devel", "priority: optional", f'maintainer: "{maintainer()}"',
         "homepage: https://github.com/gorillanobakaa-dot/Gorilla.Opencode", "license: MIT",
         "description: |"] + ["  " + l if l else "  ." for l in DESCRIPTION.splitlines()] + [
-        "depends: [lynx, python3, ripgrep, 'xclip | xsel | wl-clipboard']",
-        "overrides:", "  rpm:", "    depends: [python3, lynx, ripgrep]", "    recommends: [xclip]",
+        "depends: [lynx, python3, ripgrep, 'xclip | xsel | wl-clipboard', 'xterm | foot | kitty | alacritty']",
+        "overrides:", "  rpm:", "    depends: [python3, lynx, ripgrep, xterm]", "    recommends: [xclip]",
         # xz, as dpkg-deb and rpmbuild compress by default: gzip made the .deb 27 MB instead of ~20 MB,
         # a cost in download time on the slow links this program is built for.
         "deb:", "  compression: xz", "rpm:", "  compression: xz",

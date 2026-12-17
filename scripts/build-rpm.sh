@@ -37,7 +37,7 @@ Summary:        Terminal AI coding agent (revived original OpenCode)
 License:        MIT
 URL:            https://github.com/gorillanobakaa-dot/Gorilla.Opencode
 BuildArch:      x86_64
-Requires:       python3, lynx, ripgrep
+Requires:       python3, lynx, ripgrep, xterm
 Recommends:     xclip
 AutoReqProv:    no
 

@@ -69,3 +69,26 @@ func TestPlainActionNameExplainsWhatItIsFor(t *testing.T) {
 		}
 	}
 }
+
+// GORILLA OVERRIDE (2026-12-17): the gorilla icon in the dock. With
+// Terminal=true GNOME opened a plain GNOME Terminal window and showed the
+// TERMINAL icon in the dock, the Activities overview and Alt+Tab. The entry must
+// start `launch` with no terminal (it then opens a window named windowAppID) and
+// claim that name with StartupWMClass, or the window is grouped under Terminal.
+func TestDesktopEntriesClaimTheProgramsOwnWindow(t *testing.T) {
+	packaged, err := os.ReadFile("../packaging/gorilla-opencode.desktop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"packaging/gorilla-opencode.desktop": string(packaged),
+		"install_unix.go desktopEntry":       desktopEntry,
+	} {
+		if !strings.Contains(body, "\nStartupWMClass="+windowAppID+"\n") {
+			t.Errorf("%s has no StartupWMClass=%s, so GNOME shows the terminal icon for the window", name, windowAppID)
+		}
+		if !strings.Contains(body, "\nTerminal=false\n") {
+			t.Errorf("%s does not say Terminal=false, so a plain terminal window opens instead of the program's own", name)
+		}
+	}
+}

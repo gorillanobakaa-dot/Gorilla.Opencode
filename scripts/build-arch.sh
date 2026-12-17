@@ -129,6 +129,7 @@ depend = lynx
 depend = python
 depend = ripgrep
 depend = xclip
+depend = xterm
 EOF
 
 # Generate .MTREE using bsdtar
