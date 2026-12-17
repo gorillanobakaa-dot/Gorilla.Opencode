@@ -109,6 +109,12 @@ func TestTheToolOffRefusalNamesTheRow(t *testing.T) {
 	if _, err := config.Load(t.TempDir(), false); err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
+	// The loadout lives in one process-wide state, read once. Another test in
+	// this package, or the low-bandwidth trim on a metered link, can leave
+	// research off before this test runs (release build on the L15,
+	// 2026-12-17). Start from the shipped defaults; TestMain keeps the save
+	// inside a temporary folder.
+	config.ResetLoadout()
 	if !config.LoadoutEnabled(researchToolID) {
 		t.Fatalf("test premise broken: %s ships switched off", researchToolID)
 	}
