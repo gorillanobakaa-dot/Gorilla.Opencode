@@ -73,6 +73,14 @@ nfpms:
     contents:
       - src: ./packaging/gorilla-opencode.desktop
         dst: /usr/share/applications/gorilla-opencode.desktop
+      - src: ./internal/assets/icons/gorilla-opencode-16.png
+        dst: /usr/share/icons/hicolor/16x16/apps/gorilla-opencode.png
+      - src: ./internal/assets/icons/gorilla-opencode-32.png
+        dst: /usr/share/icons/hicolor/32x32/apps/gorilla-opencode.png
+      - src: ./internal/assets/icons/gorilla-opencode-48.png
+        dst: /usr/share/icons/hicolor/48x48/apps/gorilla-opencode.png
+      - src: ./internal/assets/icons/gorilla-opencode-64.png
+        dst: /usr/share/icons/hicolor/64x64/apps/gorilla-opencode.png
       - src: ./internal/assets/icons/gorilla-opencode-128.png
         dst: /usr/share/icons/hicolor/128x128/apps/gorilla-opencode.png
       - src: ./internal/assets/icons/gorilla-opencode-256.png
