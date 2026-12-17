@@ -294,3 +294,4 @@ tools/pfind-rs/target/
 
 # Tool-written state (ship attempts, release-gate hotfix log): local only (plan row G0.2)
 state/
+!packaging/macos/build-pkg.sh
