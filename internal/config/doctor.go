@@ -414,3 +414,19 @@ func DoctorSummary(fs []Finding) []string {
 	}
 	return append(append(fixed, problems...), notes...)
 }
+
+// GORILLA OVERRIDE (2026-12-17, G14.101): StartupSummary is DoctorSummary
+// without the "not checked yet" notes. At start, after an Antigravity sign-in
+// that works, "the Gemini model list is not fetched yet" and "no model on
+// NVIDIA NIM has been checked yet" read to a lay user as a broken program,
+// although nothing is wrong. Start shows only what was fixed and what the user
+// must do; `models doctor` and /update still print every note.
+func StartupSummary(fs []Finding) []string {
+	var kept []Finding
+	for _, f := range fs {
+		if !f.Pending {
+			kept = append(kept, f)
+		}
+	}
+	return DoctorSummary(kept)
+}

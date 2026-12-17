@@ -96,7 +96,7 @@ var probeEndpoint = models.ProbeEndpoint
 // prints what it fixed or found. /provider and the launch portal both end here,
 // so a switch can never leave an agent on a model that is gone.
 func portalDoctor() {
-	for _, line := range config.DoctorSummary(config.RunModelDoctor(config.CacheBase(), config.UpdateAgentModel)) {
+	for _, line := range config.StartupSummary(config.RunModelDoctor(config.CacheBase(), config.UpdateAgentModel)) {
 		fmt.Println(line)
 	}
 }
