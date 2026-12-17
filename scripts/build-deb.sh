@@ -50,6 +50,26 @@ install -d "$PKG/usr/share/applications"
 install -Dm644 "$ROOT/packaging/gorilla-opencode.desktop" \
   "$PKG/usr/share/applications/gorilla-opencode.desktop"
 
+# GORILLA (2026-12-17): build gate for the dock icon. Icons in the package are not
+# enough: GNOME picks the dock, overview and Alt+Tab icon by the WINDOW's name,
+# matched against StartupWMClass. With Terminal=true the window was GNOME
+# Terminal's ("Gnome-terminal", fixed in its binary), so 0.1.171-0.1.174 shipped
+# every icon size and still showed the terminal icon. Refuse to build a .deb whose
+# entry cannot put the gorilla on its own window.
+APP_ID=$(sed -n 's/^const windowAppID = "\(.*\)"$/\1/p' "$ROOT/cmd/launch_window_linux.go")
+ENTRY="$PKG/usr/share/applications/gorilla-opencode.desktop"
+if [ -z "$APP_ID" ] \
+  || ! grep -qx "StartupWMClass=$APP_ID" "$ENTRY" \
+  || ! grep -qx 'Terminal=false' "$ENTRY"; then
+  echo "build-deb: desktop entry would show the TERMINAL icon in the dock: it needs" >&2
+  echo "  Terminal=false and StartupWMClass=$APP_ID (cmd/launch_window_linux.go windowAppID)" >&2
+  exit 1
+fi
+for size in 128x128 256x256 scalable; do
+  ls "$PKG/usr/share/icons/hicolor/$size/apps/gorilla-opencode."* >/dev/null 2>&1 \
+    || { echo "build-deb: no $size gorilla-opencode icon in the package" >&2; exit 1; }
+done
+
 # GORILLA: the SearXNG installer the agent offers to run when web search is not
 # configured. Shipped from the tracked packaging/ copy for the same reason as
 # the desktop file above - a second copy inlined here is how v0.1.43 shipped a
