@@ -71,3 +71,21 @@ func TestWrongProfileHint(t *testing.T) {
 		}
 	}
 }
+
+// The Windows Terminal tab and taskbar button show the program's own icon:
+// the profile's icon is the exe, whose resource carries the icon.
+func TestWTProfileIconIsTheExe(t *testing.T) {
+	exe := `C:\x\gorilla.exe`
+	var f struct {
+		Profiles []struct {
+			Icon        string `json:"icon"`
+			Commandline string `json:"commandline"`
+		}
+	}
+	if err := json.Unmarshal(FragmentJSON(exe, "Cascadia Mono", 21), &f); err != nil || len(f.Profiles) != 1 {
+		t.Fatalf("fragment: %v", err)
+	}
+	if f.Profiles[0].Icon != exe || !strings.Contains(f.Profiles[0].Commandline, exe) {
+		t.Fatalf("icon %q, commandline %q", f.Profiles[0].Icon, f.Profiles[0].Commandline)
+	}
+}
