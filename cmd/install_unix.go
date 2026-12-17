@@ -25,7 +25,8 @@ Name=Gorilla OpenCode
 Comment=Terminal AI coding agent (revived original OpenCode) — bring your own API keys
 Exec=` + appBinName + ` launch
 Icon=` + appBinName + `
-Terminal=true
+Terminal=false
+StartupWMClass=org.gorilla.OpenCode
 Categories=Development;IDE;
 Keywords=ai;coding;agent;terminal;llm;
 
