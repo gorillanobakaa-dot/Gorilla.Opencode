@@ -129,21 +129,25 @@ func sweepProblems(name, out string, w, h int, known map[string]bool) []string {
 
 func TestRenderSweepRealScreens(t *testing.T) {
 	for _, sc := range sweepScreens(t) {
-		// Reference: every whole word the screen shows when there is room.
+		type frame struct {
+			w, h int
+			out  string
+		}
+		var frames []frame
+		// Reference: every whole word the screen shows at any size.
 		known := map[string]bool{}
-		// (words that only appear at some sizes, such as a scroll hint, count too)
-		for h := 20; h <= 80; h += 30 {
-			for w := 60; w <= 300; w += 120 {
-				for _, wd := range plainWords(sc.render(w, h)) {
+		for h := 20; h <= 80; h += 5 {
+			for w := 60; w <= 300; w += 10 {
+				out := sc.render(w, h)
+				frames = append(frames, frame{w, h, out})
+				for _, wd := range plainWords(out) {
 					known[wd] = true
 				}
 			}
 		}
-		for h := 20; h <= 80; h += 5 {
-			for w := 60; w <= 300; w += 10 {
-				for _, p := range sweepProblems(fmt.Sprintf("%s %dx%d", sc.name, w, h), sc.render(w, h), w, h, known) {
-					t.Error(p)
-				}
+		for _, f := range frames {
+			for _, p := range sweepProblems(fmt.Sprintf("%s %dx%d", sc.name, f.w, f.h), f.out, f.w, f.h, known) {
+				t.Error(p)
 			}
 		}
 	}
