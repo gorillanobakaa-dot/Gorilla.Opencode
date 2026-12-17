@@ -169,3 +169,15 @@ func TestClientVersionDoesNotHideNewModels(t *testing.T) {
 		t.Error("the listing and the generation path announce different client versions")
 	}
 }
+
+// The sign-in page must ask which account every time; without prompt=login the
+// browser's current account (a free one) is reused whatever the person picks.
+func TestChatGPTAuthorizeURLAsksForTheAccount(t *testing.T) {
+	u, err := url.Parse(chatgptAuthorizeURL("http://localhost:1455/auth/callback", "c", "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Query().Get("prompt"); got != "login" {
+		t.Fatalf("prompt = %q, want login", got)
+	}
+}

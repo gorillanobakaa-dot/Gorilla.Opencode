@@ -31,3 +31,14 @@ func TestLoginMessageExplainsFreePlan(t *testing.T) {
 		t.Fatalf("free-plan explanation missing: %q", got)
 	}
 }
+
+func TestLoginProviderArg(t *testing.T) {
+	for in, want := range map[string]models.ModelProvider{
+		"chatgpt": models.ProviderChatGPT, " ChatGPT ": models.ProviderChatGPT,
+		"gemini": models.ProviderGeminiCA, "": "", "x": "",
+	} {
+		if got := loginProviderArg(in); got != want {
+			t.Errorf("loginProviderArg(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

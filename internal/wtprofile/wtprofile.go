@@ -31,6 +31,7 @@ func FragmentJSON(exe, face string, size int) []byte {
 		"profiles": []map[string]any{{
 			"name":        Name,
 			"guid":        ProfileGUID,
+			"icon":        exe, // the tab shows the program's own icon
 			"commandline": `"` + exe + `"`,
 			// Crisp text: ClearType, and bold drawn bright, not thicker.
 			"antialiasingMode": "cleartype",

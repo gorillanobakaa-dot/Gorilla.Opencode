@@ -629,9 +629,11 @@ var All = []Command{
 		Class:   ClassSwap,
 		Busy:    BusyQueued,
 		Group:   GroupModels,
-		Summary: "Sign in with your Google account.",
-		Detail: "Opens your browser. Lets you use Google's models through your " +
-			"account instead of pasting an API key.",
+		Summary: "Sign in (Google, or ChatGPT: /login chatgpt).",
+		Detail: "Opens your browser. Lets you use Google's or ChatGPT's models " +
+			"through your account instead of pasting an API key. With no word it " +
+			"signs in to the provider in use; /login chatgpt or /login gemini " +
+			"chooses. The browser asks which account every time.",
 	},
 	{
 		Name:    "logout",

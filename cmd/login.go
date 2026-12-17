@@ -73,6 +73,7 @@ without any /connect ceremony.`,
 		if loginChatGPT {
 			if loginRelogin {
 				_ = auth.LogoutChatGPT()
+				models.ForgetChatGPTCatalogue(config.CacheBase())
 			}
 			return runChatGPTLogin(ctx)
 		}

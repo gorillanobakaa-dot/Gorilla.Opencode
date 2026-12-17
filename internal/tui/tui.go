@@ -2407,7 +2407,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "login":
 			// GORILLA OVERRIDE: /login — run the browser OAuth flow
 			// to sign in with Google (Code Assist free tier).
-			return a, a.runLogin()
+			return a, a.runLoginFor(msg.Args)
 		case "logout":
 			// GORILLA OVERRIDE: /logout — drop stored OAuth creds
 			// and clear the gemini-oauth provider from config.
@@ -3838,6 +3838,31 @@ type logoutDoneMsg struct {
 	err error
 }
 
+// runLoginFor honours "/login chatgpt" and "/login gemini"; with no word it
+// follows the active provider. GORILLA OVERRIDE (G7.5a): a ChatGPT sign-in
+// typed while a Gemini model was active ran the Google flow and ended with
+// "timed out waiting for Google sign-in".
+func (a *appModel) runLoginFor(arg string) tea.Cmd {
+	switch loginProviderArg(arg) {
+	case models.ProviderChatGPT:
+		return a.runChatGPTLogin()
+	case models.ProviderGeminiCA:
+		return a.runGeminiLogin()
+	}
+	return a.runLogin()
+}
+
+// loginProviderArg maps the word after /login to a provider, or "".
+func loginProviderArg(arg string) models.ModelProvider {
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "chatgpt", "openai", "gpt":
+		return models.ProviderChatGPT
+	case "gemini", "google":
+		return models.ProviderGeminiCA
+	}
+	return ""
+}
+
 func (a *appModel) runLogin() tea.Cmd {
 	// GORILLA OVERRIDE: sign in to the provider the session is using. /login
 	// always ran the Google flow, so a ChatGPT user who typed /login was signed
@@ -3869,6 +3894,9 @@ func (a *appModel) runChatGPTLogin() tea.Cmd {
 			if r, rerr := models.RefreshChatGPT(config.CacheBase(), []byte(body)); rerr == nil && r != nil {
 				res.Models = r.Usable
 			}
+		} else {
+			// The listing belongs to the previous account; never show it as this one's.
+			models.ForgetChatGPTCatalogue(config.CacheBase())
 		}
 		return res
 	}
@@ -3906,6 +3934,12 @@ func (a *appModel) runLogout() tea.Cmd {
 		if err := auth.Logout(); err != nil {
 			return logoutDoneMsg{err: err}
 		}
+		// GORILLA OVERRIDE (G7.5a): sign-out clears the ChatGPT sign-in and its
+		// account-scoped model list too, so the next sign-in starts clean.
+		if err := auth.LogoutChatGPT(); err != nil {
+			return logoutDoneMsg{err: err}
+		}
+		models.ForgetChatGPTCatalogue(config.CacheBase())
 		return logoutDoneMsg{}
 	}
 }

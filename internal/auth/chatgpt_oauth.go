@@ -212,6 +212,31 @@ func generatePKCE() (pkceCodes, error) {
 	}, nil
 }
 
+// chatgptAuthorizeURL builds the sign-in address.
+//
+// GORILLA OVERRIDE (G7.5a): prompt=login. Without it auth.openai.com silently
+// reuses whatever account the browser is already signed in to, so choosing
+// another account (a paid one after a free one) always came back as the first.
+// prompt=login makes the page ask for the account every time.
+func chatgptAuthorizeURL(redirectURI, challenge, state string) string {
+	authParams := url.Values{}
+	authParams.Set("response_type", "code")
+	authParams.Set("client_id", chatgptClientID)
+	authParams.Set("redirect_uri", redirectURI)
+	authParams.Set("scope", strings.Join(chatgptScopes, " "))
+	authParams.Set("code_challenge", challenge)
+	authParams.Set("code_challenge_method", "S256")
+	// Both non-standard params are sent by Codex. Without
+	// id_token_add_organizations the id_token carries no chatgpt_account_id, and
+	// without that header workspace accounts are rejected by the backend.
+	authParams.Set("id_token_add_organizations", "true")
+	authParams.Set("codex_cli_simplified_flow", "true")
+	authParams.Set("state", state)
+	authParams.Set("originator", ChatGPTOriginator)
+	authParams.Set("prompt", "login")
+	return chatgptIssuer + "/oauth/authorize?" + authParams.Encode()
+}
+
 // ChatGPTLogin runs the OAuth loopback flow with PKCE against OpenAI's issuer.
 //
 // It deliberately mirrors AntigravityLogin rather than refactoring it: the two
@@ -247,21 +272,7 @@ func ChatGPTLogin(ctx context.Context) (*ChatGPTCreds, error) {
 	}
 	state := hex.EncodeToString(stateBytes)
 
-	authParams := url.Values{}
-	authParams.Set("response_type", "code")
-	authParams.Set("client_id", chatgptClientID)
-	authParams.Set("redirect_uri", redirectURI)
-	authParams.Set("scope", strings.Join(chatgptScopes, " "))
-	authParams.Set("code_challenge", pkce.challenge)
-	authParams.Set("code_challenge_method", "S256")
-	// Both non-standard params are sent by Codex. Without
-	// id_token_add_organizations the id_token carries no chatgpt_account_id, and
-	// without that header workspace accounts are rejected by the backend.
-	authParams.Set("id_token_add_organizations", "true")
-	authParams.Set("codex_cli_simplified_flow", "true")
-	authParams.Set("state", state)
-	authParams.Set("originator", ChatGPTOriginator)
-	authURL := chatgptIssuer + "/oauth/authorize?" + authParams.Encode()
+	authURL := chatgptAuthorizeURL(redirectURI, pkce.challenge, state)
 
 	type result struct {
 		code string
