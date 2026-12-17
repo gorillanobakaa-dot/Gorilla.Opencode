@@ -191,3 +191,13 @@ not measurement. Re-run on the same input and check whether specific numbers
 stay consistent between runs.
 
 *Auto-generated plain-language release notes.*
+
+## Screenshots of this release
+
+These pictures were taken from the real 0.1.173 program, not drawn.
+
+![Gorilla OpenCode v0.1.173 help screen listing /login with the new ChatGPT sign-in, /login chatgpt](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.173/docs/screenshots/gallery/v0173-help-login.png)
+
+![Gorilla OpenCode v0.1.173 model picker listing the models found on this machine, with search, effort and provider keys](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.173/docs/screenshots/gallery/v0173-model-picker.png)
+
+Not pictured: the list of all nine models of a paid ChatGPT account. Showing it needs a real signed-in account, and the release machine does not sign in to the owner's account for a picture.

@@ -207,6 +207,16 @@ stay consistent between runs.
 
 *Auto-generated plain-language release notes.*
 
+### Screenshots of this release
+
+These pictures were taken from the real 0.1.173 program, not drawn.
+
+![Gorilla OpenCode v0.1.173 help screen listing /login with the new ChatGPT sign-in, /login chatgpt](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.173/docs/screenshots/gallery/v0173-help-login.png)
+
+![Gorilla OpenCode v0.1.173 model picker listing the models found on this machine, with search, effort and provider keys](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.173/docs/screenshots/gallery/v0173-model-picker.png)
+
+Not pictured: the list of all nine models of a paid ChatGPT account. Showing it needs a real signed-in account, and the release machine does not sign in to the owner's account for a picture.
+
 ---
 
 # For developers: how it works, and how to check it
@@ -559,3 +569,39 @@ Reason for the group: Web search, the Fieldkit hint, plan mode, docs and houseke
 - Worker jobs sat idle with free slots, and the coordinating agent lost the stated priority (ship the sign-in fix) when its context was compacted. The priority was not stored in a file that survives compaction.
 - Too many parallel jobs ran at once and overheated the laptop; the thermal pause then also faked test failures (PR #298 removed wall-clock limits in guard tests).
 - This was the fault of the coordinating agent (Claude), not of the user.
+
+<!-- helpers:begin -->
+
+### What is built in
+
+Carried inside the program and checked by hash before every run. Nothing to install. A dash means that system does not carry it. On macOS, ffmpeg and ffprobe are 8.0 and need macOS 11 (third_party/PINS.md).
+
+| Helper | Version | Windows | Linux | macOS |
+|---|---|---|---|---|
+| 7za | 26.04 | yes | yes | yes |
+| ast-grep | 0.50.0 | yes | yes | yes |
+| avifenc | v1.4.2 | yes | yes | yes |
+| coreutils | 0.12.0 | yes | yes | yes |
+| cwebp | 1.6.0 | yes | yes | yes |
+| difft | 0.71.0 | yes | yes | yes |
+| fd | v10.5.0 | yes | yes | yes |
+| ffmpeg | 7.0.2 | yes | yes | yes |
+| ffprobe | 7.0.2 | yes | yes | yes |
+| gorilla-web | 0.1.5 | yes | yes | yes |
+| hyperfine | v2.0.0 | yes | yes | yes |
+| jq | jq-1.8.2 | yes | yes | yes |
+| ninja | v1.13.2 | yes | yes | yes |
+| oxipng | v10.2.1 | yes | yes | yes |
+| pfind | 4.0.0 | yes | yes | yes |
+| rg | 15.2.0 | yes | yes | yes |
+| sd | v1.1.0 | yes | yes | yes |
+
+Not carried, but known: `/arsenal` finds them on your machine and prints the line to install them.
+
+| Program | Windows | Linux | macOS |
+|---|---|---|---|
+| Read text out of images and screenshots (OCR) (tesseract) | `winget install UB-Mannheim.TesseractOCR` | `sudo apt install tesseract-ocr tesseract-ocr-eng` | `brew install tesseract` |
+| Prepare an image so OCR can actually read it (imagemagick) | `winget install ImageMagick.ImageMagick` | `sudo apt install imagemagick` | `brew install imagemagick` |
+| PowerToys: screen text grabber, window layouts, file search (powertoys) | `winget install Microsoft.PowerToys` | not available on Linux | not available on macOS |
+
+<!-- helpers:end -->
