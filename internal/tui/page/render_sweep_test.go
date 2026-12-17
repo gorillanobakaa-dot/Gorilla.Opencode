@@ -134,14 +134,16 @@ func TestRenderSweepRealScreens(t *testing.T) {
 			out  string
 		}
 		var frames []frame
-		// Reference: every whole word the screen shows at any size.
+		// Reference: every whole word the screen shows at the widest size, at every height.
 		known := map[string]bool{}
 		for h := 20; h <= 80; h += 5 {
 			for w := 60; w <= 300; w += 10 {
 				out := sc.render(w, h)
 				frames = append(frames, frame{w, h, out})
-				for _, wd := range plainWords(out) {
-					known[wd] = true
+				if w == 300 { // widest: nothing is cut there, at any height
+					for _, wd := range plainWords(out) {
+						known[wd] = true
+					}
 				}
 			}
 		}
