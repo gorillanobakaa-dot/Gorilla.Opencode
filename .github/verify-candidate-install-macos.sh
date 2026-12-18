@@ -39,7 +39,7 @@ sudo installer -pkg "$installer" -target / -verbose || { echo "install failed"; 
 sudo grep "gorilla-opencode:" /var/log/install.log | tail -10 || true
 
 if [[ -n "$want_version" ]]; then
-  got="$($BIN --version 2>&1)"
+  got="$($BIN --version 2>/dev/null | tail -1)"   # stdout only: a missing-ripgrep warning goes to stderr
   [[ "$got" == "v$want_version" || "$got" == "$want_version" ]] || { echo "installed program reported '$got', wanted v$want_version"; exit 1; }
   echo "--version: $got"
 fi
