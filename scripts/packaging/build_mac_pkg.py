@@ -205,6 +205,7 @@ def bom(nodes):
         body.write(b)
     index_off = 32 + body.tell()
     index = struct.pack(">I", len(blocks)) + b"".join(struct.pack(">II", a, l) for a, l in table)
+    index += struct.pack(">I", 0)   # the free list: no free blocks (the reader walks past the table into it)
     vars_off = index_off + len(index)
     vb = struct.pack(">I", len(variables))
     for name, idx in variables:
@@ -219,12 +220,12 @@ def xar(files):
     """files: [(name, bytes)]. Each is stored zlib-compressed; the TOC is signed with SHA-1."""
     heap, entries, off = io.BytesIO(), [], 20  # the TOC checksum takes the first 20 heap bytes
     for i, (name, data) in enumerate(files, 1):
-        packed = zlib.compress(data, 9)
+        packed = data   # stored as is, like pkgbuild does: Payload and Scripts are already gzip
         heap.write(packed)
         entries.append(
             f'<file id="{i}"><name>{escape(name)}</name><type>file</type><mode>0644</mode><uid>0</uid><gid>0</gid>'
             f'<data><offset>{off}</offset><length>{len(packed)}</length><size>{len(data)}</size>'
-            f'<encoding style="application/x-gzip"/>'
+            f'<encoding style="application/octet-stream"/>'
             f'<archived-checksum style="sha1">{hashlib.sha1(packed).hexdigest()}</archived-checksum>'
             f'<extracted-checksum style="sha1">{hashlib.sha1(data).hexdigest()}</extracted-checksum></data></file>')
         off += len(packed)
