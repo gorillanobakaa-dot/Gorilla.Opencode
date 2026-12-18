@@ -15,6 +15,7 @@ package chat
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -184,7 +185,7 @@ func (d meterData) text(full bool) string {
 	if d.CtxTokens > 0 {
 		c := kCount(d.CtxTokens)
 		if d.CtxWindow > 0 {
-			c += fmt.Sprintf(" (%.0f%%)", float64(d.CtxTokens)/float64(d.CtxWindow)*100)
+			c += fmt.Sprintf(" (%d%%)", int(math.Round(float64(d.CtxTokens)*100/float64(d.CtxWindow))))
 		}
 		parts = append(parts, c)
 	}
@@ -326,7 +327,9 @@ func (b *meterBar) Update(now time.Time, working bool, toolName string, toolFor 
 			b.lastGen = g
 		}
 	}
-	if snap.Active || working {
+	// The provider's exact count arrives as the stream closes, often after the
+	// turn ended: keep it, or the finished figure stays an estimate.
+	if snap.Active || working || snap.GenExact {
 		b.cur = snap
 	}
 	if b.have && !phaseChanged && now.Sub(b.shownAt) < meterRefresh && b.data.Phase == b.phase(working, toolName) {

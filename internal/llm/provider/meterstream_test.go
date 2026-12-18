@@ -46,11 +46,17 @@ func TestEveryProviderStreamFeedsTheLiveMeter(t *testing.T) {
 			p := &baseProvider[*fakeStreamClient]{client: f}
 			msg := message.Message{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: string(make([]byte, 4000))}}}
 			ch := p.StreamResponse(context.Background(), []message.Message{msg}, nil)
-			<-f.seen
+			// Read before waiting on seen: the wrapper's channel is unbuffered, so
+			// the fake cannot finish sending until somebody reads.
 			var got []ProviderEvent
 			for len(got) < 3 {
-				got = append(got, <-ch)
+				ev, ok := <-ch
+				if !ok || ev.Type == EventError {
+					t.Fatalf("%s: stream ended early: %+v", name, ev)
+				}
+				got = append(got, ev)
 			}
+			<-f.seen
 			mid := CurrentProgress()
 			if !mid.Active || mid.PromptTotal <= 0 || mid.Generated != 3 || mid.GenExact {
 				t.Fatalf("%s mid-stream: %+v", name, mid)
