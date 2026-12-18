@@ -565,6 +565,16 @@ your balance shows in the same panel — and a free-tier key is told the truth
 
 ![The /usage panel in 0.1.180: one bar per quota group, weekly and five-hour limits, plain words and the banana verdict](docs/screenshots/gallery/v0180-usage-quota-bars.png)
 
+**See how fast it works.** A bright speed bar sits above the footer, in plain words: how fast the AI writes, how fast it read your request, how long the first word took and how much of its memory is used. When nothing runs it reads 0; it never hides.
+
+![Reading your request: the speed bar while the AI reads, and the footer grown to two rows so the whole message fits](docs/screenshots/gallery/v0182-speed-bar-reading.png)
+
+![Writing: the live writing speed, reading speed, memory used and first-word time while a reply streams](docs/screenshots/gallery/v0182-speed-bar-live.png)
+
+![Finished: the speed bar keeps the last figures, next to the red bar's first word, speed and token count](docs/screenshots/gallery/v0182-speed-bar-finished.png)
+
+![A short answer: writing 97 tokens/s, reading 1,533 tokens/s, first word after 8.9 s](docs/screenshots/gallery/v0182-speed-bar-short-answer.png)
+
 **Watch it work.** Every command the agent runs is listed as it runs, with a step counter, then the answer with its speed:
 
 ![The agent running two PowerShell commands live, with the step list and the token footer](docs/screenshots/gallery/v0180-agent-tool-calls-live.png)
