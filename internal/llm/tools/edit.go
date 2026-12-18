@@ -105,26 +105,22 @@ func (e *editTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	var response ToolResponse
 	var err error
 
-	if params.OldString == "" {
+	// GORILLA FIX (P145): the three modes are exclusive. Before, a create fell
+	// through to the replace step, which then failed ("appears multiple times")
+	// AFTER the file was written: a false error a weaker model would retry.
+	switch {
+	case params.OldString == "":
 		response, err = e.createNewFile(ctx, params.FilePath, params.NewString)
-		if err != nil {
-			return response, err
-		}
-	}
-
-	if params.NewString == "" {
+	case params.NewString == "":
 		response, err = e.deleteContent(ctx, params.FilePath, params.OldString)
-		if err != nil {
-			return response, err
-		}
+	default:
+		response, err = e.replaceContent(ctx, params.FilePath, params.OldString, params.NewString)
 	}
-
-	response, err = e.replaceContent(ctx, params.FilePath, params.OldString, params.NewString)
 	if err != nil {
 		return response, err
 	}
 	if response.IsError {
-		// Return early if there was an error during content replacement
+		// Return early if there was an error during the edit
 		// This prevents unnecessary LSP diagnostics processing
 		return response, nil
 	}

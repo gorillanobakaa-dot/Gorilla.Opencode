@@ -443,7 +443,11 @@ func (p *chatPage) sendMessage(text string, attachments []message.Attachment) te
 	}
 	var cmds []tea.Cmd
 	if p.session.ID == "" {
-		session, err := p.app.Sessions.Create(context.Background(), "New Session")
+		title := agent.TitleFromRequest(text)
+		if title == "" {
+			title = "New Session"
+		}
+		session, err := p.app.Sessions.Create(context.Background(), title)
 		if err != nil {
 			return util.ReportError(err)
 		}

@@ -193,6 +193,7 @@ understanding code directly from the terminal.`,
 		quiet, _ := cmd.Flags().GetBool("quiet")
 		plainMode, _ := cmd.Flags().GetBool("plain")
 		start, _ := cmd.Flags().GetString("start")
+		runModel, _ := cmd.Flags().GetString("model")
 		if start != "" && (prompt != "" || plainMode) {
 			return fmt.Errorf("--start opens the window; do not combine it with -p or --plain")
 		}
@@ -322,6 +323,11 @@ Desktop launches read keys from ~/.config/%s/env`, appBinName)
 		// no picker (-p, plain) takes the first of preferredLocalModels that is
 		// on this machine and listed now, or is refused here, non-zero, before
 		// a single request.
+		// P143: a model for this run only (--model / OPENCODE_MODEL). Unknown or
+		// unusable: refuse, never fall back quietly to the config model.
+		if err := config.ApplyRunModel(config.RunModelRequest(runModel)); err != nil {
+			return err
+		}
 		showsTUI := prompt == "" && !plainMode && config.InterfaceMode() != config.InterfacePlain
 		if !showsTUI {
 			if err := config.ChooseForRunWithoutScreen(); err != nil {
@@ -625,6 +631,7 @@ func init() {
 	rootCmd.Flags().BoolP("debug", "d", false, "Debug")
 	rootCmd.Flags().StringP("cwd", "c", "", "Current working directory")
 	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode")
+	rootCmd.Flags().StringP("model", "m", "", "Model for this run only (exact id or name; or set OPENCODE_MODEL). Unknown: the run is refused, the config model is not used instead")
 	rootCmd.Flags().String("start", "", "Open the window and send this request first")
 
 	// Add format flag with validation logic

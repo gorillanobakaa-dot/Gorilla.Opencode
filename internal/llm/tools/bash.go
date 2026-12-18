@@ -49,8 +49,10 @@ const (
 	// Windows. Only the provider boundary uses it (agent/shellalias.go).
 	PowerShellToolName = "powershell"
 
-	DefaultTimeout  = 1 * 60 * 1000  // 1 minutes in milliseconds
-	MaxTimeout      = 10 * 60 * 1000 // 10 minutes in milliseconds
+	// P145: a 2010 laptop (Celeron, 5400 rpm) runs a guarded commit in ~2 min and a
+	// build in much more; a 60 s default cut real work mid-run.
+	DefaultTimeout  = 10 * 60 * 1000 // 10 minutes in milliseconds
+	MaxTimeout      = 30 * 60 * 1000 // 30 minutes in milliseconds
 	MaxOutputLength = 30000
 )
 
@@ -217,7 +219,7 @@ Output: over %d characters it is truncated; errors are included.
 
 Usage notes:
 - The command argument is required.
-- You can specify an optional timeout in milliseconds (up to 600000ms / 10 minutes). If not specified, a command is stopped after 60 seconds, so pass a larger timeout for a build or a test run.
+- You can specify an optional timeout in milliseconds (up to 1800000ms / 30 minutes). If not specified, a command is stopped after 10 minutes (the limit is 30 minutes); when it is stopped the result says so.
 - Search and read with the find and view tools, not grep, rg, cat, head, tail, ls or shell find: their output is bounded and ranked.
 - To chain commands, %s. Newlines are fine only inside quoted strings.
 - All commands share one shell session: environment variables, virtual environments and the working directory persist.
@@ -278,7 +280,7 @@ func (b *bashTool) Info() ToolInfo {
 		},
 		"timeout": map[string]any{
 			"type":        "number",
-			"description": "Optional timeout in milliseconds (max 600000)",
+			"description": "Optional timeout in milliseconds (default 600000 = 10 minutes, max 1800000)",
 		},
 		"workdir": map[string]any{
 			"type":        "string",
@@ -555,6 +557,9 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	// warnings, file:line) before the naive first/last-half truncation,
 	// which on a long make/mach build would otherwise drop the actual
 	// error sitting in the middle. See filterBuildLog.
+	// P145: progress meters ("Updating files: 67%") keep only their last state.
+	stdout = collapseProgress(stdout)
+	stderr = collapseProgress(stderr)
 	stdout = filterBuildLog(stdout)
 	stderr = filterBuildLog(stderr)
 	stdout = truncateOutput(stdout)
@@ -737,4 +742,47 @@ func countLines(s string) int {
 		return 0
 	}
 	return len(strings.Split(s, "\n"))
+}
+
+// progressLineRe is a git/curl style meter line: "Updating files:  67% (3101/4582)".
+var progressLineRe = regexp.MustCompile(`\d+% ?(\(\d+/\d+\)|\[)`)
+
+// collapseProgress keeps the last state of every progress meter. A meter that
+// redraws itself with a carriage return is one line (its last text); a run of
+// consecutive meter lines that differ only by their numbers is the last of them.
+// Each one is tokens the model pays for on every later turn, for no information.
+func collapseProgress(s string) string {
+	if !strings.Contains(s, "\r") && !progressLineRe.MatchString(s) {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	lines := strings.Split(s, "\n")
+	out := make([]string, 0, len(lines))
+	for _, l := range lines {
+		if i := strings.LastIndex(l, "\r"); i >= 0 {
+			segs := strings.Split(l, "\r")
+			l = ""
+			for j := len(segs) - 1; j >= 0; j-- {
+				if strings.TrimSpace(segs[j]) != "" {
+					l = segs[j]
+					break
+				}
+			}
+		}
+		if n := len(out); n > 0 && progressLineRe.MatchString(l) && progressLineRe.MatchString(out[n-1]) &&
+			progressPrefix(l) == progressPrefix(out[n-1]) {
+			out[n-1] = l
+			continue
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
+}
+
+// progressPrefix is the text before the first digit run: the meter's name.
+func progressPrefix(l string) string {
+	if i := strings.IndexAny(l, "0123456789"); i >= 0 {
+		return strings.TrimSpace(l[:i])
+	}
+	return l
 }

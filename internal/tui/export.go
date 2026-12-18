@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/atotto/clipboard"
@@ -75,6 +76,17 @@ func suggestedExportName(title string, now time.Time) string {
 	return export.SuggestedName(title, now)
 }
 
+// trimLineEnds removes the spaces and tabs at the end of every line and the
+// blank lines at the very end (P145): text copied from a screen buffer is padded
+// to the window width, thousands of spaces nobody can see and every paste keeps.
+func trimLineEnds(s string) string {
+	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(l, " \t")
+	}
+	return strings.TrimRight(strings.Join(lines, "\n"), "\n") + "\n"
+}
+
 // copyTranscript puts the whole conversation on the system clipboard.
 //
 // GORILLA FIX (2026-09-01), from the owner: "i can not CTRL A select and copy
@@ -108,7 +120,7 @@ func (a *appModel) copyTranscript() tea.Cmd {
 		return util.ReportWarn("Nothing to copy yet — this conversation has no messages.")
 	}
 
-	text := export.Render(sess, msgs, time.Now())
+	text := trimLineEnds(export.Render(sess, msgs, time.Now()))
 	if err := clipboard.WriteAll(text); err != nil {
 		// The usual cause on Linux is a headless box with no clipboard tool.
 		// Say which programs would fix it rather than reporting the raw error,
