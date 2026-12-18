@@ -540,7 +540,7 @@ description of its size and strength (here: NVIDIA NIM, DeepSeek V4 Pro at #1,
 118 models deep). The rest still follow below, unranked — nothing is hidden.
 Your key, your call.
 
-![The ranked NVIDIA NIM model picker](docs/screenshots/gallery/v0130-picker-nim.png)
+![The model picker on the Antigravity page in 0.1.180: newer models first, legacy below, and an effort dial](docs/screenshots/gallery/v0180-model-picker-antigravity.png)
 
 **One tool, every provider — switch with the ← → arrows.** Your models are
 grouped by provider; up/down moves through a list, **left/right pages between
@@ -548,7 +548,7 @@ providers.** Gemini (2.0 → **3.6 Flash**), Groq (Llama 4, Qwen QwQ), Cerebras
 (GLM 4.7 on wafer-scale silicon), NVIDIA NIM — the same terminal reaches all of
 them. Here's the Gemini page; the counter (e.g. `10/14 →`) shows where you are.
 
-![Reaching the Google/Gemini models with the arrow key](docs/screenshots/gallery/v0130-picker-gemini.png)
+![The ChatGPT page of the picker on a free sign-in, with the effort dial from low to max](docs/screenshots/gallery/v0180-chatgpt-free-plan-models.png)
 
 More providers (Groq, Cerebras, NIM) side by side:
 **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md#one-tool-every-provider--the-latest-models-v0130)**.
@@ -563,7 +563,11 @@ bananas. Even the peel is gone."* If you have a DeepSeek or OpenRouter key,
 your balance shows in the same panel — and a free-tier key is told the truth
 ("no credits purchased — free models only") instead of an empty-tank guilt trip.
 
-![The /usage panel: gradient meters, plain-language numbers, and the banana verdict](docs/screenshots/gallery/v0180-usage-panel-healthy.png)
+![The /usage panel in 0.1.180: one bar per quota group, weekly and five-hour limits, plain words and the banana verdict](docs/screenshots/gallery/v0180-usage-quota-bars.png)
+
+Or just ask in plain words:
+
+![Asking how many bananas are left: the agent reads the quota and answers per model group, with the session cost](docs/screenshots/gallery/v0180-banana-quota-answer.png)
 
 **And you don't have to ask.** After each response the meter is re-checked
 quietly; the moment a group crosses a banana threshold, the crossing is
@@ -589,7 +593,9 @@ switch, each with its **token *and* dollar cost**; the `⚠` marks what the
 assistant can't work without. Turning off the big ones drops the number — and the
 bill — immediately.
 
-![The context loadout menu with the Gorilla controls](docs/screenshots/gallery/v0180-context-loadout.png)
+![The context loadout menu in 0.1.180 with the Gorilla controls and every feature switch with its token cost](docs/screenshots/gallery/v0180-context-loadout-controls.png)
+
+![The /context usage view: where every token of the context goes, by category](docs/screenshots/gallery/v0180-context-usage.png)
 
 **Lost? `/help` explains every command in plain language.** Grouped by what you
 are trying to do rather than alphabetically — because someone who does not know a
@@ -597,7 +603,25 @@ command's name cannot look it up alphabetically. The selected command's full
 explanation, including what it costs, shows in place; `/` searches the
 descriptions as well as the names.
 
-[![The /help command reference](docs/screenshots/gallery/v0180-help.png)](docs/screenshots/gallery/v0180-help.png)
+[![The /help command reference in 0.1.180: 101 commands grouped by what you want to do, with the keys beside them](docs/screenshots/gallery/v0180-commands-what-each-does.png)](docs/screenshots/gallery/v0180-commands-what-each-does.png)
+
+[![The keyboard shortcuts panel](docs/screenshots/gallery/v0180-keyboard-shortcuts.png)](docs/screenshots/gallery/v0180-keyboard-shortcuts.png)
+
+**`/arsenal` shows the 17 helper programs carried inside the program** (ripgrep, ffmpeg, 7-Zip, jq, gorilla-web and more), each checked against its pinned hash, plus the ones you can add and the exact command for your system.
+
+[![The arsenal panel: 17 built-in helpers with versions, and what can be added](docs/screenshots/gallery/v0180-arsenal-17-helpers.png)](docs/screenshots/gallery/v0180-arsenal-17-helpers.png)
+
+**`/settings` lists every option, what it accepts and its default**, and says in plain words what changes when you turn it off.
+
+[![The settings panel with every option, its range and its default](docs/screenshots/gallery/v0180-settings-every-option.png)](docs/screenshots/gallery/v0180-settings-every-option.png)
+
+**When you switch model, the background helpers follow, and you are told.** One key puts everything back.
+
+[![The dialog after a model switch: what moved, what each job does, and how to put it back](docs/screenshots/gallery/v0180-helpers-moved-dialog.png)](docs/screenshots/gallery/v0180-helpers-moved-dialog.png)
+
+**Installing on Windows** ends with one plain step: how to pin it to the taskbar.
+
+[![The Windows installer finished, with the Gorilla OpenCode icon on the desktop](docs/screenshots/gallery/v0180-windows-installer-done.png)](docs/screenshots/gallery/v0180-windows-installer-done.png)
 
 **Two interfaces, one program — and no flags to remember.** Launch the icon
 normally for the full interface above. **Right-click the icon → "Plain mode
