@@ -46,6 +46,8 @@ jobs:
             -p "gorilla-opencode-$VERSION-windows-x86_64-setup.exe" \
             -p "gorilla-opencode_${VERSION}_amd64.deb" \
             -p "gorilla-opencode-$VERSION-1.x86_64.rpm" \
+            -p "gorilla-opencode-$VERSION-mac-10.13-x86_64.zip" \
+            -p "gorilla-opencode-linux-x86_64.tar.gz" \
             -p "LOCAL-BUILD-SHA256SUMS.txt"
           cd out
           sha256sum -c LOCAL-BUILD-SHA256SUMS.txt
