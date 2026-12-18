@@ -6,7 +6,9 @@
 #          not wt.exe), PATH, Settings > Apps entry, clean uninstall.      .github/verify-candidate-install.ps1
 # Debian / Arch: /usr/bin binary, the .desktop (Terminal=false, StartupWMClass=org.gorilla.OpenCode, equal to the class
 #          `launch` gives its window), hicolor icons at every size, clean remove.   .github/verify-candidate-install.sh
-# macOS: proof is local (the MacBook Air; .github/fieldkit-release.yaml, proof: local).
+# macOS: the .pkg is written by scripts/packaging/build_mac_pkg.py from the last PUBLISHED Mac program, installed on a
+#          GitHub macOS machine, run, uninstalled and checked.   .github/verify-candidate-install-macos.sh
+#          (macOS 10.13 cannot run on GitHub: the build checks the program's minimum macOS instead.)
 name: installers-proof
 on:
   pull_request:
@@ -16,7 +18,8 @@ on:
       - 'cmd/launch*'
       - 'internal/assets/**'
       - '.goreleaser.yml'
-      - '.github/verify-candidate-install.*'
+      - '.github/verify-candidate-install*'
+      - 'scripts/packaging/build_mac_pkg.py'
       - '.github/scripts/require-checks.py'
       - '.github/workflows/installers-proof.yml'
   workflow_dispatch:
@@ -131,3 +134,43 @@ jobs:
           export FIELDKIT_CHECKS="$RUNNER_TEMP/checks.json"
           bash .github/verify-candidate-install.sh arch-x86_64
           python .github/scripts/require-checks.py arch "$FIELDKIT_CHECKS"
+
+  macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gorillanobakaa-dot/Gorilla.Fieldkit
+          ref: ${{ env.FIELDKIT_CHECKLIST_REF }}
+          path: .fieldkit
+          sparse-checkout: fieldkit/method/installer_checklist.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyyaml
+      - name: The .pkg writer's own tests
+        run: python -m unittest scripts/packaging/test_build_mac_pkg.py
+      - name: Take the last published Mac program and write the .pkg from it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pub out
+          gh release download -R "$GITHUB_REPOSITORY" -D pub -p 'gorilla-opencode-*-mac-10.13-x86_64.zip' || \
+            { echo "no published Mac zip to take the program from"; exit 1; }
+          zip="$(ls pub/*.zip | head -1)"
+          ver="$(basename "$zip" | sed -n 's/^gorilla-opencode-\(.*\)-mac-10.13-x86_64.zip$/\1/p')"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          unzip -q "$zip" -d pub/unz
+          tar xzf pub/unz/*/gorilla-opencode-*-mac-10.13-x86_64.tar.gz -C pub/unz
+          bin="$(find pub/unz -name gorilla-opencode-mac -type f | head -1)"
+          python scripts/packaging/build_mac_pkg.py . "$bin" "$ver" out
+      - name: Install it, run it, uninstall it, and check every item on disk
+        run: |
+          export FIELDKIT_INSTALLER="$(ls "$PWD"/out/gorilla-opencode-*-mac-10.13-x86_64.pkg)"
+          export FIELDKIT_VERSION="$VERSION"
+          export FIELDKIT_CHECKS="$RUNNER_TEMP/checks.json"
+          bash .github/verify-candidate-install-macos.sh
+          python .github/scripts/require-checks.py macos "$FIELDKIT_CHECKS"

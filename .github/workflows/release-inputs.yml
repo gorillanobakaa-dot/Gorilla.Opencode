@@ -3,8 +3,8 @@
 # run gorilla-opencode`: -tags toolbox with the 17 pinned helpers, the real binary name, the version stamped, built
 # twice byte for byte), uploaded to the DRAFT release v$VERSION with their SHA256SUMS. A from-scratch GitHub build
 # (0.1.175-0.1.177) shipped /usr/bin/opencode, version 0.0.0 and no helpers: never again. Only the Arch package is
-# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS .pkg is built and proven locally
-# on the MacBook Air (policy: proof: local) and added to the candidate folder there.
+# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS .pkg is built on the compile machine
+# (scripts/packaging/build_mac_pkg.py, beside the Mac zip) and proven on a GitHub macOS runner (release-candidate.yml).
 name: release-inputs
 on:
   workflow_dispatch:
@@ -47,6 +47,7 @@ jobs:
             -p "gorilla-opencode_${VERSION}_amd64.deb" \
             -p "gorilla-opencode-$VERSION-1.x86_64.rpm" \
             -p "gorilla-opencode-$VERSION-mac-10.13-x86_64.zip" \
+            -p "gorilla-opencode-$VERSION-mac-10.13-x86_64.pkg" \
             -p "gorilla-opencode-linux-x86_64.tar.gz" \
             -p "LOCAL-BUILD-SHA256SUMS.txt"
           cd out

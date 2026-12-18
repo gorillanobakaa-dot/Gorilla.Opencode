@@ -1,0 +1,54 @@
+#!/bin/bash
+# Gorilla OpenCode @VERSION@ uninstaller, placed by the .pkg as /usr/local/bin/gorilla-opencode-uninstall.
+# Removes exactly what the .pkg placed (the app, the program, this script, the Desktop icon and the Dock entry it
+# made) and forgets the package receipt. It NEVER touches your data (settings, sessions, keys): that folder stays.
+# Older copies the installer moved aside (*.replaced-by-*) stay too, so you can put them back.
+# Usage: gorilla-opencode-uninstall [--yes]     (asks for your password through sudo if it is not run as root)
+IDENT="io.github.gorillanobakaa-dot.gorilla-opencode"
+APP="/Applications/Gorilla OpenCode.app"
+say() { echo "$*"; }
+if [ "$(id -u)" != 0 ]; then
+  say "Gorilla OpenCode uninstall needs administrator rights; asking for them now."
+  exec sudo "$0" "$@"
+fi
+if [ "${1:-}" != "--yes" ]; then
+  say "This removes Gorilla OpenCode (the app and the program). Your data stays."
+  read -rp "Type yes and press Enter to continue: " answer
+  [ "$answer" = "yes" ] || { say "Nothing was changed."; exit 1; }
+fi
+USER_NAME="${SUDO_USER:-$(stat -f %Su /dev/console 2>/dev/null || true)}"
+HOME_DIR=""
+if [ -n "$USER_NAME" ] && [ "$USER_NAME" != root ]; then
+  HOME_DIR="$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+fi
+
+# The Desktop icon, only if it still points at the app (never a file you made yourself).
+if [ -n "$HOME_DIR" ]; then
+  desk="$HOME_DIR/Desktop/Gorilla OpenCode"
+  if [ -L "$desk" ] && [ "$(readlink "$desk")" = "$APP" ]; then rm -f "$desk" && say "removed the Desktop icon"; fi
+  # The Dock entry: find it in the user's Dock list and delete just that one.
+  plist="$HOME_DIR/Library/Preferences/com.apple.dock.plist"
+  if [ -f "$plist" ]; then
+    i=0; changed=0
+    while url="$(sudo -u "$USER_NAME" /usr/libexec/PlistBuddy -c "Print :persistent-apps:$i:tile-data:file-data:_CFURLString" "$plist" 2>/dev/null)"; do
+      case "$url" in
+        *Gorilla%20OpenCode.app*|*"Gorilla OpenCode.app"*)
+          sudo -u "$USER_NAME" /usr/libexec/PlistBuddy -c "Delete :persistent-apps:$i" "$plist" && changed=1; continue ;;
+      esac
+      i=$((i + 1))
+    done
+    if [ "$changed" = 1 ]; then
+      sudo -u "$USER_NAME" killall cfprefsd 2>/dev/null; killall Dock 2>/dev/null
+      say "removed the Dock entry"
+    fi
+  fi
+fi
+
+rm -rf "$APP" && say "removed $APP"
+rm -f /usr/local/bin/gorilla-opencode && say "removed /usr/local/bin/gorilla-opencode"
+pkgutil --forget "$IDENT" >/dev/null 2>&1 && say "forgot the package receipt"
+say "Your data folder was not touched."
+# Last: this script removes itself (the shell has read it already).
+rm -f /usr/local/bin/gorilla-opencode-uninstall
+say "Gorilla OpenCode is uninstalled."
+exit 0
