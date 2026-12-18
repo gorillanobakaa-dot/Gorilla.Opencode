@@ -144,10 +144,10 @@ func TestMeterBarStreamingToolAndFinished(t *testing.T) {
 	if later := b.Update(t0.Add(10*time.Minute), false, "", 0, snap, 18500, 100000); later != fin {
 		t.Errorf("finished must keep its values:\n %+v\n %+v", fin, later)
 	}
-	// Before any turn: nothing. A new request clears the old values.
+	// Before any turn: the bar stays, reading 0. A new request clears the old values.
 	var fresh meterBar
-	if d := fresh.Update(t0, false, "", 0, provider.Progress{}, 0, 0); renderMeter(d, 80, "auto") != "" {
-		t.Error("idle meter must be empty")
+	if d := fresh.Update(t0, false, "", 0, provider.Progress{}, 0, 0); renderMeter(d, 80, "auto") != "Writing speed: 0 tokens/s" {
+		t.Error("idle meter must read 0")
 	}
 	d = b.Update(t0.Add(11*time.Minute), true, "", 0, provider.Progress{}, 0, 0)
 	if d.Phase != phaseReading || d.TPS != 0 {
