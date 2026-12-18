@@ -980,7 +980,7 @@ func (m *messagesCmp) meterRow() string {
 	if line == "" {
 		return ""
 	}
-	return styles.BaseStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(line)
+	return line // already coloured by speed
 }
 
 // meterLine is the meter text alone.
@@ -1002,9 +1002,9 @@ func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
 	if working && m.tool.id != "" {
 		tool, toolFor = toolName(m.tool.name), time.Since(m.tool.since)
 	}
-	total := m.session.CumulativePromptTokens + m.session.CumulativeCompletionTokens
-	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), total)
-	return renderMeter(d, width, config.MeterStyle()), true
+	ctx := m.session.PromptTokens + m.session.CompletionTokens
+	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), ctx, coderContextWindow())
+	return renderFooterLine(d, width, config.MeterStyle()), true
 }
 
 // turnChars counts the thinking and answer characters received in this turn.

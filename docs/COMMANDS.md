@@ -45,6 +45,7 @@ cost before they start. Everything else is local.
 | `/fieldkit [words | help NAME | run TOOL]` · `/fk` | Search Fieldkit's ready-made commands (short: /fk). |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
 | `/context [usage|loadout]` · `/loadout` `/tokens` | Inspect context usage and turn features off to spend less. |
+| `/tps` | Switch the speed line between short and detailed. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
 | `/prompts` · `/prompt` | Read or change the AI's standing instructions. |
 | `/reset` · `/defaults` | Put things back the way they shipped. |
@@ -390,6 +391,14 @@ It never installs anything and never asks for your password. It shows the exact 
 *While the agent works:* runs at once.
 
 Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
+
+### `/tps`
+
+**Switch the speed line between short and detailed.**
+
+*While the agent works:* runs at once.
+
+The line at the bottom shows how many tokens (small pieces of text) the AI writes each second and how full its memory is. /tps adds the wait before the first word and the time tools took; /tps again goes back.
 
 ### `/settings`
 

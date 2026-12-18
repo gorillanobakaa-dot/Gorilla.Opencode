@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -11,123 +12,130 @@ import (
 
 func meterPhases() map[string]meterData {
 	return map[string]meterData{
-		"reading": {Phase: phaseReading, PromptTotal: 3000, PromptDone: 1200, PromptExact: true,
-			ReadRate: 400, ReadExact: true, TurnTokens: 3000, SessionTokens: 55000, Elapsed: 3 * time.Second},
-		"writing": {Phase: phaseWriting, PromptTotal: 3000, PromptDone: 3000, PromptExact: true,
-			ReadRate: 400, ReadExact: true, Generated: 85, WriteRate: 21, TurnTokens: 3085, SessionTokens: 55085,
-			FirstWord: 7 * time.Second, Elapsed: 12 * time.Second},
-		"tool": {Phase: phaseTool, Tool: "Bash", ToolTime: 30 * time.Second, PromptTotal: 3000, PromptDone: 3000,
-			PromptExact: true, ReadRate: 400, ReadExact: true, Generated: 85, GenExact: true, WriteRate: 21,
-			TurnTokens: 3085, SessionTokens: 55085, FirstWord: 7 * time.Second, Elapsed: 45 * time.Second},
-		"finished": {Phase: phaseFinished, PromptTotal: 3000, PromptDone: 3000, PromptExact: true,
-			ReadRate: 400, ReadExact: true, Generated: 120, GenExact: true, WriteRate: 20, TurnTokens: 3120,
-			SessionTokens: 55120, FirstWord: 7 * time.Second, Elapsed: 52 * time.Second},
+		"streaming": {Phase: phaseWriting, TPS: 92.14, CtxTokens: 18500, CtxWindow: 264000,
+			FirstWord: 800 * time.Millisecond, ToolTotal: 12 * time.Second},
+		"tool": {Phase: phaseTool, Stale: true, TPS: 92.14, Tool: "Bash", CtxTokens: 18500, CtxWindow: 264000,
+			FirstWord: 800 * time.Millisecond, ToolTotal: 12 * time.Second},
+		"finished": {Phase: phaseFinished, Stale: true, TPS: 88.0, TPSExact: true, CtxTokens: 18500, CtxWindow: 264000,
+			FirstWord: 800 * time.Millisecond, ToolTotal: 12 * time.Second},
 	}
 }
 
-// G5.1: golden lines at 80, 120 and 160 columns for each phase.
 func TestMeterGolden(t *testing.T) {
-	golden := map[string][3]string{
-		"reading": {
-			"R 1200/3000 400 tok/s | T 3000 | S 55.0k | 3s",
-			"reading 1200/3000 tokens, 400 tok/s | turn 3000 tokens | session 55000 tokens | elapsed 3s",
-			"reading 1200/3000 tokens, 400 tok/s | turn 3000 tokens | session 55000 tokens | elapsed 3s",
-		},
-		"writing": {
-			"W ~85 ~21.0 tok/s | R 3000 400 tok/s | T 3085 | S 55.1k | 1st 7s | 12s",
-			"writing ~85 tokens, ~21.0 tok/s | read 3000 tokens, 400 tok/s | turn 3085 tokens | first word 7s | elapsed 12s",
-			"writing ~85 tokens, ~21.0 tok/s | read 3000 tokens, 400 tok/s | turn 3085 tokens | session 55085 tokens | first word 7s | elapsed 12s",
-		},
-		"tool": {
-			"tool Bash 30s | R 3000 400 tok/s | W 85 21.0 tok/s | T 3085 | 1st 7s | 45s",
-			"tool Bash 30s | read 3000 tokens, 400 tok/s | wrote 85 tokens, 21.0 tok/s | first word 7s | elapsed 45s",
-			"tool Bash 30s | read 3000 tokens, 400 tok/s | wrote 85 tokens, 21.0 tok/s | turn 3085 tokens | session 55085 tokens | first word 7s | elapsed 45s",
-		},
-		"finished": {
-			"R 3000 400 tok/s | W 120 20.0 tok/s | T 3120 | S 55.1k | 1st 7s | 52s",
-			"read 3000 tokens, 400 tok/s | wrote 120 tokens, 20.0 tok/s | turn 3120 tokens | first word 7s | elapsed 52s",
-			"read 3000 tokens, 400 tok/s | wrote 120 tokens, 20.0 tok/s | turn 3120 tokens | session 55120 tokens | first word 7s | elapsed 52s",
-		},
+	short := map[string]string{
+		"streaming": "~92.1 TPS | 18.5K (7%)",
+		"tool":      "~92.1 TPS | 18.5K (7%)",
+		"finished":  "88.0 TPS | 18.5K (7%)",
+	}
+	detailed := map[string]string{
+		"streaming": "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
+		"tool":      "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tool Bash | tools 12s",
+		"finished":  "88.0 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
 	}
 	for name, d := range meterPhases() {
-		for i, w := range []int{80, 120, 160} {
-			got := renderMeter(d, w, "auto")
-			if got != golden[name][i] {
-				t.Errorf("%s at %d columns:\n got %q\nwant %q", name, w, got, golden[name][i])
+		for _, w := range []int{80, 120, 160} {
+			if got := renderMeter(d, w, "auto"); got != short[name] {
+				t.Errorf("%s short at %d: got %q want %q", name, w, got, short[name])
 			}
-			if ansi.StringWidth(got) > w {
-				t.Errorf("%s at %d columns is %d wide", name, w, ansi.StringWidth(got))
+			if got := renderMeter(d, w, "full"); got != detailed[name] {
+				t.Errorf("%s detailed at %d: got %q want %q", name, w, got, detailed[name])
 			}
-		}
-	}
-}
-
-// Never wider than the window, one line, and every piece is a whole figure.
-func TestMeterNeverWrapsOrCutsANumber(t *testing.T) {
-	for name, d := range meterPhases() {
-		whole := map[string]bool{}
-		for _, full := range []bool{true, false} {
-			for _, s := range d.segments(full) {
-				whole[s.text] = true
+			line := ansi.Strip(renderFooterLine(d, w, "auto"))
+			if ansi.StringWidth(line) > w {
+				t.Errorf("%s footer at %d columns is %d wide", name, w, ansi.StringWidth(line))
 			}
-		}
-		for _, style := range []string{"auto", "compact", "full"} {
-			for w := 30; w <= 200; w++ {
-				got := renderMeter(d, w, style)
-				if strings.Contains(got, "\n") || ansi.StringWidth(got) > w {
-					t.Fatalf("%s/%s at %d: %q", name, style, w, got)
-				}
-				for _, part := range strings.Split(got, meterSep) {
-					if !whole[part] && w >= 60 {
-						t.Fatalf("%s/%s at %d: %q is not a whole figure", name, style, w, part)
-					}
-				}
+			if !strings.Contains(line, short[name]) {
+				t.Errorf("%s footer at %d lost its figures: %q", name, w, line)
+			}
+			// Hint on the left while the model works, none once it is done.
+			if hint := strings.HasPrefix(line, meterHint); hint != (d.Phase != phaseFinished) {
+				t.Errorf("%s footer at %d: hint=%v in %q", name, w, hint, line)
 			}
 		}
 	}
-}
-
-// The meter is present while a tool runs and the last values stay after the turn.
-func TestMeterBarToolAndFinished(t *testing.T) {
-	var b meterBar
-	t0 := time.Unix(1000, 0)
-	snap := provider.Progress{Active: true, Since: t0, PromptTotal: 3000, PromptDone: 3000, PromptExact: true,
-		Generated: 85, GenExact: true, TokPerSec: 21}
-	b.Update(t0, true, "", 0, provider.Progress{Active: true, Since: t0, PromptTotal: 3000, PromptDone: -1}, 50000)
-	d := b.Update(t0.Add(8*time.Second), true, "", 0, snap, 50000)
-	if d.Phase != phaseWriting || d.FirstWord != 8*time.Second {
-		t.Fatalf("writing: %+v", d)
+	// A narrow window drops whole figures from the end, never characters.
+	if got := renderMeter(meterPhases()["streaming"], 12, "auto"); got != "~92.1 TPS" {
+		t.Errorf("narrow: %q", got)
 	}
-	// The request ended and a tool runs: no active stream, the meter is still there.
-	snap.Active = false
-	d = b.Update(t0.Add(20*time.Second), true, "Bash", 4*time.Second, snap, 50000)
-	if d.Phase != phaseTool {
-		t.Fatalf("tool: %+v", d)
-	}
-	line := renderMeter(d, 80, "auto")
-	if !strings.Contains(line, "tool Bash 4s") || !strings.Contains(line, "W 85") || !strings.Contains(line, "20s") {
-		t.Errorf("meter missing while a tool runs: %q", line)
-	}
-	if d.TurnTokens != 3085 || d.SessionTokens != 53085 {
-		t.Errorf("totals: turn %d session %d", d.TurnTokens, d.SessionTokens)
-	}
-	// Turn over: values stay, elapsed stops.
-	fin := b.Update(t0.Add(30*time.Second), false, "", 0, snap, 53085)
-	later := b.Update(t0.Add(10*time.Minute), false, "", 0, snap, 53085)
-	if fin.Phase != phaseFinished || later != fin || later.Elapsed != 30*time.Second {
-		t.Errorf("finished must keep its values:\n %+v\n %+v", fin, later)
-	}
-	if renderMeter(later, 80, "auto") == "" {
-		t.Error("finished line empty")
-	}
-	// Before any turn: nothing.
-	var fresh meterBar
-	if d := fresh.Update(t0, false, "", 0, provider.Progress{}, 0); renderMeter(d, 80, "auto") != "" {
+	if renderMeter(meterData{}, 80, "auto") != "" {
 		t.Error("idle meter must be empty")
 	}
-	// A new request clears the old values.
-	d = b.Update(t0.Add(11*time.Minute), true, "", 0, provider.Progress{}, 53085)
-	if d.Phase != phaseReading || d.TurnTokens != 0 {
+}
+
+func approx(a, b float64) bool { return math.Abs(a-b) < 0.01*b }
+
+// The first chunk must not produce a spike, and a stalled stream must fall.
+func TestTPSTrackerNoSpikeAndFallsOnStall(t *testing.T) {
+	var tr tpsTracker
+	t0 := time.Unix(1000, 0)
+	tr.record(50, t0) // opening chunk: no known interval
+	if _, ok := tr.rateAt(t0); ok {
+		t.Error("a rate before any interval is measurable")
+	}
+	if r, ok := tr.rateAt(t0.Add(time.Second)); ok && r > 1 {
+		t.Errorf("first chunk spiked: %.1f", r)
+	}
+	for i := 1; i <= 10; i++ { // 10 tokens every 100 ms = 100 TPS
+		tr.record(10, t0.Add(time.Duration(i)*100*time.Millisecond))
+	}
+	end := t0.Add(time.Second)
+	r, ok := tr.rateAt(end)
+	if !ok || !approx(r, 100) {
+		t.Fatalf("steady rate: %.1f ok=%v", r, ok)
+	}
+	later, _ := tr.rateAt(end.Add(5 * time.Second))
+	if later >= r/2 {
+		t.Errorf("a quiet stream must fall: %.1f -> %.1f", r, later)
+	}
+	// Old chunks leave the 15 s window.
+	tr.record(10, end.Add(40*time.Second))
+	if len(tr.entries) != 1 {
+		t.Errorf("window kept %d entries", len(tr.entries))
+	}
+}
+
+func TestMeterBarStreamingToolAndFinished(t *testing.T) {
+	var b meterBar
+	t0 := time.Unix(2000, 0)
+	snap := provider.Progress{Active: true, Since: t0}
+	b.Update(t0, true, "", 0, snap, 0, 100000)
+	// 20 tokens every 200 ms = 100 TPS, estimated.
+	var d meterData
+	for i := 1; i <= 10; i++ {
+		snap.Generated = 20 * i
+		d = b.Update(t0.Add(time.Duration(i)*200*time.Millisecond), true, "", 0, snap, 18500, 100000)
+	}
+	if d.Phase != phaseWriting || d.TPSExact || d.TPS < 80 || d.TPS > 120 {
+		t.Fatalf("streaming: %+v", d)
+	}
+	if got := renderMeter(d, 80, "auto"); !strings.HasPrefix(got, "~") || !strings.HasSuffix(got, "18.5K (19%)") {
+		t.Errorf("streaming line: %q", got)
+	}
+	// A tool runs: the stream is closed, the last figure stays (dim), never elapsed.
+	snap.Active = false
+	tool := b.Update(t0.Add(5*time.Second), true, "Bash", 3*time.Second, snap, 18500, 100000)
+	if tool.Phase != phaseTool || !tool.Stale || tool.TPS < 80 {
+		t.Fatalf("tool phase must keep the last figure: %+v", tool)
+	}
+	// The turn ends with the provider's exact count: "~" is dropped.
+	snap.GenExact, snap.Generated = true, 200
+	fin := b.Update(t0.Add(30*time.Second), false, "", 0, snap, 18500, 100000)
+	if fin.Phase != phaseFinished || !fin.TPSExact || fin.TPS <= 0 {
+		t.Fatalf("finished: %+v -> %q", fin, renderMeter(fin, 80, "auto"))
+	}
+	if strings.Contains(renderMeter(fin, 80, "auto"), "~") {
+		t.Error("finished figure must be exact")
+	}
+	if later := b.Update(t0.Add(10*time.Minute), false, "", 0, snap, 18500, 100000); later != fin {
+		t.Errorf("finished must keep its values:\n %+v\n %+v", fin, later)
+	}
+	// Before any turn: nothing. A new request clears the old values.
+	var fresh meterBar
+	if d := fresh.Update(t0, false, "", 0, provider.Progress{}, 0, 0); renderMeter(d, 80, "auto") != "" {
+		t.Error("idle meter must be empty")
+	}
+	d = b.Update(t0.Add(11*time.Minute), true, "", 0, provider.Progress{}, 0, 0)
+	if d.Phase != phaseReading || d.TPS != 0 {
 		t.Errorf("new turn: %+v", d)
 	}
 }

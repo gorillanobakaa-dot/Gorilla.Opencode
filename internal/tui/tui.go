@@ -2036,6 +2036,15 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		// GORILLA OVERRIDE: /settings — every option, its plain-language
 		// description, what it accepts, and its default, all on screen.
+		case "tps":
+			on, err := config.ToggleMeterDetail()
+			if err != nil {
+				return a, util.ReportError(err)
+			}
+			if on {
+				return a, util.ReportInfo("Speed line: detailed (first-word wait, tool time). /tps again for short.")
+			}
+			return a, util.ReportInfo("Speed line: short.")
 		case "settings":
 			a.settingsDialog.Init()
 			a.showSettingsDialog = true
@@ -3241,10 +3250,8 @@ func (a appModel) footerView() string {
 	if meterOn {
 		if meter == "" {
 			meter = " "
-		} else {
-			meter = lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(meter)
 		}
-		parts = append(parts, meter)
+		parts = append(parts, meter) // coloured by speed in chat.renderFooterLine
 	}
 	return clampToWidth(lipgloss.JoinVertical(lipgloss.Top, parts...), a.width)
 }
