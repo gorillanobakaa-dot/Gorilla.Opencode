@@ -123,7 +123,7 @@ func TestMeterBarStreamingToolAndFinished(t *testing.T) {
 	if d.Phase != phaseWriting || d.TPSExact || d.TPS < 80 || d.TPS > 120 {
 		t.Fatalf("streaming: %+v", d)
 	}
-	if got := renderMeter(d, 80, "auto"); !strings.HasPrefix(got, "~") || !strings.HasSuffix(got, "18.5K (19%)") {
+	if got := renderMeter(d, 80, "auto"); !strings.HasPrefix(got, "Writing speed: about ") || !strings.Contains(got, "18.5K (19%)") {
 		t.Errorf("streaming line: %q", got)
 	}
 	// A tool runs: the stream is closed, the last figure stays (dim), never elapsed.
