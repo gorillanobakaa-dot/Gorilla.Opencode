@@ -1,7 +1,7 @@
 package chat
 
 // The live TPS footer (owner, 2026-12-18; replaces the G5.1 multi-figure meter).
-// One compact line: "~92.1 TPS · 18.5K (7%)".
+// One compact line: "~92.1 TPS | 18.5K (7%)".
 //
 //   - TPS is output tokens per second over a rolling 15 s window, "~" while it is
 //     an estimate. Each chunk is rated over the interval it was generated in, so
@@ -180,7 +180,7 @@ func (d meterData) text(full bool) string {
 		}
 		parts = append(parts, m+formatTPS(d.TPS))
 	case d.Phase == phaseReading:
-		parts = append(parts, "reading…")
+		parts = append(parts, "reading...")
 	}
 	if d.CtxTokens > 0 {
 		c := kCount(d.CtxTokens)
@@ -200,7 +200,7 @@ func (d meterData) text(full bool) string {
 			parts = append(parts, "tools "+meterDur(d.ToolTotal))
 		}
 	}
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, " | ")
 }
 
 // renderMeter is the centre figure for one width, "" when there is nothing to say.
@@ -212,7 +212,7 @@ func renderMeter(d meterData, width int, style string) string {
 	}
 	s := d.text(style == "full")
 	for ansi.StringWidth(s) > width {
-		i := strings.LastIndex(s, " · ")
+		i := strings.LastIndex(s, " | ")
 		if i < 0 {
 			return ansi.Truncate(s, width, "")
 		}

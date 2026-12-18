@@ -23,14 +23,14 @@ func meterPhases() map[string]meterData {
 
 func TestMeterGolden(t *testing.T) {
 	short := map[string]string{
-		"streaming": "~92.1 TPS · 18.5K (7%)",
-		"tool":      "~92.1 TPS · 18.5K (7%)",
-		"finished":  "88.0 TPS · 18.5K (7%)",
+		"streaming": "~92.1 TPS | 18.5K (7%)",
+		"tool":      "~92.1 TPS | 18.5K (7%)",
+		"finished":  "88.0 TPS | 18.5K (7%)",
 	}
 	detailed := map[string]string{
-		"streaming": "~92.1 TPS · 18.5K (7%) · TTFT 0.8s · tools 12s",
-		"tool":      "~92.1 TPS · 18.5K (7%) · TTFT 0.8s · tool Bash · tools 12s",
-		"finished":  "88.0 TPS · 18.5K (7%) · TTFT 0.8s · tools 12s",
+		"streaming": "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
+		"tool":      "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tool Bash | tools 12s",
+		"finished":  "88.0 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
 	}
 	for name, d := range meterPhases() {
 		for _, w := range []int{80, 120, 160} {
