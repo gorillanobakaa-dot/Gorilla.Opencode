@@ -539,6 +539,8 @@ echo $EXEC_EXIT_CODE > %s
 			"fresh shell will be started for the next command."
 	} else if interrupted {
 		exitCode = 143
+	}
+	if interrupted {
 		if timedOut {
 			// P145: say the limit, that the process was stopped, and its state,
 			// so the model neither retries blindly nor assumes it finished.
