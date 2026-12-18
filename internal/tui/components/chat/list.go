@@ -1004,7 +1004,11 @@ func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
 	}
 	ctx := m.session.PromptTokens + m.session.CompletionTokens
 	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), ctx, coderContextWindow())
-	return renderFooterLine(d, width, config.MeterStyle()), true
+	folder := ""
+	if cfg := config.Get(); cfg != nil {
+		folder = cfg.WorkingDir
+	}
+	return renderFooterLine(d, width, config.MeterStyle(), folder), true
 }
 
 // turnChars counts the thinking and answer characters received in this turn.

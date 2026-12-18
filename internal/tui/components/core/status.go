@@ -552,6 +552,7 @@ func (m statusCmp) View() string {
 	// Initialize the help widget
 	status := getHelpWidget()
 	status += c.tokens
+	extra := ""
 
 	// GORILLA OVERRIDE (2026-10-28, owner): the empty middle of the bar was the
 	// theme's near-black, a black gap between the red speed chip and the blue
@@ -570,8 +571,13 @@ func (m statusCmp) View() string {
 			infoStyle = infoStyle.Background(styles.StatusErrorBg)
 		}
 
-		msg := truncateStatusMsg(m.shownMessage(), c.avail-infoPadding)
+		full := m.shownMessage()
+		msg := truncateStatusMsg(full, c.avail-infoPadding)
 		status += infoStyle.MaxWidth(max(c.avail, 1)).Render(msg)
+		if msg != full && m.width > 0 {
+			// The footer grows to two rows so the whole message can be read.
+			extra = infoStyle.Width(m.width).MaxWidth(m.width).Render(truncateStatusMsg(full, m.width-4))
+		}
 	} else {
 		status += styles.Padded().
 			Foreground(lipgloss.Color("#FFFFFF")).
@@ -586,10 +592,14 @@ func (m statusCmp) View() string {
 	status += c.diagnostics
 	status += c.model
 
-	return lipgloss.NewStyle().
+	row := lipgloss.NewStyle().
 		MaxWidth(m.width).
 		MaxHeight(1).
 		Render(status)
+	if extra != "" {
+		return row + "\n" + extra
+	}
+	return row
 }
 
 func (m *statusCmp) projectDiagnostics() string {

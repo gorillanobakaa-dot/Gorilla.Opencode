@@ -34,31 +34,46 @@ func TestMeterGolden(t *testing.T) {
 	}
 	for name, d := range meterPhases() {
 		for _, w := range []int{80, 120, 160} {
-			if got := renderMeter(d, w, "auto"); got != fitTo(short[name], w) {
-				t.Errorf("%s short at %d: got %q want %q", name, w, got, short[name])
+			want := fitTo(short[name], w)
+			if w == 80 { // memory shortens first, then the line still fits
+				want = strings.Replace(short[name], "AI memory used: 18.5K of 264.0K (7%)", "Memory: 18.5K (7%)", 1)
 			}
-			if got := renderMeter(d, w, "full"); got != fitTo(detailed[name], w) {
-				t.Errorf("%s detailed at %d: got %q want %q", name, w, got, detailed[name])
+			if got := renderMeter(d, w, "auto"); got != want {
+				t.Errorf("%s short at %d: got %q want %q", name, w, got, want)
 			}
-			line := ansi.Strip(renderFooterLine(d, w, "auto"))
-			if ansi.StringWidth(line) > w {
-				t.Errorf("%s footer at %d columns is %d wide", name, w, ansi.StringWidth(line))
+			if got := renderMeter(d, w, "full"); ansi.StringWidth(got) > w || !strings.Contains(got, "Writing speed: ") {
+				t.Errorf("%s detailed at %d: %q", name, w, got)
 			}
-			if !strings.Contains(line, fitTo(short[name], w)) {
-				t.Errorf("%s footer at %d lost its figures: %q", name, w, line)
+			if w == 160 {
+				if got := renderMeter(d, w, "full"); got != detailed[name] {
+					t.Errorf("%s detailed at 160: got %q want %q", name, got, detailed[name])
+				}
 			}
-			// Hint on the left while the model works, none once it is done.
-			if hint := strings.HasPrefix(line, meterHint); hint != (d.Phase != phaseFinished) {
-				t.Errorf("%s footer at %d: hint=%v in %q", name, w, hint, line)
+			line := ansi.Strip(renderFooterLine(d, w, "auto", "/home/me/project"))
+			if ansi.StringWidth(line) != w {
+				t.Errorf("%s bar at %d columns is %d wide", name, w, ansi.StringWidth(line))
+			}
+			if !strings.HasPrefix(line, want) {
+				t.Errorf("%s bar at %d: figures must stay on the left: %q", name, w, line)
+			}
+			if w >= 120 && !strings.Contains(line, "/home/me/project") {
+				t.Errorf("%s bar at %d lost the folder: %q", name, w, line)
 			}
 		}
 	}
-	// A narrow window drops whole figures from the end, never characters.
+	// A narrow window shortens, then drops whole figures from the end; the
+	// writing speed always stays.
 	if got := renderMeter(meterPhases()["streaming"], 40, "auto"); got != "Writing speed: about 92 tokens/s" {
 		t.Errorf("narrow: %q", got)
 	}
-	if renderMeter(meterData{}, 80, "auto") != "" {
-		t.Error("idle meter must be empty")
+	// Idle: still on screen, reading 0.
+	if got := renderMeter(meterData{}, 80, "auto"); got != "Writing speed: 0 tokens/s" {
+		t.Errorf("idle meter: %q", got)
+	}
+	// An idle bar before any turn keeps the memory figure and a 0 speed.
+	var idle meterBar
+	if d := idle.Update(time.Unix(1, 0), false, "", 0, provider.Progress{}, 0, 0); !strings.Contains(renderMeter(d, 80, "auto"), "Writing speed: 0 tokens/s") {
+		t.Error("idle bar must read 0")
 	}
 }
 
@@ -154,11 +169,11 @@ func fitTo(s string, w int) string {
 
 func TestFooterIsNormalColourNeverFaint(t *testing.T) {
 	for name, d := range meterPhases() {
-		if got := renderFooterLine(d, 160, "auto"); strings.Contains(got, "\x1b[2m") {
+		if got := renderFooterLine(d, 160, "auto", ""); strings.Contains(got, "\x1b[2m") {
 			t.Errorf("%s footer is faint: %q", name, got)
 		}
 	}
-	if strings.Contains(meterPhases()["finished"].text(true), "TPS") {
+	if strings.Contains(meterPhases()["finished"].text(true, 0), "TPS") {
 		t.Error("jargon TPS must not appear")
 	}
 }
