@@ -61,7 +61,7 @@ const (
 
 // HookRefusedPrefix opens every result of a call refused by a before_tool
 // hook. The receipt (internal/app/receipt.go) reads it.
-const HookRefusedPrefix = "Refused by a before_tool hook (Fieldkit)"
+const HookRefusedPrefix = "Refused by a before_tool hook"
 
 // hookOutcome is what one hook run produced.
 type hookOutcome struct {
