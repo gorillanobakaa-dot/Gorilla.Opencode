@@ -5,6 +5,10 @@
 # Everything it does is written to /var/log/install.log with the prefix "gorilla-opencode:".
 log() { echo "gorilla-opencode: $*"; }
 USER_NAME="$(stat -f %Su /dev/console 2>/dev/null || true)"
+if [ -z "$USER_NAME" ] || [ "$USER_NAME" = root ]; then
+  USER_NAME="$(scutil <<< "show State:/Users/ConsoleUser" 2>/dev/null | awk '/Name :/ && $3 != "loginwindow" {print $3}')"
+fi
+[ -n "$USER_NAME" ] || USER_NAME="${SUDO_USER:-}"
 [ -n "$USER_NAME" ] && [ "$USER_NAME" != root ] || { log "no console user; Dock and Desktop left alone"; exit 0; }
 HOME_DIR="$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
 [ -d "$HOME_DIR" ] || exit 0

@@ -25,5 +25,12 @@ targets:
     installer: 'gorilla-opencode-{version}-[0-9]+-x86_64\.pkg\.tar\.zst'
     workflow: .github/workflows/release-candidate.yml
     kind: arch
-  # macOS: no release may need a physical device (owner 2026-12-18). Until the .pkg is built on Linux/Windows and
-  # proven on a GitHub macOS runner, the Mac ships as the .zip from the local build (covered by --cover-directory).
+  # macOS (owner 2026-12-18: no release may need a physical device): the .pkg is built on the compile machine
+  # (scripts/packaging/build_mac_pkg.py) and installed, run and uninstalled on a GitHub macOS runner. 10.13 cannot run
+  # there; the build refuses a binary whose minimum macOS is above 10.13. The .zip is covered by --cover-directory.
+  macos-x86_64:
+    platform: macos
+    arch: x86_64
+    installer: 'gorilla-opencode-{version}-mac-10\.13-x86_64\.pkg'
+    workflow: .github/workflows/release-candidate.yml
+    kind: macos
