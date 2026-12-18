@@ -1206,7 +1206,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 					Content:    fmt.Sprintf("The %s tool failed and produced no result: %v", toolCall.Name, toolErr),
 					IsError:    true,
 				}
-				a.runAfterToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input, toolResults[i].Content, true)
+				if n := a.runAfterToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input, toolResults[i].Content, true); n != "" {
+					toolResults[i].Content += "\n\n" + n
+				}
 				continue
 			}
 			toolResults[i] = message.ToolResult{
@@ -1227,7 +1229,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 						"understand.",
 					toolCall.Name, unknown, tools.DeclaredParams(tool.Info()))
 			}
-			a.runAfterToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input, toolResults[i].Content, toolResults[i].IsError)
+			if n := a.runAfterToolHooks(ctx, sessionID, tool.Info().Name, toolCall.Input, toolResults[i].Content, toolResults[i].IsError); n != "" {
+				toolResults[i].Content += "\n\n" + n
+			}
 		}
 	}
 out:

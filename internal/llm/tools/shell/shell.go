@@ -321,6 +321,7 @@ $__stopped = $true
 $__enc = New-Object System.Text.UTF8Encoding $false
 $__err = New-Object System.Collections.ArrayList
 $__outl = New-Object System.Collections.ArrayList
+$__real = New-Object System.Collections.ArrayList
 try {
 $ErrorActionPreference = 'Continue'
 $global:LASTEXITCODE = $null
@@ -342,7 +343,12 @@ if ($__perr -ne $null -and $__perr.Count -gt 0) {
     if ('GorillaStdin' -as [type]) { $__in = [GorillaStdin]::Detach() }
     & $__sb 2>&1 | ForEach-Object {
       if ($_ -is [System.Management.Automation.ErrorRecord]) {
-        [void]$__err.Add(($_ | Out-String -Width 4096))
+        if ($_.FullyQualifiedErrorId -like 'NativeCommandError*') {
+          [void]$__err.Add(([string]$_ + [char]10))
+        } else {
+          [void]$__err.Add(($_ | Out-String -Width 4096))
+          [void]$__real.Add(1)
+        }
       } else { [void]$__outl.Add($_) }
     }
   } catch {
@@ -352,7 +358,7 @@ if ($__perr -ne $null -and $__perr.Count -gt 0) {
     if ($__in -ne [IntPtr]::Zero) { [GorillaStdin]::Restore($__in) }
   }
   if ($__code -eq $null) {
-    $__code = if ($LASTEXITCODE -ne $null) { $LASTEXITCODE } elseif ($__err.Count -gt 0) { 1 } else { 0 }
+    $__code = if ($LASTEXITCODE -ne $null) { $LASTEXITCODE } elseif ($__real.Count -gt 0) { 1 } else { 0 }
   }
 }
 $__o = ($__outl | Out-String -Width 4096)
@@ -434,6 +440,7 @@ echo $EXEC_EXIT_CODE > %s
 	}
 
 	interrupted := false
+	timedOut := false
 	sessionKept := false
 	// GORILLA FIX (2026-08-19), tool audit: a command containing `exit` ends
 	// THIS shell, not a subshell.
@@ -485,6 +492,7 @@ echo $EXEC_EXIT_CODE > %s
 					if elapsed > timeout {
 						sessionKept = s.stopRunning(statusFile)
 						interrupted = true
+						timedOut = true
 						done <- true
 						return
 					}
@@ -531,7 +539,15 @@ echo $EXEC_EXIT_CODE > %s
 			"fresh shell will be started for the next command."
 	} else if interrupted {
 		exitCode = 143
-		stderr += "\nCommand execution timed out or was interrupted"
+		if timedOut {
+			// P145: say the limit, that the process was stopped, and its state,
+			// so the model neither retries blindly nor assumes it finished.
+			stderr += fmt.Sprintf("\nTimed out: the command ran for the full time limit of %d ms (%s) and was STOPPED "+
+				"(exit state 143: killed, not finished). Its work may be only partly done; check what it changed before "+
+				"running it again, and pass a larger timeout if it needs more time.", timeout.Milliseconds(), timeout)
+		} else {
+			stderr += "\nCommand execution was interrupted and stopped (exit state 143: not finished)."
+		}
 	}
 	// Gap #10: say whether the interrupt cost the session, so the model
 	// knows whether to set its variables or venv up again.
