@@ -3,6 +3,7 @@ package provider
 import (
 	"encoding/json"
 	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
 	"strings"
 	"sync"
@@ -156,6 +157,7 @@ func meterStream(in <-chan ProviderEvent, estPrompt int) <-chan ProviderEvent {
 	out := make(chan ProviderEvent)
 	progressBegin(estPrompt)
 	go func() {
+		defer logging.RecoverPanic("meterStream", nil)
 		defer close(out)
 		defer progressEnd()
 		for ev := range in {

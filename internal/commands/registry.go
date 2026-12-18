@@ -681,7 +681,7 @@ var All = []Command{
 		Class:   ClassSetting,
 		Busy:    BusyRuns,
 		Group:   GroupTuning,
-		Summary: "Switch the speed line at the bottom between short and detailed.",
+		Summary: "Switch the speed line between short and detailed.",
 		Detail: "The line at the bottom shows how many tokens (small pieces of text) " +
 			"the AI writes each second and how full its memory is. /tps adds the " +
 			"wait before the first word and the time tools took; /tps again goes back.",
