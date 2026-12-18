@@ -2,6 +2,8 @@ package provider
 
 import (
 	"encoding/json"
+	"github.com/opencode-ai/opencode/internal/llm/tools"
+	"github.com/opencode-ai/opencode/internal/message"
 	"strings"
 	"sync"
 	"time"
@@ -124,4 +126,65 @@ func progressUsage(completionTokens int) {
 	live.mu.Lock()
 	live.p.Generated, live.p.GenExact = completionTokens, true
 	live.mu.Unlock()
+}
+
+// estimatePromptTokens guesses the prompt size from the text sent: four bytes a
+// token. An estimate, shown with "~" until the endpoint reports its own figure.
+func estimatePromptTokens(messages []message.Message, ts []tools.BaseTool) int {
+	n := 0
+	for _, m := range messages {
+		n += len(m.Content().String())
+		for _, c := range m.ToolCalls() {
+			n += len(c.Input)
+		}
+		for _, r := range m.ToolResults() {
+			n += len(r.Content)
+		}
+	}
+	for _, t := range ts {
+		if i := t.Info(); i.Name != "" {
+			n += len(i.Name) + len(i.Description) + 200
+		}
+	}
+	return n / 4
+}
+
+// meterStream is the one place every provider stream feeds the live meter, so a
+// new provider cannot forget it: it opens the reading, counts each content or
+// reasoning delta, takes the final usage as the exact figure, and closes it.
+func meterStream(in <-chan ProviderEvent, estPrompt int) <-chan ProviderEvent {
+	out := make(chan ProviderEvent)
+	progressBegin(estPrompt)
+	go func() {
+		defer close(out)
+		defer progressEnd()
+		for ev := range in {
+			switch ev.Type {
+			case EventContentDelta, EventThinkingDelta:
+				progressDelta(time.Now())
+			case EventComplete:
+				if ev.Response != nil {
+					u := ev.Response.Usage
+					progressFinal(int(u.InputTokens+u.CacheReadTokens+u.CacheCreationTokens), int(u.OutputTokens))
+				}
+			}
+			out <- ev
+		}
+	}()
+	return out
+}
+
+// progressFinal takes the usage report: exact prompt and generated counts.
+func progressFinal(prompt, generated int) {
+	live.mu.Lock()
+	defer live.mu.Unlock()
+	if prompt > 0 && !live.p.PromptExact {
+		live.p.PromptTotal, live.p.PromptExact = prompt, true
+		if live.p.PromptDone >= 0 || !live.p.firstDelta.IsZero() {
+			live.p.PromptDone = prompt
+		}
+	}
+	if generated > 0 {
+		live.p.Generated, live.p.GenExact = generated, true
+	}
 }
