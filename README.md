@@ -567,6 +567,8 @@ your balance shows in the same panel — and a free-tier key is told the truth
 
 **See how fast it works.** A bright speed bar sits above the footer, in plain words: how fast the AI writes, how fast it read your request, how long the first word took and how much of its memory is used. When nothing runs it reads 0; it never hides.
 
+![0.1.183: the speed bar and the red line under the answer show the same figures, 97 tokens/s and first word after 6.6 s](docs/screenshots/gallery/v0183-speed-bar-matches.png)
+
 ![Reading your request: the speed bar while the AI reads, and the footer grown to two rows so the whole message fits](docs/screenshots/gallery/v0182-speed-bar-reading.png)
 
 ![Writing: the live writing speed, reading speed, memory used and first-word time while a reply streams](docs/screenshots/gallery/v0182-speed-bar-live.png)
