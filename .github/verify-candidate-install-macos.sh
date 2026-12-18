@@ -82,3 +82,4 @@ check uninstall_clean "files, the Desktop icon, the Dock entry or the receipt ar
 json="{"; sep=""
 for id in $proven; do json="$json$sep\"$id\": true"; sep=", "; done
 echo "$json}" > "$out"
+echo "RESULT: proven on $(sw_vers -productVersion) $(uname -m):$proven"
