@@ -8,8 +8,8 @@ set -u
 installer="${FIELDKIT_INSTALLER:?FIELDKIT_INSTALLER}"
 out="${FIELDKIT_CHECKS:-/dev/null}"
 want_version="${FIELDKIT_VERSION:-}"
-declare -A ok
-pass() { ok[$1]=1; echo "PASS $1"; }
+proven=""   # a Mac's bash is 3.2: no associative arrays
+pass() { proven="$proven $1"; echo "PASS $1"; }
 fail() { echo "FAIL $1 : $2"; }
 check() {
   local id="$1" why="$2" out; shift 2
@@ -80,5 +80,5 @@ removed() {
 check uninstall_clean "files, the Desktop icon, the Dock entry or the receipt are left after the uninstall, or the data folder was touched" removed
 
 json="{"; sep=""
-for id in "${!ok[@]}"; do json+="$sep\"$id\": true"; sep=", "; done
+for id in $proven; do json="$json$sep\"$id\": true"; sep=", "; done
 echo "$json}" > "$out"
