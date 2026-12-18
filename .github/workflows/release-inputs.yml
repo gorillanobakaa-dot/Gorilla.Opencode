@@ -43,7 +43,7 @@ jobs:
           choco install innosetup --no-progress -y
           # Git Bash rewrites /D... arguments into paths; keep them as written.
           export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VERSION" "/DSourceExe=$PWD\\gorilla-opencode.exe" "/DOutDir=$PWD\\out" packaging/windows/gorilla-opencode.iss
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VERSION" "/DSourceExe=$(cygpath -w "$PWD")\\gorilla-opencode.exe" "/DOutDir=$(cygpath -w "$PWD")\\out" packaging/windows/gorilla-opencode.iss
           ls out
       - uses: actions/upload-artifact@v4
         with:
