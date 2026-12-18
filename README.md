@@ -565,6 +565,12 @@ your balance shows in the same panel — and a free-tier key is told the truth
 
 ![The /usage panel in 0.1.180: one bar per quota group, weekly and five-hour limits, plain words and the banana verdict](docs/screenshots/gallery/v0180-usage-quota-bars.png)
 
+**Watch it work.** Every command the agent runs is listed as it runs, with a step counter, then the answer with its speed:
+
+![The agent running two PowerShell commands live, with the step list and the token footer](docs/screenshots/gallery/v0180-agent-tool-calls-live.png)
+
+![The finished answer: 28 folders, with the commands it ran and the first-word time](docs/screenshots/gallery/v0180-agent-answer-with-tools.png)
+
 Or just ask in plain words:
 
 ![Asking how many bananas are left: the agent reads the quota and answers per model group, with the session cost](docs/screenshots/gallery/v0180-banana-quota-answer.png)
