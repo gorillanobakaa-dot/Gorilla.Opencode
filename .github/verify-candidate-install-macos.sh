@@ -25,17 +25,15 @@ echo "NOTE: macOS 10.13 cannot run on GitHub runners; this proof runs on the run
 # A data folder the uninstall must leave alone.
 mkdir -p "$HOME_DIR/.gorilla-opencode" && echo keep > "$HOME_DIR/.gorilla-opencode/uninstall-canary"
 
-diagnose() {   # what the Mac itself makes of the package, short, the most telling lines LAST (the log view keeps the tail)
-  echo "== diagnostics =="
+diagnose() {   # what the Mac itself makes of the package: ONE short line per fact, the log view keeps only the last lines
   d="$(mktemp -d)/expanded"
-  pkgutil --expand "$installer" "$d" 2>&1 | tail -3
-  echo "-- crash reports"
-  for r in $(ls -t /Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
-    echo "$r"; grep -oE '"(procName|exception|termination|path)" *: *[^,]{0,120}' "$r" | head -5
-  done
-  echo "-- payload files"; pkgutil --payload-files "$installer" 2>&1 | head -8
-  echo "-- lsbom"; lsbom -p MUGsf "$d/Bom" 2>&1 | head -8
-  echo "-- install.log"; sudo grep -iE "installer|PackageKit|gorilla|error|fail" /var/log/install.log 2>&1 | tail -12 | cut -c1-200
+  one() { tr '\n' ' ' | tr -s ' ' | cut -c1-230; echo; }
+  echo "DIAG log: $(sudo grep -iE 'PKInstall|PackageKit|gorilla|fail|error' /var/log/install.log 2>&1 | tail -4 | sed 's/^.*installer\[[0-9]*\]://' | one)"
+  echo "DIAG expand: $(pkgutil --expand "$installer" "$d" 2>&1 | one) $(ls "$d" 2>&1 | one)"
+  echo "DIAG payload-files: $(pkgutil --payload-files "$installer" 2>&1 | head -6 | one)"
+  echo "DIAG lsbom: $(lsbom -p MUGsf "$d/Bom" 2>&1 | head -4 | one)"
+  echo "DIAG crash-files: $(ls -t /Library/Logs/DiagnosticReports 2>&1 | head -3 | one)"
+  echo "DIAG crash: $(for r in $(ls -t /Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); do grep -oE '"(procName|name)" *: *"[^"]*"' "$r" | head -3; grep -oE '"(termination|asi)"[^}]{0,100}' "$r" | head -2; done | one)"
 }
 sudo installer -pkg "$installer" -target / -verbose || { echo "install failed"; diagnose; exit 1; }
 sudo grep "gorilla-opencode:" /var/log/install.log | tail -10 || true
