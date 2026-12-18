@@ -152,7 +152,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pyyaml
       - name: The .pkg writer's own tests
-        run: python -m unittest scripts/packaging/test_build_mac_pkg.py
+        run: python scripts/packaging/test_build_mac_pkg.py
       - name: Take the last published Mac program and write the .pkg from it
         env:
           GH_TOKEN: ${{ github.token }}
