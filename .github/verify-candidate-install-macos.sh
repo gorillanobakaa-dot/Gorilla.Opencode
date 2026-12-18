@@ -25,7 +25,17 @@ echo "NOTE: macOS 10.13 cannot run on GitHub runners; this proof runs on the run
 # A data folder the uninstall must leave alone.
 mkdir -p "$HOME_DIR/.gorilla-opencode" && echo keep > "$HOME_DIR/.gorilla-opencode/uninstall-canary"
 
-sudo installer -pkg "$installer" -target / -verbose || { echo "install failed"; exit 1; }
+diagnose() {   # what the Mac itself makes of the package, so a bad .pkg is fixed from facts, not guesses
+  echo "== diagnostics =="
+  d="$(mktemp -d)/expanded"
+  pkgutil --expand "$installer" "$d" 2>&1 | tail -5; ls -la "$d" 2>&1 | head -12
+  echo "-- lsbom"; lsbom -p MUGsf "$d/Bom" 2>&1 | head -30
+  echo "-- payload files"; pkgutil --payload-files "$installer" 2>&1 | head -30
+  echo "-- install.log"; sudo tail -40 /var/log/install.log 2>&1
+  echo "-- crash reports"; ls -t /Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
+  for r in $(ls -t /Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.crash 2>/dev/null | head -1); do head -c 3000 "$r"; done
+}
+sudo installer -pkg "$installer" -target / -verbose || { echo "install failed"; diagnose; exit 1; }
 sudo grep "gorilla-opencode:" /var/log/install.log | tail -10 || true
 
 if [[ -n "$want_version" ]]; then
