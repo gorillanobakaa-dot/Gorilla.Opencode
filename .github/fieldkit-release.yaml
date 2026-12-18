@@ -25,11 +25,5 @@ targets:
     installer: 'gorilla-opencode-{version}-[0-9]+-x86_64\.pkg\.tar\.zst'
     workflow: .github/workflows/release-candidate.yml
     kind: arch
-  macos-x86_64:
-    platform: macos
-    arch: x86_64
-    minimum_os: '10.13'
-    installer: 'gorilla-opencode-{version}-mac-10\.13-x86_64\.pkg'
-    kind: macos
-    proof: local
-    host: macair
+  # macOS: no release may need a physical device (owner 2026-12-18). Until the .pkg is built on Linux/Windows and
+  # proven on a GitHub macOS runner, the Mac ships as the .zip from the local build (covered by --cover-directory).

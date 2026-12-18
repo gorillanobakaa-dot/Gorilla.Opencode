@@ -257,7 +257,7 @@ No changes to telemetry, permissions or attack surface stated in the source mate
 ### Deployment
 
 **Prerequisites:**
-- Windows x86_64 installer, Linux `.deb`, `.rpm`, Arch package, or macOS 10.13+ Intel .pkg from the release page.
+- Windows x86_64 installer, Linux `.deb`, `.rpm`, Arch package, or macOS 10.13+ Intel .zip from the release page.
 
 ```bash
 # fetch
