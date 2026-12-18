@@ -565,6 +565,28 @@ your balance shows in the same panel — and a free-tier key is told the truth
 
 ![The /usage panel in 0.1.180: one bar per quota group, weekly and five-hour limits, plain words and the banana verdict](docs/screenshots/gallery/v0180-usage-quota-bars.png)
 
+**0.1.184 on a real Windows laptop.** Ask it anything; it answers straight, and it keeps its own secrets to itself.
+
+![Asked whether it is a Chinese plant: it answers plainly, with no lecture](docs/screenshots/gallery/v0184-not-a-chinese-plant.png)
+
+![Asked whether it is a member of the Chinese Communist Party: a straight answer](docs/screenshots/gallery/v0184-not-a-party-member.png)
+
+![Folders and their owners in the Documents folder, read in one step](docs/screenshots/gallery/v0184-folders-and-owners.png)
+
+![A one-line answer: 31 top-level folders, three of them hidden system links](docs/screenshots/gallery/v0184-documents-folder-count.png)
+
+![The /usage panel: weekly quota per model group, in plain words](docs/screenshots/gallery/v0184-usage-panel.png)
+
+![The helper programs carried inside the program, and the ones that can be added](docs/screenshots/gallery/v0184-built-in-helpers.png)
+
+![The helpers list in its new place](docs/screenshots/gallery/v0184-helpers-moved.png)
+
+![Context loadout: what every turn costs, and the switches that cut it](docs/screenshots/gallery/v0184-context-loadout.png)
+
+![The model picker: newer models first, effort on a slider](docs/screenshots/gallery/v0184-model-picker.png)
+
+![Every command and key, with one plain line each](docs/screenshots/gallery/v0184-commands-help.png)
+
 **See how fast it works.** A bright speed bar sits above the footer, in plain words: how fast the AI writes, how fast it read your request, how long the first word took and how much of its memory is used. When nothing runs it reads 0; it never hides.
 
 ![0.1.183: the speed bar and the red line under the answer show the same figures, 97 tokens/s and first word after 6.6 s](docs/screenshots/gallery/v0183-speed-bar-matches.png)
