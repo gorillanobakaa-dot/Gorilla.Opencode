@@ -98,6 +98,8 @@ jobs:
         run: |
           extra=()
           if [[ "$TARGET" == debian-x86_64 ]]; then extra+=(--cover-directory); fi
+          # In a container the checkout belongs to another user: git refuses it and the policy reads as missing.
+          git config --global --add safe.directory "$PWD"
           PYTHONPATH="$PWD/.fieldkit" python3 -m fieldkit.method.installproof --target "$TARGET" --version "$VERSION" \
             --directory candidate "${extra[@]}" --output proof/proof.json -- bash .github/verify-candidate-install.sh "$TARGET"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

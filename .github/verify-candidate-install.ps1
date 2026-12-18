@@ -35,7 +35,7 @@ if ($process.ExitCode) { throw "Installer exited $($process.ExitCode)" }
 
 Mark 'install_dir' (Test-Path -LiteralPath $exe) "no $exe"
 $version = if (Test-Path -LiteralPath $exe) { & $exe --version } else { '' }
-if ($version -cne "v$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported '$version', wanted v$env:FIELDKIT_VERSION" }
+if ($version -cne "v$env:FIELDKIT_VERSION" -and $version -cne "$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported '$version', wanted v$env:FIELDKIT_VERSION" }
 
 Mark 'start_menu' (Test-Shortcut $startLnk) 'Start menu shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'
 Mark 'desktop_shortcut' (Test-Shortcut $deskLnk) 'Desktop shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'

@@ -295,3 +295,6 @@ tools/pfind-rs/target/
 # Tool-written state (ship attempts, release-gate hotfix log): local only (plan row G0.2)
 state/
 !packaging/macos/build-pkg.sh
+# GORILLA: exception (2026-12-18) - the Linux install proof run by release-candidate.yml; it was never committed
+# because of *.sh above, so every Linux proof failed on GitHub.
+!/.github/verify-candidate-install.sh
