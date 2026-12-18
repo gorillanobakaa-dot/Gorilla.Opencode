@@ -45,6 +45,7 @@ cost before they start. Everything else is local.
 | `/fieldkit [words | help NAME | run TOOL]` · `/fk` | Search Fieldkit's ready-made commands (short: /fk). |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
 | `/context [usage|loadout]` · `/loadout` `/tokens` | Inspect context usage and turn features off to spend less. |
+| `/tps` | Switch the speed line at the bottom between short and detailed. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
 | `/prompts` · `/prompt` | Read or change the AI's standing instructions. |
 | `/reset` · `/defaults` | Put things back the way they shipped. |
@@ -391,6 +392,10 @@ It never installs anything and never asks for your password. It shows the exact 
 
 Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
 
+### `/tps`
+
+The line at the bottom shows how many tokens (small pieces of text) the AI writes each second and how full its memory is. /tps adds the wait before the first word and the time tools took; /tps again goes back.
+
 ### `/settings`
 
 *Also: `/config`, `/prefs`*
@@ -637,7 +642,7 @@ What Gorilla OpenCode does without being asked, and the setting that controls ea
 | `Compact two-column layout` | Groups finished steps into single lines and hides succeeded tool bodies. Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view. | fullView (config.json) / /fullview |
 | `Helper programs` | Shows which helper programs are here and offers to install a missing one. /arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves. | /arsenal, /settings |
 | `Small question, small answer` | A look, list or what-is question gets one quick look and an answer, never a heavy job. "What's in this folder?" is answered with the built-in ls or view in about a second. An audit, scan or build starts only when you name it or confirm it, and the Fieldkit suggestions shown beside your message leave out everything you did not ask for. Slash suggestions while you type list only commands that match the typed words. | /find, /settings (always on; nothing to switch) |
-| `Live token meter` | Counts tokens on a line of its own under the status bar while the AI works. Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. A ~ marks an estimate; exact figures are used when the endpoint reports them. The last values stay until the next request. Short labels (R, W, tok/s) fit 80 columns; full words from 120. Turn it off or choose compact or full in /settings. | tui.meter, tui.meterStyle (/settings) |
+| `Live token meter` | One line at the bottom while the AI works: `esc interrupt   ~92.1 TPS · 18.5K (7%)`. TPS is tokens written per second over the last 15 seconds (a ~ marks an estimate); when the reply ends it shows the exact speed. Then the memory used and its percent of the model window. Coloured by speed; it stays, dim, while a tool runs. /tps (or Token meter wording: full) adds the wait before the first word and tool time. Turn it off in /settings. | tui.meter, tui.meterStyle (/settings), /tps |
 | `Scrollback vs alternate screen` | Writes finished turns into your terminal's real scrollback. By default alternateScreen is off so mouse wheel, Select-All and terminal search work natively. Turn alternateScreen on in /settings to use the full-screen viewport. | alternateScreen (config.json) / /settings |
 | `Project instructions auto-load` | Reads project instruction files in your own repositories. Automatically loads trusted instruction files listed in contextPaths when working in a repository owned by you. Untrusted repositories are skipped for safety. | contextPaths (config.json) |
 | `Session cost warnings` | Warns in the status bar each time session spend crosses the threshold. Highlights the cost chip and warns once per multiple of costWarnUSD (default: $5; set costWarnUSD to 0 in config.json to disable). | costWarnUSD (config.json) |

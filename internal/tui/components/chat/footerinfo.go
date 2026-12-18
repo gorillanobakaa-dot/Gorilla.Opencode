@@ -179,14 +179,7 @@ func (m *sidebarCmp) folderName() string {
 func (m *sidebarCmp) contextSummary() string {
 	used := m.session.PromptTokens + m.session.CompletionTokens
 
-	var window int64
-	if cfg := config.Get(); cfg != nil {
-		if a, ok := cfg.Agents[config.AgentCoder]; ok {
-			if mdl, ok := models.SupportedModels[a.Model]; ok {
-				window = mdl.ContextWindow
-			}
-		}
-	}
+	window := coderContextWindow()
 	if window <= 0 {
 		return fmt.Sprintf("%s tokens", formatTokens(used))
 	}
@@ -230,4 +223,16 @@ func (m *sidebarCmp) changedSummary() string {
 		dels += c.removals
 	}
 	return fmt.Sprintf("%d files +%d/-%d", len(m.modFiles), adds, dels)
+}
+
+// coderContextWindow is the context window of the main model, 0 when unknown.
+func coderContextWindow() int64 {
+	if cfg := config.Get(); cfg != nil {
+		if a, ok := cfg.Agents[config.AgentCoder]; ok {
+			if mdl, ok := models.SupportedModels[a.Model]; ok {
+				return mdl.ContextWindow
+			}
+		}
+	}
+	return 0
 }

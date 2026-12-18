@@ -1,17 +1,27 @@
 package chat
 
-// G5.1 (owner, 2026-12-14): the live token meter is a line of its own under the
-// status bar. It is never glued to another message and never cut in the middle
-// of a number: when the window is narrow whole figures are dropped, least useful
-// first. It stays on screen after the turn ends, until the next request starts.
+// The live TPS footer (owner, 2026-12-18; replaces the G5.1 multi-figure meter).
+// One compact line: "~92.1 TPS · 18.5K (7%)".
+//
+//   - TPS is output tokens per second over a rolling 15 s window, "~" while it is
+//     an estimate. Each chunk is rated over the interval it was generated in, so
+//     the first chunk never produces a spike and a stalled stream's rate falls
+//     (ported from ChiR24/opencode-tps-meter's tracker; the rolling window and the
+//     exact final figure follow floze-the-genius/opencode-tps-meter, both MIT).
+//   - When the reply ends the figure is exact: the provider's token count over the
+//     generation time, and the "~" is dropped.
+//   - During a tool call the last figure stays, shown dim.
+//   - Detailed mode (/tps) adds time to first token and tool time.
 
 import (
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
+	"github.com/opencode-ai/opencode/internal/tui/theme"
 )
 
 type meterPhase int
@@ -24,266 +34,262 @@ const (
 	phaseFinished                   // the turn ended; last values kept
 )
 
-// meterData is everything one meter line says.
+const (
+	tpsWindow     = 15 * time.Second // rolling window of the live figure
+	tpsMinSpan    = 50 * time.Millisecond
+	tpsMaxEntries = 4096
+	// meterRefresh is how often the figures are recomputed while a request runs:
+	// several times a second.
+	meterRefresh = 200 * time.Millisecond
+
+	tpsSlow = 15.0 // below this the figure is drawn in the warning colour
+	tpsFast = 60.0 // from this the figure is drawn in the success colour
+)
+
+// tpsEntry is one chunk and the interval it was generated over.
+type tpsEntry struct {
+	from, at time.Time
+	count    float64
+}
+
+// tpsTracker rates each chunk over the time it took to arrive.
+type tpsTracker struct {
+	entries []tpsEntry
+	origin  time.Time // start of the measurable window; zero before the first chunk
+	lastAt  time.Time
+	rated   float64 // tokens with a known interval
+}
+
+func (t *tpsTracker) record(count float64, at time.Time) {
+	if count <= 0 {
+		return
+	}
+	if at.Before(t.lastAt) {
+		at = t.lastAt // never run the clock backwards
+	}
+	// The opening chunk (or one in the same instant) was generated over an
+	// interval we never saw: it starts the window and adds no rate.
+	if t.lastAt.IsZero() || (t.rated == 0 && at.Equal(t.lastAt)) {
+		t.origin, t.lastAt = at, at
+		return
+	}
+	t.entries = append(t.entries, tpsEntry{from: t.lastAt, at: at, count: count})
+	t.lastAt = at
+	t.rated += count
+	cut := at.Add(-tpsWindow)
+	drop := 0
+	for drop < len(t.entries) && !t.entries[drop].at.After(cut) {
+		drop++
+	}
+	t.entries = t.entries[drop:]
+	for len(t.entries) > tpsMaxEntries {
+		a, b := t.entries[0], t.entries[1]
+		t.entries = append([]tpsEntry{{from: a.from, at: b.at, count: a.count + b.count}}, t.entries[2:]...)
+	}
+}
+
+// rateAt is tokens per second over the window ending at now; ok is false while
+// nothing can be measured yet. A quiet stream makes it fall, because now moves on.
+func (t *tpsTracker) rateAt(now time.Time) (float64, bool) {
+	if t.origin.IsZero() {
+		return 0, false
+	}
+	start := now.Add(-tpsWindow)
+	if start.Before(t.origin) {
+		start = t.origin
+	}
+	span := now.Sub(start)
+	if span < tpsMinSpan {
+		return 0, false
+	}
+	var tokens float64
+	for _, e := range t.entries {
+		if !e.at.After(start) || !e.from.Before(now) {
+			continue
+		}
+		length := e.at.Sub(e.from)
+		end := e.at
+		if now.Before(end) {
+			end = now
+		}
+		from := e.from
+		if start.After(from) {
+			from = start
+		}
+		if length > 0 {
+			tokens += e.count * float64(end.Sub(from)) / float64(length)
+		} else {
+			tokens += e.count
+		}
+	}
+	return tokens / span.Seconds(), true
+}
+
+// meterData is everything the footer line says.
 type meterData struct {
 	Phase meterPhase
 
-	PromptTotal int // prompt tokens of the current request, 0 = unknown
-	PromptDone  int // read so far, -1 = not reported
-	PromptExact bool
-	ReadRate    float64 // tok/s, 0 = unknown
-	ReadExact   bool
+	TPS      float64 // 0 = not measurable yet
+	TPSExact bool    // false = still an estimate, drawn with "~"
+	Stale    bool    // the figure is the last one kept (tool phase, or the turn is over)
 
 	Generated int
-	GenExact  bool
-	WriteRate float64
+	CtxTokens int64 // context used, 0 = unknown
+	CtxWindow int64 // model context window, 0 = unknown
 
-	TurnTokens    int   // prompt + generated tokens processed this turn
-	SessionTokens int64 // the same for the whole session
-	FirstWord     time.Duration
-	Elapsed       time.Duration
-
-	Tool     string // name of the running tool
-	ToolTime time.Duration
+	FirstWord time.Duration // time to first token
+	ToolTotal time.Duration // tool execution time of this turn
+	Elapsed   time.Duration
+	Tool      string
 }
 
-type meterSeg struct {
-	text string
-	prio int // higher = dropped first when the line does not fit
-}
-
-func mark(exact bool) string {
-	if exact {
-		return ""
-	}
-	return "~"
-}
-
-func kTok(n int64) string {
-	if n >= 10000 {
-		return fmt.Sprintf("%.1fk", float64(n)/1000)
+// kCount writes a token count: 850, 18.5K, 1.2M.
+func kCount(n int64) string {
+	switch {
+	case n >= 1_000_000:
+		return fmt.Sprintf("%.1fM", float64(n)/1e6)
+	case n >= 1000:
+		return fmt.Sprintf("%.1fK", float64(n)/1e3)
 	}
 	return fmt.Sprintf("%d", n)
 }
 
-func (d meterData) segments(full bool) []meterSeg {
-	var segs []meterSeg
-	// Reading figure.
-	var read string
-	rate := ""
-	if d.ReadRate > 0 {
-		rate = fmt.Sprintf("%s%.0f tok/s", mark(d.ReadExact), d.ReadRate)
-	}
-	reading := d.Phase == phaseReading
+// formatTPS: 123 TPS, 92.1 TPS, 9.25 TPS.
+func formatTPS(v float64) string {
 	switch {
-	case d.PromptTotal > 0:
-		pm := mark(d.PromptExact)
-		count := fmt.Sprintf("%s%d", pm, d.PromptTotal)
-		if reading && d.PromptDone >= 0 {
-			count = fmt.Sprintf("%d/%s%d", d.PromptDone, pm, d.PromptTotal)
-		}
-		if full {
-			verb := "read"
-			if reading {
-				verb = "reading"
-			}
-			read = verb + " " + count + " tokens"
-		} else {
-			read = "R " + count
-		}
-	case reading:
-		if full {
-			read = "reading prompt"
-		} else {
-			read = "R ..."
-		}
+	case v >= 100:
+		return fmt.Sprintf("%.0f TPS", v)
+	case v >= 10:
+		return fmt.Sprintf("%.1f TPS", v)
 	}
-	if read != "" && rate != "" {
-		if full {
-			read += ", " + rate
-		} else {
-			read += " " + rate
-		}
-	}
-	// Writing figure.
-	var write string
-	if d.Generated > 0 || d.Phase == phaseWriting {
-		gm := mark(d.GenExact)
-		wr := ""
-		if d.WriteRate > 0 {
-			wr = fmt.Sprintf("%s%.1f tok/s", gm, d.WriteRate)
-		}
-		if full {
-			verb := "writing"
-			if d.Phase == phaseFinished || d.Phase == phaseTool {
-				verb = "wrote"
-			}
-			write = fmt.Sprintf("%s %s%d tokens", verb, gm, d.Generated)
-			if wr != "" {
-				write += ", " + wr
-			}
-		} else {
-			write = fmt.Sprintf("W %s%d", gm, d.Generated)
-			if wr != "" {
-				write += " " + wr
-			}
-		}
-	}
-	// The figure the person waits on comes first and is dropped last.
-	switch d.Phase {
-	case phaseTool:
-		t := fmt.Sprintf("tool %s %s", d.Tool, meterDur(d.ToolTime))
-		segs = append(segs, meterSeg{strings.TrimSpace(t), 0})
-		if read != "" {
-			segs = append(segs, meterSeg{read, 3})
-		}
-		if write != "" {
-			segs = append(segs, meterSeg{write, 3})
-		}
-	case phaseWriting:
-		segs = append(segs, meterSeg{write, 0})
-		if read != "" {
-			segs = append(segs, meterSeg{read, 2})
-		}
-	default:
-		if read != "" {
-			segs = append(segs, meterSeg{read, 0})
-		}
-		if write != "" {
-			segs = append(segs, meterSeg{write, 1})
-		}
-	}
-	if d.TurnTokens > 0 {
-		if full {
-			segs = append(segs, meterSeg{fmt.Sprintf("turn %d tokens", d.TurnTokens), 5})
-		} else {
-			segs = append(segs, meterSeg{"T " + kTok(int64(d.TurnTokens)), 5})
-		}
-	}
-	if d.SessionTokens > 0 {
-		if full {
-			segs = append(segs, meterSeg{fmt.Sprintf("session %d tokens", d.SessionTokens), 6})
-		} else {
-			segs = append(segs, meterSeg{"S " + kTok(d.SessionTokens), 6})
-		}
-	}
-	if d.FirstWord > 0 {
-		if full {
-			segs = append(segs, meterSeg{"first word " + meterDur(d.FirstWord), 4})
-		} else {
-			segs = append(segs, meterSeg{"1st " + meterDur(d.FirstWord), 4})
-		}
-	}
-	if d.Phase != phaseIdle {
-		e := meterDur(d.Elapsed)
-		if full {
-			e = "elapsed " + e
-		}
-		segs = append(segs, meterSeg{e, 1})
-	}
-	// Drop an empty first segment (a tool name never leaves one, but be safe).
-	out := segs[:0]
-	for _, s := range segs {
-		if s.text != "" {
-			out = append(out, s)
-		}
-	}
-	return out
+	return fmt.Sprintf("%.2f TPS", v)
 }
 
-// meterRefresh is how often the figures are recomputed while a request runs.
-const meterRefresh = time.Second
-
-const meterSep = " | "
-
-func joinSegs(segs []meterSeg) string {
-	parts := make([]string, len(segs))
-	for i, s := range segs {
-		parts[i] = s.text
+// text is the figures of the line, plain. full adds the detailed figures.
+func (d meterData) text(full bool) string {
+	if d.Phase == phaseIdle {
+		return ""
 	}
-	return strings.Join(parts, meterSep)
+	var parts []string
+	switch {
+	case d.TPS > 0:
+		m := "~"
+		if d.TPSExact {
+			m = ""
+		}
+		parts = append(parts, m+formatTPS(d.TPS))
+	case d.Phase == phaseReading:
+		parts = append(parts, "reading…")
+	}
+	if d.CtxTokens > 0 {
+		c := kCount(d.CtxTokens)
+		if d.CtxWindow > 0 {
+			c += fmt.Sprintf(" (%.0f%%)", float64(d.CtxTokens)/float64(d.CtxWindow)*100)
+		}
+		parts = append(parts, c)
+	}
+	if full {
+		if d.FirstWord > 0 {
+			parts = append(parts, fmt.Sprintf("TTFT %.1fs", d.FirstWord.Seconds()))
+		}
+		if d.Phase == phaseTool && d.Tool != "" {
+			parts = append(parts, "tool "+d.Tool)
+		}
+		if d.ToolTotal > 0 {
+			parts = append(parts, "tools "+meterDur(d.ToolTotal))
+		}
+	}
+	return strings.Join(parts, " · ")
 }
 
-// fitSegs drops the least useful whole figures until the line fits.
-func fitSegs(segs []meterSeg, width int) (string, bool) {
-	segs = append([]meterSeg(nil), segs...)
-	for {
-		line := joinSegs(segs)
-		if ansi.StringWidth(line) <= width {
-			return line, true
-		}
-		if len(segs) <= 1 {
-			return line, false
-		}
-		worst := 0
-		for i, s := range segs {
-			if s.prio >= segs[worst].prio {
-				worst = i
-			}
-		}
-		segs = append(segs[:worst], segs[worst+1:]...)
-	}
-}
-
-// renderMeter is the meter line for one width, "" when there is nothing to say.
-// style is "auto", "compact" or "full".
+// renderMeter is the centre figure for one width, "" when there is nothing to say.
+// style "full" is the detailed mode. Whole figures are dropped from the end when
+// the window is narrow, never characters.
 func renderMeter(d meterData, width int, style string) string {
 	if d.Phase == phaseIdle || width <= 0 {
 		return ""
 	}
-	full := style == "full" || (style != "compact" && width >= 120)
-	if full {
-		if line, ok := fitSegs(d.segments(true), width); ok {
-			return line
+	s := d.text(style == "full")
+	for ansi.StringWidth(s) > width {
+		i := strings.LastIndex(s, " · ")
+		if i < 0 {
+			return ansi.Truncate(s, width, "")
 		}
-		if style == "full" {
-			return fitLast(d.segments(true), width)
-		}
+		s = s[:i]
 	}
-	if line, ok := fitSegs(d.segments(false), width); ok {
-		return line
-	}
-	return fitLast(d.segments(false), width)
+	return s
 }
 
-// fitLast is the last resort when even the most important figure is wider than
-// the window: whole words are dropped from its end, never characters.
-func fitLast(segs []meterSeg, width int) string {
-	if len(segs) == 0 {
+// meterHint is the left-hand hint, shown while the model works.
+const meterHint = "esc interrupt"
+
+// renderFooterLine is the whole footer line: the hint on the left while working,
+// the figures centred, coloured by speed. The result is exactly width columns
+// wide at most.
+func renderFooterLine(d meterData, width int, style string) string {
+	centre := renderMeter(d, width, style)
+	if centre == "" {
 		return ""
 	}
-	words := strings.Fields(segs[0].text)
-	for len(words) > 1 && ansi.StringWidth(strings.Join(words, " ")) > width {
-		words = words[:len(words)-1]
+	t := theme.CurrentTheme()
+	col := t.Text()
+	switch {
+	case d.TPS <= 0:
+		col = t.TextMuted()
+	case d.TPS < tpsSlow:
+		col = t.Warning()
+	case d.TPS >= tpsFast:
+		col = t.Success()
 	}
-	return ansi.Truncate(strings.Join(words, " "), width, "")
+	cs := lipgloss.NewStyle().Foreground(col)
+	if d.Stale {
+		cs = lipgloss.NewStyle().Foreground(t.TextMuted()).Faint(true)
+	}
+	hint := ""
+	if d.Phase == phaseReading || d.Phase == phaseWriting || d.Phase == phaseTool {
+		hint = meterHint
+	}
+	cw, hw := ansi.StringWidth(centre), ansi.StringWidth(hint)
+	if hint == "" || hw+2+cw > width {
+		return cs.Render(centre)
+	}
+	pad := (width-cw)/2 - hw
+	if pad < 2 {
+		pad = 2
+	}
+	return lipgloss.NewStyle().Foreground(t.TextMuted()).Render(hint) + strings.Repeat(" ", pad) + cs.Render(centre)
 }
 
 // meterBar follows one turn and keeps its last figures after it ends.
 type meterBar struct {
-	on       bool // a turn has been seen
-	working  bool
-	start    time.Time
-	end      time.Time
-	firstAt  time.Time
-	sessBase int64
+	on      bool // a turn has been seen
+	working bool
+	start   time.Time
+	end     time.Time
+	firstAt time.Time
 
+	tr        tpsTracker
+	lastGen   int
 	callSince time.Time
-	baseTurn  int // tokens of finished requests of this turn
+	genBase   int // tokens of finished requests of this turn
 	cur       provider.Progress
-	curTokens int
+
+	toolOpen  bool
+	toolSince time.Time
+	toolTotal time.Duration
 
 	shownAt time.Time
 	data    meterData
 	have    bool
 }
 
-// Update feeds one frame. toolName is "" when no tool runs. It recomputes at
-// most about once a second, and at once when the phase changes.
-func (b *meterBar) Update(now time.Time, working bool, toolName string, toolFor time.Duration, snap provider.Progress, sessionTotal int64) meterData {
+// Update feeds one frame. toolName is "" when no tool runs. ctx and window are the
+// context tokens in use and the model's window (0 = unknown). It recomputes about
+// five times a second, and at once when the phase changes.
+func (b *meterBar) Update(now time.Time, working bool, toolName string, toolFor time.Duration, snap provider.Progress, ctx, window int64) meterData {
 	phaseChanged := false
 	if working && !b.working {
-		*b = meterBar{on: true, working: true, start: now, sessBase: sessionTotal}
+		*b = meterBar{on: true, working: true, start: now}
 		phaseChanged = true
 	}
 	if !working {
@@ -292,29 +298,51 @@ func (b *meterBar) Update(now time.Time, working bool, toolName string, toolFor 
 			b.end = now
 			b.shownAt = time.Time{}
 			phaseChanged = true
+			b.closeTool(now)
 		}
 		if !b.on {
 			return meterData{}
 		}
 	}
+	if working {
+		switch {
+		case toolName != "" && !b.toolOpen:
+			b.toolOpen, b.toolSince = true, now.Add(-toolFor)
+		case toolName == "":
+			b.closeTool(now)
+		}
+	}
 	if working && snap.Active {
 		if !snap.Since.Equal(b.callSince) {
-			b.baseTurn += b.curTokens
+			b.genBase += b.lastGen
+			b.lastGen = 0
 			b.callSince = snap.Since
 		}
-		b.cur = snap
-		b.curTokens = max(snap.PromptTotal, 0) + snap.Generated
-		if b.firstAt.IsZero() && snap.Generated > 0 {
-			b.firstAt = now
+		if g := snap.Generated; g > b.lastGen {
+			if b.firstAt.IsZero() {
+				b.firstAt = now
+			}
+			b.tr.record(float64(g-b.lastGen), now)
+			b.lastGen = g
 		}
+	}
+	if snap.Active || working {
+		b.cur = snap
 	}
 	if b.have && !phaseChanged && now.Sub(b.shownAt) < meterRefresh && b.data.Phase == b.phase(working, toolName) {
 		return b.data
 	}
 	b.shownAt = now
-	b.data = b.compute(now, working, toolName, toolFor)
+	b.data = b.compute(now, working, toolName, ctx, window)
 	b.have = true
 	return b.data
+}
+
+func (b *meterBar) closeTool(now time.Time) {
+	if b.toolOpen {
+		b.toolTotal += now.Sub(b.toolSince)
+		b.toolOpen = false
+	}
 }
 
 func (b *meterBar) phase(working bool, tool string) meterPhase {
@@ -329,36 +357,57 @@ func (b *meterBar) phase(working bool, tool string) meterPhase {
 	return phaseReading
 }
 
-func (b *meterBar) compute(now time.Time, working bool, tool string, toolFor time.Duration) meterData {
-	snap := b.cur
-	d := meterData{Phase: b.phase(working, tool), Tool: tool, ToolTime: toolFor}
+func (b *meterBar) compute(now time.Time, working bool, tool string, ctx, window int64) meterData {
+	d := meterData{Phase: b.phase(working, tool), Tool: tool, CtxTokens: ctx, CtxWindow: window}
 	end := now
 	if !working {
 		end = b.end
 	}
 	d.Elapsed = end.Sub(b.start)
-	d.PromptTotal, d.PromptDone, d.PromptExact = snap.PromptTotal, snap.PromptDone, snap.PromptExact
-	d.Generated, d.GenExact = snap.Generated, snap.GenExact
-	d.TurnTokens = b.baseTurn + b.curTokens
-	if d.TurnTokens > 0 {
-		d.SessionTokens = b.sessBase + int64(d.TurnTokens)
+	d.Generated = b.genBase + b.lastGen
+	d.ToolTotal = b.toolTotal
+	if b.toolOpen && working {
+		d.ToolTotal += now.Sub(b.toolSince)
 	}
 	if !b.firstAt.IsZero() {
 		d.FirstWord = b.firstAt.Sub(b.start)
 	}
-	// Read speed: exact progress while reading, else prompt over time to first word.
-	sinceCall := end.Sub(snap.Since)
-	if d.Phase == phaseReading && snap.PromptExact && snap.PromptDone > 0 && sinceCall >= time.Second {
-		d.ReadRate, d.ReadExact = float64(snap.PromptDone)/sinceCall.Seconds(), true
-	} else if d.Phase != phaseReading && snap.PromptTotal > 0 && !b.firstAt.IsZero() && b.firstAt.Sub(snap.Since) >= time.Second {
-		d.ReadRate, d.ReadExact = float64(snap.PromptTotal)/b.firstAt.Sub(snap.Since).Seconds(), snap.PromptExact
-	}
-	// Write speed: the endpoint's own, else tokens over the time since the first word.
-	d.WriteRate = snap.TokPerSec
-	if d.WriteRate <= 0 && snap.Generated > 0 && !b.firstAt.IsZero() {
-		if s := end.Sub(b.firstAt).Seconds(); s >= 1 {
-			d.WriteRate = float64(snap.Generated) / s
+	switch d.Phase {
+	case phaseFinished:
+		d.Stale = true
+		d.TPS, d.TPSExact = b.finalRate()
+	case phaseTool:
+		d.Stale = true
+		if r, ok := b.tr.rateAt(b.tr.lastAt); ok {
+			d.TPS = r
+		}
+		d.TPSExact = b.cur.GenExact
+	default:
+		if r, ok := b.tr.rateAt(now); ok {
+			d.TPS = r
+		}
+		d.TPSExact = false
+		// The endpoint's own figure is exact, and wins when it reports one.
+		if b.cur.GenExact && b.cur.TokPerSec > 0 {
+			d.TPS, d.TPSExact = b.cur.TokPerSec, true
 		}
 	}
 	return d
+}
+
+// finalRate is the exact speed of the finished reply: the provider's own figure,
+// else its token count over the generation time. The estimate is the fallback.
+func (b *meterBar) finalRate() (float64, bool) {
+	if b.cur.GenExact && b.cur.TokPerSec > 0 {
+		return b.cur.TokPerSec, true
+	}
+	if b.cur.GenExact && b.lastGen > 0 && !b.firstAt.IsZero() && !b.tr.lastAt.IsZero() {
+		if s := b.tr.lastAt.Sub(b.firstAt).Seconds(); s >= tpsMinSpan.Seconds() {
+			return float64(b.genBase+b.lastGen) / s, true
+		}
+	}
+	if r, ok := b.tr.rateAt(b.tr.lastAt); ok {
+		return r, false
+	}
+	return 0, false
 }
