@@ -191,7 +191,7 @@ var AutomaticBehaviors = []HelpItem{
 		Label:   "Live token meter",
 		Setting: "tui.meter, tui.meterStyle (/settings)",
 		Summary: "Counts tokens on a line of its own under the status bar while the AI works",
-		Detail:  "Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. A ~ marks an estimate; exact figures are used when the endpoint reports them. The last values stay until the next request. Short labels (R, W, tok/s) fit 80 columns; full words from 120. Turn it off or choose compact or full in /settings.",
+		Detail:  "Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. The words \"about\" mark an estimate. The last values stay until the next request. Narrow windows drop the last figures, never letters. Turn it off or choose compact or full in /settings.",
 	},
 	{
 		Label:   "Scrollback vs alternate screen",

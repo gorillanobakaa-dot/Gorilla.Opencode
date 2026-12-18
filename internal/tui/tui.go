@@ -3246,13 +3246,15 @@ func (a appModel) footerView() string {
 	if budget < chat.FooterReservedRows+1 {
 		budget = chat.FooterReservedRows + 1
 	}
-	parts := []string{page.FooterView(budget), status}
+	parts := []string{page.FooterView(budget)}
 	if meterOn {
 		if meter == "" {
 			meter = " "
 		}
-		parts = append(parts, meter) // coloured by speed in chat.renderFooterLine
+		// The dedicated speed bar sits directly above the status bar.
+		parts = append(parts, meter)
 	}
+	parts = append(parts, status)
 	return clampToWidth(lipgloss.JoinVertical(lipgloss.Top, parts...), a.width)
 }
 
