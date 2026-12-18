@@ -37,7 +37,7 @@ def read_xar(data):
         e = m.group(0)
         name = re.search(r"<name>(.*?)</name>", e).group(1)
         off, length, size = (int(re.search(rf"<{t}>(\d+)</{t}>", e).group(1)) for t in ("offset", "length", "size"))
-        raw = zlib.decompress(heap[off:off + length])
+        raw = heap[off:off + length]
         assert len(raw) == size
         assert re.search(r'extracted-checksum style="sha1">(\w+)<', e).group(1) == hashlib.sha1(raw).hexdigest()
         files[name] = raw
