@@ -63,7 +63,7 @@ def read_bom(data):
     assert data[:8] == b"BOMStore"
     nblocks, ioff, ilen, voff, vlen = struct.unpack(">IIIII", data[12:32])
     count = struct.unpack(">I", data[ioff:ioff + 4])[0]
-    assert count == nblocks
+    assert count == nblocks + 1   # the table also holds the null block 0
     table = [struct.unpack(">II", data[ioff + 4 + 8 * i:ioff + 12 + 8 * i]) for i in range(count)]
     blk = lambda i: data[table[i][0]:table[i][0] + table[i][1]]  # noqa: E731
     nvars = struct.unpack(">I", data[voff:voff + 4])[0]

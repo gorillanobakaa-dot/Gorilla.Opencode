@@ -209,7 +209,7 @@ def bom(nodes):
     vb = struct.pack(">I", len(variables))
     for name, idx in variables:
         vb += struct.pack(">IB", idx, len(name)) + name.encode()
-    head = b"BOMStore" + struct.pack(">IIIIII", 1, len(blocks), index_off, len(index), vars_off, len(vb))
+    head = b"BOMStore" + struct.pack(">IIIIII", 1, len(blocks) - 1, index_off, len(index), vars_off, len(vb))
     return head + body.getvalue() + index + vb
 
 
