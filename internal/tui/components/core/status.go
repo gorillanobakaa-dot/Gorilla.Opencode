@@ -149,6 +149,23 @@ func truncateStatusMsg(msg string, width int) string {
 	return ansi.Truncate(msg, width, "...")
 }
 
+// statusMsgMaxRows caps how tall a long status message may make the footer.
+const statusMsgMaxRows = 4
+
+// wrapStatusMsg wraps msg to width columns on word boundaries, at most
+// statusMsgMaxRows rows; only text past the last row is cut, with "...".
+func wrapStatusMsg(msg string, width int) string {
+	if width <= 0 {
+		return msg
+	}
+	lines := strings.Split(ansi.Wrap(msg, width, " "), "\n")
+	if len(lines) > statusMsgMaxRows {
+		lines = lines[:statusMsgMaxRows]
+		lines[statusMsgMaxRows-1] = ansi.Truncate(lines[statusMsgMaxRows-1], width-3, "") + "..."
+	}
+	return strings.Join(lines, "\n")
+}
+
 // fitPath shortens a path to width columns with an ellipsis in the middle, so
 // the drive and the last folder (the two parts a person recognises) both
 // survive. It never wraps and never returns more than width columns.
@@ -575,8 +592,10 @@ func (m statusCmp) View() string {
 		msg := truncateStatusMsg(full, c.avail-infoPadding)
 		status += infoStyle.MaxWidth(max(c.avail, 1)).Render(msg)
 		if msg != full && m.width > 0 {
-			// The footer grows to two rows so the whole message can be read.
-			extra = infoStyle.Width(m.width).MaxWidth(m.width).Render(truncateStatusMsg(full, m.width-4))
+			// The footer grows so the whole message can be read: wrapped on
+			// word boundaries, up to statusMsgMaxRows rows (owner 2026-12-18: the
+			// one extra row still cut long messages short).
+			extra = infoStyle.Width(m.width).MaxWidth(m.width).Render(wrapStatusMsg(full, m.width-4))
 		}
 	} else {
 		status += styles.Padded().

@@ -22,6 +22,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
+	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 )
 
@@ -310,6 +311,10 @@ type meterBar struct {
 	toolSince time.Time
 	toolTotal time.Duration
 
+	// final is the finished reply's own message.Speed (the one the red line under
+	// the reply prints). When set, the finished figures come from it alone.
+	final *message.Speed
+
 	shownAt time.Time
 	data    meterData
 	have    bool
@@ -373,6 +378,19 @@ func (b *meterBar) Update(now time.Time, working bool, toolName string, toolFor 
 	return b.data
 }
 
+// SetFinal gives the bar the newest finished reply's measured speed (nil = none).
+// The next frame after the turn ends shows exactly that reply's figures.
+func (b *meterBar) SetFinal(s *message.Speed) {
+	if b.final == nil && s == nil {
+		return
+	}
+	if b.final != nil && s != nil && *b.final == *s {
+		return
+	}
+	b.final = s
+	b.shownAt = time.Time{} // recompute at once
+}
+
 func (b *meterBar) closeTool(now time.Time) {
 	if b.toolOpen {
 		b.toolTotal += now.Sub(b.toolSince)
@@ -414,6 +432,11 @@ func (b *meterBar) compute(now time.Time, working bool, tool string, ctx, window
 	case phaseFinished:
 		d.Stale = true
 		d.TPS, d.TPSExact = b.finalRate()
+		if f := b.final; f != nil {
+			// One source: the same numbers as the red line of that reply.
+			d.TPS, d.TPSExact = f.TokensPerSecond(), f.TokensPerSecond() > 0
+			d.FirstWord = time.Duration(f.FirstMS) * time.Millisecond
+		}
 	case phaseTool:
 		d.Stale = true
 		if r, ok := b.tr.rateAt(b.tr.lastAt); ok {

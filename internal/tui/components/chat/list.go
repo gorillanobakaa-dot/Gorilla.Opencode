@@ -1003,6 +1003,19 @@ func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
 		tool, toolFor = toolName(m.tool.name), time.Since(m.tool.since)
 	}
 	ctx := m.session.PromptTokens + m.session.CompletionTokens
+	var final *message.Speed
+	if !working {
+		for i := len(m.messages) - 1; i >= 0; i-- {
+			if m.messages[i].Role == message.Assistant {
+				if sp := m.messages[i].Speed(); sp != nil {
+					c := *sp
+					final = &c
+				}
+				break
+			}
+		}
+	}
+	m.meter.SetFinal(final)
 	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), ctx, coderContextWindow())
 	folder := ""
 	if cfg := config.Get(); cfg != nil {
