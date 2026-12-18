@@ -67,8 +67,23 @@ func progressEnd() {
 	live.mu.Unlock()
 }
 
-// progressDelta counts one content or reasoning delta.
-func progressDelta(now time.Time) {
+// progressDelta counts one delta as one token (one-token-per-chunk servers).
+func progressDelta(now time.Time) { progressDeltaN(now, 1) }
+
+// deltaTokens estimates the tokens in one streamed piece of text: about four
+// characters per token, at least one. Cloud providers (Antigravity, Gemini) send
+// pieces of ~40 tokens; counting each piece as one token showed 6.79 "tokens/s"
+// for a reply the provider itself rated at 279.8 (owner screenshot 2026-12-18).
+func deltaTokens(text string) int {
+	n := (len([]rune(text)) + 3) / 4
+	if n < 1 {
+		return 1
+	}
+	return n
+}
+
+// progressDeltaN counts one content or reasoning delta worth n tokens.
+func progressDeltaN(now time.Time, n int) {
 	live.mu.Lock()
 	defer live.mu.Unlock()
 	p := &live.p
@@ -79,7 +94,7 @@ func progressDelta(now time.Time) {
 		}
 	}
 	if !p.GenExact {
-		p.Generated++
+		p.Generated += n
 		if d := now.Sub(p.firstDelta).Seconds(); d >= 1 {
 			p.TokPerSec = float64(p.Generated) / d
 		}
@@ -163,7 +178,7 @@ func meterStream(in <-chan ProviderEvent, estPrompt int) <-chan ProviderEvent {
 		for ev := range in {
 			switch ev.Type {
 			case EventContentDelta, EventThinkingDelta:
-				progressDelta(time.Now())
+				progressDeltaN(time.Now(), deltaTokens(ev.Content+ev.Thinking))
 			case EventComplete:
 				if ev.Response != nil {
 					u := ev.Response.Usage
