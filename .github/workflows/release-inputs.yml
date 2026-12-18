@@ -1,6 +1,9 @@
-# Builds every Windows and Linux release installer from the tagged commit on GitHub-hosted runners and uploads them as
-# ONE artifact, `release-inputs`, which release-candidate.yml installs and proves. No self-hosted runner, no spool
-# (owner 2026-12-17: the installer rule replaces the old self-hosted rule). The macOS .pkg is built and proven locally
+# Collects the release installers into ONE artifact, `release-inputs`, which release-candidate.yml installs and proves.
+# Windows and Linux installers are NOT rebuilt here: they are the files of the local Fieldkit build (`fieldkit pipeline
+# run gorilla-opencode`: -tags toolbox with the 17 pinned helpers, the real binary name, the version stamped, built
+# twice byte for byte), uploaded to the DRAFT release v$VERSION with their SHA256SUMS. A from-scratch GitHub build
+# (0.1.175-0.1.177) shipped /usr/bin/opencode, version 0.0.0 and no helpers: never again. Only the Arch package is
+# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS .pkg is built and proven locally
 # on the MacBook Air (policy: proof: local) and added to the candidate folder there.
 name: release-inputs
 on:
@@ -27,58 +30,30 @@ jobs:
           test "$(cat VERSION)" = "$VERSION"
           test "$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)" = "$VERSION"
 
-  windows:
-    needs: check
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: Build the setup.exe (Inno Setup)
-        shell: bash
-        run: |
-          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$VERSION" -o gorilla-opencode.exe .
-          choco install innosetup --no-progress -y
-          # Git Bash rewrites /D... arguments into paths; keep them as written.
-          export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VERSION" "/DSourceExe=$(cygpath -w "$PWD")\\gorilla-opencode.exe" "/DOutDir=$(cygpath -w "$PWD")\\out" packaging/windows/gorilla-opencode.iss
-          ls out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-windows
-          path: out/*-setup.exe
-          if-no-files-found: error
-
-  linux:
+  local-build:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    permissions:
+      contents: write   # a draft release is visible only with write access
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: Build the .deb and .rpm (the release nfpm entry)
-        uses: goreleaser/goreleaser-action@v6
-        with:
-          args: release --snapshot --clean --skip=publish,announce,validate
-      - name: Name them as the release policy does
+      - name: Take the locally built installers from the draft release and check every sha256
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          ls -l dist
-          deb=$(ls dist/*.deb | grep -E "amd64|x86_64" | head -1)
-          rpm=$(ls dist/*.rpm | grep -E "amd64|x86_64" | head -1)
-          cp "$deb" "out/gorilla-opencode_${VERSION}_amd64.deb"
-          cp "$rpm" "out/gorilla-opencode-${VERSION}-1.x86_64.rpm"
-          ls -l out
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -D out \
+            -p "gorilla-opencode-$VERSION-windows-x86_64-setup.exe" \
+            -p "gorilla-opencode_${VERSION}_amd64.deb" \
+            -p "gorilla-opencode-$VERSION-1.x86_64.rpm" \
+            -p "LOCAL-BUILD-SHA256SUMS.txt"
+          cd out
+          sha256sum -c LOCAL-BUILD-SHA256SUMS.txt
+          rm LOCAL-BUILD-SHA256SUMS.txt
+          ls -l
       - uses: actions/upload-artifact@v4
         with:
-          name: part-linux
+          name: part-local
           path: out/*
           if-no-files-found: error
 
@@ -112,7 +87,7 @@ jobs:
           if-no-files-found: error
 
   collect:
-    needs: [windows, linux, arch]
+    needs: [local-build, arch]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
