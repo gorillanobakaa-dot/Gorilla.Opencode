@@ -394,6 +394,10 @@ Everything the AI can do is described to it on every single message, and you pay
 
 ### `/tps`
 
+**Switch the speed line at the bottom between short and detailed.**
+
+*While the agent works:* runs at once.
+
 The line at the bottom shows how many tokens (small pieces of text) the AI writes each second and how full its memory is. /tps adds the wait before the first word and the time tools took; /tps again goes back.
 
 ### `/settings`
