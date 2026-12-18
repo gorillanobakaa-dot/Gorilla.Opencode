@@ -18,7 +18,7 @@ Changes new in 0.1.178, each with the reason:
 - The gorilla on the Windows taskbar (PR 328): shortcuts now start the program in the classic console window with the gorilla icon and its own taskbar identity. Before, Windows Terminal owned the window, so the taskbar showed the Terminal icon.
 - The gorilla in the Linux dock and Alt+Tab (PR 327): the program opens in its own named terminal window, so GNOME and other desktops show the gorilla instead of the terminal's icon.
 - Releases build on GitHub (PR 331): the release workflow depended on a self-hosted build machine that was never set up, so nothing could be published after 0.1.172. Every installer is now built on GitHub's own machines from the tagged source.
-- 0.1.173 and 0.1.174 were built but never published; 0.1.175, 0.1.176 and 0.1.178 were tagged but their installers were built wrong and never published. Everything they contain, listed below, is in this release.
+- 0.1.173 and 0.1.174 were built but never published; 0.1.175, 0.1.176 and 0.1.177 were tagged but their installers were built wrong and never published. Everything they contain, listed below, is in this release.
 
 Changes carried over from the unpublished 0.1.174, each with the reason:
 - Start-up notes (PR 314): `start` no longer prints "not checked yet" notes about the Gemini model list and the NIM default. Those notes alarmed you when nothing was wrong. `models doctor` and `/update` still print them, so the information stays one command away. A test covers this.
