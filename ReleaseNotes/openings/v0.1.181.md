@@ -14,3 +14,13 @@ Yes. Download it. Update from 0.1.180; uninstall nothing first, the installer re
 
 In 0.1.180 the speed meter stayed empty with most providers, so you could not tell a slow model from a stuck one.
 Now the figure moves while the AI writes, stays on screen during a tool call, and turns exact when the reply ends.
+
+## Screenshots
+
+These pictures show 0.1.180, taken the day before this release. A picture of the new speed footer follows when 0.1.181 is installed.
+
+[![The agent running two commands live, with its step list and the token line at the bottom](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-agent-tool-calls-live.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-agent-tool-calls-live.png)
+
+[![The finished answer with the commands it ran and the first-word time](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-agent-answer-with-tools.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-agent-answer-with-tools.png)
+
+[![The /usage panel: weekly and five-hour limits, in bananas](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-usage-quota-bars.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.181/docs/screenshots/gallery/v0180-usage-quota-bars.png)
