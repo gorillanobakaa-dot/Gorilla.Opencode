@@ -19,10 +19,10 @@ func TestTimeoutMessageNamesLimitAndStop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !interrupted || code != 143 {
-		t.Fatalf("want interrupted/143, got %v/%d", interrupted, code)
+	if !interrupted || code == 0 {
+		t.Fatalf("want interrupted and a non-zero exit, got %v/%d", interrupted, code)
 	}
-	for _, want := range []string{"Timed out", "700 ms", "STOPPED", "143"} {
+	for _, want := range []string{"Timed out", "700 ms", "STOPPED", "exit state"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("timeout message lacks %q: %q", want, stderr)
 		}

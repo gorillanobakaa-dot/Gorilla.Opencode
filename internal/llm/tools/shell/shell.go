@@ -545,10 +545,10 @@ echo $EXEC_EXIT_CODE > %s
 			// P145: say the limit, that the process was stopped, and its state,
 			// so the model neither retries blindly nor assumes it finished.
 			stderr += fmt.Sprintf("\nTimed out: the command ran for the full time limit of %d ms (%s) and was STOPPED "+
-				"(exit state 143: killed, not finished). Its work may be only partly done; check what it changed before "+
-				"running it again, and pass a larger timeout if it needs more time.", timeout.Milliseconds(), timeout)
+				"(exit state %d: killed, not finished). Its work may be only partly done; check what it changed before "+
+				"running it again, and pass a larger timeout if it needs more time.", timeout.Milliseconds(), timeout, exitCode)
 		} else {
-			stderr += "\nCommand execution was interrupted and stopped (exit state 143: not finished)."
+			stderr += "\nCommand execution was interrupted and stopped (exit state " + fmt.Sprint(exitCode) + ": not finished)."
 		}
 	}
 	// Gap #10: say whether the interrupt cost the session, so the model
