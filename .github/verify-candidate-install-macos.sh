@@ -11,13 +11,18 @@ want_version="${FIELDKIT_VERSION:-}"
 declare -A ok
 pass() { ok[$1]=1; echo "PASS $1"; }
 fail() { echo "FAIL $1 : $2"; }
-check() { local id="$1" why="$2"; shift 2; if "$@"; then pass "$id"; else fail "$id" "$why"; fi; }
+check() {
+  local id="$1" why="$2" out; shift 2
+  if out="$("$@" 2>&1)"; then pass "$id"; else fail "$id" "$why :: $(echo "$out" | tail -2 | tr '\n' ' ' | cut -c1-200)"; fi
+}
 
 APP="/Applications/Gorilla OpenCode.app"
 BIN=/usr/local/bin/gorilla-opencode
 UNINST=/usr/local/bin/gorilla-opencode-uninstall
 IDENT=io.github.gorillanobakaa-dot.gorilla-opencode
 USER_NAME="$(stat -f %Su /dev/console)"
+# On a runner there may be no console session (root owns it): the person is who runs this script.
+if [[ -z "$USER_NAME" || "$USER_NAME" == root ]]; then USER_NAME="$(id -un)"; fi
 HOME_DIR="$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory | awk '{print $2}')"
 echo "runner: $(sw_vers -productName) $(sw_vers -productVersion) $(uname -m); console user $USER_NAME ($HOME_DIR)"
 echo "NOTE: macOS 10.13 cannot run on GitHub runners; this proof runs on the runner's macOS. 10.13 support is the build's minos check."
@@ -52,7 +57,9 @@ app_bundle() {
 check app_bundle "no valid Gorilla OpenCode.app with its .icns in /Applications" app_bundle
 
 launchpad() {
-  local lsr=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  local lsr
+  lsr="$(find /System/Library/Frameworks/CoreServices.framework -name lsregister -type f 2>/dev/null | head -1)"
+  [[ -x "$lsr" ]] || { echo "lsregister not found"; return 1; }
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$APP/Contents/Info.plist")" == APPL ]] || return 1
   [[ -n "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$APP/Contents/Info.plist")" ]] || return 1
   "$lsr" -f "$APP" 2>/dev/null; "$lsr" -dump 2>/dev/null | grep -q "/Applications/Gorilla OpenCode.app"
@@ -60,7 +67,7 @@ launchpad() {
 check launchpad_spotlight "the app is not registered with Launch Services (Launchpad, Spotlight)" launchpad
 
 check desktop_icon "no Desktop icon pointing at the app" bash -c "[ \"\$(readlink '$HOME_DIR/Desktop/Gorilla OpenCode')\" = '$APP' ]"
-check on_path "gorilla-opencode is not on PATH" bash -c "PATH=/usr/bin:/bin:/usr/local/bin command -v gorilla-opencode >/dev/null && gorilla-opencode --version >/dev/null"
+check on_path "gorilla-opencode is not on PATH" bash -c "grep -qx /usr/local/bin /etc/paths && test -x $BIN && $BIN --version >/dev/null 2>&1"
 check dock "the app is not in the Dock list" bash -c "sudo -u '$USER_NAME' defaults read com.apple.dock persistent-apps | grep -q 'Gorilla%20OpenCode.app'"
 
 sudo "$UNINST" --yes || echo "uninstaller exit $?"
