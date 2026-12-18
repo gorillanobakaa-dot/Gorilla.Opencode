@@ -1,7 +1,7 @@
 package chat
 
-// The live TPS footer (owner, 2026-12-18; replaces the G5.1 multi-figure meter).
-// One compact line: "~92.1 TPS | 18.5K (7%)".
+// The live speed footer (owner, 2026-12-18; replaces the G5.1 multi-figure meter).
+// One compact line: "Writing speed: 92 tokens/s | ...".
 //
 //   - TPS is output tokens per second over a rolling 15 s window, "~" while it is
 //     an estimate. Each chunk is rated over the interval it was generated in, so
@@ -131,7 +131,8 @@ type meterData struct {
 	Phase meterPhase
 
 	TPS      float64 // 0 = not measurable yet
-	TPSExact bool    // false = still an estimate, drawn with "~"
+	TPSExact bool    // false = still an estimate, drawn as "about"
+	ReadTPS  float64 // prompt tokens read per second, 0 = unknown
 	Stale    bool    // the figure is the last one kept (tool phase, or the turn is over)
 
 	Generated int
@@ -155,18 +156,26 @@ func kCount(n int64) string {
 	return fmt.Sprintf("%d", n)
 }
 
-// formatTPS: 123 TPS, 92.1 TPS, 9.25 TPS.
-func formatTPS(v float64) string {
+// formatRate: "Writing speed: 92 tokens/s" (plain words, whole numbers from 10 up).
+func formatRate(label string, v float64) string {
 	switch {
-	case v >= 100:
-		return fmt.Sprintf("%.0f TPS", v)
 	case v >= 10:
-		return fmt.Sprintf("%.1f TPS", v)
+		return fmt.Sprintf("%s: %s tokens/s", label, thousands(int64(math.Round(v))))
 	}
-	return fmt.Sprintf("%.2f TPS", v)
+	return fmt.Sprintf("%s: %.1f tokens/s", label, v)
 }
 
-// text is the figures of the line, plain. full adds the detailed figures.
+// thousands writes 1200 as 1,200.
+func thousands(n int64) string {
+	s := fmt.Sprintf("%d", n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// text is the figures of the line, in plain words. full adds the tool figures.
+// Reading (the prompt) and writing (the answer) are separate, labelled figures.
 func (d meterData) text(full bool) string {
 	if d.Phase == phaseIdle {
 		return ""
@@ -174,30 +183,34 @@ func (d meterData) text(full bool) string {
 	var parts []string
 	switch {
 	case d.TPS > 0:
-		m := "~"
-		if d.TPSExact {
-			m = ""
+		m := ""
+		if !d.TPSExact {
+			m = "about "
 		}
-		parts = append(parts, m+formatTPS(d.TPS))
+		w := formatRate("Writing speed", d.TPS)
+		parts = append(parts, strings.Replace(w, ": ", ": "+m, 1))
 	case d.Phase == phaseReading:
-		parts = append(parts, "reading...")
+		parts = append(parts, "Reading your request...")
+	}
+	if d.ReadTPS > 0 {
+		parts = append(parts, formatRate("Reading speed", d.ReadTPS))
 	}
 	if d.CtxTokens > 0 {
-		c := kCount(d.CtxTokens)
+		c := "AI memory used: " + kCount(d.CtxTokens)
 		if d.CtxWindow > 0 {
-			c += fmt.Sprintf(" (%d%%)", int(math.Round(float64(d.CtxTokens)*100/float64(d.CtxWindow))))
+			c += fmt.Sprintf(" of %s (%d%%)", kCount(d.CtxWindow), int(math.Round(float64(d.CtxTokens)*100/float64(d.CtxWindow))))
 		}
 		parts = append(parts, c)
 	}
+	if d.FirstWord > 0 {
+		parts = append(parts, fmt.Sprintf("First word after %.1f s", d.FirstWord.Seconds()))
+	}
 	if full {
-		if d.FirstWord > 0 {
-			parts = append(parts, fmt.Sprintf("TTFT %.1fs", d.FirstWord.Seconds()))
-		}
 		if d.Phase == phaseTool && d.Tool != "" {
-			parts = append(parts, "tool "+d.Tool)
+			parts = append(parts, "Running tool: "+d.Tool)
 		}
 		if d.ToolTotal > 0 {
-			parts = append(parts, "tools "+meterDur(d.ToolTotal))
+			parts = append(parts, "Tool time: "+meterDur(d.ToolTotal))
 		}
 	}
 	return strings.Join(parts, " | ")
@@ -244,7 +257,7 @@ func renderFooterLine(d meterData, width int, style string) string {
 	}
 	cs := lipgloss.NewStyle().Foreground(col)
 	if d.Stale {
-		cs = lipgloss.NewStyle().Foreground(t.TextMuted()).Faint(true)
+		cs = lipgloss.NewStyle().Foreground(t.Text()) // the normal text colour, never dim
 	}
 	hint := ""
 	if d.Phase == phaseReading || d.Phase == phaseWriting || d.Phase == phaseTool {
@@ -374,6 +387,9 @@ func (b *meterBar) compute(now time.Time, working bool, tool string, ctx, window
 	}
 	if !b.firstAt.IsZero() {
 		d.FirstWord = b.firstAt.Sub(b.start)
+		if b.cur.PromptTotal > 0 && d.FirstWord >= tpsMinSpan {
+			d.ReadTPS = float64(b.cur.PromptTotal) / d.FirstWord.Seconds()
+		}
 	}
 	switch d.Phase {
 	case phaseFinished:
@@ -398,19 +414,18 @@ func (b *meterBar) compute(now time.Time, working bool, tool string, ctx, window
 	return d
 }
 
-// finalRate is the exact speed of the finished reply: the provider's own figure,
-// else its token count over the generation time. The estimate is the fallback.
+// finalRate is the speed of the finished reply, ONE computation: output tokens
+// over the time from the first token to the last token. The provider's own
+// per-second figure is not used, so the line can never disagree with itself.
 func (b *meterBar) finalRate() (float64, bool) {
-	if b.cur.GenExact && b.cur.TokPerSec > 0 {
-		return b.cur.TokPerSec, true
-	}
-	if b.cur.GenExact && b.lastGen > 0 && !b.firstAt.IsZero() && !b.tr.lastAt.IsZero() {
-		if s := b.tr.lastAt.Sub(b.firstAt).Seconds(); s >= tpsMinSpan.Seconds() {
-			return float64(b.genBase+b.lastGen) / s, true
+	return finishedRate(b.genBase+b.lastGen, b.firstAt, b.tr.lastAt, b.cur.GenExact)
+}
+
+func finishedRate(tokens int, first, last time.Time, exact bool) (float64, bool) {
+	if tokens > 0 && !first.IsZero() && !last.IsZero() {
+		if s := last.Sub(first).Seconds(); s >= tpsMinSpan.Seconds() {
+			return float64(tokens) / s, exact
 		}
-	}
-	if r, ok := b.tr.rateAt(b.tr.lastAt); ok {
-		return r, false
 	}
 	return 0, false
 }

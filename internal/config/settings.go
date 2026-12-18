@@ -255,7 +255,7 @@ var Settings = []Setting{
 		ID:      "tui.meterStyle",
 		Group:   GroupConversation,
 		Name:    "Token meter wording",
-		Layman:  "How the speed line at the bottom is written. auto and compact show the speed (TPS) and how full the AI's memory is; full adds the wait before the first word and the time tools took. /tps flips between them.",
+		Layman:  "How the speed line at the bottom is written. auto and compact show the speed (tokens per second) and how full the AI's memory is; full adds the wait before the first word and the time tools took. /tps flips between them.",
 		Kind:    KindEnum,
 		Default: "auto",
 		Options: []string{"auto", "compact", "full"},

@@ -23,28 +23,28 @@ func meterPhases() map[string]meterData {
 
 func TestMeterGolden(t *testing.T) {
 	short := map[string]string{
-		"streaming": "~92.1 TPS | 18.5K (7%)",
-		"tool":      "~92.1 TPS | 18.5K (7%)",
-		"finished":  "88.0 TPS | 18.5K (7%)",
+		"streaming": "Writing speed: about 92 tokens/s | AI memory used: 18.5K of 264.0K (7%) | First word after 0.8 s",
+		"tool":      "Writing speed: about 92 tokens/s | AI memory used: 18.5K of 264.0K (7%) | First word after 0.8 s",
+		"finished":  "Writing speed: 88 tokens/s | AI memory used: 18.5K of 264.0K (7%) | First word after 0.8 s",
 	}
 	detailed := map[string]string{
-		"streaming": "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
-		"tool":      "~92.1 TPS | 18.5K (7%) | TTFT 0.8s | tool Bash | tools 12s",
-		"finished":  "88.0 TPS | 18.5K (7%) | TTFT 0.8s | tools 12s",
+		"streaming": short["streaming"] + " | Tool time: 12s",
+		"tool":      short["tool"] + " | Running tool: Bash | Tool time: 12s",
+		"finished":  short["finished"] + " | Tool time: 12s",
 	}
 	for name, d := range meterPhases() {
 		for _, w := range []int{80, 120, 160} {
-			if got := renderMeter(d, w, "auto"); got != short[name] {
+			if got := renderMeter(d, w, "auto"); got != fitTo(short[name], w) {
 				t.Errorf("%s short at %d: got %q want %q", name, w, got, short[name])
 			}
-			if got := renderMeter(d, w, "full"); got != detailed[name] {
+			if got := renderMeter(d, w, "full"); got != fitTo(detailed[name], w) {
 				t.Errorf("%s detailed at %d: got %q want %q", name, w, got, detailed[name])
 			}
 			line := ansi.Strip(renderFooterLine(d, w, "auto"))
 			if ansi.StringWidth(line) > w {
 				t.Errorf("%s footer at %d columns is %d wide", name, w, ansi.StringWidth(line))
 			}
-			if !strings.Contains(line, short[name]) {
+			if !strings.Contains(line, fitTo(short[name], w)) {
 				t.Errorf("%s footer at %d lost its figures: %q", name, w, line)
 			}
 			// Hint on the left while the model works, none once it is done.
@@ -54,7 +54,7 @@ func TestMeterGolden(t *testing.T) {
 		}
 	}
 	// A narrow window drops whole figures from the end, never characters.
-	if got := renderMeter(meterPhases()["streaming"], 12, "auto"); got != "~92.1 TPS" {
+	if got := renderMeter(meterPhases()["streaming"], 40, "auto"); got != "Writing speed: about 92 tokens/s" {
 		t.Errorf("narrow: %q", got)
 	}
 	if renderMeter(meterData{}, 80, "auto") != "" {
@@ -137,5 +137,53 @@ func TestMeterBarStreamingToolAndFinished(t *testing.T) {
 	d = b.Update(t0.Add(11*time.Minute), true, "", 0, provider.Progress{}, 0, 0)
 	if d.Phase != phaseReading || d.TPS != 0 {
 		t.Errorf("new turn: %+v", d)
+	}
+}
+
+// fitTo drops whole figures from the end until the line fits, like renderMeter.
+func fitTo(s string, w int) string {
+	for ansi.StringWidth(s) > w {
+		i := strings.LastIndex(s, " | ")
+		if i < 0 {
+			return s
+		}
+		s = s[:i]
+	}
+	return s
+}
+
+func TestFooterIsNormalColourNeverFaint(t *testing.T) {
+	for name, d := range meterPhases() {
+		if got := renderFooterLine(d, 160, "auto"); strings.Contains(got, "\x1b[2m") {
+			t.Errorf("%s footer is faint: %q", name, got)
+		}
+	}
+	if strings.Contains(meterPhases()["finished"].text(true), "TPS") {
+		t.Error("jargon TPS must not appear")
+	}
+}
+
+// The owner's screenshot: 1375 tokens, first word after 8.4 s, 14 s in all. The
+// old code showed the provider's figure (6.79) while the status bar said 279.8.
+// Now ONE rule: tokens / (last token - first token).
+func TestFinishedRateIsOneComputation(t *testing.T) {
+	var b meterBar
+	t0 := time.Unix(3000, 0)
+	snap := provider.Progress{Active: true, Since: t0, GenExact: true, TokPerSec: 6.79, PromptTotal: 2900}
+	b.Update(t0, true, "", 0, snap, 2900, 1000000)
+	snap.Generated = 1
+	b.Update(t0.Add(8400*time.Millisecond), true, "", 0, snap, 2900, 1000000)
+	snap.Generated = 1375
+	b.Update(t0.Add(14*time.Second), true, "", 0, snap, 2900, 1000000)
+	fin := b.Update(t0.Add(15*time.Second), false, "", 0, snap, 2900, 1000000)
+	want := 1375 / 5.6
+	if fin.TPS < want-1 || fin.TPS > want+1 {
+		t.Fatalf("finished rate %.2f, want %.2f (6.79 is the provider figure)", fin.TPS, want)
+	}
+	line := renderMeter(fin, 200, "auto")
+	for _, w := range []string{"Writing speed: 246 tokens/s", "Reading speed: 345 tokens/s", "First word after 8.4 s", "AI memory used: 2.9K of 1.0M (0%)"} {
+		if !strings.Contains(line, w) {
+			t.Errorf("line %q lacks %q", line, w)
+		}
 	}
 }
