@@ -22,7 +22,7 @@ func trimLinePadding(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
 		// A table row is drawn as wide as the window on purpose (wanted/10.png).
-		if strings.Contains(l, " | ") || strings.Contains(l, "│") {
+		if strings.Contains(l, " | ") || strings.Contains(l, "\u2502") {
 			continue
 		}
 		loc := trailingPadRe.FindStringIndex(l)
