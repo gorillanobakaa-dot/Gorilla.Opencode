@@ -604,7 +604,7 @@ func TestDiffOnAnUnchangedTreeIsNothingInScope(t *testing.T) {
 	for _, a := range [][]string{
 		{"init", "-q"},
 		{"add", "a.py"},
-		{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "one"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "one"}, // privacy-scan: allow
 	} {
 		cmd := exec.Command(git, a...)
 		cmd.Dir = repo

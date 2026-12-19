@@ -72,7 +72,7 @@ func TestOrder16_Part3_AfterSummaryRepeatedReadMcpAndRedaction(t *testing.T) {
 	allTools := CoderAgentTools(nil, nil, nil, nil, nil)
 	now := time.Now()
 	sumAt := now.Add(-7 * time.Minute)
-	secret := "sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	secret := "sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" // privacy-scan: allow
 
 	msgs := []message.Message{
 		{

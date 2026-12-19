@@ -77,8 +77,8 @@ func AbsFor(path string) string {
 // file to a sibling directory's root.
 //
 // GORILLA FIX (2026-10-27): both sides are respelled first (8.3 short names
-// expanded, case-insensitive on Windows). A root given as C:\Users\RUNNER~1\...
-// did not contain the same folder spelled C:\Users\runneradmin\..., which is
+// expanded, case-insensitive on Windows). A root given as C:\Users\RUNNER~1\... // privacy-scan: allow
+// did not contain the same folder spelled C:\Users\runneradmin\..., which is // privacy-scan: allow
 // how the credential guard resolves what it reads, so a project's own
 // environment file was refused as "not part of a project".
 func containsPath(root, path string) bool {

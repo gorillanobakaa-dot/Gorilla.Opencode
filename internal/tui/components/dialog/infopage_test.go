@@ -23,8 +23,8 @@ func infoPageHooksFixture() helppages.Page {
 		{Event: config.HookBeforeTool, Tools: []string{"bash", "edit", "write"}, Command: strings.Repeat("check-this-input ", 12), TimeoutSeconds: 45},
 		{Event: config.HookAfterTool, Command: "Add-Content ~/gorilla-hooks.log $env:GORILLA_HOOK_TOOL"},
 		{Event: config.HookTurnEnd, Command: "[console]::beep(880, 300)", TimeoutSeconds: 5},
-	}, `C:\Users\someone-with-a-really-long-account-name\.config\gorilla-opencode\config.json`,
-		`C:\Users\someone-with-a-really-long-account-name\projects\a-project\.gorilla-opencode.json`, "windows")
+	}, `C:\Users\someone-with-a-really-long-account-name\.config\gorilla-opencode\config.json`, // privacy-scan: allow
+		`C:\Users\someone-with-a-really-long-account-name\projects\a-project\.gorilla-opencode.json`, "windows") // privacy-scan: allow
 }
 
 func TestInfoPageEveryLineIsReachableByScrolling(t *testing.T) {

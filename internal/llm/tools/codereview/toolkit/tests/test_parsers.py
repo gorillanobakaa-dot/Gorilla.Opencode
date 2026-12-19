@@ -114,9 +114,9 @@ error[E0308]: mismatched types
 
 # --- gosec
 case("gosec", f.parse_gosec,
-"""[/home/u/p/crypto.go:31] - G401 (CWE-326): Use of weak cryptographic primitive (Confidence: High, Severity: Medium)
+"""[/home/u/p/crypto.go:31] - G401 (CWE-326): Use of weak cryptographic primitive (Confidence: High, Severity: Medium)  # privacy-scan: allow
 """,
-[("/home/u/p/crypto.go", 31, "warning", "G401 (CWE-326)")])
+[("/home/u/p/crypto.go", 31, "warning", "G401 (CWE-326)")])  # privacy-scan: allow
 
 # --- semgrep --json
 case("semgrep", f.parse_semgrep,
@@ -127,7 +127,7 @@ case("semgrep", f.parse_semgrep,
 
 # --- black
 case("black", f.parse_format_check,
-"""would reformat /home/u/p/app.py
+"""would reformat /home/u/p/app.py  # privacy-scan: allow
 Oh no! 1 file would be reformatted.
 """,
 [("target.py", None, "style", "unformatted")])

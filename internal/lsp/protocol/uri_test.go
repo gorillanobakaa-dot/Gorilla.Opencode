@@ -19,7 +19,7 @@ func TestURIFromPathWindows(t *testing.T) {
 		{`C:\Users\me\proj\main.go`, "file:///C:/Users/me/proj/main.go"},
 		{`c:\x\y.go`, "file:///C:/x/y.go"},
 		{`C:\My Projects\a b.go`, "file:///C:/My%20Projects/a%20b.go"},
-		{`C:\Users\José\café.go`, "file:///C:/Users/Jos%C3%A9/caf%C3%A9.go"},
+		{`C:\Users\José\café.go`, "file:///C:/Users/Jos%C3%A9/caf%C3%A9.go"}, // privacy-scan: allow
 		{`\\server\share\dir\f.go`, "file://server/share/dir/f.go"},
 	}
 	for _, c := range cases {

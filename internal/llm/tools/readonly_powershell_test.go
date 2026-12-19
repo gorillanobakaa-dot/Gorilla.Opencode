@@ -35,7 +35,7 @@ func TestPowerShellReadOnlyPipelines_readonly(t *testing.T) {
 		`Get-Location`,
 		`Resolve-Path .\x`,
 		`Get-FileHash .\build.zip -Algorithm SHA256`,
-		`Get-Acl C:\Users\Public | Format-List`,
+		`Get-Acl C:\Users\Public | Format-List`, // privacy-scan: allow
 		`dir | Sort-Object Length | Select-Object -First 5`,
 		`sls -Pattern foo -Path *.txt`,
 		`Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion`,
@@ -139,7 +139,7 @@ func TestBashRequestPathResolvesEnvAndRegistrySecurity(t *testing.T) {
 
 // CI, ubuntu (2026-10-27): a PowerShell read of a credential under the
 // profile, written with backslashes, was counted as read-only on Linux. The
-// word expanded to /home/runner\<folder>\<file>, one file name under /home.
+// word expanded to /home/runner\<folder>\<file>, one file name under /home. // privacy-scan: allow
 // This runs on EVERY OS, over every credential folder and file name the guard
 // knows, in each spelling a PowerShell command can use; before the fix it
 // failed on Linux and macOS.

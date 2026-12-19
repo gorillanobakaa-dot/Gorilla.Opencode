@@ -205,7 +205,7 @@ func TestExtractRefusesSharedCacheDir(t *testing.T) {
 		// Outside the profile and writable by every local user.
 		public := os.Getenv("PUBLIC")
 		if public == "" {
-			public = `C:\Users\Public`
+			public = `C:\Users\Public` // privacy-scan: allow
 		}
 		root = filepath.Join(public, fmt.Sprintf("gorilla-toolbox-test-%d", time.Now().UnixNano()))
 	} else {

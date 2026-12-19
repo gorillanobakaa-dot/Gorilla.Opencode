@@ -79,7 +79,7 @@ func TestDeletingAConversationTakesItsHelpersAndTheirMessages(t *testing.T) {
 	q, _ := newTestDBAt(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "conv", "A research run", "/home/x")
+	mustCreate(t, q, "conv", "A research run", "/home/x") // privacy-scan: allow
 	addMessage(t, q, "conv", "m-conv", "the question")
 	for i := range 10 {
 		id := fmt.Sprintf("call_abc-lane%d", i)
@@ -134,7 +134,7 @@ func TestReclaimActuallyShrinksTheFileOnDisk(t *testing.T) {
 	q, path := newTestDBAt(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "big", "A long conversation", "/home/x")
+	mustCreate(t, q, "big", "A long conversation", "/home/x") // privacy-scan: allow
 	// ~1 MB of message bodies: enough that page reuse cannot hide the change.
 	for i := range 40 {
 		addMessage(t, q, "big", fmt.Sprintf("m%d", i), strings.Repeat("x", 25_000))
@@ -190,9 +190,9 @@ func TestSearchMatchesMessageContentNotJustTitles(t *testing.T) {
 	q, _ := newTestDBAt(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "s1", "New Session", "/home/x")
+	mustCreate(t, q, "s1", "New Session", "/home/x") // privacy-scan: allow
 	addMessage(t, q, "s1", "m1", "the VA-API decode path was the problem")
-	mustCreate(t, q, "s2", "Kernel work", "/home/x")
+	mustCreate(t, q, "s2", "Kernel work", "/home/x") // privacy-scan: allow
 	addMessage(t, q, "s2", "m2", "nothing relevant here")
 
 	hits, err := q.SearchSessions(ctx, "va-api")
@@ -218,7 +218,7 @@ func TestStorageAndSearchOnlyReportConversations(t *testing.T) {
 	q, _ := newTestDBAt(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "conv", "A run about widgets", "/home/x")
+	mustCreate(t, q, "conv", "A run about widgets", "/home/x") // privacy-scan: allow
 	if _, err := q.CreateSession(ctx, CreateSessionParams{
 		ID: "call_x-local", Title: "Research: local",
 		ParentSessionID: sql.NullString{String: "conv", Valid: true},

@@ -138,13 +138,13 @@ Not covered by a parity case (implemented, not compared): `--pre`/`--pre-glob`, 
 
 ## Speed
 
-`python -I tools/pfind-rs/tests/bench.py --markdown`, on `C:\Users\gorilla1\Documents\Gorilla.Opencode` (the live
+`python -I tools/pfind-rs/tests/bench.py --markdown`, on `C:\Users\user\Documents\Gorilla.Opencode` (the live
 clone, while job 01 worked in it), Windows 11, ThinkPad. Each query is find.go's flags plus the mode flags. One
 warm-up run per side is not counted, the sides alternate, and there are 5 runs each (median). The machine was not
 idle: other sessions' python.exe processes held cores at 80-100%, and the CPU was at 70-76 C. Both sides ran under
 the same load.
 
-| query (on C:\Users\gorilla1\Documents\Gorilla.Opencode) | pfind.py + rg, median of 5 | pfind.exe, median of 5 | speed-up |
+| query (on C:\Users\user\Documents\Gorilla.Opencode) | pfind.py + rg, median of 5 | pfind.exe, median of 5 | speed-up |
 |---|---:|---:|---:|
 | content + name search, -C 2 (find query=) | 509 ms | 175 ms | 2.9x |
 | content, type filter (-t go) | 451 ms | 160 ms | 2.8x |

@@ -268,7 +268,7 @@ func configuredModel(agent config.AgentName) models.Model {
 // screenshots folder", the agent ran a home-wide find for *screenshot*, got a
 // page of matches from inside other projects' documentation trees, tried a
 // second search that TIMED OUT AT 30 SECONDS, and finally fell back to
-// guessing /home/gorilla/Pictures through bash — about two minutes and three
+// guessing /home/user/Pictures through bash — about two minutes and three
 // tool calls to find a directory the operating system could have named
 // instantly.
 //

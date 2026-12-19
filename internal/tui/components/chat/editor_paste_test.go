@@ -53,7 +53,7 @@ func consoleKeys(text string) []tea.KeyMsg {
 func copiedPaths(n int) string {
 	paths := make([]string, n)
 	for i := range paths {
-		paths[i] = fmt.Sprintf(`"C:\Users\gorilla1\Pictures\Screenshots\Screenshot 2026-10-17 %06d.png"`, i)
+		paths[i] = fmt.Sprintf(`"C:\Users\user\Pictures\Screenshots\Screenshot 2026-10-17 %06d.png"`, i)
 	}
 	return strings.Join(paths, "\r\n")
 }

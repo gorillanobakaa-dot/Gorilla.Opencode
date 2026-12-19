@@ -181,7 +181,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE_KB
 Depends: lynx, python3, ripgrep, xclip | xsel | wl-clipboard, xterm | foot | kitty | alacritty
-Maintainer: gorillanobakaa <gorillanobakaa@gmail.com>
+Maintainer: Your GitHub Username <your-email@example.com>
 Homepage: https://github.com/gorillanobakaa-dot/Gorilla.Opencode
 Description: Terminal AI coding agent (revived original OpenCode)
  The original MIT-licensed Go OpenCode by Kujtim Hoxha, revived and

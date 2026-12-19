@@ -725,7 +725,7 @@ func sameSettingValue(a, b any) bool {
 // generated docs agree on how a value looks.
 // TildeHome rewrites the current user's home directory to "~".
 //
-// GORILLA OVERRIDE: v0.1.85 published `/home/gorilla/.local/share/gorilla-opencode`
+// GORILLA OVERRIDE: v0.1.85 published `/home/user/.local/share/gorilla-opencode`
 // as the documented default for data.directory. That value is computed at
 // package-init from whoever is running, so the generated docs bake in the build
 // machine's username — a leak of the build environment, and wrong for every

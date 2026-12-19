@@ -29,7 +29,7 @@ const firstRequestMaxTokens = 800
 const fixtureMaxTokens = firstRequestMaxTokens + 400
 
 // realGlobalRulesPath is where the owner's global rules file really is.
-const realGlobalRulesPath = `C:\Users\gorilla1\.gorilla-opencode\AGENTS.md`
+const realGlobalRulesPath = `C:\Users\user\.gorilla-opencode\AGENTS.md`
 
 // firstRequestPromptProfile, when set by a test, puts the measured request on
 // that prompt profile (full, compact or minimal) instead of the default.
@@ -152,7 +152,7 @@ func measureFirstRequest(t *testing.T, extraTools ...tools.BaseTool) firstReques
 	wireTools = append(wireTools, extraTools...)
 	sysPrompt := prompt.GetAgentPrompt(config.AgentCoder, "")
 	// The test's config folder is a long temp path; the owner's is
-	// C:\Users\gorilla1\.gorilla-opencode. Count the pointer at the real length,
+	// C:\Users\user\.gorilla-opencode. Count the pointer at the real length,
 	// like hermeticMachine fixes the host facts.
 	sysPrompt = strings.ReplaceAll(sysPrompt, prompt.GlobalRulesPath(), realGlobalRulesPath)
 	msgs := []message.Message{

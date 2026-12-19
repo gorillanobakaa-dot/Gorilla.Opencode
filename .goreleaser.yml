@@ -42,10 +42,10 @@ aurs:
     homepage: "https://github.com/opencode-ai/opencode"
     description: "terminal based agent that can build anything"
     maintainers:
-      - "kujtimiihoxha <kujtimii.h@gmail.com>"
+      - "kujtimiihoxha <kujtimii.h@gmail.com>"  # privacy-scan: allow
     license: "MIT"
     private_key: "{{ .Env.AUR_KEY }}"
-    git_url: "ssh://aur@aur.archlinux.org/opencode-ai-bin.git"
+    git_url: "ssh://aur@aur.archlinux.org/opencode-ai-bin.git"  # privacy-scan: allow
     provides:
       - opencode
     conflicts:

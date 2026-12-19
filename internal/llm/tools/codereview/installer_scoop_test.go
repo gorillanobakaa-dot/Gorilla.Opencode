@@ -16,7 +16,7 @@ sys.path.insert(0, sys.argv[1])
 import install_tools as it
 from tools_registry import TOOLS
 
-scoop_only = lambda n: "C:/Users/u/scoop/shims/scoop.cmd" if n == "scoop" else None
+scoop_only = lambda n: "C:/Users/u/scoop/shims/scoop.cmd" if n == "scoop" else None // privacy-scan: allow
 got = it.detect_pkg_manager(which=scoop_only, windows=True)
 assert got == "scoop", "Windows with scoop detected %r" % got
 apt_only = lambda n: "/usr/bin/apt-get" if n == "apt-get" else None

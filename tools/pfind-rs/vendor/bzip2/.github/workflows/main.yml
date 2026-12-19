@@ -48,7 +48,7 @@ jobs:
     - name: Install wasmtime
       run: |
         curl https://wasmtime.dev/install.sh -sSf | bash
-        /home/runner/.wasmtime/bin/wasmtime --version
+        /home/runner/.wasmtime/bin/wasmtime --version  # privacy-scan: allow
       if: matrix.build == 'wasm32'
     - name: Configure Toolchain (msrv)
       run: |
@@ -76,7 +76,7 @@ jobs:
         cargo doc -p bzip2 --no-deps --no-default-features --features bzip2-sys
     - name: Configure wasm32 env vars
       run: |
-        echo "CARGO_TARGET_WASM32_WASIP2_RUNNER=/home/runner/.wasmtime/bin/wasmtime" >> $GITHUB_ENV
+        echo "CARGO_TARGET_WASM32_WASIP2_RUNNER=/home/runner/.wasmtime/bin/wasmtime" >> $GITHUB_ENV  # privacy-scan: allow
         echo "CARGO_BUILD_TARGET=wasm32-wasip2" >> $GITHUB_ENV
       if: matrix.build == 'wasm32'
     - name: Run cargo test (libbzip2-rs-sys)

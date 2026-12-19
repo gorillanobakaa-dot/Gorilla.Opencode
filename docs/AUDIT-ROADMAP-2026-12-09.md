@@ -3,7 +3,7 @@
 Status: PLAN ONLY. Nothing here was built or tested locally (tests run in GitHub CI, builds only through `fieldkit emerge`).
 Source of the problem list: the owner's 54-line task list (sections 1-10). Evidence below is `file:line` in this repo unless a path says otherwise.
 
-**Screenshots: now reviewed.** 19 of 23 files in `C:\Users\gorilla1\Pictures\Screenshots` (2026-12-09) were read by a Haiku reader; 080455, 082241, 082418 and 083011 were refused by the tool router when read and 081542 is an unreadable crop, so those 5 are NOT reviewed (owner: re-send or tell me to run the router command). `100346` is the teleport attempt and was skipped. Findings are in "Screenshot evidence" below.
+**Screenshots: now reviewed.** 19 of 23 files in `C:\Users\user\Pictures\Screenshots` (2026-12-09) were read by a Haiku reader; 080455, 082241, 082418 and 083011 were refused by the tool router when read and 081542 is an unreadable crop, so those 5 are NOT reviewed (owner: re-send or tell me to run the router command). `100346` is the teleport attempt and was skipped. Findings are in "Screenshot evidence" below.
 
 How the audit was done: economy mode. Two read-only Haiku explorers summarised the 112 KB bug report and the 1.9 MB LM Studio log (summaries in the session notes folder, `audit-artifact-summaries.md`); a third audited Fieldkit. Source evidence was read directly.
 
@@ -48,10 +48,10 @@ The first pass used a Haiku reader for the screenshots and missed these. Evidenc
 - Quota block: "96% of this session's input (562.6K of 585.1K tokens) was the conversation sent again"; status bar "Context: 23.9K, Cost: $0.00 (96% re-sent)". The program measures the re-send but only warns ("Run /compact or start a new session", 05:08:45); it does not act, and `/compact` itself fails (above). **Fix:** when the re-sent share is high and the server shows no prefix cache, trim old tool results before the next request (cheap, no model call); make `/compact` work on local models (1.1).
 - /context at 04:02: window 32,768, auto-summary at 27,852 (83.9% used). At 08:09: window 65,536, auto-summary at 55,705. The line beside it says "autoCompactMaxTokens=150,000 in config.json", larger than either window and meaningless to the reader. "Space kept for the answer: 8,192 (25%)" holds a quarter of a 32K window back. **Fix:** show the effective threshold, explain the reserve, clamp the reserve on small windows.
 - Cost of the plan file: three `edit` calls on `master.plan.md` cost 987 + 945 + 945 output tokens and the `write` 642: about 3,500 tokens at 4.3 tok/s is roughly 13 minutes of generation spent rewriting the same file. **Fix:** prompt rule and `edit` guidance: append to a plan file with one small edit per step.
-- Wasted search: 36 of 42 tool calls in "Details: Tool calls" are `files {"action":"list", path: C:\Users\gorilla1...}` and `find` over the whole home directory; one `find` result is 2,866 tokens, the biggest item in the session. The task named one file. **Fix:** refuse or cap `files list`/`find` on a home or drive root (ask for a narrower path), cap results (existing output-cap rule, `full=true` for more), and add "start from the file the user named" to the small-model prompt.
+- Wasted search: 36 of 42 tool calls in "Details: Tool calls" are `files {"action":"list", path: C:\Users\user...}` and `find` over the whole home directory; one `find` result is 2,866 tokens, the biggest item in the session. The task named one file. **Fix:** refuse or cap `files list`/`find` on a home or drive root (ask for a narrower path), cap results (existing output-cap rule, `full=true` for more), and add "start from the file the user named" to the small-model prompt. <!-- privacy-scan: allow -->
 
 **Chat rendering (section 5)**
-- The `files` tool is labelled "Edited" in the transcript, with raw JSON as the title: `Edited ({"action":"list","path":"C:\\Users\\gorilla1\\Desktop\\qw...)`, `Edited 2 files ({"action":"list"...}, +1)`. A read-only listing shown as a file edit is a real bug in the tool-call label mapping. **Fix:** map `files` actions to Listed/Read/Searched with only the path; test per tool.
+- The `files` tool is labelled "Edited" in the transcript, with raw JSON as the title: `Edited ({"action":"list","path":"C:\\Users\\user\\Desktop\\qw...)`, `Edited 2 files ({"action":"list"...}, +1)`. A read-only listing shown as a file edit is a real bug in the tool-call label mapping. **Fix:** map `files` actions to Listed/Read/Searched with only the path; test per tool.
 - Toast wall: each message is wrapped in a gorilla/warning emoji frame and they pile up: "Agent is working. esc cancels it. These work now: ..." appears 3 times (04:16:42, 04:17:40, 04:36:28), plus "The standing mode is already auto ... Shift+Tab cycles" and "Queued (1): the agent gets it at its next step". Each compaction error is a 3-line red block, shown twice. **Fix:** one-line toasts, no emoji frame, merge identical toasts into a count, cap the stack, put errors in a dismissible block.
 - (Withdrawn, see the correction at the end of section M: the red bar is an owner decision.)
 - "Details: Tool calls" and "Details: Tool results": the dialog is taller than the terminal, so its header is cut off and error text from above sits against the border (confirms 5.4). The Tool-results page uses a different column layout from Tool calls (label, then `~ 2,866 tok Q#3` at the end). **Fix:** compute dialog height from terminal rows and use one column layout for all Details pages.
@@ -145,7 +145,7 @@ Details in the Fieldkit section below; the Gorilla side is `internal/tui/find.go
 ### 9/10 Process
 
 - Roadmap requested: this file. Haiku-only reading was used for the two big artifacts.
-- Font: owner decision (2026-12-09, in chat): the 20-point test binary already exists (`C:\Users\gorilla1\Desktop\qwen.4 trial\gorilla-opencode-new.exe`, built by Qwen) and works; the next try is **22** for readability. This supersedes parked idea I-53 (keep 18). See F1.
+- Font: owner decision (2026-12-09, in chat): the 20-point test binary already exists (`C:\Users\user\Desktop\qwen.4 trial\gorilla-opencode-new.exe`, built by Qwen) and works; the next try is **22** for readability. This supersedes parked idea I-53 (keep 18). See F1.
 
 ## Extra problems found during the audit
 
@@ -160,7 +160,7 @@ Details in the Fieldkit section below; the Gorilla side is `internal/tui/find.go
 | X7 | Default fallback persona `"You are a helpful assistant"` | `prompt.go:45` | 2.1 | P2 |
 | X8 | Dirty working tree contains owner-held font change and state files | `git status` | Owner decision on I-53 | P2 |
 
-## Fieldkit items (repo `C:\Users\gorilla1\Documents\Scripts\Fieldkit`, paths relative to it)
+## Fieldkit items (repo `C:\Users\user\Documents\Scripts\Fieldkit`, paths relative to it)
 
 | # | Problem | Root cause (evidence) | Fix | Test | Pri |
 |---|---|---|---|---|---|

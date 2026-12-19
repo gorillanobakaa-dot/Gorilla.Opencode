@@ -191,7 +191,7 @@ func namesSensitivePath(cmd string) bool {
 //
 // GORILLA FIX (2026-10-27): the word is split into its components on BOTH
 // separators before it is judged. A PowerShell path written with backslashes
-// expanded on Linux to /home/runner\<folder>\<file>, which Linux reads as one
+// expanded on Linux to /home/runner\<folder>\<file>, which Linux reads as one // privacy-scan: allow
 // file name directly under /home, so neither the credential folder nor the
 // file name was ever seen and the read was counted as read-only (CI, ubuntu).
 // PowerShell accepts both separators on every OS, pwsh on Linux included; a
