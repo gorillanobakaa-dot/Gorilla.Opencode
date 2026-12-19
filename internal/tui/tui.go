@@ -1666,7 +1666,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				branches = append(branches, export.Branch{Session: kid, Messages: km})
 			}
 		}
-		path, total, err := export.WriteSessionTree(config.SessionExportDir(), msg.Session, msgs, branches, time.Now())
+		path, total, err := export.WriteSessionTreeWith(config.SessionExportDir(), msg.Session, msgs, branches, time.Now(), export.LiveExtras(msg.Session.ID))
 		if err != nil {
 			return a, util.ReportError(err)
 		}

@@ -226,6 +226,7 @@ understanding code directly from the terminal.`,
 		if err != nil {
 			return err
 		}
+		noteStart(cfg)
 
 		// Persist the choice only now that Load has succeeded, so a launch that
 		// dies on a bad config does not also rewrite the saved workspace.

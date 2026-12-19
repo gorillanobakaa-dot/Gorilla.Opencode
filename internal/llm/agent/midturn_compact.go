@@ -16,6 +16,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/trace"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -455,6 +456,7 @@ func (a *agent) maybeCompactMidTurn(
 	toTokens := a.estimateRequest(sessionID, newHist)
 	recordLastSummary(sessionID, est, toTokens)
 	notice := FormatCompactNotice(est, toTokens)
+	trace.App(sessionID, "compaction", "mid-turn: "+notice)
 	logging.InfoPersist(notice)
 	if a.Broker != nil {
 		a.Publish(pubsub.CreatedEvent, AgentEvent{

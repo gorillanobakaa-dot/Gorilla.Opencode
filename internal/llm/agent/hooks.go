@@ -212,7 +212,9 @@ func (a *agent) runBeforeToolHooks(ctx context.Context, sessionID, tool, input s
 		return refusal
 	}
 	for _, h := range hooksFor(config.HookBeforeTool, tool) {
+		t0 := time.Now()
 		o := runHook(ctx, h, hookToolEnv(config.HookBeforeTool, sessionID, tool, input), input)
+		noteHook(sessionID, config.HookBeforeTool, tool, h, o, t0)
 		if o.passed() {
 			logging.Info("before_tool hook allowed the call", "tool", tool, "command", h.Command, "agent", string(a.agentName))
 			continue
@@ -266,7 +268,9 @@ func (a *agent) runAfterToolHooks(ctx context.Context, sessionID, tool, input, r
 		"GORILLA_HOOK_TOOL_ERROR="+errFlag)
 	var notes []string
 	for _, h := range hs {
+		t0 := time.Now()
 		o := runHook(ctx, h, env, input)
+		noteHook(sessionID, config.HookAfterTool, tool, h, o, t0)
 		a.logHookOutcome(config.HookAfterTool, h, o)
 		if n := hookFailureNote(config.HookAfterTool, h, o); n != "" {
 			notes = append(notes, n)
@@ -323,7 +327,10 @@ func (a *agent) runTurnEndHooks(sessionID, finishReason string) {
 		"GORILLA_HOOK_FINISH_REASON=" + finishReason,
 	}
 	for _, h := range hooksFor(config.HookTurnEnd, "") {
-		a.logHookOutcome(config.HookTurnEnd, h, runHook(context.Background(), h, env, ""))
+		t0 := time.Now()
+		o := runHook(context.Background(), h, env, "")
+		noteHook(sessionID, config.HookTurnEnd, "", h, o, t0)
+		a.logHookOutcome(config.HookTurnEnd, h, o)
 	}
 }
 
