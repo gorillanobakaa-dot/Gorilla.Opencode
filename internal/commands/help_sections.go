@@ -254,6 +254,8 @@ var AITools = []HelpItem{
 		Detail: "Searches by keyword before guessing an address or a fact, and returns the results with their addresses."},
 	{Label: "convert", Setting: "asks first only to save (out=)", Summary: "Turns a document into Markdown",
 		Detail: "Reads a local PDF, Word, Excel, PowerPoint, EPUB, HTML, CSV or zip file as Markdown; out= saves it as a new .md file."},
+	{Label: "repomap", Setting: "read-only", Summary: "Lists the code: files with their functions and types",
+		Detail: "Gives the AI a short map of the source files (names only, cut to a size limit) so it finds where something lives without opening whole files."},
 	{Label: "review", Setting: "asks first (/mode)", Summary: "Runs static analysis and security checks over a folder",
 		Detail: "Runs the code-review and security scanners that are installed over a folder and reports what they find (same as /review)."},
 	{Label: "binary_inspect", Setting: "read-only", Summary: "Looks inside a program without running it",

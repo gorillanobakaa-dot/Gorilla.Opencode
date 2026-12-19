@@ -953,7 +953,7 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		for j, t := range av {
 			ns[j] = toolInfoNamer{t}
 		}
-		if k, _, _ := findTool(ns, c.Name); k >= 0 {
+		if k, _, _ := findTool(ns, c.Name); k >= 0 { // safe: name and cleaned flag are reported by the main loop
 			return av[k]
 		}
 		return nil

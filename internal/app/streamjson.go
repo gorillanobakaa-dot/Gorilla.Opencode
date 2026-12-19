@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/opencode-ai/opencode/internal/llm/agent"
+	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/streamjson"
@@ -34,6 +35,7 @@ func (a *App) streamAssistantText(ctx context.Context, sessionID string) func() 
 	}
 	finished := make(chan struct{})
 	go func() {
+		defer logging.RecoverPanic("stream-json-text", nil)
 		defer close(finished)
 		for ev := range events {
 			if ev.Type != pubsub.CreatedEvent && ev.Type != pubsub.UpdatedEvent {
