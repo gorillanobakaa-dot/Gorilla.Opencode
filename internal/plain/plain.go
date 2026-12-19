@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/checkpoint"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"io"
 	"os"
@@ -461,6 +462,10 @@ func (s *Session) command(ctx context.Context, line string) (stop bool, err erro
 
 	case "export":
 		return false, s.export(ctx, fields[1:])
+
+	case "rewind", "undo":
+		fmt.Fprintln(s.out, checkpoint.Rewind(ctx, s.sess.ID, strings.Join(fields[1:], " ")))
+		return false, nil
 
 	case "clear", "new":
 		sess, err := s.app.Sessions.Create(ctx, "Plain session "+time.Now().Format("2006-01-02 15:04:05"))

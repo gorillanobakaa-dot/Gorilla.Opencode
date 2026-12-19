@@ -221,6 +221,23 @@ var All = []Command{
 			"listed is free and needs no account.",
 	},
 	{
+		Name:    "rewind",
+		Aliases: []string{"undo"},
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
+		Group:   GroupSession,
+		Args:    "[step number]",
+		Summary: "Put the files the AI changed back as they were.",
+		Detail: "Before the AI writes or edits a file, the program keeps the old " +
+			"content. /rewind alone lists the steps where files were changed. " +
+			"/rewind 4 puts every file touched from step 4 on back as it was " +
+			"before step 4, and says which files it changed; a file the AI " +
+			"created is removed. Only files changed through the AI's own write, " +
+			"edit and patch tools are kept (not what a shell command changed). " +
+			"The copies are size-capped; when the cap is reached the oldest are " +
+			"dropped first.",
+	},
+	{
 		Name:    "clear",
 		Class:   ClassSwap,
 		Busy:    BusyRuns,

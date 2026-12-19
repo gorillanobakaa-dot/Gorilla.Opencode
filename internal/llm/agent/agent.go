@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/streamjson"
 	"os"
 	"strings"
 	"sync"
@@ -944,6 +945,19 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	// ran[i] is true once call i has been attempted, whatever came of it. A
 	// call that was cancelled or refused stays false. See aftertool.go.
 	ran := make([]bool, len(toolCalls))
+	// P149: read-only calls of this turn run at once; the loop below still
+	// walks them in order and takes the stored result.
+	pre := prefetchReads(ctx, toolCalls, func(c message.ToolCall) tools.BaseTool {
+		av := a.getTools()
+		ns := make([]toolNamer, len(av))
+		for j, t := range av {
+			ns[j] = toolInfoNamer{t}
+		}
+		if k, _, _ := findTool(ns, c.Name); k >= 0 {
+			return av[k]
+		}
+		return nil
+	})
 	stuckStop := ""
 	// deniedStop: a refusal that ends the turn (not a person's Deny); the
 	// message is marked finished once the tool results are stored.
@@ -1094,11 +1108,18 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 			toolCtx, toolCancel := context.WithCancel(ctx)
 			setRunningTool(sessionID, toolCancel)
 			toolStarted := time.Now()
-			toolResult, toolErr := tool.Run(toolCtx, tools.ToolCall{
-				ID:    toolCall.ID,
-				Name:  toolCall.Name,
-				Input: toolCall.Input,
-			})
+			streamjson.Emit("tool_start", map[string]any{"tool": toolCall.Name, "id": toolCall.ID})
+			var toolResult tools.ToolResponse
+			var toolErr error
+			if p, ok := pre[i]; ok && IsParallelRead(tool.Info().Name) {
+				toolResult, toolErr = p.resp, p.err
+			} else {
+				toolResult, toolErr = tool.Run(toolCtx, tools.ToolCall{
+					ID:    toolCall.ID,
+					Name:  toolCall.Name,
+					Input: toolCall.Input,
+				})
+			}
 			toolCancel()
 			noteTool(sessionID, toolCall, toolStarted, time.Now(), toolResult, toolErr)
 			if finishRunningTool(sessionID) && ctx.Err() == nil {

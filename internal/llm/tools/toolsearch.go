@@ -74,6 +74,7 @@ var deferredByDefault = map[string]bool{
 	BinaryInspectToolName: true,
 	ArchiveToolName:       true,
 	ConvertToolName:       true, // document to Markdown, used on demand
+	RepomapToolName:       true, // code map, one catalogue line until asked for
 	// GORILLA FIX (2026-11-29): only bash, edit, view, write, find, patch, files and tool_search
 	// ride every turn. Everything else is one catalogue line until searched:
 	// on a 4 tok/s local model or a satellite link each schema is minutes.

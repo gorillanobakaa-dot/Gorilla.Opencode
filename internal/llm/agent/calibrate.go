@@ -92,6 +92,7 @@ func CalibrateLoadout(
 	set(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	set(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
 	set(config.ConvertComponentID, tools.NewConvertTool(permissions))
+	set(config.RepomapComponentID, tools.NewRepomapTool())
 	set(config.ArsenalComponentID, tools.NewArsenalTool())
 	config.SetLoadoutTokens("prompt.global_rules", prompt.GlobalRulesTokens())
 	// The search tool's own schema is fixed, so an empty catalogue measures it
