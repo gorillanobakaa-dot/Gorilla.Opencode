@@ -96,7 +96,7 @@ func NewRepomapTool() BaseTool { return repomapTool{} }
 
 func (repomapTool) Info() ToolInfo {
 	return ToolInfo{
-		Name: RepomapToolName,
+		Name:        RepomapToolName,
 		Description: "Code map: files with their top-level functions and types, within a token limit. Read-only.",
 		Parameters: map[string]any{
 			"path":       map[string]any{"type": "string", "description": "Folder to map (default: the workspace)"},
