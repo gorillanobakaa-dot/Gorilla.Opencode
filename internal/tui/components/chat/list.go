@@ -58,6 +58,8 @@ func renderCopyBlock(c ccBlock, width, pos int) uiMessage {
 }
 
 type messagesCmp struct {
+	// bgTicking: a one-second redraw is armed for the background-command line (P148).
+	bgTicking bool
 	copies        []ccBlock
 	app           *app.App
 	width, height int
@@ -163,7 +165,7 @@ func (m *messagesCmp) Init() tea.Cmd {
 	return m.viewport.Init()
 }
 
-func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *messagesCmp) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	switch msg := msg.(type) {
 	case PeerCopyMsg:
@@ -805,6 +807,12 @@ func formatLiveGorillaLine(task, action string, elapsed time.Duration, maxWidth 
 
 func (m *messagesCmp) working() string {
 	text := ""
+	// P148: idle, with a background command running (or just ended): its one live line.
+	if !(m.IsAgentWorking() && len(m.messages) > 0) {
+		if line := bgStatusLine(time.Now(), m.width); line != "" {
+			return line
+		}
+	}
 	if m.IsAgentWorking() && len(m.messages) > 0 {
 		t := theme.CurrentTheme()
 		baseStyle := styles.BaseStyle()

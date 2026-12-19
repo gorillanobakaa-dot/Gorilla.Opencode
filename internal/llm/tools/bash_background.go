@@ -217,7 +217,7 @@ func (t *bashOutputTool) Run(ctx context.Context, call ToolCall) (ToolResponse, 
 func (t *bashStopTool) Info() ToolInfo {
 	return ToolInfo{
 		Name:        BashStopToolName,
-		Description: "Ends a background command and everything it started. Use ONLY when the user asks or the command is clearly wrong; never because it has run for a long time.",
+		Description: "Ends a background command and everything it started. Use it only when the user asks or the command is clearly wrong; never because it has run for a long time.",
 		Parameters: map[string]any{
 			"id": map[string]any{"type": "number", "description": "The id bash returned"},
 		},

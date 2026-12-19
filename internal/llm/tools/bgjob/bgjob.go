@@ -306,10 +306,18 @@ func oneLine(s string, max int) string {
 	return s
 }
 
+// NoticePrefix opens every message a finished job puts into the conversation.
+// The screen shows only the first line after it (the quiet one-line step); the
+// model reads all of it.
+const NoticePrefix = "[Background command notice] "
+
 // Notice is the plain-words message the conversation receives when a job ends.
+// Its first line is the same short line the screen shows: "done: go test ./...
+// exit 0, 3m02s".
 func (e Event) Notice() string {
 	j := e.Job
 	var sb strings.Builder
+	sb.WriteString(j.Short() + "\n")
 	switch {
 	case j.Lost:
 		fmt.Fprintf(&sb, "Background command %d ENDED, but its exit code is unknown: %s\n", j.ID, j.Note)

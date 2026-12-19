@@ -98,7 +98,7 @@ func New(ctx context.Context, conn *sql.DB) (*App, error) {
 	// reaches the conversation as a notice.
 	bgjob.SetDir(filepath.Join(config.DataBase(), "background"))
 	bgjob.OnEnd = func(e bgjob.Event) {
-		agent.DeliverNotice(context.Background(), app.CoderAgent, e.Job.SessionID, "[Background command notice] "+e.Notice())
+		agent.DeliverNotice(context.Background(), app.CoderAgent, e.Job.SessionID, bgjob.NoticePrefix+e.Notice())
 	}
 	bgjob.Recover()
 

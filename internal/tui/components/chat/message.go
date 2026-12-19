@@ -231,6 +231,12 @@ func renderUserMessage(msg message.Message, isFocused bool, width int, position 
 			Render(pad + line)}, info...)
 	}
 
+	// P148: a finished background command is one quiet step line, not a message.
+	if line, ok := backgroundNoticeLine(msg.Content().String()); ok {
+		content := renderNoticeLine(line, width)
+		return uiMessage{ID: msg.ID, messageType: userMessageType, position: position,
+			height: 1, content: content}
+	}
 	// GORILLA FIX (2026-11-15, owner): text from another session is its own
 	// entry, with its own label and colour, never "> " lines like the person's.
 	if peers.IsFence(msg.Content().String()) {
