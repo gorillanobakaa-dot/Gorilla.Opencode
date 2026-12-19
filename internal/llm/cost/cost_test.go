@@ -105,7 +105,7 @@ func TestCanonicalAndTables(t *testing.T) {
 // not installed (a fresh clone, CI).
 func TestPricesMatchFieldkitKit(t *testing.T) {
 	home, _ := os.UserHomeDir()
-	kit := filepath.Join(home, "Documents", "Scripts", "Fieldkit", "local", "kits", "TokenAudit", "prices.json")
+	kit := filepath.Join(home, "Documents", "Scripts", "Fieldkit", "fieldkit", "tokens", "prices.json")
 	b, err := os.ReadFile(kit)
 	if err != nil {
 		t.Skip("Fieldkit kit not on this machine: " + kit)

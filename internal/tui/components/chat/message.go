@@ -46,7 +46,7 @@ type uiMessage struct {
 func toMarkdown(content string, focused bool, width int) string {
 	r := styles.GetMarkdownRenderer(width)
 	rendered, _ := r.Render(content)
-	return rendered
+	return trimLinePadding(rendered)
 }
 
 // renderMessageFlat is the message as ordinary terminal text: no fill, no border,
@@ -105,7 +105,7 @@ func renderMessageFlat(msg string, isUser bool, width int, info ...string) strin
 	for _, part := range append([]string{body}, info...) {
 		parts = append(parts, ansi.Hardwrap(part, width, false))
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, parts...)
+	return trimLinePadding(lipgloss.JoinVertical(lipgloss.Left, parts...))
 }
 
 // blockLabel is the one-word heading over each transcript block, each kind in

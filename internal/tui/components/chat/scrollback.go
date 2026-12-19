@@ -69,7 +69,7 @@ func RenderForScrollback(
 	// tool execution block with a blank line instead of stacking them directly
 	// on top of each other as a wall of text. Still ends with no trailing
 	// newline so tea.Println supplies the single line break.
-	out := strings.TrimRight(strings.Join(blocks, "\n\n"), "\n")
+	out := trimLinePadding(strings.TrimRight(strings.Join(blocks, "\n\n"), "\n"))
 	if isCompactLayout() {
 		return collapseBlankLines(out)
 	}
