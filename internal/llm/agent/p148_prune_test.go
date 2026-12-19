@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/opencode-ai/opencode/internal/llm/models"
 	"github.com/opencode-ai/opencode/internal/llm/provider"
 	"github.com/opencode-ai/opencode/internal/message"
 	"github.com/opencode-ai/opencode/internal/session"
@@ -19,7 +20,7 @@ func TestPruningKeepsAReadAt8KOfALargeWindow(t *testing.T) {
 	brief := strings.Repeat("b", 32_000) // about 8K tokens
 	msgs := []message.Message{p148ToolMsg("1", brief), p148ToolMsg("2", strings.Repeat("c", 3000))}
 	a := &agent{}
-	a.setProv(&chunkModel{window: 1_000_000})
+	a.setProv(&midTurnFakeProvider{model: models.Model{ContextWindow: 1_000_000}})
 	a.noteCache("s", provider.TokenUsage{InputTokens: 100})
 	s := session.Session{ID: "s", CumulativePromptTokens: 100_000, ResentTokens: 96_000, PromptTokens: 8_000}
 	got := a.trimResent(s, msgs, len(msgs))
@@ -35,7 +36,7 @@ func TestPruningKeepsTheNewestReadsWhenTheWindowFills(t *testing.T) {
 	brief := strings.Repeat("b", 32_000)
 	msgs := []message.Message{p148ToolMsg("1", old), p148ToolMsg("2", brief)}
 	a := &agent{}
-	a.setProv(&chunkModel{window: 1_000_000})
+	a.setProv(&midTurnFakeProvider{model: models.Model{ContextWindow: 1_000_000}})
 	a.noteCache("s", provider.TokenUsage{InputTokens: 100})
 	s := session.Session{ID: "s", CumulativePromptTokens: 900_000, ResentTokens: 850_000, PromptTokens: 300_000}
 	got := a.trimResent(s, msgs, len(msgs))
