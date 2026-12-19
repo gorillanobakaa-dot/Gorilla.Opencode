@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/opencode-ai/opencode/internal/logging"
 )
 
 var (
@@ -273,5 +275,8 @@ func DeliverNotice(ctx context.Context, a Service, sessionID, text string) {
 		}
 		return
 	}
-	go func() { <-done }()
+	go func() {
+		defer logging.RecoverPanic("agent.DeliverNotice", nil)
+		<-done
+	}()
 }

@@ -20,6 +20,7 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/llm/tools/bgjob"
 	"github.com/opencode-ai/opencode/internal/llm/tools/shell"
+	"github.com/opencode-ai/opencode/internal/logging"
 )
 
 // startBackground starts command detached and returns its job. dir may be "".
@@ -70,6 +71,7 @@ func startBackground(sessionID, command, dir string) (*bgjob.Job, error) {
 	job := &bgjob.Job{ID: id, SessionID: sessionID, Command: command, Log: log, ExitFile: exitFile, PID: cmd.Process.Pid}
 	bgjob.Register(job, func() { _ = bgjob.KillTree(cmd.Process.Pid) })
 	go func() {
+		defer logging.RecoverPanic("bash.background", nil)
 		werr := cmd.Wait()
 		logf.Close()
 		// The wrapper wrote the code; fall back to the process state.
@@ -119,6 +121,7 @@ func init() {
 			ExtraLogs: []string{d.StderrFile}, Started: d.Started}
 		bgjob.Register(job, d.Kill)
 		go func() {
+			defer logging.RecoverPanic("bash.detached", nil)
 			d.Wait()
 			// Merge the two temp files into the job's own log, then free them.
 			out := shell.ReadFile(d.StdoutFile)
@@ -235,4 +238,3 @@ func (t *bashStopTool) Run(ctx context.Context, call ToolCall) (ToolResponse, er
 	}
 	return NewTextResponse(fmt.Sprintf("Stop requested for background command %d; you will be told when it has ended.", p.ID.Int())), nil
 }
-

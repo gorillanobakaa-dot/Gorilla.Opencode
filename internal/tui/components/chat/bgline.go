@@ -73,6 +73,7 @@ func backgroundNoticeLine(text string) (string, bool) {
 	if !strings.HasPrefix(text, bgjob.NoticePrefix) {
 		return "", false
 	}
+	// the rest of the notice is for the model; nothing to handle here
 	first, _, _ := strings.Cut(strings.TrimPrefix(text, bgjob.NoticePrefix), "\n")
 	return strings.TrimSpace(first), true
 }
