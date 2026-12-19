@@ -97,10 +97,7 @@ func NewRepomapTool() BaseTool { return repomapTool{} }
 func (repomapTool) Info() ToolInfo {
 	return ToolInfo{
 		Name: RepomapToolName,
-		Description: "A map of the code: every source file with its top-level functions and types, " +
-			"cut to a token budget. Use it FIRST to find where something lives, then view only that file. " +
-			"Go files are read exactly; Python, JS/TS, Rust, Java, C, Ruby, PHP and shell by simple patterns. " +
-			"Read-only.",
+		Description: "Code map: files with their top-level functions and types, within a token limit. Read-only.",
 		Parameters: map[string]any{
 			"path":       map[string]any{"type": "string", "description": "Folder to map (default: the workspace)"},
 			"max_tokens": map[string]any{"type": "integer", "description": "Size limit of the answer in tokens (default 2000, at most 8000)"},
