@@ -16,6 +16,7 @@ cost before they start. Everything else is local.
 
 | Type this | What happens |
 |---|---|
+| `/rewind [step number]` · `/undo` | Put the files the AI changed back as they were. |
 | `/clear` · `/new` | Start a fresh conversation. |
 | `/plain` · `/copyable` | Switch to the interface you can select and copy. |
 | `/expand [N]` · `/step` `/show-step` | Show the full output of a finished step. |
@@ -63,6 +64,16 @@ cost before they start. Everything else is local.
 | `/sitrep` | A status report read from what was recorded. |
 
 ## Your conversation
+
+### `/rewind [step number]`
+
+*Also: `/undo`*
+
+**Put the files the AI changed back as they were.**
+
+*While the agent works:* queued; it runs when the turn ends.
+
+Before the AI writes or edits a file, the program keeps the old content. /rewind alone lists the steps where files were changed. /rewind 4 puts every file touched from step 4 on back as it was before step 4, and says which files it changed; a file the AI created is removed. Only files changed through the AI's own write, edit and patch tools are kept (not what a shell command changed). The copies are size-capped; when the cap is reached the oldest are dropped first.
 
 ### `/clear`
 
@@ -673,6 +684,7 @@ Every tool the AI may call. You do not type these: the AI picks them, and the Se
 | `web_fetch` | Opens a web page or document from the internet. Fetches one address you gave or the AI needs (documentation, a changelog, an API answer) and reads it as text. | asks first (/mode) |
 | `web_search` | Searches the web and scholarly sources. Searches by keyword before guessing an address or a fact, and returns the results with their addresses. | asks first (/mode) |
 | `convert` | Turns a document into Markdown. Reads a local PDF, Word, Excel, PowerPoint, EPUB, HTML, CSV or zip file as Markdown; out= saves it as a new .md file. | asks first only to save (out=) |
+| `repomap` | Lists the code: files with their functions and types. Gives the AI a short map of the source files (names only, cut to a size limit) so it finds where something lives without opening whole files. | read-only |
 | `review` | Runs static analysis and security checks over a folder. Runs the code-review and security scanners that are installed over a folder and reports what they find (same as /review). | asks first (/mode) |
 | `binary_inspect` | Looks inside a program without running it. Reads an executable or library (ELF, PE, Mach-O): its sections, imports, strings and signatures, never running it. | read-only |
 | `archive` | Lists or unpacks what is inside an archive. Lists the files inside a zip, tar or similar archive, or unpacks it inside the project after asking; nothing is overwritten. | asks first to unpack |

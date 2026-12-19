@@ -2,6 +2,7 @@ package agent
 
 import (
 	"encoding/json"
+	"github.com/opencode-ai/opencode/internal/streamjson"
 	"regexp"
 	"strconv"
 	"time"
@@ -49,6 +50,10 @@ func noteTool(sessionID string, call message.ToolCall, start, end time.Time, res
 	}
 	if runErr != nil {
 		d["error"] = runErr.Error()
+	}
+	if streamjson.Active() {
+		streamjson.Emit("tool_end", map[string]any{"tool": call.Name, "id": call.ID, "exit_code": d["exit_code"],
+			"is_error": d["is_error"], "duration_ms": d["duration_ms"]})
 	}
 	trace.Add(sessionID, trace.KindTool, d)
 }

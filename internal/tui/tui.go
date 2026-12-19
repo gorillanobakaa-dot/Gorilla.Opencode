@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/checkpoint"
 	"io"
 	"os"
 	"path/filepath"
@@ -368,9 +369,9 @@ type appModel struct {
 	showInfoPage bool
 	// GORILLA OVERRIDE (2026-08-19): /arsenal — the capability map. See
 	// internal/arsenal.
-	arsenalPage dialog.ArsenalCmp
+	arsenalPage  dialog.ArsenalCmp
 	installOffer dialog.InstallOffer
-	showArsenal bool
+	showArsenal  bool
 	// GORILLA OVERRIDE (2026-08-18): /sessions — the manager that can reach a
 	// conversation you are no longer in: search it, revive it, export it, erase
 	// it. Built for machines where the power cut ends the session, not the user.
@@ -2051,6 +2052,9 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		case "export":
 			return a, a.openExportDialog()
+		// P149: /rewind lists the steps; /rewind N puts the files back.
+		case "rewind":
+			return a, util.ReportInfo(checkpoint.Rewind(context.Background(), a.selectedSession.ID, msg.Args))
 		// GORILLA OVERRIDE (2026-09-01): /copy is the clipboard counterpart
 		// of /export. On Windows the terminal cannot select-all for us, so
 		// the program has to. See copyTranscript in export.go.

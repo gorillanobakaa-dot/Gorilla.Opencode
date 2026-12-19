@@ -211,6 +211,7 @@ func coderToolSet(
 	add(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	add(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
 	add(config.ConvertComponentID, tools.NewConvertTool(permissions))
+	add(config.RepomapComponentID, tools.NewRepomapTool())
 	// G6.1: the model sees what /arsenal shows the person.
 	add(config.ArsenalComponentID, tools.NewArsenalTool())
 
@@ -240,6 +241,7 @@ var builtinToolLoadoutIDs = map[string]string{
 	tools.BinaryInspectToolName: config.BinaryInspectComponentID,
 	tools.ArchiveToolName:       config.ArchiveComponentID,
 	tools.ConvertToolName:       config.ConvertComponentID,
+	tools.RepomapToolName:       config.RepomapComponentID,
 	tools.PeersToolName:         config.PeersComponentID,
 	tools.SendMessageToolName:   config.PeersComponentID,
 	tools.WindowsToolName:       config.WindowsComponentID,
