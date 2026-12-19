@@ -12,6 +12,14 @@ Yes. Update from 0.1.184; uninstall nothing first, the installer replaces it.
 
 When something goes wrong in a long run, the exported session is how you find out why. Until now it could not be copied cleanly, hid how long each step took, and sometimes called a working step "failed".
 
+## Screenshots
+
+This release changes no screen. These two are from 0.1.184 on a real Windows laptop, to show the program you are updating.
+
+[![The commands help screen of Gorilla OpenCode on Windows](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.185/docs/screenshots/gallery/v0184-commands-help.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.185/docs/screenshots/gallery/v0184-commands-help.png)
+
+[![The context loadout screen listing what the model is given](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.185/docs/screenshots/gallery/v0184-context-loadout.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.185/docs/screenshots/gallery/v0184-context-loadout.png)
+
 ---
 # In plain language: everything in this release
 
