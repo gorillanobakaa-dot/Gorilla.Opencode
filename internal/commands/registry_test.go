@@ -274,3 +274,18 @@ func TestFieldkitCommandAndAlias(t *testing.T) {
 	}
 	t.Error(`command "fieldkit" is not registered`)
 }
+
+// P149: /rewind exists, /undo reaches it, and it waits for the turn to end
+// (it changes files).
+func TestRewindCommandHasUndoAliasAndWaitsForTheTurn(t *testing.T) {
+	c := ByName("rewind")
+	if c == nil {
+		t.Fatal("/rewind is not registered")
+	}
+	if ByName("undo") != c {
+		t.Error("/undo must reach /rewind")
+	}
+	if RunsWhileBusy("rewind", "") {
+		t.Error("/rewind must wait until the turn ends")
+	}
+}
