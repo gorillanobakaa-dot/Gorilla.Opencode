@@ -30,6 +30,7 @@ import (
 var (
 	ErrRequestCancelled = errors.New("request cancelled by user")
 	ErrSessionBusy      = errors.New("session is currently processing another request")
+	errStaleLoadout     = errors.New("provider loadout superseded by newer configuration")
 )
 
 type AgentEventType string
@@ -121,9 +122,8 @@ type agent struct {
 	// cacheSeen: see resend_trim.go.
 	cacheSeen sync.Map
 
-	// GORILLA OVERRIDE: a provider rebuild requested while a turn is in flight
-	// is recorded here and applied when the turn ends, instead of being dropped.
 	pendingRebuild atomic.Bool
+	configRev      atomic.Uint64
 }
 
 func NewAgent(
@@ -285,11 +285,18 @@ func (a *agent) ReloadTools(newTools []tools.BaseTool) {
 // class of quiet dishonesty this fork exists to avoid. It now reports that it
 // deferred so the UI can say so.
 func (a *agent) RebuildProvider() (deferred bool) {
-	if a.IsBusy() {
-		a.pendingRebuild.Store(true)
-		return true
-	}
+	rev := a.configRev.Add(1)
+	a.pendingRebuild.Store(false)
 	a.rebuildProviderNow()
+	// Cancel any in-flight provider stream still using an older loadout revision
+	// so the active turn immediately restarts its step on the new revision without
+	// cancelling already-running tool executions or the turn itself.
+	a.activeRequests.Range(func(_, value any) bool {
+		if run, ok := value.(*activeRun); ok {
+			run.cancelStaleStep(rev)
+		}
+		return true
+	})
 	return false
 }
 
@@ -319,7 +326,35 @@ func (a *agent) drainPendingRebuild() {
 // activeRun is one Run's entry in activeRequests. A pointer, so the run that
 // stored it can remove exactly its own entry and nobody else's.
 type activeRun struct {
-	cancel context.CancelFunc
+	cancel     context.CancelFunc
+	stepMu     sync.Mutex
+	stepCancel context.CancelFunc
+	stepRev    uint64
+}
+
+func (r *activeRun) setStep(rev uint64, cancel context.CancelFunc) {
+	r.stepMu.Lock()
+	r.stepRev = rev
+	r.stepCancel = cancel
+	r.stepMu.Unlock()
+}
+
+func (r *activeRun) clearStep(rev uint64) {
+	r.stepMu.Lock()
+	if r.stepRev == rev {
+		r.stepCancel = nil
+	}
+	r.stepMu.Unlock()
+}
+
+func (r *activeRun) cancelStaleStep(newRev uint64) {
+	r.stepMu.Lock()
+	cancel := r.stepCancel
+	stale := cancel != nil && r.stepRev < newRev
+	r.stepMu.Unlock()
+	if stale {
+		cancel()
+	}
 }
 
 func (a *agent) Cancel(sessionID string) {
@@ -836,6 +871,19 @@ func withPlanDirective(agentName config.AgentName, msgHistory []message.Message)
 
 func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msgHistory []message.Message) (message.Message, *message.Message, error) {
 	ctx = context.WithValue(ctx, tools.SessionIDContextKey, sessionID)
+	stepRev := a.configRev.Load()
+	stepCtx, stepCancel := context.WithCancel(ctx)
+	defer stepCancel()
+	if v, ok := a.activeRequests.Load(sessionID); ok {
+		if run, ok := v.(*activeRun); ok {
+			run.setStep(stepRev, stepCancel)
+			defer run.clearStep(stepRev)
+			if a.configRev.Load() != stepRev {
+				return message.Message{}, nil, errStaleLoadout
+			}
+		}
+	}
+	prov := a.prov()
 	clock := newStreamClock()
 	wireHistory := withWireShellNames(withPlanDirective(a.agentName, msgHistory))
 	sentTools := a.visibleTools(sessionID)
@@ -859,10 +907,15 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	assistantMsg, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
 		Role:  message.Assistant,
 		Parts: []message.ContentPart{},
-		Model: a.prov().Model().ID,
+		Model: prov.Model().ID,
 	})
 	if err != nil {
 		return assistantMsg, nil, fmt.Errorf("failed to create assistant message: %w", err)
+	}
+	abortStaleAssistant := func() (message.Message, *message.Message, error) {
+		stepCancel()
+		_ = a.messages.Delete(context.Background(), assistantMsg.ID)
+		return message.Message{}, nil, errStaleLoadout
 	}
 
 	// Add the session and message ID into the context if needed by tools.
@@ -875,6 +928,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		livePrompt = prev.PromptTokens
 	}
 	for event := range eventChan {
+		if a.configRev.Load() != stepRev && ctx.Err() == nil {
+			return abortStaleAssistant()
+		}
 		clock.see(event)
 		if ls, ok := clock.live(event, livePrompt); ok {
 			setLiveSpeed(sessionID, ls)
@@ -897,6 +953,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		}
 		processErr := a.processEvent(evCtx, sessionID, &assistantMsg, event)
 		if processErr != nil {
+			if a.configRev.Load() != stepRev && ctx.Err() == nil {
+				return abortStaleAssistant()
+			}
 			// GORILLA FIX: do NOT relabel a provider failure as "canceled".
 			//
 			// processEvent's EventError branch has just recorded
@@ -926,6 +985,9 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	// early (a dropped connection, a cancelled retry wait) closed the channel
 	// with neither a completion nor an error; this loop simply ended, and half
 	// a reply, or an empty one, was stored and shown as the model's answer.
+	if a.configRev.Load() != stepRev && ctx.Err() == nil {
+		return abortStaleAssistant()
+	}
 	if assistantMsg.FinishPart() == nil {
 		if streamCtx.Err() != nil {
 			a.finishMessage(context.Background(), &assistantMsg, message.FinishReasonCanceled)

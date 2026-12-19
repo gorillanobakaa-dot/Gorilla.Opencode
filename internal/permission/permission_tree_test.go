@@ -39,7 +39,7 @@ func grantIn(s *permissionService, sessionID, tool string) {
 }
 
 func TestGrantCoversSiblingHelpers(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a1", "conversation")
 	s.RegisterChildSession("helper-a2", "conversation")
 	s.RegisterChildSession("helper-a3", "conversation")
@@ -59,7 +59,7 @@ func TestGrantCoversSiblingHelpers(t *testing.T) {
 
 // The fix must not widen what was approved. A different tool still asks.
 func TestGrantDoesNotLeakToOtherTools(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a1", "conversation")
 	grantIn(s, "helper-a1", "web_search")
 
@@ -78,7 +78,7 @@ func TestGrantDoesNotLeakToOtherTools(t *testing.T) {
 
 // A grant made in one conversation must not cover a different conversation.
 func TestGrantDoesNotCrossConversations(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a1", "conversation-one")
 	s.RegisterChildSession("helper-b1", "conversation-two")
 	grantIn(s, "helper-a1", "web_search")
@@ -112,7 +112,7 @@ func TestYoloCoversTheTreeAndRevokes(t *testing.T) {
 		return r
 	}
 
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a1", "conversation")
 
 	if s.IsAutoApproved("conversation") {
@@ -135,7 +135,7 @@ func TestYoloCoversTheTreeAndRevokes(t *testing.T) {
 
 // Registering a cycle must not hang the caller: a tool call is blocked on this.
 func TestRootSessionSurvivesACycle(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("a", "b")
 	s.RegisterChildSession("b", "a")
 	done := make(chan string, 1)
@@ -156,7 +156,7 @@ func TestRootSessionSurvivesACycle(t *testing.T) {
 // "running" sixteen minutes later, with no network connections and nothing
 // written. This test drives the same path with a wait short enough to assert.
 func TestUnansweredRequestIsReleasedNotParked(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 
 	restore := PermissionWaitForTest(50 * time.Millisecond)
 	defer restore()
@@ -177,7 +177,7 @@ func TestUnansweredRequestIsReleasedNotParked(t *testing.T) {
 // Killing a helper must release whatever it was blocked on immediately, rather
 // than leaving it to wait out the timeout.
 func TestCancelSessionReleasesOnlyThatConversation(t *testing.T) {
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	s.RegisterChildSession("helper-a1", "doomed")
 
 	mine := make(chan bool, 1)

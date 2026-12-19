@@ -19,7 +19,7 @@ func TestASettledQuestionIsAnnouncedAndATimeoutIsNotADeny(t *testing.T) {
 	if _, err := config.Load(t.TempDir(), false); err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
-	s := NewPermissionService().(*permissionService)
+	s := newAskServiceForTest(t)
 	restore := PermissionWaitForTest(50 * time.Millisecond)
 	defer restore()
 	ctx, cancel := context.WithCancel(context.Background())
