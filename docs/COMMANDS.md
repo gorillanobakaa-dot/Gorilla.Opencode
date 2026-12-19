@@ -105,7 +105,7 @@ This interface draws on a screen your terminal keeps no history of, which is one
 
 *While the agent works:* runs at once.
 
-In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
+In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it. Enter on an empty prompt does the same for the newest step. A background command shows one live line while it runs and one line when it ends; its whole output stays in /expand and in bash_output.
 
 ### `/fullview [on|off]`
 
@@ -697,6 +697,8 @@ Every tool the AI may call. You do not type these: the AI picks them, and the Se
 | `usage` | Says what this session has cost so far. Reports the cost of this session and how much allowance or balance is left (same as /usage). | read-only |
 | `arsenal` | Says which helper programs are installed and offers a missing one. Lists the helper programs (for example for reading scans or video). When one is missing it can ask you whether to install it; nothing is installed without your yes. | read-only |
 | `tool_search` | Loads a tool the AI does not have yet. Some tools are listed by name only to save tokens; this loads one when it is needed (see /context). | read-only |
+| `bash_output` | Shows a long command running in the background. Lists the commands the AI started with background, or shows one's output so far and its exit code. Loaded on demand. | read-only |
+| `bash_stop` | Ends a background command. Stops a background command and what it started. The AI uses it only when you ask; a command is never stopped because it has run long. | only on request |
 | `agent` | Starts a helper AI in its own session. Hands one part of the job to a helper with its own role and tools; its answer comes back to the main conversation (see /helpers). | helpers (/helpers) |
 | `research` | Investigates a question with several helpers. Sends several helpers at one question from fixed angles and merges what they find (same as /research). | costs tokens; says so first |
 

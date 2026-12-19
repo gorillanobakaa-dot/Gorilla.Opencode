@@ -541,7 +541,10 @@ func (m *editorCmp) send() tea.Cmd {
 
 	m.attachments = nil
 	if value == "" {
-		return nil
+		// P148: Enter on an empty prompt opens the newest step's full output
+		// (the same as /expand 1). A step line already printed into the terminal
+		// cannot be folded back, so the output is printed below it.
+		return util.CmdHandler(SlashCommandMsg{Name: "expand", Args: "1"})
 	}
 	m.rememberSent(value)
 	return tea.Batch(

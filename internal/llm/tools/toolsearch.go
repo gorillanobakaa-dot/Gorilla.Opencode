@@ -59,6 +59,8 @@ const scoreFloor = 1.2
 // costs more. What is deferred is specialised: valuable when wanted, dead
 // weight the rest of the time.
 var deferredByDefault = map[string]bool{
+	BashOutputToolName: true, // P148: read a background command; named in bash's own results
+	BashStopToolName:   true, // P148: end one, only on request
 	ReviewToolName:    true, // 759 tokens, used on demand
 	PatchPortToolName: true, // 734, kernel and Firefox work only
 	BioDataToolName:   true, // 506, a minority of users ever

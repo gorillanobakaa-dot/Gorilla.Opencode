@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/opencode-ai/opencode/internal/logging"
 )
 
 var (
@@ -253,4 +255,28 @@ func tookSteer(sessionID string) bool {
 	}
 	delete(streamSlots, sessionID)
 	return true
+}
+
+// DeliverNotice puts a system notice (a background command ended, P148) into
+// the conversation: queued for the running turn, or, if the session is idle,
+// a new turn so the model sees it and can go on. It never drops the text.
+func DeliverNotice(ctx context.Context, a Service, sessionID, text string) {
+	if text == "" || sessionID == "" {
+		return
+	}
+	if QueueUserMessage(a, sessionID, text) {
+		return
+	}
+	done, err := a.Run(ctx, sessionID, text)
+	if err != nil {
+		// Busy between the two checks: queue it after all.
+		if QueueUserMessage(a, sessionID, text) {
+			return
+		}
+		return
+	}
+	go func() {
+		defer logging.RecoverPanic("agent.DeliverNotice", nil)
+		<-done
+	}()
 }

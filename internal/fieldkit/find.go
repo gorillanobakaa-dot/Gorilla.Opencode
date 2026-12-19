@@ -258,7 +258,14 @@ func HintExcept(message string, server, shell bool, seen map[string]bool) (strin
 	var hits []Hit
 	var used []string
 	readQuestion := IsReadQuestion(message)
+	// P148 (#5): "Do JOB 1" holds one word of content; the fuzzy search answered
+	// it with an unrelated tool ("sessions-nested"). With so little to go on, only
+	// a tool the person's own words name is offered.
+	thin := contentWordCount(message) < 2
 	for _, h := range found {
+		if thin && !explicit(h, message) {
+			continue
+		}
 		if h.Tool != nil && h.Tool.Cost == "heavy" && !explicit(h, message) {
 			continue // P59: "what is in your work folder?" must never start an audit
 		}
@@ -330,6 +337,20 @@ func hasTaskWord(message string) bool {
 		}
 	}
 	return false
+}
+
+// contentWordCount counts the words of a message that carry a task: three
+// letters or more, and not small talk or a bare instruction word.
+func contentWordCount(message string) int {
+	n := 0
+	for _, w := range strings.FieldsFunc(strings.ToLower(message), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		if len(w) >= 3 && !chatWords[w] {
+			n++
+		}
+	}
+	return n
 }
 
 func facts(t *Tool, online string) string {

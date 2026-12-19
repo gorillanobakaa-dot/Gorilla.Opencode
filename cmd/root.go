@@ -189,6 +189,11 @@ understanding code directly from the terminal.`,
 		debug, _ := cmd.Flags().GetBool("debug")
 		cwd, _ := cmd.Flags().GetString("cwd")
 		prompt, _ := cmd.Flags().GetString("prompt")
+		promptFile, _ := cmd.Flags().GetString("prompt-file")
+		prompt, perr := resolvePrompt(prompt, promptFile, os.Stdin)
+		if perr != nil {
+			return perr
+		}
 		outputFormat, _ := cmd.Flags().GetString("output-format")
 		quiet, _ := cmd.Flags().GetBool("quiet")
 		plainMode, _ := cmd.Flags().GetBool("plain")
@@ -617,6 +622,9 @@ func Execute() {
 		// by the loop detector printed "[Gorilla OpenCode] An error occurred.
 		// Press Enter to exit..." as its result.
 		headless, _ := rootCmd.Flags().GetString("prompt")
+		if pf, _ := rootCmd.Flags().GetString("prompt-file"); pf != "" {
+			headless = pf
+		}
 		if runtime.GOOS == "windows" && headless == "" {
 			fmt.Println("\n[Gorilla OpenCode] An error occurred. Press Enter to exit...")
 			var b = make([]byte, 1)
@@ -631,7 +639,8 @@ func init() {
 	rootCmd.Flags().BoolP("version", "v", false, "Version")
 	rootCmd.Flags().BoolP("debug", "d", false, "Debug")
 	rootCmd.Flags().StringP("cwd", "c", "", "Current working directory")
-	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode")
+	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode; -p - reads it from standard input (no command-line length limit)")
+	rootCmd.Flags().String("prompt-file", "", "Read the non-interactive prompt from this file (no command-line length limit)")
 	rootCmd.Flags().StringP("model", "m", "", "Model for this run only (exact id or name; or set OPENCODE_MODEL). Unknown: the run is refused, the config model is not used instead")
 	rootCmd.Flags().String("start", "", "Open the window and send this request first")
 

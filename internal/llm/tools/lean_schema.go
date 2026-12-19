@@ -25,16 +25,16 @@ func leanShell() string {
 		if hostprobe.IsPowerShell7() {
 			chain = "chain with ';' or '&&'"
 		}
-		return "Run one PowerShell command; " + chain + ". timeout in ms (60 s default). view and find, not cat or grep."
+		return "One PowerShell command; " + chain + ". background=true: long job."
 	}
-	return "Run one shell command. timeout in ms (60 s default). view and find, not cat or grep."
+	return "Run one shell command. background=true: long job, no limit."
 }
 
 // leanDrop are optional parameters left off the always-sent schemas. Their
 // full text is in the tool's description, which tool_search returns on demand
 // (query="help:NAME"): console and input are for the rare command that asks a
 // question, max_results for a search that wants more than the default.
-var leanDrop = map[string]bool{"console": true, "input": true, "max_results": true, "workdir": true}
+var leanDrop = map[string]bool{"console": true, "input": true, "max_results": true, "workdir": true, "timeout": true}
 
 // leanWire is a tool with a lean description and no per-property prose.
 type leanWire struct {
