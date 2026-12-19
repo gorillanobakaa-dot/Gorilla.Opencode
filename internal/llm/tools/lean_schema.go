@@ -15,8 +15,8 @@ import (
 
 const (
 	leanEdit = `Replace unique old_string with new_string; empty old creates, empty new deletes.`
-	leanView = `Read a file, numbered lines. OCRs images.`
-	leanTool = `select:NAME, keywords or help:NAME.`
+	leanView = `Read file, numbered lines. OCRs images.`
+	leanTool = `select:NAME, words or help:NAME.`
 )
 
 func leanShell() string {
