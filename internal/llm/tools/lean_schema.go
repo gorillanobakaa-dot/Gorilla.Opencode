@@ -25,7 +25,7 @@ func leanShell() string {
 		if hostprobe.IsPowerShell7() {
 			chain = "chain with ';' or '&&'"
 		}
-		return "Run one PowerShell command; " + chain + ". background=true: long job, no limit."
+		return "One PowerShell command; " + chain + ". background=true: long job."
 	}
 	return "Run one shell command. background=true: long job, no limit."
 }
