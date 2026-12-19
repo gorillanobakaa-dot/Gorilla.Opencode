@@ -61,6 +61,15 @@ func CoderAgentTools(
 				deferredIDs[id] = true
 			}
 		}
+		// A row shared with a tool that IS sent (bash with bash_output) is sent.
+		for _, t := range snapshot {
+			if tools.IsDeferrable(t.Info().Name) {
+				continue
+			}
+			if id, ok := loadoutIDForTool(t.Info().Name); ok {
+				delete(deferredIDs, id)
+			}
+		}
 		// A row whose tool was not built at all (diagnostics without a language
 		// server) is not sent either, so the up-front figure must not charge it.
 		built := map[string]bool{}
@@ -339,6 +348,12 @@ func registerDeferredComponents(notSent ...string) {
 	for name := range deferredToolNames() {
 		if id, ok := loadoutIDForTool(name); ok {
 			ids[id] = true
+		}
+	}
+	// A row shared with a tool that IS sent (bash with bash_output) is sent.
+	for name, id := range builtinToolLoadoutIDs {
+		if !tools.IsDeferrable(name) {
+			delete(ids, id)
 		}
 	}
 	// Rows whose tool is not built at all (diagnostics without a language
