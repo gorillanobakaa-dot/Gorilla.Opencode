@@ -224,9 +224,9 @@ Output: over %d characters it is truncated; errors are included.
 
 Usage notes:
 - The command argument is required.
-- background:true runs the command detached with NO time limit and returns an id at once; you are told in the conversation when it ends (exit code, last lines). Use it for builds, test suites, guarded commits, CI waits, anything over a few minutes. bash_output id reads it, bash_stop id ends it (only if the user asks).
-- Optional timeout in milliseconds (default 10 minutes, up to 24 hours). The timeout only ends YOUR wait: a command that reaches it is NOT stopped, it keeps running in the background and the result gives its id.
-- Join independent read-only commands in one call (a; b; c) or issue them as parallel tool calls in one turn: fewer steps, one grouped line.
+- background:true: detached, no time limit, returns an id; you are told when it ends. For builds, tests, CI waits, anything over minutes. bash_output and bash_stop (load with tool_search) read or end it.
+- timeout (ms, default 10 min, max 24 h) ends only YOUR wait: the command keeps running in the background.
+- Join independent read-only commands (a; b) or call tools in parallel.
 - Search and read with the find and view tools, not grep, rg, cat, head, tail, ls or shell find: their output is bounded and ranked.
 - To chain commands, %s. Newlines are fine only inside quoted strings.
 - All commands share one shell session: environment variables, virtual environments and the working directory persist.

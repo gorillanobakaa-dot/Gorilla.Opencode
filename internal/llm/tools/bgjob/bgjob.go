@@ -330,7 +330,7 @@ func (e Event) Notice() string {
 	if e.Tail != "" {
 		fmt.Fprintf(&sb, "Last lines of its output:\n%s\n", e.Tail)
 	}
-	fmt.Fprintf(&sb, "All of it: bash_output with id %d.", j.ID)
+	fmt.Fprintf(&sb, "All of it: bash_output with id %d (load it with tool_search select:bash_output).", j.ID)
 	return sb.String()
 }
 

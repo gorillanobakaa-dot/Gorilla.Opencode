@@ -95,7 +95,7 @@ func shellQuoteSh(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\
 func backgroundStarted(j *bgjob.Job) string {
 	return fmt.Sprintf("Started in the background as id %d. It runs with no time limit and is NOT stopped by the clock.\n"+
 		"You will be told in the conversation when it ends (exit code and the last lines of its output).\n"+
-		"Meanwhile: bash_output with id %d shows its output so far; bash_stop with id %d ends it, only if the user asks.\n"+
+		"Meanwhile: bash_output with id %d shows its output so far; bash_stop with id %d ends it, only if the user asks (load them with tool_search select:bash_output,bash_stop).\n"+
 		"Log file: %s", j.ID, j.ID, j.ID, j.Log)
 }
 
@@ -104,7 +104,7 @@ func backgroundStarted(j *bgjob.Job) string {
 func detachedMessage(id int, limit time.Duration, log string) string {
 	return fmt.Sprintf("The command reached the %s wait limit and is STILL RUNNING in the background as id %d. It was NOT stopped.\n"+
 		"You will be told in the conversation when it ends. Meanwhile: bash_output with id %d shows its output so far; "+
-		"bash_stop with id %d ends it, only if the user asks. Do not run it again.\n"+
+		"bash_stop with id %d ends it, only if the user asks (load them with tool_search select:bash_output,bash_stop). Do not run it again.\n"+
 		"Its shell session was handed over with it: the next command starts a fresh shell in the same folder "+
 		"(variables and an activated venv are gone). Log: %s", limit.Round(time.Second), id, id, id, log)
 }

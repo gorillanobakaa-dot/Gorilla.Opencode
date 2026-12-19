@@ -506,6 +506,14 @@ echo $EXEC_EXIT_CODE > %s
 
 				if timeout > 0 {
 					elapsed := time.Since(startTime)
+					if elapsed > timeout && OnDetach != nil {
+						// P148: the limit lets the WAITER give up; the command keeps running.
+						detachedID, detachedLog = s.detach(ctx, command, startTime, stdoutFile, stderrFile, statusFile, cwdFile)
+						keepFiles = true
+						timedOut = true
+						done <- true
+						return
+					}
 					if elapsed > timeout {
 						sessionKept = s.stopRunning(statusFile)
 						interrupted = true

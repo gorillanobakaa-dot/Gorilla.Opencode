@@ -62,7 +62,7 @@ func bgStatusLine(now time.Time, width int) string {
 	}
 	t := theme.CurrentTheme()
 	if width > 2 {
-		text = ansi.Truncate(text, width-2, "…")
+		text = ansi.Truncate(text, width-2, "...")
 	}
 	return styles.BaseStyle().Foreground(t.Primary()).Bold(true).Render(stepMarker("run") + " " + text)
 }
@@ -85,7 +85,7 @@ func renderNoticeLine(line string, width int) string {
 		kind = "fail"
 	}
 	if width > 2 {
-		line = ansi.Truncate(line, width-2, "…")
+		line = ansi.Truncate(line, width-2, "...")
 	}
 	t := theme.CurrentTheme()
 	return styles.BaseStyle().Foreground(t.TextMuted()).Render(stepMarker(kind) + " " + line)

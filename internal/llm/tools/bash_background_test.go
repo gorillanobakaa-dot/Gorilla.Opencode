@@ -137,7 +137,7 @@ func TestForegroundTimeoutMovesToBackgroundAndFinishes(t *testing.T) {
 
 func TestBashDescriptionTeachesBackgroundAndBatching(t *testing.T) {
 	d := bashDescription()
-	for _, want := range []string{"background:true", "NO time limit", "NOT stopped", "bash_output", "parallel"} {
+	for _, want := range []string{"background:true", "no time limit", "keeps running", "bash_output", "parallel"} {
 		if !strings.Contains(d, want) {
 			t.Errorf("description lacks %q", want)
 		}
