@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/history"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/tools/bgjob"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/lsp"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -90,6 +92,15 @@ func New(ctx context.Context, conn *sql.DB) (*App, error) {
 		logging.Error("Failed to create coder agent", err)
 		return nil, err
 	}
+
+	// P148: background commands. State and logs live in the data folder, so a
+	// command that was running when the app closed is found again; its end
+	// reaches the conversation as a notice.
+	bgjob.SetDir(filepath.Join(config.DataBase(), "background"))
+	bgjob.OnEnd = func(e bgjob.Event) {
+		agent.DeliverNotice(context.Background(), app.CoderAgent, e.Job.SessionID, "[Background command notice] "+e.Notice())
+	}
+	bgjob.Recover()
 
 	return app, nil
 }

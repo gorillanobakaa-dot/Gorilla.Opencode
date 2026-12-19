@@ -28,6 +28,9 @@ type BashParams struct {
 	// runs in a pseudoconsole and Input is typed into it.
 	Console bool   `json:"console,omitempty"`
 	Input   string `json:"input,omitempty"`
+	// Background (P148) runs the command detached with no time limit and
+	// returns at once with an id.
+	Background bool `json:"background,omitempty"`
 }
 
 type BashPermissionsParams struct {
@@ -51,8 +54,10 @@ const (
 
 	// P145: a 2010 laptop (Celeron, 5400 rpm) runs a guarded commit in ~2 min and a
 	// build in much more; a 60 s default cut real work mid-run.
-	DefaultTimeout  = 10 * 60 * 1000 // 10 minutes in milliseconds
-	MaxTimeout      = 30 * 60 * 1000 // 30 minutes in milliseconds
+	// P148: a foreground command that reaches its limit is NOT killed: it moves to
+	// the background. A model may therefore ask to wait for hours (a day at most).
+	DefaultTimeout  = 10 * 60 * 1000      // 10 minutes in milliseconds
+	MaxTimeout      = 24 * 60 * 60 * 1000 // 24 hours in milliseconds
 	MaxOutputLength = 30000
 )
 
@@ -219,7 +224,9 @@ Output: over %d characters it is truncated; errors are included.
 
 Usage notes:
 - The command argument is required.
-- You can specify an optional timeout in milliseconds (up to 1800000ms / 30 minutes). If not specified, a command is stopped after 10 minutes (the limit is 30 minutes); when it is stopped the result says so.
+- background:true runs the command detached with NO time limit and returns an id at once; you are told in the conversation when it ends (exit code, last lines). Use it for builds, test suites, guarded commits, CI waits, anything over a few minutes. bash_output id reads it, bash_stop id ends it (only if the user asks).
+- Optional timeout in milliseconds (default 10 minutes, up to 24 hours). The timeout only ends YOUR wait: a command that reaches it is NOT stopped, it keeps running in the background and the result gives its id.
+- Join independent read-only commands in one call (a; b; c) or issue them as parallel tool calls in one turn: fewer steps, one grouped line.
 - Search and read with the find and view tools, not grep, rg, cat, head, tail, ls or shell find: their output is bounded and ranked.
 - To chain commands, %s. Newlines are fine only inside quoted strings.
 - All commands share one shell session: environment variables, virtual environments and the working directory persist.
@@ -280,7 +287,11 @@ func (b *bashTool) Info() ToolInfo {
 		},
 		"timeout": map[string]any{
 			"type":        "number",
-			"description": "Optional timeout in milliseconds (default 600000 = 10 minutes, max 1800000)",
+			"description": "Optional wait in milliseconds (default 600000 = 10 minutes, max 86400000). At the limit the command keeps running in the background",
+		},
+		"background": map[string]any{
+			"type":        "boolean",
+			"description": "Run detached with no time limit; returns an id now and a notice when it ends (builds, tests, long jobs)",
 		},
 		"workdir": map[string]any{
 			"type":        "string",
@@ -518,6 +529,19 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	var stdout, stderr string
 	var exitCode int
 	var interrupted bool
+	if params.Background {
+		// P148: detached, no time limit, returns at once. Same permission gate as above.
+		dir := shellInstance.Cwd()
+		if workdir != "" {
+			dir = workdir
+		}
+		job, berr := startBackground(sessionID, params.Command, dir)
+		if berr != nil {
+			return NewTextErrorResponse("the command was NOT started: " + berr.Error()), nil
+		}
+		return WithResponseMetadata(NewTextResponse(backgroundStarted(job)), BashResponseMetadata{
+			StartTime: startTime.UnixMilli(), EndTime: time.Now().UnixMilli()}), nil
+	}
 	if params.Console && shell.ConsoleSupported() {
 		// Console mode (gap #11): same permission gate as above, run in a
 		// pseudoconsole in the session's directory, its own Job Object.
@@ -546,11 +570,22 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			note += "Note: ran in " + workdir + "\n"
 		}
 		var err error
-		stdout, stderr, exitCode, interrupted, err = shellInstance.Exec(ctx, run, params.Timeout.Int())
+		var detached *shell.DetachResult
+		stdout, stderr, exitCode, interrupted, detached, err = shellInstance.ExecDetach(ctx, run, params.Timeout.Int())
 		if err != nil {
 			return ToolResponse{}, fmt.Errorf("error executing command: %w", err)
 		}
 		stdout = note + stdout
+		if detached != nil {
+			// P148: the limit lets the WAITER give up; the command keeps running.
+			partial := truncateOutput(collapseProgress(stdout + stderr))
+			msg := detachedMessage(detached.ID, detached.Limit, detached.Log)
+			if strings.TrimSpace(partial) != "" {
+				msg += "\nOutput so far:\n" + partial
+			}
+			return WithResponseMetadata(NewTextResponse(msg), BashResponseMetadata{
+				StartTime: startTime.UnixMilli(), EndTime: time.Now().UnixMilli()}), nil
+		}
 	}
 
 	// GORILLA OVERRIDE: filter noisy build logs to their signal (errors,

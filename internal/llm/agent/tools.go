@@ -147,6 +147,9 @@ func coderToolSet(
 		}
 	}
 	add("tool.bash", tools.NewBashTool(permissions))
+	// P148: read and stop the commands bash started with background:true.
+	add("tool.bash", tools.NewBashOutputTool())
+	add("tool.bash", tools.NewBashStopTool())
 	add("tool.edit", tools.NewEditTool(lspClients, permissions, history))
 	add("tool.fetch", tools.NewFetchTool(permissions))
 	// GORILLA OVERRIDE: without a search tool the agent hand-builds query
@@ -222,6 +225,8 @@ func coderToolSet(
 // Both loadoutIDForTool and deferredToolNames derive from this table + MCP tools.
 var builtinToolLoadoutIDs = map[string]string{
 	tools.BashToolName:          "tool.bash",
+	tools.BashOutputToolName:    "tool.bash",
+	tools.BashStopToolName:      "tool.bash",
 	tools.EditToolName:          "tool.edit",
 	tools.ViewToolName:          "tool.view",
 	tools.WriteToolName:         "tool.write",

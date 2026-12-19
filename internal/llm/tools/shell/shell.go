@@ -38,6 +38,9 @@ type PersistentShell struct {
 	// stop interrupts a running PowerShell pipeline without ending the
 	// session (Windows PowerShell only; nil otherwise).
 	stop *stopSignal
+	// exited is closed when the shell process has ended (P148: a detached
+	// shell is watched until it does).
+	exited chan struct{}
 }
 
 type commandExecution struct {
@@ -53,6 +56,11 @@ type commandResult struct {
 	exitCode    int
 	interrupted bool
 	err         error
+	// detachedID is the background id of a command that reached its time limit
+	// and was left running (P148); 0 otherwise.
+	detachedID  int
+	detachedLog string
+	timeout     time.Duration
 }
 
 var (
@@ -180,6 +188,7 @@ func newPersistentShell(cwd string) *PersistentShell {
 		isPowerShell: isPowerShell,
 		job:          job,
 		stop:         stop,
+		exited:       make(chan struct{}),
 	}
 
 	go func() {
@@ -199,6 +208,7 @@ func newPersistentShell(cwd string) *PersistentShell {
 			// Log the error if needed
 		}
 		shell.isAlive = false
+		close(shell.exited)
 		// Whatever the dead shell started dies with it, not later and not
 		// never (gap #9).
 		shell.job.Close()
@@ -238,7 +248,13 @@ func (s *PersistentShell) execCommand(command string, timeout time.Duration, ctx
 	statusFile := filepath.Join(tempDir, fmt.Sprintf("gorilla-opencode-status-%d", time.Now().UnixNano()))
 	cwdFile := filepath.Join(tempDir, fmt.Sprintf("gorilla-opencode-cwd-%d", time.Now().UnixNano()))
 
+	// P148: a command that reached its time limit is NOT killed: its files stay
+	// until it ends (the detach watcher removes them).
+	keepFiles := false
 	defer func() {
+		if keepFiles {
+			return
+		}
 		osutil.Remove(stdoutFile)
 		osutil.Remove(stderrFile)
 		osutil.Remove(statusFile)
@@ -461,6 +477,7 @@ echo $EXEC_EXIT_CODE > %s
 	// Measured before this: `echo out; exit 1` took the full timeout and
 	// reported a timeout. After: it returns at once and says what happened.
 	shellExited := false
+	detachedID, detachedLog := 0, ""
 
 	startTime := time.Now()
 
@@ -505,6 +522,11 @@ echo $EXEC_EXIT_CODE > %s
 
 	stdout := readFileOrEmpty(stdoutFile)
 	stderr := readFileOrEmpty(stderrFile)
+	if detachedID != 0 {
+		// P148: still running; say so, kill nothing. The caller words the rest.
+		return commandResult{stdout: stdout, stderr: stderr, detachedID: detachedID, detachedLog: detachedLog,
+			timeout: timeout}
+	}
 	exitCodeStr := readFileOrEmpty(statusFile)
 	newCwd := readFileOrEmpty(cwdFile)
 
@@ -771,8 +793,22 @@ func (s *PersistentShell) killChildren() {
 }
 
 func (s *PersistentShell) Exec(ctx context.Context, command string, timeoutMs int) (string, string, int, bool, error) {
+	o, e, c, i, _, err := s.ExecDetach(ctx, command, timeoutMs)
+	return o, e, c, i, err
+}
+
+// DetachResult says a foreground command reached its time limit and was left
+// running in the background (P148).
+type DetachResult struct {
+	ID    int
+	Log   string
+	Limit time.Duration
+}
+
+// ExecDetach is Exec that also reports a command left running at its limit.
+func (s *PersistentShell) ExecDetach(ctx context.Context, command string, timeoutMs int) (string, string, int, bool, *DetachResult, error) {
 	if !s.isAlive {
-		return "", "Shell is not alive", 1, false, errors.New("shell is not alive")
+		return "", "Shell is not alive", 1, false, nil, errors.New("shell is not alive")
 	}
 
 	timeout := time.Duration(timeoutMs) * time.Millisecond
@@ -786,11 +822,15 @@ func (s *PersistentShell) Exec(ctx context.Context, command string, timeoutMs in
 		resultChan: resultChan,
 		ctx:        ctx,
 	}) {
-		return "", "Shell is not alive", 1, false, errors.New("shell is not alive")
+		return "", "Shell is not alive", 1, false, nil, errors.New("shell is not alive")
 	}
 
 	result := <-resultChan
-	return result.stdout, result.stderr, result.exitCode, result.interrupted, result.err
+	var d *DetachResult
+	if result.detachedID != 0 {
+		d = &DetachResult{ID: result.detachedID, Log: result.detachedLog, Limit: result.timeout}
+	}
+	return result.stdout, result.stderr, result.exitCode, result.interrupted, d, result.err
 }
 
 func (s *PersistentShell) Close() {
@@ -1097,3 +1137,87 @@ func (s *PersistentShell) Cwd() string {
 	defer s.mu.Unlock()
 	return s.cwd
 }
+
+// Detached is a foreground command that reached its time limit and was NOT
+// stopped (P148). The shell that runs it is handed over whole: it keeps
+// running, the next command gets a fresh shell in the same folder, and the
+// finisher below reports the command's end.
+type Detached struct {
+	Command    string
+	Ctx        context.Context // only for its values (session id)
+	Started    time.Time
+	StdoutFile string
+	StderrFile string
+	// Wait returns when the command has ended (or its shell is gone).
+	Wait func()
+	// ExitCode is the command's exit code once it has ended.
+	ExitCode func() (int, bool)
+	// Kill ends the command and its whole tree; only on request.
+	Kill func()
+	// Cleanup removes the temporary files and ends the idle shell.
+	Cleanup func()
+}
+
+// OnDetach is set by the tools package: it registers the detached command as a
+// background job and returns its id and log file. While it is nil a command at
+// its limit is stopped, as before.
+var OnDetach func(Detached) (id int, log string)
+
+// detach hands the running command over instead of killing it.
+func (s *PersistentShell) detach(ctx context.Context, command string, started time.Time, stdoutFile, stderrFile, statusFile, cwdFile string) (int, string) {
+	// The next GetPersistentShell starts a fresh shell where this one was.
+	s.isAlive = false
+	s.closeQueue.Do(func() { close(s.commandQueue) })
+	exited := s.exited
+	d := Detached{
+		Command: command, Ctx: ctx, Started: started, StdoutFile: stdoutFile, StderrFile: stderrFile,
+		Wait: func() {
+			for {
+				if fileExists(statusFile) && fileSize(statusFile) > 0 {
+					return
+				}
+				select {
+				case <-exited:
+					return
+				case <-time.After(250 * time.Millisecond):
+				}
+			}
+		},
+		ExitCode: func() (int, bool) {
+			code := 0
+			str := strings.TrimSpace(readFileOrEmpty(statusFile))
+			if str == "" {
+				return 1, false
+			}
+			if _, err := fmt.Sscanf(str, "%d", &code); err != nil {
+				return 1, false
+			}
+			return code, true
+		},
+		Kill: func() {
+			s.killChildren()
+			if s.job.Terminate() != nil && s.cmd != nil && s.cmd.Process != nil {
+				_ = s.cmd.Process.Kill()
+			}
+		},
+		Cleanup: func() {
+			osutil.Remove(stdoutFile)
+			osutil.Remove(stderrFile)
+			osutil.Remove(statusFile)
+			osutil.Remove(cwdFile)
+			// The command is done; the idle shell is not needed.
+			s.killChildren()
+			if s.job.Terminate() != nil && s.cmd != nil && s.cmd.Process != nil {
+				_ = s.cmd.Process.Kill()
+			}
+		},
+	}
+	return OnDetach(d)
+}
+
+// AgentEnv is the environment of the agent's shell, for a command started
+// outside the persistent shell (a background command).
+func AgentEnv() []string { return agentShellEnv(runtime.GOOS == "windows") }
+
+// ReadFile returns a file's text, or "" when it cannot be read.
+func ReadFile(path string) string { return readFileOrEmpty(path) }
