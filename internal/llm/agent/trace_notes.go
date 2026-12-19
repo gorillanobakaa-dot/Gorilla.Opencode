@@ -36,7 +36,7 @@ func noteTool(sessionID string, call message.ToolCall, start, end time.Time, res
 		"exit_code_why": "this tool has no exit code",
 	}
 	if m := exitCodeRe.FindStringSubmatch(status); m != nil {
-		n, _ := strconv.Atoi(m[1])
+		n, _ := strconv.Atoi(m[1]) // safe: the regexp matched digits only
 		d["exit_code"] = n
 		d["exit_code_why"] = ""
 	} else if call.Name == tools.BashToolName {
@@ -62,7 +62,7 @@ func toolTimeoutMS(name, input string) int {
 	var p struct {
 		Timeout tools.FlexInt `json:"timeout"`
 	}
-	_ = json.Unmarshal([]byte(input), &p)
+	_ = json.Unmarshal([]byte(input), &p) // safe: bad input means the default timeout is shown
 	t := int(p.Timeout)
 	switch {
 	case t <= 0:
