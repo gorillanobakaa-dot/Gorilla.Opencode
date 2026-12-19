@@ -38,8 +38,12 @@ type Job struct {
 	ExitCode  int       `json:"exit_code"`
 	Lost      bool      `json:"lost"` // the end was not seen (the app closed); ExitCode is unknown
 	Note      string    `json:"note"`
+}
 
+// entry is a job with its lock; Job itself is plain data and is copied freely.
+type entry struct {
 	mu   sync.Mutex
+	j    Job
 	stop func() // asks the process tree to end; nil when unknown
 }
 
@@ -51,7 +55,7 @@ type Event struct {
 
 var (
 	mu    sync.Mutex
-	jobs  = map[int]*Job{}
+	jobs  = map[int]*entry{}
 	dir   string
 	nowFn = time.Now
 
@@ -64,7 +68,7 @@ var (
 func SetDir(d string) {
 	mu.Lock()
 	dir = d
-	jobs = map[int]*Job{}
+	jobs = map[int]*entry{}
 	mu.Unlock()
 	_ = os.MkdirAll(d, 0o755)
 	load()
@@ -109,87 +113,86 @@ func NextID() int {
 		}
 	}
 	// Reserve it so two callers never share an id.
-	jobs[max+1] = &Job{ID: max + 1}
+	jobs[max+1] = &entry{j: Job{ID: max + 1}}
 	return max + 1
 }
 
 // Register records a running job. stop may be nil.
 func Register(j *Job, stop func()) *Job {
-	mu.Lock()
 	j.Running = true
 	if j.Started.IsZero() {
 		j.Started = nowFn()
 	}
-	j.stop = stop
-	jobs[j.ID] = j
+	e := &entry{j: *j, stop: stop}
+	mu.Lock()
+	jobs[j.ID] = e
 	mu.Unlock()
-	save(j)
+	save(e)
 	return j
 }
 
 // Finish records the end of a job and fires OnEnd once. Calling it again for a
 // job that already ended does nothing.
 func Finish(id, exitCode int, lost bool, note string) {
-	mu.Lock()
-	j := jobs[id]
-	mu.Unlock()
-	if j == nil {
+	e := lookup(id)
+	if e == nil {
 		return
 	}
-	j.mu.Lock()
-	if !j.Running {
-		j.mu.Unlock()
+	e.mu.Lock()
+	if !e.j.Running {
+		e.mu.Unlock()
 		return
 	}
-	j.Running = false
-	j.Ended = nowFn()
-	j.ExitCode = exitCode
-	j.Lost = lost
+	e.j.Running = false
+	e.j.Ended = nowFn()
+	e.j.ExitCode = exitCode
+	e.j.Lost = lost
 	if note != "" {
-		j.Note = note
+		e.j.Note = note
 	}
-	snap := j.snapshot()
-	j.mu.Unlock()
-	save(j)
+	snap := e.j
+	e.mu.Unlock()
+	save(e)
 	if cb := OnEnd; cb != nil {
 		go cb(Event{Job: snap, Tail: Tail(id, 20)})
 	}
 }
 
-func (j *Job) snapshot() Job {
-	return Job{ID: j.ID, SessionID: j.SessionID, Command: j.Command, Log: j.Log, ExtraLogs: j.ExtraLogs,
-		ExitFile: j.ExitFile, PID: j.PID, Started: j.Started, Ended: j.Ended, Running: j.Running,
-		ExitCode: j.ExitCode, Lost: j.Lost, Note: j.Note}
+func lookup(id int) *entry {
+	mu.Lock()
+	defer mu.Unlock()
+	return jobs[id]
 }
 
 // Get returns a copy of the job.
 func Get(id int) (Job, bool) {
-	mu.Lock()
-	j := jobs[id]
-	mu.Unlock()
-	if j == nil || j.Command == "" {
+	e := lookup(id)
+	if e == nil {
 		return Job{}, false
 	}
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	return j.snapshot(), true
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.j.Command == "" {
+		return Job{}, false
+	}
+	return e.j, true
 }
 
 // List returns every job, oldest first.
 func List() []Job {
 	mu.Lock()
-	all := make([]*Job, 0, len(jobs))
-	for _, j := range jobs {
-		all = append(all, j)
+	all := make([]*entry, 0, len(jobs))
+	for _, e := range jobs {
+		all = append(all, e)
 	}
 	mu.Unlock()
 	out := make([]Job, 0, len(all))
-	for _, j := range all {
-		j.mu.Lock()
-		if j.Command != "" {
-			out = append(out, j.snapshot())
+	for _, e := range all {
+		e.mu.Lock()
+		if e.j.Command != "" {
+			out = append(out, e.j)
 		}
-		j.mu.Unlock()
+		e.mu.Unlock()
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].ID < out[b].ID })
 	return out
@@ -208,16 +211,16 @@ func Running() int {
 
 // Stop ends a job. Only a person's or a model's explicit request calls this.
 func Stop(id int) error {
-	mu.Lock()
-	j := jobs[id]
-	mu.Unlock()
-	if j == nil || j.Command == "" {
+	e := lookup(id)
+	if e == nil {
 		return fmt.Errorf("no background command with id %d", id)
 	}
-	j.mu.Lock()
-	running, stop := j.Running, j.stop
-	pid := j.PID
-	j.mu.Unlock()
+	e.mu.Lock()
+	running, stop, pid, cmd := e.j.Running, e.stop, e.j.PID, e.j.Command
+	e.mu.Unlock()
+	if cmd == "" {
+		return fmt.Errorf("no background command with id %d", id)
+	}
 	if !running {
 		return fmt.Errorf("background command %d already ended", id)
 	}
@@ -323,14 +326,14 @@ func (e Event) Notice() string {
 	return sb.String()
 }
 
-func save(j *Job) {
-	j.mu.Lock()
-	snap := j.snapshot()
-	j.mu.Unlock()
+func save(e *entry) {
+	e.mu.Lock()
+	snap := e.j
+	e.mu.Unlock()
 	if b, err := json.Marshal(snap); err == nil {
-		tmp := statePath(j.ID) + ".tmp"
+		tmp := statePath(snap.ID) + ".tmp"
 		if os.WriteFile(tmp, b, 0o644) == nil {
-			_ = os.Rename(tmp, statePath(j.ID))
+			_ = os.Rename(tmp, statePath(snap.ID))
 		}
 	}
 }
@@ -351,7 +354,7 @@ func load() {
 			continue
 		}
 		mu.Lock()
-		jobs[j.ID] = &j
+		jobs[j.ID] = &entry{j: j}
 		mu.Unlock()
 	}
 }
@@ -366,9 +369,7 @@ func Recover() {
 			continue
 		}
 		id := j.ID
-		mu.Lock()
-		live := jobs[id]
-		mu.Unlock()
+		live := lookup(id)
 		if code, ok := readExit(j.ExitFile); ok {
 			Finish(id, code, false, "")
 			continue
@@ -435,21 +436,19 @@ func AppendLog(path, text string) { appendLog(path, text) }
 // Reset forgets every job (tests).
 func Reset() {
 	mu.Lock()
-	jobs = map[int]*Job{}
+	jobs = map[int]*entry{}
 	mu.Unlock()
 }
 
 // SetLog points a job at its final log file.
 func SetLog(id int, path string) {
-	mu.Lock()
-	j := jobs[id]
-	mu.Unlock()
-	if j == nil {
+	e := lookup(id)
+	if e == nil {
 		return
 	}
-	j.mu.Lock()
-	j.Log = path
-	j.ExtraLogs = nil
-	j.mu.Unlock()
-	save(j)
+	e.mu.Lock()
+	e.j.Log = path
+	e.j.ExtraLogs = nil
+	e.mu.Unlock()
+	save(e)
 }

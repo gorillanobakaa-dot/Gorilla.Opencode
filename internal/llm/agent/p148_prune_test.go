@@ -9,7 +9,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/session"
 )
 
-func toolMsg(id, content string) message.Message {
+func p148ToolMsg(id, content string) message.Message {
 	return message.Message{Role: message.Tool, Parts: []message.ContentPart{message.ToolResult{ToolCallID: id, Content: content}}}
 }
 
@@ -17,7 +17,7 @@ func toolMsg(id, content string) message.Message {
 // ago is still in what is sent.
 func TestPruningKeepsAReadAt8KOfALargeWindow(t *testing.T) {
 	brief := strings.Repeat("b", 32_000) // about 8K tokens
-	msgs := []message.Message{toolMsg("1", brief), toolMsg("2", strings.Repeat("c", 3000))}
+	msgs := []message.Message{p148ToolMsg("1", brief), p148ToolMsg("2", strings.Repeat("c", 3000))}
 	a := &agent{}
 	a.setProv(&chunkModel{window: 1_000_000})
 	a.noteCache("s", provider.TokenUsage{InputTokens: 100})
@@ -33,7 +33,7 @@ func TestPruningKeepsAReadAt8KOfALargeWindow(t *testing.T) {
 func TestPruningKeepsTheNewestReadsWhenTheWindowFills(t *testing.T) {
 	old := strings.Repeat("o", 600_000)
 	brief := strings.Repeat("b", 32_000)
-	msgs := []message.Message{toolMsg("1", old), toolMsg("2", brief)}
+	msgs := []message.Message{p148ToolMsg("1", old), p148ToolMsg("2", brief)}
 	a := &agent{}
 	a.setProv(&chunkModel{window: 1_000_000})
 	a.noteCache("s", provider.TokenUsage{InputTokens: 100})

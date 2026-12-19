@@ -15,12 +15,12 @@ import (
 
 func sleepThen(seconds int, after string) string {
 	if shell.IsWindowsPowerShell() {
-		return "Start-Sleep " + itoa(seconds) + "; " + after
+		return "Start-Sleep " + p148Itoa(seconds) + "; " + after
 	}
-	return "sleep " + itoa(seconds) + "; " + after
+	return "sleep " + p148Itoa(seconds) + "; " + after
 }
 
-func itoa(n int) string { return strconv.Itoa(n) }
+func p148Itoa(n int) string { return strconv.Itoa(n) }
 
 func catchEnd(t *testing.T) chan bgjob.Event {
 	t.Helper()
@@ -81,7 +81,7 @@ func TestBackgroundCommandRunsUntilAskedToStop(t *testing.T) {
 	if !strings.Contains(list.Content, "running:") {
 		t.Errorf("list should show one running line: %q", list.Content)
 	}
-	if r, _ := NewBashStopTool().Run(context.Background(), ToolCall{Input: `{"id":` + itoa(job.ID) + `}`}); r.IsError {
+	if r, _ := NewBashStopTool().Run(context.Background(), ToolCall{Input: `{"id":` + p148Itoa(job.ID) + `}`}); r.IsError {
 		t.Fatalf("stop refused: %q", r.Content)
 	}
 	select {
