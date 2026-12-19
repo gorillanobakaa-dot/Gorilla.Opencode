@@ -94,7 +94,7 @@ This interface draws on a screen your terminal keeps no history of, which is one
 
 *While the agent works:* runs at once.
 
-In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
+In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it. Enter on an empty prompt does the same for the newest step. A background command shows one live line while it runs and one line when it ends; its whole output stays in /expand and in bash_output.
 
 ### `/fullview [on|off]`
 
