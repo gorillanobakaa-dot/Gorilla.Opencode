@@ -752,7 +752,7 @@ func TestDetectPackageManager(t *testing.T) {
 	if got := DetectPackageManager(); got != Unknown {
 		t.Errorf("an apt-get on Windows was accepted: %q", got)
 	}
-	useMachine(t, "windows", map[string]string{"scoop": `C:\Users\x\scoop\shims\scoop.cmd`})
+	useMachine(t, "windows", map[string]string{"scoop": `C:\Users\x\scoop\shims\scoop.cmd`}) // privacy-scan: allow
 	if got := DetectPackageManager(); got != Scoop {
 		t.Errorf("scoop on PATH: got %q", got)
 	}
@@ -1034,8 +1034,8 @@ func TestDnsAndWhoisAreSeparateEntries(t *testing.T) {
 	// On a Windows machine with scoop's bind installed, DNS is HAVE and whois is
 	// honestly MISSING — not one merged entry that is half of each.
 	useMachine(t, "windows", map[string]string{
-		"dig":  `C:\Users\u\scoop\shims\dig.exe`,
-		"host": `C:\Users\u\scoop\shims\host.exe`,
+		"dig":  `C:\Users\u\scoop\shims\dig.exe`, // privacy-scan: allow
+		"host": `C:\Users\u\scoop\shims\host.exe`, // privacy-scan: allow
 	})
 	if st := DetectEntry(dns); !st.Present || len(st.Missing) != 0 {
 		t.Errorf("dns with dig and host on PATH is not reported as present: %+v", st)

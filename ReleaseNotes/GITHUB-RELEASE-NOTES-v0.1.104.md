@@ -29,7 +29,7 @@ Use `apt`, not `dpkg -i`. Restart the program if it is already running.
 
 **Before.** Third attempt: guessing the path through a shell command, which correctly stopped and asked. Two minutes, three tool calls, for a folder the operating system can name instantly.
 
-[![A permission dialog for the bash tool showing the command - for d in /home/gorilla/Pictures - as the agent falls back to guessing where the folder is](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.104/docs/screenshots/gallery/v0104-before-fell-back-to-guessing-a-path.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.104/docs/screenshots/gallery/v0104-before-fell-back-to-guessing-a-path.png)
+[![A permission dialog for the bash tool showing the command - for d in /home/user/Pictures - as the agent falls back to guessing where the folder is](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.104/docs/screenshots/gallery/v0104-before-fell-back-to-guessing-a-path.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.104/docs/screenshots/gallery/v0104-before-fell-back-to-guessing-a-path.png)
 
 **After.** The identical request now takes two tool calls, no timeout, and goes straight to `Pictures/Screenshots` - see the developer track below for the run.
 
@@ -45,7 +45,7 @@ in there."*
 It searched the entire home directory for anything called `*screenshot*`, got
 back a page of results from inside other projects' documentation folders, tried
 a second search that **gave up after thirty seconds**, and finally guessed at
-`/home/gorilla/Pictures` by running a shell command — which quite rightly
+`/home/user/Pictures` by running a shell command — which quite rightly
 stopped and asked permission.
 
 **Two minutes and three attempts** to find a folder the operating system could
@@ -74,9 +74,9 @@ rather than assumed:
 
 ```
 This machine's standard folders:
-  Documents: /home/gorilla/Documents
-  Downloads: /home/gorilla/Downloads
-  Pictures (screenshots land here): /home/gorilla/Pictures
+  Documents: /home/user/Documents
+  Downloads: /home/user/Downloads
+  Pictures (screenshots land here): /home/user/Pictures
 ```
 
 Only folders that actually exist are listed. Telling the assistant about a

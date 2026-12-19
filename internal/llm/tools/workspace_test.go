@@ -46,7 +46,7 @@ func TestASymlinkIsDescribedByWhereItActuallyGoes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWriteTarget: %v", err)
 	}
-	// pathutil.Within, not HasPrefix: t.TempDir() is C:\Users\RUNNER~1\... on
+	// pathutil.Within, not HasPrefix: t.TempDir() is C:\Users\RUNNER~1\... on // privacy-scan: allow
 	// the CI runner and the resolved target is spelled long.
 	if !pathutil.Within(outside, resolved) {
 		t.Errorf("the symlink was not followed: %q resolved to %q, expected under %q", dest, resolved, outside)
@@ -118,10 +118,10 @@ func TestEmptyDestinationIsAnError(t *testing.T) {
 
 // Sibling directories that merely share a name prefix are not inside.
 func TestPrefixNeighboursAreNotInside(t *testing.T) {
-	if withinDir("/home/u/project", "/home/u/project-evil/x") {
+	if withinDir("/home/u/project", "/home/u/project-evil/x") { // privacy-scan: allow
 		t.Error("a sibling sharing a name prefix was treated as inside")
 	}
-	if !withinDir("/home/u/project", "/home/u/project/sub/x") {
+	if !withinDir("/home/u/project", "/home/u/project/sub/x") { // privacy-scan: allow
 		t.Error("a genuine child was treated as outside")
 	}
 }

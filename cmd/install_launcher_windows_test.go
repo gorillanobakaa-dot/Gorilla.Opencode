@@ -20,7 +20,7 @@ func TestShortcutLauncherIgnoresWindowsTerminal(t *testing.T) {
 		t.Fatal(err)
 	}
 	exe := `C:\a b\gorilla-opencode.exe`
-	target, args := shortcutLauncher(exe, `C:\Users\x`)
+	target, args := shortcutLauncher(exe, `C:\Users\x`) // privacy-scan: allow
 	wantTarget, wantArgs := conhostLauncher(exe)
 	if target != wantTarget || args != wantArgs || strings.Contains(strings.ToLower(target), "wt.exe") {
 		t.Fatalf("got %q %q, want conhost %q %q", target, args, wantTarget, wantArgs)
@@ -31,7 +31,7 @@ func TestShortcutLauncherFallsBackToConhost(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	exe := `C:\a b\gorilla-opencode.exe`
 
-	target, args := shortcutLauncher(exe, `C:\Users\x`)
+	target, args := shortcutLauncher(exe, `C:\Users\x`) // privacy-scan: allow
 	wantTarget, wantArgs := conhostLauncher(exe)
 	if target != wantTarget || args != wantArgs {
 		t.Fatalf("got %q %q, want %q %q", target, args, wantTarget, wantArgs)

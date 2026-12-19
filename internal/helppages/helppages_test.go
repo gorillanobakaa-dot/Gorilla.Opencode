@@ -114,11 +114,11 @@ func TestHelpersPageStatesTheLiveLimit(t *testing.T) {
 }
 
 func TestHooksPageSaysNoneWhenThereAreNone(t *testing.T) {
-	text := pageText(HooksPage(nil, "/home/u/.config/gorilla-opencode/config.json", "", "linux"))
+	text := pageText(HooksPage(nil, "/home/u/.config/gorilla-opencode/config.json", "", "linux")) // privacy-scan: allow
 	if !strings.Contains(text, "None. No hook is configured") {
 		t.Errorf("no plain statement that none is configured:\n%s", text)
 	}
-	if !strings.Contains(text, "/home/u/.config/gorilla-opencode/config.json") {
+	if !strings.Contains(text, "/home/u/.config/gorilla-opencode/config.json") { // privacy-scan: allow
 		t.Error("the settings-file path is not shown")
 	}
 	if !strings.Contains(text, ".gorilla-opencode.json") {
@@ -135,7 +135,7 @@ func TestHooksPageListsTheLoadedHooks(t *testing.T) {
 		{Event: config.HookAfterTool, Command: "log-it"},
 		{Event: config.HookTurnEnd, Command: "notify-send done", TimeoutSeconds: 5},
 	}
-	p := HooksPage(hooks, `C:\Users\u\.config\gorilla-opencode\config.json`, `C:\work\.gorilla-opencode.json`, "windows")
+	p := HooksPage(hooks, `C:\Users\u\.config\gorilla-opencode\config.json`, `C:\work\.gorilla-opencode.json`, "windows") // privacy-scan: allow
 	text := pageText(p)
 	for _, want := range []string{
 		"1. before_tool, tools: bash, edit, timeout: 45 seconds",
@@ -271,7 +271,7 @@ func TestByNameReachesEveryPage(t *testing.T) {
 }
 
 func TestWrapKeepsEveryLineWithinTheWidth(t *testing.T) {
-	long := "see the file C:\\Users\\someone-with-a-long-name\\AppData\\Roaming\\deep\\deeper\\gorilla-opencode\\config.json for details"
+	long := "see the file C:\\Users\\someone-with-a-long-name\\AppData\\Roaming\\deep\\deeper\\gorilla-opencode\\config.json for details" // privacy-scan: allow
 	for _, w := range []int{20, 36, 56} {
 		for _, l := range append(Wrap(long, w), Wrap("  * "+long, w)...) {
 			if ansi.StringWidth(l) > w {

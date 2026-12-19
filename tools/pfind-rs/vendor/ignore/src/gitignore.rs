@@ -741,7 +741,7 @@ mod tests {
         };
     }
 
-    const ROOT: &'static str = "/home/foobar/rust/rg";
+    const ROOT: &'static str = "/home/foobar/rust/rg"; // privacy-scan: allow
 
     ignored!(ig1, ROOT, "months", "months");
     ignored!(ig2, ROOT, "*.lock", "Cargo.lock");

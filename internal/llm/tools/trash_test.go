@@ -299,7 +299,7 @@ func TestPermanentDeletesTheRulesDoNotTouch(t *testing.T) {
 }
 
 func TestTheHugeDeleteRefusalStillComesFirst(t *testing.T) {
-	v := bashGateVerdict(`Remove-Item -Recurse -Force C:\Users\gorilla1`)
+	v := bashGateVerdict(`Remove-Item -Recurse -Force C:\Users\user`) // privacy-scan: allow
 	assert.NotEmpty(t, v.Irreversible)
 	assert.True(t, strings.HasPrefix(v.Description, "DANGEROUS"), v.Description)
 	assert.Empty(t, v.PermanentDelete, "the huge-delete verdict must not be replaced")

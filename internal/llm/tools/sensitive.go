@@ -223,7 +223,7 @@ func isHomeOrAbove(root string) bool {
 		return false
 	}
 	// GORILLA FIX (2026-10-27): respelled first. A home folder opened as
-	// C:\Users\LONGNA~1 did not count as the home folder, so its credentials
+	// C:\Users\LONGNA~1 did not count as the home folder, so its credentials // privacy-scan: allow
 	// became "project files" again.
 	return pathutil.WithinLexical(root, home)
 }

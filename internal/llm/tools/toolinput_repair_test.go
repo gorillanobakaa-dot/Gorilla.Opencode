@@ -40,12 +40,12 @@ func TestARealNewlineInsideAStringIsRecovered(t *testing.T) {
 
 // Both breakages in one call: an unescaped Windows path and a bare newline.
 func TestAWindowsPathAndANewlineTogetherAreRecovered(t *testing.T) {
-	raw := "{\"file_path\":\"C:\\Users\\someone\\a.txt\",\"content\":\"x" + "\n" + "y\"}"
+	raw := "{\"file_path\":\"C:\\Users\\someone\\a.txt\",\"content\":\"x" + "\n" + "y\"}" // privacy-scan: allow
 	var p repairWrite
 	if err := UnmarshalToolInput(raw, &p); err != nil {
 		t.Fatalf("path and newline together still fail: %v", err)
 	}
-	if p.FilePath != `C:\Users\someone\a.txt` || p.Content != "x\ny" {
+	if p.FilePath != `C:\Users\someone\a.txt` || p.Content != "x\ny" { // privacy-scan: allow
 		t.Errorf("recovered the wrong values: %+v", p)
 	}
 }

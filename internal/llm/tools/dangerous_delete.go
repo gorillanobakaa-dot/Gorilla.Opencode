@@ -9,8 +9,8 @@ package tools
 // this check is the only refusal there is:
 //
 //	Remove-Item C:\ -Recurse -Force        the path before the flags
-//	Remove-Item -Recurse -Force C:\Users\gorilla1     the profile, written out
-//	rd /s /q C:\Users\gorilla1
+//	Remove-Item -Recurse -Force C:\Users\user     the profile, written out
+//	rd /s /q C:\Users\user
 //	Remove-Item -Recurse $HOME             del /s /q C:\*
 //	rm -rf ~/      rm -rf $HOME/      rm -rf /home/me      rm -rf -- /
 //

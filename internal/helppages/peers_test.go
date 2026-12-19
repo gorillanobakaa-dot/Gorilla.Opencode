@@ -45,7 +45,7 @@ func TestPeersPageWithOthersRunning(t *testing.T) {
 }
 
 func TestPeersPageSaysNoneRunning(t *testing.T) {
-	text := pageText(PeersPage(PeersState{Running: true, SwitchedOn: true, Self: "proj", Folder: "/home/u/proj"}))
+	text := pageText(PeersPage(PeersState{Running: true, SwitchedOn: true, Self: "proj", Folder: "/home/u/proj"})) // privacy-scan: allow
 	if !strings.Contains(text, "None running") {
 		t.Errorf("no plain statement that no other session is running:\n%s", text)
 	}

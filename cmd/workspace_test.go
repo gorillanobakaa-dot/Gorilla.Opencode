@@ -146,7 +146,7 @@ func TestVanishedSavedWorkspaceFallsBackToCwd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolveWorkspace: %v", err)
 	}
-	// pathutil.Same: t.TempDir() is C:/Users/RUNNER~1/... on the CI runner,
+	// pathutil.Same: t.TempDir() is C:/Users/RUNNER~1/... on the CI runner, // privacy-scan: allow
 	// and the workspace is spelled long.
 	if !pathutil.Same(got, here) || got != pathutil.Long(got) {
 		t.Errorf("resolved to %q, want the real cwd %q spelled long", got, here)
@@ -171,7 +171,7 @@ func TestFreshInstallUsesCwd(t *testing.T) {
 }
 
 // The CI case: the program started in a folder spelled by its 8.3 short name
-// (C:/Users/RUNNER~1/...). The workspace is that folder, spelled long, so the
+// (C:/Users/RUNNER~1/...). The workspace is that folder, spelled long, so the // privacy-scan: allow
 // roots, the saved history and every containment check see one spelling.
 func TestFreshInstallShortPathCwdIsSpelledLong(t *testing.T) {
 	isolate(t, map[string]any{"skipWorkspacePrompt": true})

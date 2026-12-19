@@ -7,7 +7,7 @@
 Low-bandwidth context minimization, Phase 1. Replaced the recursive 1000-file
 directory dump in the system-prompt environment block with a shallow depth-1
 summary, and added a one-key low-bandwidth loadout preset to `/context`. On a
-large tree (`/home/gorilla`) the environment block dropped from ~10k–30k tokens
+large tree (`/home/user`) the environment block dropped from ~10k–30k tokens
 to **~76 tokens** — the dominant per-turn fixed overhead is gone. Rebuilt the
 binary.
 
@@ -35,7 +35,7 @@ Full dual-track record (human + developer tracks):
   sketch and to use ls/glob/grep for deeper paths. Removed unused `tools` import.
 
 **Measured:**
-- `/home/gorilla`: **~76 tokens** (was ~10k–30k).
+- `/home/user`: **~76 tokens** (was ~10k–30k).
 - Repo root: **~166 tokens**.
 
 **Files:** `internal/llm/prompt/coder.go`; tests `internal/llm/prompt/env_test.go`.

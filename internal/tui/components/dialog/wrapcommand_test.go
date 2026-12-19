@@ -4,9 +4,9 @@ package dialog
 //
 // Reported live, three times in four minutes, from the owner's own screen:
 //
-//   cd /home/gorilla/Documents/Debian.Kernel.Work/Kernel.
-//   cd /home/gorilla/Documents/Debian.Kernel.Work/kernel-
-//   find /home/gorilla/Documents/Debian.Kernel.Work -name ".
+//   cd /home/user/Documents/Debian.Kernel.Work/Kernel.
+//   cd /home/user/Documents/Debian.Kernel.Work/kernel-
+//   find /home/user/Documents/Debian.Kernel.Work -name ".
 //
 // Each severed mid-argument. A fenced code block CLIPS rather than wraps, and
 // the dialog was 0.4 of the window, so the destination and the pattern went
@@ -28,9 +28,9 @@ import (
 // the dialog is lying about what it is asking for.
 func TestWrappingLosesNoCharacterOfTheCommand(t *testing.T) {
 	commands := []string{
-		"cd /home/gorilla/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault.Do.Not.Delete && grep -rn 'Holmes' CREDITS",
-		`find /home/gorilla/Documents/Debian.Kernel.Work -name "*.patch" -newer /tmp/x -print0 | xargs -0 grep -l Holmes`,
-		"rm -rf /home/gorilla/Documents/Debian.Kernel.Work/Kernel.Vault.Do.Not.Delete",
+		"cd /home/user/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault.Do.Not.Delete && grep -rn 'Holmes' CREDITS",
+		`find /home/user/Documents/Debian.Kernel.Work -name "*.patch" -newer /tmp/x -print0 | xargs -0 grep -l Holmes`,
+		"rm -rf /home/user/Documents/Debian.Kernel.Work/Kernel.Vault.Do.Not.Delete",
 		"echo hi",
 	}
 	for _, cmd := range commands {
@@ -56,7 +56,7 @@ func TestWrappingLosesNoCharacterOfTheCommand(t *testing.T) {
 // nothing. A single long token still has to be broken.
 func TestNoWrappedLineOverflowsTheDialog(t *testing.T) {
 	const width = 40
-	long := "cd /home/gorilla/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault.Do.Not.Delete.Very.Long.Path.Indeed"
+	long := "cd /home/user/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault.Do.Not.Delete.Very.Long.Path.Indeed"
 	for _, line := range strings.Split(wrapCommand(long, width), "\n") {
 		if lipgloss.Width(line) > width {
 			t.Errorf("line is %d columns wide, limit is %d: %q\n\n"+
@@ -70,12 +70,12 @@ func TestNoWrappedLineOverflowsTheDialog(t *testing.T) {
 // THE REPORTED CASE, named so a regression says the right thing. The tail of
 // the path is the part that decides whether this is safe.
 func TestTheDestinationOfACdIsAlwaysVisible(t *testing.T) {
-	cmd := "cd /home/gorilla/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault"
+	cmd := "cd /home/user/Documents/Debian.Kernel.Work/Kernel.7.1.2.Vault"
 	out := wrapCommand(cmd, 40)
 	if !strings.Contains(strings.ReplaceAll(out, "\n", ""), "Kernel.7.1.2.Vault") {
 		t.Errorf("the end of the path is missing:\n%s\n\n"+
 			"  This is the live report: the dialog showed "+
-			"'cd /home/gorilla/Documents/Debian.Kernel.Work/Kernel.' and the user "+
+			"'cd /home/user/Documents/Debian.Kernel.Work/Kernel.' and the user "+
 			"was asked to approve the part that had been cut off.", out)
 	}
 }

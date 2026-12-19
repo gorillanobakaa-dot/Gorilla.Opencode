@@ -95,8 +95,8 @@ func TestRemoteOwnerParsesTheCommonSpellings(t *testing.T) {
 	for _, tc := range []struct{ remote, want string }{
 		{"https://github.com/owner/repo.git", "owner"},
 		{"https://github.com/owner/repo", "owner"},
-		{"git@github.com:owner/repo.git", "owner"},
-		{"ssh://git@gitlab.com/group/repo.git", "group"},
+		{"git@github.com:owner/repo.git", "owner"}, // privacy-scan: allow
+		{"ssh://git@gitlab.com/group/repo.git", "group"}, // privacy-scan: allow
 	} {
 		got, ok := remoteOwner(tc.remote)
 		if !ok || got != tc.want {
@@ -127,7 +127,7 @@ func TestOwnersOtherRepositoryLoadsWithPlaceholderIdentity(t *testing.T) {
 }
 
 func TestOwnerListInSettingsMakesAnAccountYours(t *testing.T) {
-	dir := gitRepo(t, "git@github.com:my-second-account/tool.git", "Your GitHub Username", "your-email@example.com")
+	dir := gitRepo(t, "git@github.com:my-second-account/tool.git", "Your GitHub Username", "your-email@example.com") // privacy-scan: allow
 	if AutoLoadProjectInstructions(dir).Loaded {
 		t.Fatal("unlisted account was loaded")
 	}

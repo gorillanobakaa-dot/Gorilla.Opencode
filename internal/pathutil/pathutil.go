@@ -3,8 +3,8 @@
 //
 // GORILLA FIX (2026-10-27): they used to be answered by comparing strings, one
 // way per package (filepath.Rel, HasPrefix, ==), and a path has more than one
-// spelling. On the windows-latest CI runner TEMP is C:\Users\RUNNER~1\... (an
-// 8.3 short name) while the profile is C:\Users\runneradmin, so a file in the
+// spelling. On the windows-latest CI runner TEMP is C:\Users\RUNNER~1\... (an // privacy-scan: allow
+// 8.3 short name) while the profile is C:\Users\runneradmin, so a file in the // privacy-scan: allow
 // temp folder was "outside the user profile", the embedded helpers refused to
 // run from their own cache, a project's own environment file was refused as
 // "not part of a project", and a workspace was not the folder it had been

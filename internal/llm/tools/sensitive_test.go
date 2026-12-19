@@ -17,15 +17,15 @@ import (
 
 func TestCredentialPathsOutsideTheProjectAreRefused(t *testing.T) {
 	for _, p := range []string{
-		"/home/gorilla/.ssh/id_rsa",
-		"/home/gorilla/.ssh/id_ed25519",
-		"/home/gorilla/.aws/credentials",
-		"/home/gorilla/.gnupg/secring.gpg",
-		"/home/gorilla/.netrc",
-		"/home/gorilla/certs/server.pem",
-		"/home/gorilla/secret.key",
-		"/home/gorilla/.config/gorilla-opencode/config.json",
-		"/home/gorilla/.kube/config",
+		"/home/user/.ssh/id_rsa",
+		"/home/user/.ssh/id_ed25519",
+		"/home/user/.aws/credentials",
+		"/home/user/.gnupg/secring.gpg",
+		"/home/user/.netrc",
+		"/home/user/certs/server.pem",
+		"/home/user/secret.key",
+		"/home/user/.config/gorilla-opencode/config.json",
+		"/home/user/.kube/config",
 	} {
 		if why := RefuseSensitiveRead(p); why == "" {
 			t.Errorf("ALLOWED a credential read: %s", p)
@@ -56,7 +56,7 @@ func TestOrdinaryProjectFilesAreStillReadable(t *testing.T) {
 
 // The directory match is per path COMPONENT, so a lookalike name is not caught.
 func TestLookalikeDirectoryNamesAreNotCaught(t *testing.T) {
-	for _, p := range []string{"/home/gorilla/my.ssh-notes/readme.md", "/home/gorilla/sshconfig/x.md"} {
+	for _, p := range []string{"/home/user/my.ssh-notes/readme.md", "/home/user/sshconfig/x.md"} {
 		if why := RefuseSensitiveRead(p); why != "" {
 			t.Errorf("a lookalike name was wrongly refused: %q -> %s", p, why)
 		}
@@ -73,7 +73,7 @@ func TestLookalikeDirectoryNamesAreNotCaught(t *testing.T) {
 // else on this machine" and "inside the project the user chose".
 func TestRootedPathsAreNotTreatedAsProjectRelative(t *testing.T) {
 	for _, p := range []string{
-		"/home/gorilla/.ssh/id_rsa",
+		"/home/user/.ssh/id_rsa",
 		"/root/.aws/credentials",
 		"/etc/ssl/private/server.key",
 	} {
@@ -101,13 +101,13 @@ func TestWorkspaceFixturesAreStillExempt(t *testing.T) {
 // alibaba/open-code-review's secret patterns.
 func TestRegistryTokensAndEnvFilesOutsideTheProjectAreRefused(t *testing.T) {
 	for _, p := range []string{
-		"/home/gorilla/_netrc",
-		"/home/gorilla/.npmrc",
-		"/home/gorilla/.pypirc",
-		"/home/gorilla/.dockercfg",
-		"/home/gorilla/other-project/.env",
-		"/home/gorilla/other-project/.env.production",
-		"/home/gorilla/other-project/.ENV.local",
+		"/home/user/_netrc",
+		"/home/user/.npmrc",
+		"/home/user/.pypirc",
+		"/home/user/.dockercfg",
+		"/home/user/other-project/.env",
+		"/home/user/other-project/.env.production",
+		"/home/user/other-project/.ENV.local",
 	} {
 		if why := RefuseSensitiveRead(p); why == "" {
 			t.Errorf("ALLOWED a credential read: %s", p)
@@ -120,12 +120,12 @@ func TestRegistryTokensAndEnvFilesOutsideTheProjectAreRefused(t *testing.T) {
 // environment file at all.
 func TestEnvTemplatesAndLookalikesStayReadable(t *testing.T) {
 	for _, p := range []string{
-		"/home/gorilla/other-project/.env.example",
-		"/home/gorilla/other-project/.env.sample",
-		"/home/gorilla/other-project/.env.template",
-		"/home/gorilla/other-project/.envrc.md",
-		"/home/gorilla/other-project/environment.md",
-		"/home/gorilla/other-project/env.go",
+		"/home/user/other-project/.env.example",
+		"/home/user/other-project/.env.sample",
+		"/home/user/other-project/.env.template",
+		"/home/user/other-project/.envrc.md",
+		"/home/user/other-project/environment.md",
+		"/home/user/other-project/env.go",
 	} {
 		if why := RefuseSensitiveRead(p); why != "" {
 			t.Errorf("REGRESSION: refused a harmless file %q: %s", p, why)

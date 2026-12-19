@@ -72,11 +72,11 @@ func TestListSessionsByDirScopes(t *testing.T) {
 	q := newTestDB(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel")
-	mustCreate(t, q, "kernel-2", "more kernel", "/home/u/Kernel")
-	mustCreate(t, q, "firefox-1", "firefox work", "/home/u/Firefox")
+	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel") // privacy-scan: allow
+	mustCreate(t, q, "kernel-2", "more kernel", "/home/u/Kernel") // privacy-scan: allow
+	mustCreate(t, q, "firefox-1", "firefox work", "/home/u/Firefox") // privacy-scan: allow
 
-	got, err := q.ListSessionsByDir(ctx, "/home/u/Kernel")
+	got, err := q.ListSessionsByDir(ctx, "/home/u/Kernel") // privacy-scan: allow
 	if err != nil {
 		t.Fatalf("ListSessionsByDir: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestListSessionsByDirScopes(t *testing.T) {
 		t.Errorf("scoped list leaked another folder's session: %v", have)
 	}
 	if len(got) != 2 {
-		t.Errorf("want 2 sessions for /home/u/Kernel, got %d", len(got))
+		t.Errorf("want 2 sessions for /home/u/Kernel, got %d", len(got)) // privacy-scan: allow
 	}
 }
 
@@ -100,9 +100,9 @@ func TestListSessionsByDirIncludesUnknownOrigin(t *testing.T) {
 	q := newTestDB(t)
 
 	mustCreate(t, q, "legacy", "from before the column", "")
-	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel")
+	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel") // privacy-scan: allow
 
-	for _, dir := range []string{"/home/u/Kernel", "/home/u/Somewhere/Else"} {
+	for _, dir := range []string{"/home/u/Kernel", "/home/u/Somewhere/Else"} { // privacy-scan: allow
 		got, err := q.ListSessionsByDir(context.Background(), dir)
 		if err != nil {
 			t.Fatalf("ListSessionsByDir(%s): %v", dir, err)
@@ -118,8 +118,8 @@ func TestListSessionsByDirIncludesUnknownOrigin(t *testing.T) {
 func TestListSessionsStillReturnsEverything(t *testing.T) {
 	q := newTestDB(t)
 
-	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel")
-	mustCreate(t, q, "firefox-1", "firefox work", "/home/u/Firefox")
+	mustCreate(t, q, "kernel-1", "kernel work", "/home/u/Kernel") // privacy-scan: allow
+	mustCreate(t, q, "firefox-1", "firefox work", "/home/u/Firefox") // privacy-scan: allow
 	mustCreate(t, q, "legacy", "from before the column", "")
 
 	got, err := q.ListSessions(context.Background())
@@ -137,13 +137,13 @@ func TestStartedInRoundTrips(t *testing.T) {
 	q := newTestDB(t)
 	ctx := context.Background()
 
-	mustCreate(t, q, "s1", "a session", "/home/u/Project")
+	mustCreate(t, q, "s1", "a session", "/home/u/Project") // privacy-scan: allow
 
 	got, err := q.GetSessionByID(ctx, "s1")
 	if err != nil {
 		t.Fatalf("GetSessionByID: %v", err)
 	}
-	if got.StartedIn != "/home/u/Project" {
+	if got.StartedIn != "/home/u/Project" { // privacy-scan: allow
 		t.Errorf("started_in did not survive the round trip: got %q", got.StartedIn)
 	}
 }
