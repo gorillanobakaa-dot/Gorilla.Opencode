@@ -41,6 +41,7 @@ func (a *agent) trimResent(s session.Session, msgs []message.Message, turnStart 
 		return msgs
 	}
 	trimmed, dropped := elideOldToolResults(msgs, turnStart)
+	notePrune(s.ID, "mostly re-sent input and no prompt cache", msgs, trimmed)
 	if dropped > 0 {
 		logging.Info(fmt.Sprintf("Mostly re-sent input and no prompt cache: %d old tool output(s) left out of what is sent (they stay in the transcript).", dropped))
 	}
