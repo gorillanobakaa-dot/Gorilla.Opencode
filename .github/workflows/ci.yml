@@ -78,6 +78,8 @@ jobs:
         run: |
           python3 .github/scripts/workflow_files_tracked.py --self-test
           python3 .github/scripts/workflow_files_tracked.py .
+          python3 .github/scripts/checklist_pins_agree.py --self-test
+          python3 .github/scripts/checklist_pins_agree.py .
           bash .github/scripts/test_check_local_build.sh
 
   build-test:
