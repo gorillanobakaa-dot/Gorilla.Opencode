@@ -74,6 +74,12 @@ func (r AntigravityRow) Usable() bool {
 		return false
 	case strings.HasPrefix(r.ID, "tab_"), strings.HasPrefix(r.ID, "chat_"):
 		return false
+	case strings.Contains(r.ID, "nano-banana"):
+		// Image generation only. Probed 2026-12-20 with a one-word prompt: every
+		// other listed model answered, this one refused every chat call with
+		// "max_output_tokens is not supported for this model" (HTTP 400). A
+		// model that is offered and never answers must not be in the picker.
+		return false
 	case r.MaxOutputTokens <= 0:
 		// No output budget means it is not a chat endpoint. This is what
 		// excludes the image-generation model without naming it.
