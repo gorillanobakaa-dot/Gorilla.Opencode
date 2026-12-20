@@ -79,7 +79,8 @@ check menus "the entry cannot show in menus (name, category, icon or exec is wro
 no_shadow_copy() {
   # the program found first on PATH, and the menu entry's Exec, are the one just installed; no second copy on PATH
   local all first
-  all="$(type -ap $app | awk '!seen[$0]++')"
+  # merged /usr (Debian, Arch): /bin and /sbin link to /usr/bin, so compare real files, not path names
+  all="$(type -ap $app | while read -r p; do readlink -f "$p"; done | awk '!seen[$0]++')"
   first="$(printf '%s\n' "$all" | head -n1)"
   [[ "$(readlink -f "$first")" == /usr/bin/$app ]] || { echo "  first on PATH: '$first'"; return 1; }
   [[ "$(printf '%s\n' "$all" | grep -c .)" == 1 ]] || { echo "  copies on PATH: $all"; return 1; }

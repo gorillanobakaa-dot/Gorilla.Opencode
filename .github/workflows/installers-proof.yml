@@ -30,7 +30,7 @@ concurrency:
   group: installers-proof-${{ github.ref }}
   cancel-in-progress: true
 env:
-  FIELDKIT_CHECKLIST_REF: feat/p54-installer-rule   # Fieldkit PR 1930; switch to main once it merges
+  FIELDKIT_CHECKLIST_REF: 44ce02c19fa21a73fbc10a5694403657e16fd72a   # the same Fieldkit commit as release-candidate.yml (ci.yml checks it)
 jobs:
   windows:
     runs-on: windows-latest
