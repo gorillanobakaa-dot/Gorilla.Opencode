@@ -62,6 +62,7 @@ func (c *streamClock) speed(u provider.TokenUsage) message.Speed {
 		OutputTokens:     u.OutputTokens,
 		ReasoningTokens:  u.ReasoningTokens,
 		ThinkingStreamed: c.sawThinking,
+		Served:           u.ModelVersion,
 	}
 }
 
