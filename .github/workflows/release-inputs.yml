@@ -3,7 +3,7 @@
 # run gorilla-opencode`: -tags toolbox with the 17 pinned helpers, the real binary name, the version stamped, built
 # twice byte for byte), uploaded to the DRAFT release v$VERSION with their SHA256SUMS. A from-scratch GitHub build
 # (0.1.175-0.1.177) shipped /usr/bin/opencode, version 0.0.0 and no helpers: never again. Only the Arch package is
-# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS .pkg is built on the compile machine
+# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS zip and .pkg are optional here (the build Mac may be offline; the notes then say so). They are built on the compile machine
 # (scripts/packaging/build_mac_pkg.py, beside the Mac zip) and proven on a GitHub macOS runner (release-candidate.yml).
 name: release-inputs
 on:
@@ -36,24 +36,16 @@ jobs:
     permissions:
       contents: write   # a draft release is visible only with write access
     steps:
+      - uses: actions/checkout@v4
       - name: Take the locally built installers from the draft release and check every sha256
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -D out \
-            -p "gorilla-opencode-$VERSION-windows-x86_64-setup.exe" \
-            -p "gorilla-opencode_${VERSION}_amd64.deb" \
-            -p "gorilla-opencode-$VERSION-1.x86_64.rpm" \
-            -p "gorilla-opencode-$VERSION-mac-10.13-x86_64.zip" \
-            -p "gorilla-opencode-$VERSION-mac-10.13-x86_64.pkg" \
-            -p "gorilla-opencode-linux-x86_64.tar.gz" \
-            -p "LOCAL-BUILD-SHA256SUMS.txt"
-          cd out
-          sha256sum -c LOCAL-BUILD-SHA256SUMS.txt
-          rm LOCAL-BUILD-SHA256SUMS.txt
-          ls -l
+          bash .github/scripts/test_check_local_build.sh
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -D out
+          bash .github/scripts/check-local-build.sh "$VERSION" out
       - uses: actions/upload-artifact@v4
         with:
           name: part-local
