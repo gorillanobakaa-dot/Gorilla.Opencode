@@ -526,6 +526,35 @@ func formatQuotaScrollbackLine(at time.Time, line string) string {
 	return quotaAlertStyle.Render("  " + at.Format("15:04:05") + "  quota | " + line)
 }
 
+// quotaLineNeedsFooter: the footer repeats a quota reading only when it was
+// not printed into the scrollback.
+func quotaLineNeedsFooter(scrollback bool) bool { return !scrollback }
+
+// quotaLineIsAlarm says whether a quota reading deserves red (G17.14, owner
+// 2026-12-19): an error does, and so does a share left under the configured
+// threshold. A reading at 39% or 100% left is information: normal colour.
+func quotaLineIsAlarm(kind util.InfoType, fractions map[string]float64, redBelow float64) bool {
+	if kind == util.InfoTypeError {
+		return true
+	}
+	for _, f := range fractions {
+		if f < redBelow {
+			return true
+		}
+	}
+	return false
+}
+
+// formatQuotaReadingLine is the scrollback line for a quota reading: red only
+// when quotaLineIsAlarm says so, plain text otherwise.
+func formatQuotaReadingLine(at time.Time, line string, alarm bool) string {
+	text := "  " + at.Format("15:04:05") + "  quota | " + line
+	if alarm {
+		return quotaAlertStyle.Render(text)
+	}
+	return text
+}
+
 // wrapScrollback breaks a printed line at word boundaries so no row is wider
 // than width. The renderer counts one terminal row per printed line; a longer
 // line is wrapped by the terminal into a second row it did not count, and the
@@ -1028,7 +1057,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.quotaFractions = msg.fractions
 		}
 		if a.scrollback {
-			out := wrapScrollback(formatQuotaScrollbackLine(time.Now(), msg.line), a.width)
+			alarm := quotaLineIsAlarm(msg.kind, msg.fractions, config.QuotaRedBelow())
+			out := wrapScrollback(formatQuotaReadingLine(time.Now(), msg.line, alarm), a.width)
 			if len(msg.meters) > 0 || len(msg.balances) > 0 {
 				out += "\n\n" + renderQuotaPanel(msg.meters, msg.balances, a.width, time.Now()) + "\n"
 			}
@@ -1045,6 +1075,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				out += "\nThis session: nothing sent yet, $0.00 spent.\n"
 			}
 			cmds = append(cmds, printAbove(out))
+		}
+		// Said ONCE (G17.14, owner 2026-12-19): with the scrollback on, the
+		// printed line is the reading; a footer toast and its wrapped second
+		// row repeated it three times at once. The footer speaks only when
+		// there is no scrollback to print into.
+		if !quotaLineNeedsFooter(a.scrollback) {
+			return a, tea.Batch(cmds...)
 		}
 		info := util.InfoMsg{Type: msg.kind, Msg: msg.line}
 		st, cmd := a.status.Update(info)
