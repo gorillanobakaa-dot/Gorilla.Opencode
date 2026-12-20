@@ -31,7 +31,7 @@ trap 'rm -rf "$STAGE"' EXIT
 PKG="$STAGE/gorilla-opencode_${VERSION}_amd64"
 
 install -Dm755 "$BIN" "$PKG/usr/bin/gorilla-opencode"
-for s in 128 256 512 1024; do
+for s in 16 32 48 64 128 256 512 1024; do
   install -Dm644 "$ROOT/internal/assets/icons/gorilla-opencode-$s.png" \
     "$PKG/usr/share/icons/hicolor/${s}x${s}/apps/gorilla-opencode.png"
 done
@@ -65,7 +65,7 @@ if [ -z "$APP_ID" ] \
   echo "  Terminal=false and StartupWMClass=$APP_ID (cmd/launch_window_linux.go windowAppID)" >&2
   exit 1
 fi
-for size in 128x128 256x256 scalable; do
+for size in 16x16 32x32 48x48 64x64 128x128 256x256 scalable; do
   ls "$PKG/usr/share/icons/hicolor/$size/apps/gorilla-opencode."* >/dev/null 2>&1 \
     || { echo "build-deb: no $size gorilla-opencode icon in the package" >&2; exit 1; }
 done

@@ -22,7 +22,8 @@ function Test-Shortcut($path) {
   $iconFile = ($lnk.IconLocation -split ',')[0]
   $target = [IO.Path]::GetFileName($lnk.TargetPath).ToLowerInvariant()
   $bytes = [IO.File]::ReadAllBytes($path)
-  $hasId = [Text.Encoding]::Unicode.GetString($bytes).Contains($aumid)   # the AppUserModelID sits in the property store, UTF-16
+  # the AppUserModelID sits in the property store as UTF-16 at any byte offset: look at both alignments
+  $hasId = [Text.Encoding]::Unicode.GetString($bytes).Contains($aumid) -or [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Contains($aumid)
   $ok = ($target -eq 'conhost.exe') -and ($target -ne 'wt.exe') -and ($iconFile -ieq $exe) -and $hasId
   if (-not $ok) { Write-Host "  $path : target=$($lnk.TargetPath) args=$($lnk.Arguments) icon=$($lnk.IconLocation) aumid=$hasId" }
   return $ok
