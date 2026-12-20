@@ -27,6 +27,12 @@ type Speed struct {
 	// were made before StreamMS began and are left out of the writing speed:
 	// counting them showed 977.9 tok/s (owner screenshot 2026-12-18).
 	ThinkingStreamed bool `json:"thinking_streamed,omitempty"`
+	// Served is the model the server says answered (Gemini's modelVersion), not
+	// the one the program asked for and not what the model says about itself.
+	// GORILLA (2026-12-20): the owner picked Gemini 3.1 Flash Image and was told
+	// "I'm Gemini Helium": the model was repeating an earlier answer in the same
+	// conversation. Only the server's own field can say who answered.
+	Served string `json:"served,omitempty"`
 }
 
 // TokensPerSecond is the generation rate, 0 when it cannot be known (no token
@@ -69,6 +75,9 @@ func (s Speed) Summary() string {
 			out += fmt.Sprintf(" (%d thinking)", s.ReasoningTokens)
 		}
 		parts = append(parts, out)
+	}
+	if s.Served != "" {
+		parts = append(parts, "answered by "+s.Served)
 	}
 	return strings.Join(parts, ", ")
 }
