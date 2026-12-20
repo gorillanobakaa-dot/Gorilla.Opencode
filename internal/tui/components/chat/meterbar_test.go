@@ -202,3 +202,20 @@ func TestFinishedRateIsOneComputation(t *testing.T) {
 		}
 	}
 }
+
+// G17.14: in a narrow window the speed line loses whole words, never part of one.
+func TestRenderMeterNarrowNeverCutsAWord(t *testing.T) {
+	d := meterData{}
+	words := map[string]bool{}
+	for _, w := range strings.Fields(renderMeter(d, 80, "auto")) {
+		words[w] = true
+	}
+	for width := 1; width <= 60; width++ {
+		got := renderMeter(d, width, "auto")
+		for _, w := range strings.Fields(got) {
+			if !words[w] {
+				t.Fatalf("width %d: %q cut the word %q", width, got, w)
+			}
+		}
+	}
+}
