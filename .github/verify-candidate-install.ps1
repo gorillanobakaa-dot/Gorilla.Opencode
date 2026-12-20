@@ -44,6 +44,14 @@ Mark 'desktop_shortcut' (Test-Shortcut $deskLnk) 'Desktop shortcut missing or wr
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
 Mark 'on_path' (($userPath -split ';') -contains $dir) 'the program folder is not on the user PATH'
 
+# no_shadow_copy: a new terminal's PATH (machine, then user) finds the installed exe first, and only that one; the
+# Start menu and Desktop shortcuts point at it (Test-Shortcut checks their icon is $exe).
+$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+$found = @(([Environment]::ExpandEnvironmentVariables("$machinePath;$userPath") -split ';') | Where-Object { $_ } |
+  ForEach-Object { Join-Path $_ 'gorilla-opencode.exe' } | Where-Object { Test-Path -LiteralPath $_ } |
+  ForEach-Object { (Resolve-Path -LiteralPath $_).Path } | Select-Object -Unique)
+Mark 'no_shadow_copy' (($found.Count -eq 1) -and ($found[0] -ieq $exe)) "another gorilla-opencode.exe is on PATH: $($found -join ', ')"
+
 Add-Type -Namespace Fk -Name Icons -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint n);'
 $icons = [Fk.Icons]::ExtractIconEx($exe, -1, $null, $null, 0)
 Mark 'exe_icon' ($icons -ge 1) 'the .exe has no icon resource'

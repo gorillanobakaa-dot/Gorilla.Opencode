@@ -68,6 +68,15 @@ check launchpad_spotlight "the app is not registered with Launch Services (Launc
 
 check desktop_icon "no Desktop icon pointing at the app" bash -c "[ \"\$(readlink '$HOME_DIR/Desktop/Gorilla OpenCode')\" = '$APP' ]"
 check on_path "gorilla-opencode is not on PATH" bash -c "grep -qx /usr/local/bin /etc/paths && test -x $BIN && $BIN --version >/dev/null 2>&1"
+no_shadow_copy() {
+  # a new login shell's PATH (/etc/paths, /etc/paths.d) finds the installed command first, and only that one
+  local p all
+  p="$(cat /etc/paths /etc/paths.d/* 2>/dev/null | paste -sd: -)"
+  all="$(PATH="$p" bash -c "type -ap gorilla-opencode" | awk '!seen[$0]++')"
+  [ "$(printf '%s\n' "$all" | head -n1)" = "$BIN" ] || { echo "first on PATH: $(printf '%s\n' "$all" | head -n1)"; return 1; }
+  [ "$(printf '%s\n' "$all" | grep -c .)" = 1 ] || { echo "copies on PATH: $all"; return 1; }
+}
+check no_shadow_copy "another gorilla-opencode is found first on PATH" no_shadow_copy
 check dock "the app is not in the Dock list" bash -c "sudo -u '$USER_NAME' defaults read com.apple.dock persistent-apps | grep -q 'Gorilla%20OpenCode.app'"
 
 sudo "$UNINST" --yes || echo "uninstaller exit $?"
