@@ -60,7 +60,7 @@ jobs:
           echo "VERSION=$ver" >> "$GITHUB_ENV"
           CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$ver" -o gorilla-opencode.exe .
           choco install innosetup --no-progress -y
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$ver" "/DSourceExe=$PWD\\gorilla-opencode.exe" "/DOutDir=$PWD\\dist" packaging/windows/gorilla-opencode.iss
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$ver" "/DSourceExe=$(cygpath -w "$PWD")\\gorilla-opencode.exe" "/DOutDir=$(cygpath -w "$PWD")\\dist" packaging/windows/gorilla-opencode.iss
           ls dist
       - name: Install it and check every item on disk
         shell: pwsh
@@ -88,14 +88,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build the .deb (the same nfpm entry as a release)
-        uses: goreleaser/goreleaser-action@v6
-        with:
-          args: release --snapshot --clean --skip=publish,announce,validate
+      - name: Build the .deb (scripts/build-deb.sh, the script a release uses)
+        run: |
+          ver="$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)"
+          CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$ver" -o gorilla-opencode .
+          sh scripts/build-deb.sh "$ver"
+          ls Compiled.Builds/*.deb
       - name: Install it and check every item on disk
         run: |
-          deb="$(ls "$GITHUB_WORKSPACE"/dist/*linux-amd64.deb)"   # the file is named after goreleaser's project name
-          echo "FIELDKIT_INSTALLER=$deb" >> "$GITHUB_ENV"
+          deb="$(ls "$GITHUB_WORKSPACE"/Compiled.Builds/gorilla-opencode_*_amd64.deb)"
           export FIELDKIT_INSTALLER="$deb"
           sudo --preserve-env=FIELDKIT_INSTALLER,FIELDKIT_CHECKS bash .github/verify-candidate-install.sh debian-x86_64
           python3 .github/scripts/require-checks.py deb "$FIELDKIT_CHECKS"
