@@ -250,7 +250,11 @@ func renderMeter(d meterData, width int, style string) string {
 	for ansi.StringWidth(s) > width {
 		i := strings.LastIndex(s, " | ")
 		if i < 0 {
-			return ansi.Truncate(s, width, "")
+			// No whole figure left to drop: drop whole words, never cut one.
+			i = strings.LastIndex(s, " ")
+			if i < 0 {
+				return ""
+			}
 		}
 		s = s[:i]
 	}
