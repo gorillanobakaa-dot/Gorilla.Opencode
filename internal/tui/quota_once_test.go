@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/opencode-ai/opencode/internal/util"
+	"github.com/opencode-ai/opencode/internal/tui/util"
 )
 
 // G17.14: in a narrow window the quota reading wraps whole words, is said once,
