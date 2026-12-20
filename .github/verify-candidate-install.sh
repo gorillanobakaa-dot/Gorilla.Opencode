@@ -76,6 +76,17 @@ menus() {
 }
 check menus "the entry cannot show in menus (name, category, icon or exec is wrong)" menus
 
+no_shadow_copy() {
+  # the program found first on PATH, and the menu entry's Exec, are the one just installed; no second copy on PATH
+  local all first
+  all="$(type -ap $app | awk '!seen[$0]++')"
+  first="$(printf '%s\n' "$all" | head -n1)"
+  [[ "$(readlink -f "$first")" == /usr/bin/$app ]] || { echo "  first on PATH: '$first'"; return 1; }
+  [[ "$(printf '%s\n' "$all" | grep -c .)" == 1 ]] || { echo "  copies on PATH: $all"; return 1; }
+  [[ "$(readlink -f "$(command -v "$(field Exec | cut -d' ' -f1)")")" == /usr/bin/$app ]]
+}
+check no_shadow_copy "another gorilla-opencode is found first on PATH or in the menu entry" no_shadow_copy
+
 case "$target" in
   debian-x86_64) apt-get remove -y -qq $app >/dev/null ;;
   rpm-x86_64)    dnf remove -y $app >/dev/null ;;

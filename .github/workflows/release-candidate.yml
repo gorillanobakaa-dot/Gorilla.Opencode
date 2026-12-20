@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: gorillanobakaa-dot/Gorilla.Fieldkit
-          ref: dfbcce21b6dd34bf7d46150681e7f4033d1302d4   # Fieldkit installer rule (checklist + kind)
+          ref: 44ce02c19fa21a73fbc10a5694403657e16fd72a   # Fieldkit installer rule (checklist + kind); the publish door reads the same checklist (no_shadow_copy)
           path: .fieldkit
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
