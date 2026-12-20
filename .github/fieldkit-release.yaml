@@ -1,4 +1,7 @@
 schema: 1
+# The headline the release page opens with. Fieldkit's own tagline belongs only on Fieldkit's page (owner, 2026-12-20).
+headline: 'Gorilla OpenCode: a coding agent in your terminal'
+who_for: 'It writes, reads and fixes code for you from the terminal, on Windows, Linux and Mac, including old laptops.'
 distribution: installers
 targets:
   windows-x86_64:
