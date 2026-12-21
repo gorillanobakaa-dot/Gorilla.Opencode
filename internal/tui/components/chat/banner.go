@@ -17,7 +17,6 @@
 package chat
 
 import (
-	"fmt"
 	"os"
 	"strings"
 
@@ -87,14 +86,18 @@ func SessionBanner(width int) string {
 
 	out := make([]string, 0, len(lines))
 	for _, l := range lines {
-		out = append(out, truncateToWidth(l, width))
+		// G17.14: wrap whole words onto the next line, never cut one
+		// ("(a switch prin" in a narrow window, owner test 2026-12-19).
+		out = append(out, wrapToWidth(l, width))
 	}
 	return strings.Join(out, "\n")
 }
 
-func truncateToWidth(s string, width int) string {
+// wrapToWidth breaks a styled line at spaces so no word is cut; a single word
+// longer than the width (a long folder path) is the only thing broken mid-way.
+func wrapToWidth(s string, width int) string {
 	if lipgloss.Width(s) <= width {
 		return s
 	}
-	return fmt.Sprintf("%s", lipgloss.NewStyle().MaxWidth(width).Render(s))
+	return ansi.Wrap(s, width, "")
 }
