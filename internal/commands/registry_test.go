@@ -222,7 +222,7 @@ func TestListedCommandsAreRegisteredDispatchedAndExplained(t *testing.T) {
 	listed := []string{
 		"arsenal", "clear", "plain", "review", "port", "resume", "sessions", "copy", "export", "add-dir",
 		"connect", "purge", "update", "connection", "providers", "login", "logout", "usage", "context",
-		"settings", "prompts", "reset", "compact", "plan", "init", "mode", "work", "yolo", "tasks",
+		"settings", "tps", "prompts", "reset", "compact", "plan", "init", "mode", "work", "yolo", "tasks",
 	}
 	dispatched := dispatchedNames(t)
 	for _, n := range listed {
@@ -273,4 +273,19 @@ func TestFieldkitCommandAndAlias(t *testing.T) {
 		}
 	}
 	t.Error(`command "fieldkit" is not registered`)
+}
+
+// P149: /rewind exists, /undo reaches it, and it waits for the turn to end
+// (it changes files).
+func TestRewindCommandHasUndoAliasAndWaitsForTheTurn(t *testing.T) {
+	c := ByName("rewind")
+	if c == nil {
+		t.Fatal("/rewind is not registered")
+	}
+	if ByName("undo") != c {
+		t.Error("/undo must reach /rewind")
+	}
+	if RunsWhileBusy("rewind", "") {
+		t.Error("/rewind must wait until the turn ends")
+	}
 }

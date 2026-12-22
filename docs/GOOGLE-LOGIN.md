@@ -33,7 +33,7 @@ gorilla-opencode login
 
 1. Pick **1. Google OAuth** (personal Gmail, free tier).
 2. Your browser opens Google's normal consent screen — approve it.
-3. The terminal prints `Signed in as you@gmail.com` and a project id.
+3. The terminal prints `Signed in as you@gmail.com` and a project id. <!-- privacy-scan: allow -->
 
 Then start the app, open the model picker (`/models`), press **→** until you
 reach **"Gemini (Google login)"**, and choose a model. Recommended:

@@ -1,4 +1,10 @@
-# The dedicated build runner exposes Fieldkit-produced packages staged under their exact source commit.
+# Collects the release installers into ONE artifact, `release-inputs`, which release-candidate.yml installs and proves.
+# Windows and Linux installers are NOT rebuilt here: they are the files of the local Fieldkit build (`fieldkit pipeline
+# run gorilla-opencode`: -tags toolbox with the 17 pinned helpers, the real binary name, the version stamped, built
+# twice byte for byte), uploaded to the DRAFT release v$VERSION with their SHA256SUMS. A from-scratch GitHub build
+# (0.1.175-0.1.177) shipped /usr/bin/opencode, version 0.0.0 and no helpers: never again. Only the Arch package is
+# built here, with the project's own PKGBUILD (it needs an Arch system). The macOS zip and .pkg are optional here (the build Mac may be offline; the notes then say so). They are built on the compile machine
+# (scripts/packaging/build_mac_pkg.py, beside the Mac zip) and proven on a GitHub macOS runner (release-candidate.yml).
 name: release-inputs
 on:
   workflow_dispatch:
@@ -9,25 +15,84 @@ on:
         type: string
 permissions:
   contents: read
+env:
+  VERSION: ${{ inputs.version }}
 jobs:
-  collect:
-    if: github.ref_type == 'tag'
-    runs-on: [self-hosted, linux, x64, fieldkit-release-inputs]
-    timeout-minutes: 10
-    env:
-      VERSION: ${{ inputs.version }}
+  check:
+    runs-on: ubuntu-latest
     steps:
-      - id: files
+      - uses: actions/checkout@v4
+      - name: The tag, the version and the package recipe agree
         shell: bash
         run: |
-          [[ "$VERSION" =~ ^[0-9][A-Za-z0-9.+-]*$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$VERSION" =~ ^[0-9][A-Za-z0-9.+-]*$ ]]
           [[ "$GITHUB_REF" == "refs/tags/v$VERSION" ]]
-          : "${FIELDKIT_RELEASE_SPOOL:?Release spool is not configured on this runner}"
-          source="$FIELDKIT_RELEASE_SPOOL/$GITHUB_REPOSITORY/$GITHUB_SHA/$VERSION"
-          test -d "$source"
-          echo "source=$source" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          test "$(cat VERSION)" = "$VERSION"
+          test "$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)" = "$VERSION"
+
+  local-build:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # a draft release is visible only with write access
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the locally built installers from the draft release and check every sha256
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          bash .github/scripts/test_check_local_build.sh
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -D out
+          bash .github/scripts/check-local-build.sh "$VERSION" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-local
+          path: out/*
+          if-no-files-found: error
+
+  arch:
+    needs: check
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 40
+    steps:
+      - name: tools
+        # makepkg runs as an unprivileged user and cannot install depends itself.
+        run: pacman -Syu --noconfirm --needed base-devel git go sudo lynx python ripgrep xclip xterm
+      - uses: actions/checkout@v4
+      - name: Build the Arch package from this commit
+        run: |
+          git config --global --add safe.directory "$PWD"
+          useradd -m builder
+          mkdir /build
+          git archive --prefix="Gorilla.Opencode-$VERSION/" -o "/build/gorilla-opencode-$VERSION.tar.gz" HEAD
+          cp packaging/PKGBUILD packaging/setup-searxng.sh /build/
+          chown -R builder /build
+          cd /build
+          sudo -u builder makepkg --syncdeps --noconfirm --skipchecksums
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp /build/gorilla-opencode-*-x86_64.pkg.tar.zst "$GITHUB_WORKSPACE/out/"
+          ls -l "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-arch
+          path: out/*
+          if-no-files-found: error
+
+  collect:
+    needs: [local-build, arch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: release-inputs
+      - run: ls -l release-inputs && (cd release-inputs && sha256sum *)
+      - uses: actions/upload-artifact@v4
         with:
           name: release-inputs
-          path: ${{ steps.files.outputs.source }}
+          path: release-inputs/*
           if-no-files-found: error

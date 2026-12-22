@@ -61,6 +61,15 @@ func CoderAgentTools(
 				deferredIDs[id] = true
 			}
 		}
+		// A row shared with a tool that IS sent (bash with bash_output) is sent.
+		for _, t := range snapshot {
+			if tools.IsDeferrable(t.Info().Name) {
+				continue
+			}
+			if id, ok := loadoutIDForTool(t.Info().Name); ok {
+				delete(deferredIDs, id)
+			}
+		}
 		// A row whose tool was not built at all (diagnostics without a language
 		// server) is not sent either, so the up-front figure must not charge it.
 		built := map[string]bool{}
@@ -147,6 +156,9 @@ func coderToolSet(
 		}
 	}
 	add("tool.bash", tools.NewBashTool(permissions))
+	// P148: read and stop the commands bash started with background:true.
+	add("tool.bash", tools.NewBashOutputTool())
+	add("tool.bash", tools.NewBashStopTool())
 	add("tool.edit", tools.NewEditTool(lspClients, permissions, history))
 	add("tool.fetch", tools.NewFetchTool(permissions))
 	// GORILLA OVERRIDE: without a search tool the agent hand-builds query
@@ -211,6 +223,7 @@ func coderToolSet(
 	add(config.BinaryInspectComponentID, tools.NewBinaryInspectTool())
 	add(config.ArchiveComponentID, tools.NewArchiveTool(permissions))
 	add(config.ConvertComponentID, tools.NewConvertTool(permissions))
+	add(config.RepomapComponentID, tools.NewRepomapTool())
 	// G6.1: the model sees what /arsenal shows the person.
 	add(config.ArsenalComponentID, tools.NewArsenalTool())
 
@@ -222,6 +235,8 @@ func coderToolSet(
 // Both loadoutIDForTool and deferredToolNames derive from this table + MCP tools.
 var builtinToolLoadoutIDs = map[string]string{
 	tools.BashToolName:          "tool.bash",
+	tools.BashOutputToolName:    "tool.bash",
+	tools.BashStopToolName:      "tool.bash",
 	tools.EditToolName:          "tool.edit",
 	tools.ViewToolName:          "tool.view",
 	tools.WriteToolName:         "tool.write",
@@ -240,6 +255,7 @@ var builtinToolLoadoutIDs = map[string]string{
 	tools.BinaryInspectToolName: config.BinaryInspectComponentID,
 	tools.ArchiveToolName:       config.ArchiveComponentID,
 	tools.ConvertToolName:       config.ConvertComponentID,
+	tools.RepomapToolName:       config.RepomapComponentID,
 	tools.PeersToolName:         config.PeersComponentID,
 	tools.SendMessageToolName:   config.PeersComponentID,
 	tools.WindowsToolName:       config.WindowsComponentID,
@@ -334,6 +350,12 @@ func registerDeferredComponents(notSent ...string) {
 	for name := range deferredToolNames() {
 		if id, ok := loadoutIDForTool(name); ok {
 			ids[id] = true
+		}
+	}
+	// A row shared with a tool that IS sent (bash with bash_output) is sent.
+	for name, id := range builtinToolLoadoutIDs {
+		if !tools.IsDeferrable(name) {
+			delete(ids, id)
 		}
 	}
 	// Rows whose tool is not built at all (diagnostics without a language

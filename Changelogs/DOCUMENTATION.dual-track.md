@@ -279,7 +279,7 @@ meaning.
 - `cmd/install.go`: `install` / `uninstall` cobra subcommands.
   User scope: `~/.local/{bin,share/icons/hicolor,share/applications}`;
   root scope: `/usr/local/…`. Copies `os.Executable()` onto PATH,
-  unpacks icons, writes the desktop entry (`Terminal=true`), refreshes
+  unpacks icons, writes the desktop entry (`Terminal=false`, `StartupWMClass=org.gorilla.OpenCode`: `launch` opens its own named window so the dock shows the gorilla), refreshes
   caches best-effort (`gtk-update-icon-cache`,
   `update-desktop-database`). Uninstall removes exactly the emitted
   path list and prints each removal.

@@ -63,7 +63,7 @@ func resolveWorkspace(flagCwd string, nonInteractive bool) (dir, alreadySaved st
 		return "", "", false, fmt.Errorf("failed to get current working directory: %v", err)
 	}
 	// GORILLA FIX (2026-10-27): one spelling for a folder. A shell started in
-	// C:\Users\RUNNER~1\... hands over the 8.3 short form; the workspace, the
+	// C:\Users\RUNNER~1\... hands over the 8.3 short form; the workspace, the // privacy-scan: allow
 	// saved history and every containment check use the long one.
 	realCwd = pathutil.Long(realCwd)
 
@@ -189,10 +189,16 @@ understanding code directly from the terminal.`,
 		debug, _ := cmd.Flags().GetBool("debug")
 		cwd, _ := cmd.Flags().GetString("cwd")
 		prompt, _ := cmd.Flags().GetString("prompt")
+		promptFile, _ := cmd.Flags().GetString("prompt-file")
+		prompt, perr := resolvePrompt(prompt, promptFile, os.Stdin)
+		if perr != nil {
+			return perr
+		}
 		outputFormat, _ := cmd.Flags().GetString("output-format")
 		quiet, _ := cmd.Flags().GetBool("quiet")
 		plainMode, _ := cmd.Flags().GetBool("plain")
 		start, _ := cmd.Flags().GetString("start")
+		runModel, _ := cmd.Flags().GetString("model")
 		if start != "" && (prompt != "" || plainMode) {
 			return fmt.Errorf("--start opens the window; do not combine it with -p or --plain")
 		}
@@ -225,6 +231,7 @@ understanding code directly from the terminal.`,
 		if err != nil {
 			return err
 		}
+		noteStart(cfg)
 
 		// Persist the choice only now that Load has succeeded, so a launch that
 		// dies on a bad config does not also rewrite the saved workspace.
@@ -322,6 +329,11 @@ Desktop launches read keys from ~/.config/%s/env`, appBinName)
 		// no picker (-p, plain) takes the first of preferredLocalModels that is
 		// on this machine and listed now, or is refused here, non-zero, before
 		// a single request.
+		// P143: a model for this run only (--model / OPENCODE_MODEL). Unknown or
+		// unusable: refuse, never fall back quietly to the config model.
+		if err := config.ApplyRunModel(config.RunModelRequest(runModel)); err != nil {
+			return err
+		}
 		showsTUI := prompt == "" && !plainMode && config.InterfaceMode() != config.InterfacePlain
 		if !showsTUI {
 			if err := config.ChooseForRunWithoutScreen(); err != nil {
@@ -610,6 +622,9 @@ func Execute() {
 		// by the loop detector printed "[Gorilla OpenCode] An error occurred.
 		// Press Enter to exit..." as its result.
 		headless, _ := rootCmd.Flags().GetString("prompt")
+		if pf, _ := rootCmd.Flags().GetString("prompt-file"); pf != "" {
+			headless = pf
+		}
 		if runtime.GOOS == "windows" && headless == "" {
 			fmt.Println("\n[Gorilla OpenCode] An error occurred. Press Enter to exit...")
 			var b = make([]byte, 1)
@@ -624,12 +639,14 @@ func init() {
 	rootCmd.Flags().BoolP("version", "v", false, "Version")
 	rootCmd.Flags().BoolP("debug", "d", false, "Debug")
 	rootCmd.Flags().StringP("cwd", "c", "", "Current working directory")
-	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode")
+	rootCmd.Flags().StringP("prompt", "p", "", "Prompt to run in non-interactive mode; -p - reads it from standard input (no command-line length limit)")
+	rootCmd.Flags().String("prompt-file", "", "Read the non-interactive prompt from this file (no command-line length limit)")
+	rootCmd.Flags().StringP("model", "m", "", "Model for this run only (exact id or name; or set OPENCODE_MODEL). Unknown: the run is refused, the config model is not used instead")
 	rootCmd.Flags().String("start", "", "Open the window and send this request first")
 
 	// Add format flag with validation logic
 	rootCmd.Flags().StringP("output-format", "f", format.Text.String(),
-		"Output format for non-interactive mode (text, json)")
+		"Output format for non-interactive mode (text, json, stream-json)")
 
 	// Add quiet flag to hide spinner in non-interactive mode
 	rootCmd.Flags().BoolP("quiet", "q", false, "Hide spinner in non-interactive mode")

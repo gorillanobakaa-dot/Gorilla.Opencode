@@ -61,7 +61,7 @@ const (
 
 // HookRefusedPrefix opens every result of a call refused by a before_tool
 // hook. The receipt (internal/app/receipt.go) reads it.
-const HookRefusedPrefix = "Refused by the user's before_tool hook"
+const HookRefusedPrefix = "Refused by a before_tool hook"
 
 // hookOutcome is what one hook run produced.
 type hookOutcome struct {
@@ -212,7 +212,9 @@ func (a *agent) runBeforeToolHooks(ctx context.Context, sessionID, tool, input s
 		return refusal
 	}
 	for _, h := range hooksFor(config.HookBeforeTool, tool) {
+		t0 := time.Now()
 		o := runHook(ctx, h, hookToolEnv(config.HookBeforeTool, sessionID, tool, input), input)
+		noteHook(sessionID, config.HookBeforeTool, tool, h, o, t0)
 		if o.passed() {
 			logging.Info("before_tool hook allowed the call", "tool", tool, "command", h.Command, "agent", string(a.agentName))
 			continue
@@ -243,13 +245,13 @@ func (a *agent) runBeforeToolHooks(ctx context.Context, sessionID, tool, input s
 
 // runAfterToolHooks runs every matching after_tool hook. Exit codes are logged
 // only: the call has already happened.
-func (a *agent) runAfterToolHooks(ctx context.Context, sessionID, tool, input, result string, isError bool) {
+func (a *agent) runAfterToolHooks(ctx context.Context, sessionID, tool, input, result string, isError bool) string {
 	if !a.hooksApply() {
-		return
+		return ""
 	}
 	hs := hooksFor(config.HookAfterTool, tool)
 	if len(hs) == 0 {
-		return
+		return ""
 	}
 	// Credentials are masked by the same rule that masks them for the model:
 	// a notification hook may forward this text somewhere.
@@ -264,9 +266,53 @@ func (a *agent) runAfterToolHooks(ctx context.Context, sessionID, tool, input, r
 	env := append(hookToolEnv(config.HookAfterTool, sessionID, tool, input),
 		"GORILLA_HOOK_TOOL_RESULT="+result,
 		"GORILLA_HOOK_TOOL_ERROR="+errFlag)
+	var notes []string
 	for _, h := range hs {
-		a.logHookOutcome(config.HookAfterTool, h, runHook(ctx, h, env, input))
+		t0 := time.Now()
+		o := runHook(ctx, h, env, input)
+		noteHook(sessionID, config.HookAfterTool, tool, h, o, t0)
+		a.logHookOutcome(config.HookAfterTool, h, o)
+		if n := hookFailureNote(config.HookAfterTool, h, o); n != "" {
+			notes = append(notes, n)
+		}
 	}
+	return strings.Join(notes, "\n")
+}
+
+// hookFailureNote says which hook failed, how, and the first lines of what it
+// printed (P145). "hook exited non-zero" with no name was impossible to act on.
+// "" when the hook passed.
+func hookFailureNote(event string, h config.Hook, o hookOutcome) string {
+	var why string
+	switch {
+	case o.timedOut:
+		why = fmt.Sprintf("did not finish within %d seconds and was stopped", h.Timeout())
+	case o.startErr != nil:
+		why = fmt.Sprintf("could not be started (%v)", o.startErr)
+	case o.exitCode != 0:
+		why = fmt.Sprintf("exited with code %d", o.exitCode)
+	default:
+		return ""
+	}
+	return fmt.Sprintf("note: the %s hook `%s` %s. The tool call above had already run; this does not change its result.%s",
+		event, h.Command, why, hookFirstLines(o.output, 5, 400))
+}
+
+// hookFirstLines is "\nHook output:\n<first lines>" or "" when it printed nothing.
+func hookFirstLines(out string, maxLines, maxBytes int) string {
+	out = strings.TrimSpace(out)
+	if out == "" {
+		return ""
+	}
+	lines := strings.Split(out, "\n")
+	if len(lines) > maxLines {
+		lines = append(lines[:maxLines], "...")
+	}
+	t := strings.Join(lines, "\n")
+	if len(t) > maxBytes {
+		t = strings.ToValidUTF8(t[:maxBytes], "") + "..."
+	}
+	return "\nHook output:\n" + t
 }
 
 // runTurnEndHooks runs every turn_end hook once. Its own context: the turn's
@@ -281,7 +327,10 @@ func (a *agent) runTurnEndHooks(sessionID, finishReason string) {
 		"GORILLA_HOOK_FINISH_REASON=" + finishReason,
 	}
 	for _, h := range hooksFor(config.HookTurnEnd, "") {
-		a.logHookOutcome(config.HookTurnEnd, h, runHook(context.Background(), h, env, ""))
+		t0 := time.Now()
+		o := runHook(context.Background(), h, env, "")
+		noteHook(sessionID, config.HookTurnEnd, "", h, o, t0)
+		a.logHookOutcome(config.HookTurnEnd, h, o)
 	}
 }
 
@@ -307,7 +356,7 @@ func (a *agent) logHookOutcome(event string, h config.Hook, o hookOutcome) {
 	case o.startErr != nil:
 		logging.Warn("hook could not be started", "event", event, "command", h.Command, "error", o.startErr, "agent", string(a.agentName))
 	case o.exitCode != 0:
-		logging.Warn("hook exited non-zero", "event", event, "command", h.Command, "exit", o.exitCode, "agent", string(a.agentName))
+		logging.Warn("hook exited non-zero", "event", event, "command", h.Command, "exit", o.exitCode, "output", hookFirstLines(o.output, 5, 400), "agent", string(a.agentName))
 	default:
 		logging.Debug("hook ran", "event", event, "command", h.Command, "agent", string(a.agentName))
 	}

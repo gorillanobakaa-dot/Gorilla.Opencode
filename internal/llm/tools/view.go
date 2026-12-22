@@ -93,7 +93,7 @@ func (v *viewTool) Info() ToolInfo {
 			},
 			"offset": map[string]any{
 				"type":        "integer",
-				"description": "The line number to start reading from (0-based)",
+				"description": "The line number to start reading from (1-based: 1 is the first line; 0 also means the first line)",
 			},
 			"limit": map[string]any{
 				"type":        "integer",
@@ -269,8 +269,14 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 				"Run /arsenal to see which of those this machine has.", filePath, kind)), nil
 	}
 
+	// offset is the 1-based line to start at (the numbers in the output are 1-based);
+	// 0 and 1 both mean the first line. skip = lines to pass over.
+	skip := 0
+	if o := params.Offset.Int(); o > 1 {
+		skip = o - 1
+	}
 	// Read the file content
-	content, lineCount, encoding, err := readTextFile(filePath, params.Offset.Int(), params.Limit.Int())
+	content, lineCount, encoding, err := readTextFile(filePath, skip, params.Limit.Int())
 	if err != nil {
 		return ToolResponse{}, fmt.Errorf("error reading file: %w", err)
 	}
@@ -288,7 +294,7 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 				"%s is empty (0 bytes). The read succeeded; there is nothing in the file.",
 				filePath)), nil
 		}
-		if params.Offset.Int() > 0 {
+		if skip > 0 {
 			// readTextFile resets its counter to the requested offset, so it
 			// cannot report the REAL length here — and the real length is the
 			// entire point of this message. Counted separately, on this error
@@ -296,7 +302,7 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			total := countFileLines(filePath)
 			return NewTextErrorResponse(fmt.Sprintf(
 				"%s has %d line(s), so offset %d is past the end of it and nothing was returned. "+
-					"This is NOT an empty file — read it from offset 0, or from a line below %d.",
+					"This is NOT an empty file — read it from offset 1, or from a line up to %d.",
 				filePath, total, params.Offset.Int(), total)), nil
 		}
 	}
@@ -308,12 +314,12 @@ func (v *viewTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	}
 	output += "<file>\n"
 	// Format the output with line numbers
-	output += addLineNumbers(content, params.Offset.Int()+1)
+	output += addLineNumbers(content, skip+1)
 
 	// Add a note if the content was truncated
-	if lineCount > params.Offset.Int()+len(strings.Split(content, "\n")) {
+	if lineCount > skip+len(strings.Split(content, "\n")) {
 		output += fmt.Sprintf("\n\n(File has more lines. Use 'offset' parameter to read beyond line %d)",
-			params.Offset.Int()+len(strings.Split(content, "\n")))
+			skip+len(strings.Split(content, "\n")))
 	}
 	output += "\n</file>\n"
 	if viewNote != "" {

@@ -27,7 +27,7 @@ func TestLongTaskReadsNeverAsk(t *testing.T) {
 		"grep -rn remove docs",
 		"ss -tlnp 2>/dev/null",
 		"iw dev wlan0 link",
-		"git -C /home/gorilla/Documents/Gorilla.Opencode log -n 5 --oneline --decorate",
+		"git -C /home/user/Documents/Gorilla.Opencode log -n 5 --oneline --decorate",
 		"git --no-pager -C ../other status",
 	} {
 		if !IsSafeReadOnly(cmd, readOnlyList()) {

@@ -15,6 +15,9 @@ const (
 
 	// JSON format outputs the AI response wrapped in a JSON object.
 	JSON OutputFormat = "json"
+
+	// StreamJSON writes one JSON line per event while the run goes on.
+	StreamJSON OutputFormat = "stream-json"
 )
 
 // String returns the string representation of the OutputFormat
@@ -26,6 +29,7 @@ func (f OutputFormat) String() string {
 var SupportedFormats = []string{
 	string(Text),
 	string(JSON),
+	string(StreamJSON),
 }
 
 // Parse converts a string to an OutputFormat
@@ -37,6 +41,8 @@ func Parse(s string) (OutputFormat, error) {
 		return Text, nil
 	case string(JSON):
 		return JSON, nil
+	case string(StreamJSON):
+		return StreamJSON, nil
 	default:
 		return "", fmt.Errorf("invalid format: %s", s)
 	}
@@ -52,8 +58,9 @@ func IsValid(s string) bool {
 func GetHelpText() string {
 	return fmt.Sprintf(`Supported output formats:
 - %s: Plain text output (default)
-- %s: Output wrapped in a JSON object`,
-		Text, JSON)
+- %s: Output wrapped in a JSON object
+- %s: one JSON line per event (text, tool_start, tool_end, cost, done) while the run goes on`,
+		Text, JSON, StreamJSON)
 }
 
 // FormatOutput formats the AI response according to the specified format

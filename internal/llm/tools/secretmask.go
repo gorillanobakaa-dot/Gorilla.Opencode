@@ -105,7 +105,7 @@ func knownSecrets() []knownSecret {
 			return
 		}
 		// A path or a phrase is not a credential, whatever the variable is
-		// called (SSH_KEY_PATH=/home/u/.ssh/id_rsa). Judged by how the value
+		// called (SSH_KEY_PATH=/home/u/.ssh/id_rsa). Judged by how the value // privacy-scan: allow
 		// STARTS, not by whether it contains a slash: an AWS secret key is
 		// base64 and has slashes in the middle.
 		if strings.Contains(value, " ") || looksLikePath(value) {

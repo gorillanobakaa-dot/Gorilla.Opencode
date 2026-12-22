@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/bubbles/key"
+	"github.com/charmbracelet/x/ansi"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
@@ -48,6 +49,8 @@ type ModelFollowDialogCmp struct {
 	width, height int
 	compact       bool
 	moves         []config.AgentModelMove
+	// scroll is the first body row shown when the box is taller than the screen.
+	scroll int
 }
 
 func NewModelFollowDialogCmp(moves []config.AgentModelMove) ModelFollowDialogCmp {
@@ -67,10 +70,24 @@ func (m ModelFollowDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, util.CmdHandler(CloseModelFollowDialogMsg{Reverted: true})
 		case key.Matches(msg, key.NewBinding(key.WithKeys("enter", "esc", "q"))):
 			return m, util.CmdHandler(CloseModelFollowDialogMsg{})
+		case key.Matches(msg, key.NewBinding(key.WithKeys("up", "k"))):
+			m.scroll--
+		case key.Matches(msg, key.NewBinding(key.WithKeys("down", "j"))):
+			m.scroll++
+		case key.Matches(msg, key.NewBinding(key.WithKeys("pgup"))):
+			m.scroll -= 5
+		case key.Matches(msg, key.NewBinding(key.WithKeys("pgdown", " "))):
+			m.scroll += 5
+		case key.Matches(msg, key.NewBinding(key.WithKeys("home"))):
+			m.scroll = 0
+		case key.Matches(msg, key.NewBinding(key.WithKeys("end"))):
+			m.scroll = 1 << 20
 		}
+		m.scroll = m.clampScroll(m.scroll)
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.compact = m.height > 0 && m.height < 34
+		m.scroll = m.clampScroll(m.scroll)
 	}
 	return m, nil
 }
@@ -113,55 +130,50 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 		toName = config.ModelLabel(toModel)
 	}
 
-	add(kindDanger, "YOUR BACKGROUND HELPERS MOVED TOO.")
-	add(kindMuted, "You changed the model you chat with. These other jobs run on a")
-	add(kindMuted, "model as well, and they have followed you to «%s».", toName)
-	add(kindMuted, "")
-
-	add(kindHeader, "WHAT MOVED")
-	for _, mv := range m.moves {
-		fromName := string(mv.From)
-		if fm, ok := models.SupportedModels[mv.From]; ok {
-			fromName = config.ModelLabel(fm)
-		}
-		job := whatEachAgentDoes[mv.Agent]
-		if job == "" {
-			job = string(mv.Agent)
-		}
-		kind := kindMeasured
-		if cheapWork[mv.Agent] {
-			kind = kindAssumed // this one is probably waste; say so below
-		}
-		add(kind, "%s", job)
-		add(kindMuted, "   was %s  ->  now %s", fromName, toName)
-	}
-	add(kindMuted, "")
-
-	add(kindHeader, "WHAT IT COSTS YOU")
 	fromModel, fromKnown := models.SupportedModels[m.moves[0].From]
-	// The sourced, dated table where the provider bills per token (see
-	// models.Model.Rates), the catalogue's numbers otherwise.
+	// A model name with its provider is ONE unbreakable unit (see unit), and the
+	// provider is said once when every move stays on it.
+	labelOf := func(id models.ModelID) string {
+		if mm, ok := models.SupportedModels[id]; ok {
+			return config.ModelLabel(mm)
+		}
+		return string(id)
+	}
+	shared := ""
+	for i, mv := range m.moves {
+		_, pf := splitProvider(labelOf(mv.From))
+		_, pt := splitProvider(labelOf(mv.To))
+		if pf == "" || pf != pt || (i > 0 && pf != shared) {
+			shared = ""
+			break
+		}
+		shared = pf
+	}
+	nameOf := func(id models.ModelID) string {
+		l := labelOf(id)
+		if shared != "" {
+			l, _ = splitProvider(l) // the provider is said once in the heading, so only the name is wanted here
+		}
+		return unit(l)
+	}
+	toShown := nameOf(to)
+
+	add(kindDanger, "YOUR BACKGROUND HELPERS MOVED TOO.")
+	// The cost verdict comes first, before any explanation.
 	toIn, _ := toModel.Rates()
 	fromIn, _ := fromModel.Rates()
 	switch {
 	case !toKnown || !fromKnown:
-		add(kindMuted, "No published price for one of these models, so there is no")
-		add(kindMuted, "before-and-after figure to show you.")
+		add(kindMuted, "No published price for one of these models, so there is no before-and-after figure to show you.")
 	case toIn == 0 && fromIn == 0:
-		add(kindMuted, "Neither model bills per token — both are on a flat or free tier.")
-		add(kindQuota, "You are not spending more MONEY. You are spending your «QUOTA» faster,")
-		add(kindQuota, "because the new model is the one doing all of it now.")
+		add(kindQuota, "Not more MONEY: neither model bills per token. Your «QUOTA» goes faster, because the new model does all of it now.")
 	case fromIn == 0:
-		add(kindMoney, "These jobs used to cost nothing per token. Now they cost %s per 1M in.",
-			amount(toIn))
-		add(kindDanger, "That is a NEW bill that did not exist five seconds ago.")
+		add(kindMoney, "These jobs used to cost nothing per token. Now %s per 1M in: a NEW bill.", amount(toIn))
 	case toIn == 0:
-		add(kindMeasured, "These jobs got CHEAPER: %s per 1M in -> no per-token rate.",
-			amount(fromIn))
+		add(kindMeasured, "These jobs got CHEAPER: %s per 1M in -> no per-token rate.", amount(fromIn))
 	default:
 		ratio := toIn / fromIn
-		add(kindMoney, "Per million words in: %s  ->  %s",
-			amount(fromIn), amount(toIn))
+		add(kindMoney, "Per million words in: %s  ->  %s", amount(fromIn), amount(toIn))
 		switch {
 		case ratio >= 1.1:
 			add(kindDanger, "Background jobs now cost about «%.0f times» what they did.", ratio)
@@ -171,6 +183,60 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 			add(kindMuted, "Roughly the same price as before.")
 		}
 	}
+	add(kindMuted, "")
+
+	add(kindHeader, "WHAT MOVED")
+	if shared != "" {
+		add(kindMuted, "all on %s", unit(shared))
+	}
+	jobShort := map[config.AgentName]string{
+		config.AgentTitle: "chat names", config.AgentSummarizer: "squashing",
+		config.AgentTask: "helpers", config.AgentResearch: "/research",
+	}
+	sameMove := true
+	for _, mv := range m.moves[1:] {
+		if mv.From != m.moves[0].From || mv.To != m.moves[0].To {
+			sameMove = false
+		}
+	}
+	if sameMove {
+		add(kindMuted, "all %d jobs: %s -> %s", len(m.moves), nameOf(m.moves[0].From), toShown)
+	} else {
+		// One line per distinct move, roles that share it joined.
+		type key struct{ f, t models.ModelID }
+		var order []key
+		jobs := map[key][]string{}
+		for _, mv := range m.moves {
+			k := key{mv.From, mv.To}
+			if _, ok := jobs[k]; !ok {
+				order = append(order, k)
+			}
+			j := jobShort[mv.Agent]
+			if j == "" {
+				j = string(mv.Agent)
+			}
+			jobs[k] = append(jobs[k], j)
+		}
+		for _, k := range order {
+			add(kindMuted, "%s: %s -> %s", strings.Join(jobs[k], ", "), nameOf(k.f), nameOf(k.t))
+		}
+	}
+	add(kindMuted, "")
+
+	// Everything below is detail: it scrolls, the keys stay on screen.
+	add(kindHeader, "WHAT EACH JOB DOES")
+	for _, mv := range m.moves {
+		job := whatEachAgentDoes[mv.Agent]
+		if job == "" {
+			job = string(mv.Agent)
+		}
+		kind := kindMeasured
+		if cheapWork[mv.Agent] {
+			kind = kindAssumed // this one is probably waste; say so below
+		}
+		add(kind, "%s", job)
+	}
+	add(kindMuted, "")
 
 	// The separate-pool warning: a real, specific loss, not a generality.
 	if fromKnown && toKnown {
@@ -178,9 +244,7 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 			m.moves[0].From == bg && toModel.Provider == fromModel.Provider {
 			add(kindQuota, "")
 			add(kindQuota, "You have also LEFT A SEPARATE FREE ALLOWANCE.")
-			add(kindMuted, "   %s is billed from its own pool, apart from the one", config.ModelLabel(fromModel))
-			add(kindMuted, "   %s draws on. Running background jobs there used", toName)
-			add(kindMuted, "   two allowances instead of one. Now everything shares one.")
+			add(kindMuted, "   %s is billed from its own pool, apart from the one %s draws on. Running background jobs there used two allowances instead of one. Now everything shares one.", unit(config.ModelLabel(fromModel)), unit(toName))
 		}
 	}
 
@@ -194,38 +258,145 @@ func (m ModelFollowDialogCmp) lines() []costLine {
 	if len(wasteful) > 0 && toKnown && toIn > 0 {
 		add(kindAssumed, "")
 		add(kindAssumed, "PROBABLY NOT WORTH IT for: %s.", strings.Join(wasteful, "; "))
-		add(kindMuted, "   Those jobs do not get better on a stronger model. They are")
-		add(kindMuted, "   the amber rows above.")
+		add(kindMuted, "   Those jobs do not get better on a stronger model. They are the amber rows above.")
 	}
 
 	add(kindMuted, "")
 	add(kindHeader, "WHAT YOU GET")
 	add(kindMeasured, "Your «/research» now runs on the model you actually picked.")
-	add(kindMuted, "   That is the reason this happens automatically: research is the")
-	add(kindMuted, "   deep work, and it was silently being done by a weaker model.")
+	add(kindMuted, "   That is the reason this happens automatically: research is the deep work, and it was silently being done by a weaker model.")
 
 	add(kindMuted, "")
 	add(kindQuota, "You can put ALL of it back exactly as it was. Nothing is lost.")
 	return out
 }
 
+// reservedRows are the rows under the dialog that it must leave alone: the
+// notification line (its own row), the status bar and the token meter.
+const reservedRows = 3
+
+// innerWidth is the text width inside the box.
+func (m ModelFollowDialogCmp) innerWidth() int {
+	w := 76
+	if m.width > 0 && m.width-10 < w {
+		w = m.width - 10
+	}
+	return maxInt(w, 20)
+}
+
+// wrapWords breaks text at spaces to at most width columns. A word longer than
+// the width is split only as a last resort, and an «emphasis» span that the
+// break cuts is closed and reopened so no marker leaks onto the screen.
+func wrapWords(text string, width int) []string {
+	indent := len(text) - len(strings.TrimLeft(text, " "))
+	body := ansi.Wordwrap(text, width, "")
+	body = ansi.Hardwrap(body, width, true)
+	lines := strings.Split(body, "\n")
+	open := false
+	for i, l := range lines {
+		if i > 0 && indent > 0 && !strings.HasPrefix(l, " ") {
+			l = strings.Repeat(" ", indent) + l
+		}
+		if open {
+			l = "«" + l
+		}
+		open = strings.Count(l, "«") > strings.Count(l, "»")
+		if open {
+			l += "»"
+		}
+		lines[i] = strings.TrimRight(restoreUnits(l), " ")
+	}
+	return lines
+}
+
+// unit makes a name unbreakable: spaces and hyphens inside it become private
+// placeholders that wrapWords cannot break at, and restoreUnits turns back.
+func unit(s string) string {
+	return strings.NewReplacer(" ", "\ue000", "-", "\ue001").Replace(s)
+}
+
+func restoreUnits(s string) string {
+	return strings.NewReplacer("\ue000", " ", "\ue001", "-").Replace(s)
+}
+
+// splitProvider splits "GPT-6.3-Astra (ChatGPT sign-in)" into the name and the
+// provider in the last parentheses; no parentheses gives an empty provider.
+func splitProvider(label string) (name, prov string) {
+	if strings.HasSuffix(label, ")") {
+		if i := strings.LastIndex(label, " ("); i > 0 {
+			return label[:i], label[i+2 : len(label)-1]
+		}
+	}
+	return label, ""
+}
+
+type styledRow struct {
+	text string
+	kind costKind
+}
+
+// rows wraps every line; the first line (the title) is returned apart because
+// it never scrolls.
+func (m ModelFollowDialogCmp) rows() (title, body []styledRow) {
+	w := m.innerWidth() - 2
+	for i, l := range m.lines() {
+		var dst *[]styledRow
+		if i == 0 {
+			dst = &title
+		} else {
+			dst = &body
+		}
+		if l.kind == kindHeader || l.text == "" {
+			*dst = append(*dst, styledRow{l.text, l.kind})
+			continue
+		}
+		for _, w := range wrapWords(l.text, w) {
+			*dst = append(*dst, styledRow{w, l.kind})
+		}
+	}
+	return title, body
+}
+
+// visibleBody is how many body rows fit: the screen height, less what the
+// notification, status bar and meter use, less the box's own border (2),
+// padding (2), the title, the hint row with its gap (2) and the scroll mark (1).
+func (m ModelFollowDialogCmp) visibleBody(titleRows, bodyRows int) int {
+	if m.height <= 0 {
+		return bodyRows
+	}
+	avail := m.height - reservedRows - 4 - titleRows - 2
+	if bodyRows <= avail {
+		return bodyRows
+	}
+	return maxInt(1, avail-1)
+}
+
+func (m ModelFollowDialogCmp) clampScroll(s int) int {
+	t, b := m.rows()
+	hi := len(b) - m.visibleBody(len(t), len(b))
+	if s > hi {
+		s = hi
+	}
+	if s < 0 {
+		s = 0
+	}
+	return s
+}
+
 func (m ModelFollowDialogCmp) View() string {
 	t := theme.CurrentTheme()
 	base := styles.BaseStyle()
+	maxWidth := m.innerWidth()
 
-	maxWidth := 76
-	if m.width > 0 && m.width-8 < maxWidth {
-		maxWidth = m.width - 8
-	}
-	if maxWidth < 40 {
-		maxWidth = 40
-	}
+	title, body := m.rows()
+	vis := m.visibleBody(len(title), len(body))
+	first := m.clampScroll(m.scroll)
+	shown := body[first : first+vis]
 
-	var rows []string
-	for _, l := range m.lines() {
+	render := func(r styledRow) string {
 		st := base.Width(maxWidth).Padding(0, 1)
-		text := l.text
-		switch l.kind {
+		text := r.text
+		switch r.kind {
 		case kindHeader:
 			st = st.Foreground(t.TextMuted())
 			// Sized, not typed — see the note in research.go's renderCost and
@@ -242,18 +413,31 @@ func (m ModelFollowDialogCmp) View() string {
 		default:
 			st = st.Foreground(t.TextMuted())
 		}
-		rows = append(rows, st.Render(emphasise(text, t)))
+		return st.Render(emphasise(text, t))
 	}
 
-	hints := base.Width(maxWidth).Padding(1, 1, 0, 1).Foreground(t.TextMuted()).
-		Render("enter: keep it   r: put it back   esc: keep it")
-	rows = append(rows, hints)
+	var rows []string
+	for _, r := range title {
+		rows = append(rows, render(r))
+	}
+	for _, r := range shown {
+		rows = append(rows, render(r))
+	}
+	hint := "enter: keep it   r: put it back   esc: keep it"
+	if vis < len(body) {
+		mark := fmt.Sprintf("more: up/down scroll (%d-%d of %d)", first+1, first+vis, len(body))
+		rows = append(rows, base.Width(maxWidth).Padding(0, 1).Foreground(t.Warning()).Render(mark))
+		if maxWidth < 60 {
+			hint = "enter keep   r put back   esc keep"
+		}
+	}
+	rows = append(rows, base.Width(maxWidth).Padding(1, 1, 0, 1).Foreground(t.TextMuted()).Render(hint))
 
 	return base.Padding(1, 2).
 		Border(lipgloss.RoundedBorder()).
 		BorderBackground(styles.PanelBackground()).
 		BorderForeground(t.TextMuted()).
-		Width(lipgloss.Width(rows[0]) + 4).
+		Width(maxWidth + 4).
 		Render(lipgloss.JoinVertical(lipgloss.Left, rows...))
 }
 

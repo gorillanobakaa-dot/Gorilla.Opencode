@@ -275,6 +275,10 @@ type Config struct {
 	// compaction. Effective threshold is min(85% of usable window, cap).
 	// Default: DefaultAutoCompactMaxTokens (150,000).
 	AutoCompactMaxTokens int64                             `json:"autoCompactMaxTokens,omitempty"`
+	// QuotaRedBelowPercent: the quota line turns red only when the lowest
+	// remaining share is under this percent (owner 2026-12-19: 39% left is
+	// information, not an alarm). Default: DefaultQuotaRedBelowPercent (10).
+	QuotaRedBelowPercent float64 `json:"quotaRedBelowPercent,omitempty"`
 	// GORILLA (2026-10-21): the status bar warns, once per step, each time a
 	// session's cost passes another multiple of this many dollars, and the cost
 	// chip turns red. Default 5; 0 switches it off. No omitempty: an explicit 0
@@ -492,6 +496,7 @@ func setDefaults(debug bool) {
 	viper.SetDefault("tui.theme", "opencode")
 	viper.SetDefault("autoCompact", true)
 	viper.SetDefault("autoCompactMaxTokens", DefaultAutoCompactMaxTokens)
+	viper.SetDefault("quotaRedBelowPercent", DefaultQuotaRedBelowPercent)
 	viper.SetDefault("costWarnUSD", 5.0)
 
 	// GORILLA OVERRIDE (2026-09-01): do NOT default shell.path here.

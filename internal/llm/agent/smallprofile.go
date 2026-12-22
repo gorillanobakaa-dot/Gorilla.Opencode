@@ -34,6 +34,7 @@ const smallProfileEnv = "GORILLA_SMALL_PROFILE"
 var smallProfileNames = []string{
 	tools.ViewToolName, tools.WriteToolName, tools.EditToolName,
 	tools.FilesToolName, tools.FindToolName, tools.BashToolName,
+	tools.BashOutputToolName, tools.BashStopToolName,
 }
 
 func smallProfileOn() bool {

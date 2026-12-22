@@ -8,19 +8,19 @@ func TestRecursiveDeletesOfSomethingHugeAreRecognisedHoweverTheyAreSpelled(t *te
 	for _, cmd := range []string{
 		`Remove-Item C:\ -Recurse -Force`,
 		`Remove-Item -Path C:\ -Recurse`,
-		`Remove-Item -Recurse -Force C:\Users\gorilla1`,
-		`Remove-Item -Recurse -Force "C:\Users\gorilla1\Documents"`,
+		`Remove-Item -Recurse -Force C:\Users\user`, // privacy-scan: allow
+		`Remove-Item -Recurse -Force "C:\Users\user\Documents"`,
 		`Remove-Item -Recurse $HOME`,
 		`ri -Recurse -Force $env:USERPROFILE\*`,
-		`rd /s /q C:\Users\gorilla1`,
+		`rd /s /q C:\Users\user`, // privacy-scan: allow
 		`rd /s /q C:\Users`,
 		`del /s /q C:\*`,
 		`rmdir /s /q C:\Windows`,
 		`rm -rf ~/`,
 		`rm -rf $HOME/`,
 		`rm -rf ${HOME}/*`,
-		`rm -rf /home/someone`,
-		`rm -rf /home/someone/.ssh`,
+		`rm -rf /home/someone`, // privacy-scan: allow
+		`rm -rf /home/someone/.ssh`, // privacy-scan: allow
 		`rm -rf -- /`,
 		`rm -rf /*`,
 		`rm -r -f /usr`,
@@ -42,11 +42,11 @@ func TestOrdinaryRecursiveDeletesAreNotCalledHuge(t *testing.T) {
 		`rm -rf ./build dist`,
 		`rm -rf *`,
 		`rm -rf /tmp/build-1234`,
-		`rm -rf /home/someone/project/build`,
+		`rm -rf /home/someone/project/build`, // privacy-scan: allow
 		`rm -rf ~/project/.cache`,
 		`rm -f /etc`, // not recursive: rm refuses a directory by itself
 		`Remove-Item -Recurse -Force .\bin`,
-		`Remove-Item -Recurse -Force C:\Users\gorilla1\Documents\proj\out`,
+		`Remove-Item -Recurse -Force C:\Users\user\Documents\proj\out`,
 		`rd /s /q build`,
 		`del /q C:\temp\x.log`,
 		`grep -r "rm -rf /" docs`,

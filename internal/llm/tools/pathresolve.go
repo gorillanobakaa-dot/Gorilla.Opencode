@@ -48,7 +48,7 @@ func resolvePathFor(goos, wd, tempDir, p string) (string, bool, error) {
 		rest := strings.TrimPrefix(slash, "/tmp")
 		return filepath.Clean(tempDir + filepath.FromSlash(rest)), true, nil
 	}
-	// /c/Users/x is how Git Bash spells C:\Users\x.
+	// /c/Users/x is how Git Bash spells C:\Users\x. // privacy-scan: allow
 	if len(slash) >= 3 && slash[0] == '/' && isASCIILetter(slash[1]) && slash[2] == '/' {
 		drive := strings.ToUpper(slash[1:2]) + ":"
 		return filepath.Clean(drive + filepath.FromSlash(slash[2:])), true, nil

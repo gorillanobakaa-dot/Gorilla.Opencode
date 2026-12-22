@@ -354,7 +354,7 @@ func (p *baseProvider[C]) StreamResponse(ctx context.Context, messages []message
 	if !config.StreamRepliesEnabled() {
 		return p.sendAsSingleEvent(ctx, messages, tools)
 	}
-	return p.client.stream(ctx, messages, tools)
+	return meterStream(p.client.stream(ctx, messages, tools), estimatePromptTokens(messages, tools))
 }
 
 // sendAsSingleEvent runs the non-streaming path and reports it on a channel, so

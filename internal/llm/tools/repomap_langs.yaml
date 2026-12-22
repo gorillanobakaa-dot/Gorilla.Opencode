@@ -1,0 +1,41 @@
+# One simple regex per language for the repomap tool (P149). Go is read with
+# go/ast and is not listed here. `ext` are file extensions; each `pattern`
+# has ONE capture group for the name and `kind` is the word shown beside it.
+# Add a language by adding a block: no code change.
+- ext: [.py]
+  patterns:
+    - {kind: def, re: '^(?:async\s+)?def\s+([A-Za-z_]\w*)'}
+    - {kind: class, re: '^class\s+([A-Za-z_]\w*)'}
+- ext: [.js, .jsx, .mjs, .cjs, .ts, .tsx]
+  patterns:
+    - {kind: function, re: '^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)'}
+    - {kind: class, re: '^(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)'}
+    - {kind: interface, re: '^(?:export\s+)?interface\s+([A-Za-z_$][\w$]*)'}
+    - {kind: const, re: '^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>'}
+- ext: [.rs]
+  patterns:
+    - {kind: fn, re: '^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_]\w*)'}
+    - {kind: struct, re: '^(?:pub(?:\([^)]*\))?\s+)?struct\s+([A-Za-z_]\w*)'}
+    - {kind: enum, re: '^(?:pub(?:\([^)]*\))?\s+)?enum\s+([A-Za-z_]\w*)'}
+    - {kind: trait, re: '^(?:pub(?:\([^)]*\))?\s+)?trait\s+([A-Za-z_]\w*)'}
+- ext: [.java, .kt, .cs]
+  patterns:
+    - {kind: class, re: '^\s{0,4}(?:public\s+|private\s+|protected\s+|internal\s+|abstract\s+|final\s+|static\s+|sealed\s+|open\s+|data\s+)*(?:class|interface|enum|record|object)\s+([A-Za-z_]\w*)'}
+- ext: [.c, .h, .cc, .cpp, .hpp, .cxx]
+  patterns:
+    - {kind: func, re: '^[A-Za-z_][\w\s\*:<>,]*[\s\*]([A-Za-z_]\w*)\s*\([^;]*\)\s*\{?\s*$'}
+    - {kind: type, re: '^(?:typedef\s+)?(?:struct|enum|union|class)\s+([A-Za-z_]\w*)'}
+- ext: [.rb]
+  patterns:
+    - {kind: def, re: '^\s{0,4}def\s+(?:self\.)?([A-Za-z_]\w*[?!=]?)'}
+    - {kind: class, re: '^\s{0,2}(?:class|module)\s+([A-Z]\w*)'}
+- ext: [.php]
+  patterns:
+    - {kind: function, re: '^\s{0,4}(?:public\s+|private\s+|protected\s+|static\s+)*function\s+([A-Za-z_]\w*)'}
+    - {kind: class, re: '^\s{0,2}(?:abstract\s+|final\s+)?(?:class|interface|trait)\s+([A-Za-z_]\w*)'}
+- ext: [.sh, .bash]
+  patterns:
+    - {kind: function, re: '^(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)\s*\{'}
+- ext: [.ps1, .psm1]
+  patterns:
+    - {kind: function, re: '(?i)^function\s+([A-Za-z_][\w-]*)'}

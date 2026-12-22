@@ -199,7 +199,7 @@ func itoa(i int) string {
 // screenshots folder", the agent ran a home-wide find for *screenshot*, got a
 // page of hits from inside other projects' documentation trees, ran a second
 // search that TIMED OUT AT 30 SECONDS, and finally guessed
-// /home/gorilla/Pictures through bash. Two minutes and three tool calls for a
+// /home/user/Pictures through bash. Two minutes and three tool calls for a
 // directory the operating system could have named instantly.
 //
 // That reads as a limited model. It is fairer to say the program never told it.

@@ -27,7 +27,8 @@ func (h *helpCmp) SetBindings(k []key.Binding) {
 func (h *helpCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		h.width = 90
+		// P54: never wider than the window (the box adds 2 border columns).
+		h.width = min(90, max(10, msg.Width-2))
 		h.height = msg.Height
 	}
 	return h, nil

@@ -235,7 +235,7 @@ var Settings = []Setting{
 		ID:      "tui.meter",
 		Group:   GroupConversation,
 		Name:    "Live token meter",
-		Layman:  "A line at the very bottom that counts tokens (the small pieces of text the AI reads and writes) while it works: how fast it reads your prompt, how fast it writes, how much this turn and this chat used, and how long it took to say its first word.",
+		Layman:  "A line at the very bottom that shows how fast the AI writes (TPS = tokens, the small pieces of text, per second) while it works, and how much of its memory the chat uses.",
 		WhenOn:  "the meter line is shown and keeps its last values until the next request",
 		WhenOff: "no meter line; nothing else changes",
 		Kind:    KindBool,
@@ -255,7 +255,7 @@ var Settings = []Setting{
 		ID:      "tui.meterStyle",
 		Group:   GroupConversation,
 		Name:    "Token meter wording",
-		Layman:  "How the live token meter is written. auto uses short labels (R, W, tok/s) on narrow windows and full words from 120 columns; compact always uses short labels; full always uses full words and drops the least useful figures when the window is narrow.",
+		Layman:  "How the speed line at the bottom is written. auto and compact show the speed (tokens per second) and how full the AI's memory is; full adds the wait before the first word and the time tools took. /tps flips between them.",
 		Kind:    KindEnum,
 		Default: "auto",
 		Options: []string{"auto", "compact", "full"},
@@ -288,7 +288,7 @@ var Settings = []Setting{
 		Name:        "Text size",
 		Layman:      "How big the letters are in the window. Set it once with the GORILLA_FONT_SIZE environment variable (10 to 48).",
 		Kind:        KindInt,
-		Default:     22,
+		Default:     20,
 		Min:         10,
 		Max:         48,
 		Unit:        "points",
@@ -299,7 +299,7 @@ var Settings = []Setting{
 			if _, err := fmt.Sscanf(strings.TrimSpace(os.Getenv("GORILLA_FONT_SIZE")), "%d", &n); err == nil && n >= 10 && n <= 48 {
 				return n
 			}
-			return 22
+			return 20
 		},
 	},
 	{
@@ -725,7 +725,7 @@ func sameSettingValue(a, b any) bool {
 // generated docs agree on how a value looks.
 // TildeHome rewrites the current user's home directory to "~".
 //
-// GORILLA OVERRIDE: v0.1.85 published `/home/gorilla/.local/share/gorilla-opencode`
+// GORILLA OVERRIDE: v0.1.85 published `/home/user/.local/share/gorilla-opencode`
 // as the documented default for data.directory. That value is computed at
 // package-init from whoever is running, so the generated docs bake in the build
 // machine's username — a leak of the build environment, and wrong for every

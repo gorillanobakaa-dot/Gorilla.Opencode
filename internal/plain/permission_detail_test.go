@@ -14,9 +14,9 @@ import (
 
 func TestTheCommandIsShownBeforeApproval(t *testing.T) {
 	out := describePermissionParams(map[string]any{
-		"command": "rm -rf /home/gorilla/Documents",
+		"command": "rm -rf /home/user/Documents",
 	})
-	if !strings.Contains(out, "rm -rf /home/gorilla/Documents") {
+	if !strings.Contains(out, "rm -rf /home/user/Documents") {
 		t.Errorf("the command being approved is not shown: %q", out)
 	}
 }

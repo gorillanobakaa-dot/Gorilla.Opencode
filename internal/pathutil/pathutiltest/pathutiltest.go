@@ -1,7 +1,7 @@
 // Package pathutiltest makes a second spelling of a folder, so tests can prove
 // a check treats both spellings as the same place.
 //
-// The CI runner's TEMP is spelled with an 8.3 short name (C:\Users\RUNNER~1);
+// The CI runner's TEMP is spelled with an 8.3 short name (C:\Users\RUNNER~1); // privacy-scan: allow
 // a laptop whose profile name is 8 characters or fewer has none, and some
 // volumes do not generate them at all, so the failure never reproduced there.
 // ShortAlias gives every machine a second spelling: the real 8.3 name where

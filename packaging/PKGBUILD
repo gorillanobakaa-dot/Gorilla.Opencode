@@ -22,7 +22,7 @@ pkgname=gorilla-opencode
 # PKGBUILD: makepkg succeeds, the package installs, and only the version string
 # betrays it. BUMP THIS WITH EVERY RELEASE; TestPKGBUILDTracksTheCurrentRelease
 # now fails the build if it drifts.
-pkgver=0.1.164
+pkgver=0.1.191
 pkgrel=1
 pkgdesc="Terminal AI coding agent (revived original OpenCode), bring your own API keys"
 arch=('x86_64')
@@ -60,7 +60,7 @@ license=('MIT')
 #              session with no XWayland wants wl-clipboard instead; the error
 #              message names it, which is the honest fallback for a case a
 #              single dependency cannot express.
-depends=('lynx' 'python' 'ripgrep' 'xclip')
+depends=('lynx' 'python' 'ripgrep' 'xclip' 'xterm')
 makedepends=('go>=1.21')
 # GORILLA OVERRIDE (2026-10-05): no separate -debug package, and no second strip.
 # makepkg's default is to split debug symbols into gorilla-opencode-debug. The
@@ -131,7 +131,7 @@ package() {
     install -Dm755 "${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
 
     # Icons: hicolor sizes shipped in the repo
-    for size in 128 256 512 1024; do
+    for size in 16 32 48 64 128 256 512 1024; do
         install -Dm644 \
             "internal/assets/icons/${pkgname}-${size}.png" \
             "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/${pkgname}.png"

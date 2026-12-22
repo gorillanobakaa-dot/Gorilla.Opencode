@@ -47,19 +47,31 @@ func (a *agent) overflowAfterTools(sessionID string, msgs []message.Message, too
 // messages before turnStart are replaced by a stub, and how many were. The
 // messages themselves (and the database) are not changed: only what is sent.
 func elideOldToolResults(msgs []message.Message, turnStart int) ([]message.Message, int) {
+	return elideOldToolResultsKeep(msgs, turnStart, 0)
+}
+
+// elideOldToolResultsKeep is elideOldToolResults that leaves the NEWEST old
+// outputs whole while they fit in keepChars (P148 #8): a brief read two steps
+// ago is still the brief. Older outputs are stubbed. keepChars 0 keeps none.
+func elideOldToolResultsKeep(msgs []message.Message, turnStart, keepChars int) ([]message.Message, int) {
 	out := make([]message.Message, len(msgs))
 	copy(out, msgs)
 	dropped := 0
-	for i := 0; i < turnStart && i < len(out); i++ {
+	budget := keepChars
+	for i := min(turnStart, len(out)) - 1; i >= 0; i-- {
 		if out[i].Role != message.Tool {
 			continue
 		}
 		parts := make([]message.ContentPart, len(out[i].Parts))
 		copy(parts, out[i].Parts)
 		changed := false
-		for j, p := range parts {
-			tr, ok := p.(message.ToolResult)
+		for j := len(parts) - 1; j >= 0; j-- {
+			tr, ok := parts[j].(message.ToolResult)
 			if !ok || len(tr.Content) <= elideKeep {
+				continue
+			}
+			if budget >= len(tr.Content) {
+				budget -= len(tr.Content)
 				continue
 			}
 			tr.Content = fmt.Sprintf(elidedStub, len(tr.Content))

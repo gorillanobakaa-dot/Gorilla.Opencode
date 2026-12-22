@@ -249,14 +249,14 @@ Three faults were planted: a fake access key (the secret scanner's own documente
 ```
 --- what actually ran (recorded by Gorilla OpenCode, not written by the AI) ---
 1 tool call:
-  review C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok, partial: 5 analysers ran, 5 not installed
+  review C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok, partial: 5 analysers ran, 5 not installed
 ```
 
 With the **full** setting:
 
 ```
 1 tool call:
-  review C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok, partial: 6 analysers ran, 11 not installed
+  review C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok, partial: 6 analysers ran, 11 not installed
 ```
 
 What the AI reported from the tool's output on the full run, verbatim, first lines:
@@ -283,7 +283,7 @@ The same run's record on 0.1.142, which this version corrects:
 
 ```
 1 tool call, 1 did not succeed:
-  review C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run2\sample  -> partial: 6 of 17 jobs completed
+  review C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run2\sample  -> partial: 6 of 17 jobs completed
 ```
 
 ## /research
@@ -317,7 +317,7 @@ The question was the 2024 CrowdStrike Falcon outage: cause, scale and the vendor
 ```
 2 tool calls:
   research {"agents":4,"doctrine":"dossier","mode":"parallel","question":"What is known about the 202...  -> ok
-  write  C:\Users\gorilla1\Documents\Gorilla-OSINT-Dossiers\dossier-26-10-06-crowdstrike-falcon-out...  -> ok
+  write  C:\Users\user\Documents\Gorilla-OSINT-Dossiers\dossier-26-10-06-crowdstrike-falcon-out...  -> ok
 ```
 
 The four lanes were `official`, `scholarly`, `reporting` and `dissent`. The findings file the program saved before the AI assembled anything begins:

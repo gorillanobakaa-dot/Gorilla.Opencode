@@ -51,8 +51,8 @@ func TestOldFontSizeFragmentIsRewritten(t *testing.T) {
 	if err != nil || !wrote {
 		t.Fatalf("a fragment with size 22 must be rewritten: wrote=%v err=%v", wrote, err)
 	}
-	if DefaultSize != 21 {
-		t.Fatalf("DefaultSize = %d, want 21", DefaultSize)
+	if DefaultSize != 20 {
+		t.Fatalf("DefaultSize = %d, want 20", DefaultSize)
 	}
 }
 
@@ -69,5 +69,40 @@ func TestWrongProfileHint(t *testing.T) {
 		if h := WrongProfileHint(env(m)); h != "" {
 			t.Errorf("%s: unexpected hint %q", name, h)
 		}
+	}
+}
+
+// The Windows Terminal tab and taskbar button show the program's own icon:
+// the profile's icon is the exe, whose resource carries the icon.
+func TestWTProfileIconIsTheExe(t *testing.T) {
+	exe := `C:\x\gorilla.exe`
+	var f struct {
+		Profiles []struct {
+			Icon        string `json:"icon"`
+			Commandline string `json:"commandline"`
+		}
+	}
+	if err := json.Unmarshal(FragmentJSON(exe, "Cascadia Mono", 21), &f); err != nil || len(f.Profiles) != 1 {
+		t.Fatalf("fragment: %v", err)
+	}
+	if f.Profiles[0].Icon != exe || !strings.Contains(f.Profiles[0].Commandline, exe) {
+		t.Fatalf("icon %q, commandline %q", f.Profiles[0].Icon, f.Profiles[0].Commandline)
+	}
+}
+
+// P54: the installer's Windows Terminal profile uses 20 points (one less than 21).
+func TestProfileJSONFontSizeIsTwenty(t *testing.T) {
+	var f struct {
+		Profiles []struct {
+			Font struct {
+				Size int `json:"size"`
+			} `json:"font"`
+		} `json:"profiles"`
+	}
+	if err := json.Unmarshal(FragmentJSON(`C:\x\gorilla.exe`, "Cascadia Mono", DefaultSize), &f); err != nil || len(f.Profiles) != 1 {
+		t.Fatalf("bad profile json: %v", err)
+	}
+	if got := f.Profiles[0].Font.Size; got != 20 {
+		t.Fatalf("profile font size = %d, want 20", got)
 	}
 }

@@ -6,7 +6,7 @@ package models
 // were dead on the day this was written, and a dead entry does not fail politely).
 //
 // The old list is kept, not deleted, in
-// /home/gorilla/Agents.Work.Trash/gorilla-opencode-provider-cull-26-08-21-11-58/models/hardcoded-xai.go
+// /home/user/Agents.Work.Trash/gorilla-opencode-provider-cull-26-08-21-11-58/models/hardcoded-xai.go
 // — it still records the curated descriptions and prices, which are worth
 // harvesting into metadata/ if anyone wants them back on the fetched entries.
 //

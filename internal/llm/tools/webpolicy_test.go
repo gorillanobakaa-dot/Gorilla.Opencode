@@ -40,7 +40,7 @@ func TestWebPolicyStillAsks(t *testing.T) {
 		"lan":         "http://192.168.1.1/admin",
 		"metadata":    "http://169.254.169.254/latest",
 		"long query":  "https://example.com/?d=" + strings.Repeat("A", 400),
-		"userinfo":    "https://user:pw@example.com/",
+		"userinfo":    "https://user:pw@example.com/", // privacy-scan: allow
 		"no host":     "https:///x",
 	} {
 		if !webNeedsAsk(u) {

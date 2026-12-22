@@ -290,7 +290,7 @@ The ten seconds sat between the first menu and the next screen. That is where th
 Installing version 0.1.140 with a Gorilla OpenCode window open:
 
 ```
-Error: writing C:\Users\gorilla1\AppData\Local\Programs\Gorilla OpenCode\gorilla-opencode.exe: open C:\Users\gorilla1\AppData\Local\Programs\Gorilla OpenCode\gorilla-opencode.exe: The process cannot access the file because it is being used by another process.
+Error: writing C:\Users\user\AppData\Local\Programs\Gorilla OpenCode\gorilla-opencode.exe: open C:\Users\user\AppData\Local\Programs\Gorilla OpenCode\gorilla-opencode.exe: The process cannot access the file because it is being used by another process.
 ```
 
 From this version, the installer moves the file in use aside, writes the new one, and says so.

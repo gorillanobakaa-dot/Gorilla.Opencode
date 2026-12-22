@@ -99,9 +99,22 @@ func TestRecoveryNeedsNeitherSwitch(t *testing.T) {
 // The guard the route leads to must name the row and the way back, for both
 // commands, from the live loadout rather than from a typed sentence.
 func TestTheToolOffRefusalNamesTheRow(t *testing.T) {
+	// Isolated from the real user config: on a machine whose own loadout switched
+	// research off, the shipped default was hidden and the build failed (2026-12-17).
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
+	t.Setenv("APPDATA", t.TempDir())
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	if _, err := config.Load(t.TempDir(), false); err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
+	// The loadout lives in one process-wide state, read once. Another test in
+	// this package, or the low-bandwidth trim on a metered link, can leave
+	// research off before this test runs (release build on the L15,
+	// 2026-12-17). Start from the shipped defaults; TestMain keeps the save
+	// inside a temporary folder.
+	config.ResetLoadout()
 	if !config.LoadoutEnabled(researchToolID) {
 		t.Fatalf("test premise broken: %s ships switched off", researchToolID)
 	}

@@ -83,7 +83,7 @@ func isSelector(e ast.Expr, pkg, name string) bool {
 // existed to leave behind; if it goes missing, the fix traded one regression for
 // another.
 func TestAnswerLineRecordsTheChoice(t *testing.T) {
-	const dir = "/home/gorilla/Documents/project"
+	const dir = "/home/user/Documents/project"
 
 	plain := AnswerLine(dir, false)
 	if !strings.Contains(plain, dir) {

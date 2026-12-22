@@ -86,6 +86,13 @@ func sanitiseTitle(raw, fallback string) string {
 	return truncateTitle(s, maxTitleChars)
 }
 
+// TitleFromRequest is the session title taken from the user's first request, with
+// no model involved (P145): a session is never left as "New Session", and this
+// works offline. The generated title replaces it when one arrives. "" for blank text.
+func TitleFromRequest(request string) string {
+	return sanitiseTitle("", request)
+}
+
 // lastMeaningfulLine returns the final line that carries actual content. Models
 // that narrate put the answer last; a line that is only a label ("Title:") or
 // only punctuation is skipped.

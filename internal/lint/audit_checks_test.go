@@ -125,7 +125,7 @@ func TestAuditGatesCanFail(t *testing.T) {
 	if n := unrecovered(good); n != 0 {
 		t.Fatalf("unrecovered = %d, want 0", n)
 	}
-	if got := hardPaths([]string{"p := `C:\\Users\\me\\x`", "// C:\\Users\\comment"}); len(got) != 1 {
+	if got := hardPaths([]string{"p := `C:\\Users\\me\\x`", "// C:\\Users\\comment"}); len(got) != 1 { // privacy-scan: allow
 		t.Fatalf("hardPaths = %v, want one", got)
 	}
 }

@@ -150,3 +150,28 @@ func TestSessionBannerModelLineSaysItIsTheStartModel(t *testing.T) {
 		}
 	}
 }
+
+// G17.14: in a narrow window the banner wraps whole words, never cuts one.
+func TestSessionBannerWrapsNeverCutsAWord(t *testing.T) {
+	if _, err := config.Load(t.TempDir(), false); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for _, w := range []int{80, 60} {
+		plain := ansi.Strip(SessionBanner(w))
+		for _, line := range strings.Split(plain, "\n") {
+			if got := lipgloss.Width(line); got > w {
+				t.Fatalf("width %d: line %q is %d wide", w, line, got)
+			}
+		}
+		joined := strings.Join(strings.Fields(plain), " ")
+		want := " This conversation is ordinary terminal output: scroll it, select it, copy it."
+		if strings.Contains(joined, strings.TrimSpace(BannerModelLabel)) {
+			want = BannerModelSuffix + want
+		}
+		for _, word := range strings.Fields(want) {
+			if !strings.Contains(joined, word) {
+				t.Fatalf("width %d: word %q was cut from the banner:\n%s", w, word, plain)
+			}
+		}
+	}
+}

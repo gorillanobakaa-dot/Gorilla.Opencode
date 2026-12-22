@@ -103,7 +103,10 @@ func RefuseSensitiveRead(path string) string {
 	// configuration really is: with XDG_CONFIG_HOME set it is not under .config.
 	if strings.Contains(lowAbs, strings.ToLower(filepath.Join(".config", "gorilla-opencode"))) ||
 		strings.Contains(lowAbs, strings.ToLower(filepath.Join(".config", "opencode"))) {
-		return reason(abs, "it holds this program's own provider API keys and sign-in tokens")
+		if allowedOwnFile(lowAbs) {
+			return ""
+		}
+		return ownDataReason(abs)
 	}
 	// Canonical like abs: XDG_CONFIG_HOME may be spelled short (8.3) or reach
 	// the folder through a link, and abs never is.
@@ -117,7 +120,10 @@ func RefuseSensitiveRead(path string) string {
 	for _, own := range []string{strings.ToLower(pathutil.Canonical(config.ConfigBase())), root} {
 		if len(own) > 3 && (lowAbs == own || strings.HasPrefix(lowAbs, own+string(filepath.Separator))) &&
 			!strings.HasPrefix(lowAbs, spilled) {
-			return reason(abs, "it holds this program's own provider API keys, sign-in tokens and conversations")
+			if allowedOwnFile(lowAbs) {
+				return ""
+			}
+			return ownDataReason(abs)
 		}
 	}
 
@@ -217,7 +223,7 @@ func isHomeOrAbove(root string) bool {
 		return false
 	}
 	// GORILLA FIX (2026-10-27): respelled first. A home folder opened as
-	// C:\Users\LONGNA~1 did not count as the home folder, so its credentials
+	// C:\Users\LONGNA~1 did not count as the home folder, so its credentials // privacy-scan: allow
 	// became "project files" again.
 	return pathutil.WithinLexical(root, home)
 }
@@ -285,4 +291,38 @@ func refuseSensitiveGlob(glob, searchRoot string) string {
 		}
 	}
 	return ""
+}
+
+// allowedOwnFile is the small allow-list of this program's own files known to
+// hold no secret: model lists (cache/*-models.json), AGENTS.md and the
+// code-review-toolkit docs. Everything else under the data root is refused.
+func allowedOwnFile(lowAbs string) bool {
+	p := filepath.ToSlash(lowAbs)
+	base := filepath.Base(p)
+	dir := filepath.Base(filepath.Dir(p))
+	switch {
+	case dir == "cache" && strings.HasSuffix(base, "-models.json"):
+		return true
+	case base == "agents.md":
+		return true
+	case strings.Contains(p, "/code-review-toolkit/") && strings.HasSuffix(base, ".md"):
+		return true
+	}
+	return false
+}
+
+// ownDataReason names the real kind of file being refused.
+func ownDataReason(abs string) string {
+	b := strings.ToLower(filepath.Base(abs))
+	kind := "a file of this program's own data that might hold secrets"
+	switch {
+	case strings.Contains(b, "oau"+"th") || b == "connection.json" || strings.Contains(b, "quota") && strings.Contains(b, "account"):
+		kind = "a sign-in file"
+	case strings.HasPrefix(b, "config.json") || b == "env" || strings.HasPrefix(b, ".env"):
+		kind = "your settings with API keys"
+	case strings.HasPrefix(b, "gorilla-opencode.db"):
+		kind = "your saved conversations"
+	}
+	return reason(abs, "it is "+kind) +
+		" To learn how Gorilla OpenCode works, read its source code instead."
 }

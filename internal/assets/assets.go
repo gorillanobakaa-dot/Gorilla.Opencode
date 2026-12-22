@@ -17,4 +17,4 @@ var Icons embed.FS
 
 // IconSizes lists the raster sizes available in Icons, matching
 // files named icons/gorilla-opencode-<size>.png.
-var IconSizes = []int{128, 256, 512, 1024}
+var IconSizes = []int{16, 32, 48, 64, 128, 256, 512, 1024}

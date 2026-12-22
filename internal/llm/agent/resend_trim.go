@@ -20,7 +20,22 @@ const (
 	// session mostly pays for, and enough of it to matter.
 	resentTrimShare  = 0.8
 	resentTrimPrompt = 50_000
+	// resentTrimWindowShare: trimming starts at 1/4 of the model's window.
+	resentTrimWindowShare = 4
 )
+
+// modelWindow is the model's context window in tokens, 0 when unknown.
+func (a *agent) modelWindow() (w int64) {
+	defer func() {
+		if recover() != nil {
+			w = 0
+		}
+	}()
+	if a == nil || a.prov() == nil {
+		return 0
+	}
+	return a.prov().Model().ContextWindow
+}
 
 // noteCache remembers, per session, whether the server ever served part of a
 // prompt from its cache. Trimming would break such a cache, so it is never
@@ -40,7 +55,19 @@ func (a *agent) trimResent(s session.Session, msgs []message.Message, turnStart 
 	if !asked || cached.(bool) || s.CumulativePromptTokens < resentTrimPrompt || s.ResentShare() < resentTrimShare {
 		return msgs
 	}
-	trimmed, dropped := elideOldToolResults(msgs, turnStart)
+	// P148 #8: the limits scale with the model's real window. A 1M-token model
+	// at 8K of context lost its brief to this; nothing is left out until the
+	// conversation fills a quarter of the window, and the newest outputs that
+	// fit in an eighth of it (about four characters a token) stay whole.
+	keep := 0
+	if w := a.modelWindow(); w > 0 {
+		if int64(s.PromptTokens) < w/resentTrimWindowShare {
+			return msgs
+		}
+		keep = int(w/8) * 4
+	}
+	trimmed, dropped := elideOldToolResultsKeep(msgs, turnStart, keep)
+	notePrune(s.ID, "mostly re-sent input and no prompt cache", msgs, trimmed)
 	if dropped > 0 {
 		logging.Info(fmt.Sprintf("Mostly re-sent input and no prompt cache: %d old tool output(s) left out of what is sent (they stay in the transcript).", dropped))
 	}

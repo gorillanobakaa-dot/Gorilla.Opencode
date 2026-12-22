@@ -384,8 +384,8 @@ func (p *permissionDialogCmp) renderBashContent() string {
 		// not wrap, it CLIPS, so a command longer than the dialog was silently
 		// cut and the user was asked to approve something they could not read.
 		//
-		// Observed on a live run: "cd /home/gorilla/Documents/Debian.Kernel.Work/
-		// kernel-" and "find /home/gorilla/Documents/Debian.Kernel.Work -name \".",
+		// Observed on a live run: "cd /home/user/Documents/Debian.Kernel.Work/
+		// kernel-" and "find /home/user/Documents/Debian.Kernel.Work -name \".",
 		// both severed mid-argument. The destination and the pattern, which are
 		// the only parts that decide whether the command is safe, were the parts
 		// removed.

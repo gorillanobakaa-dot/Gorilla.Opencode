@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/streamjson"
 	"os"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/pubsub"
 	"github.com/opencode-ai/opencode/internal/session"
 	"github.com/opencode-ai/opencode/internal/sitrep"
+	"github.com/opencode-ai/opencode/internal/trace"
 )
 
 // Common errors
@@ -756,6 +758,7 @@ func (a *agent) processGeneration(ctx context.Context, sessionID, content string
 				// (the stored conversation keeps them). The model already acted
 				// on them; this turn's own results stay whole.
 				trimmed, dropped := elideOldToolResults(msgHistory, turnStart)
+				notePrune(sessionID, "request about to overflow the context window", msgHistory, trimmed)
 				if dropped == 0 || ContextOverflowMessage(a.estimateRequest(sessionID, trimmed), a.prov().Model()) != "" {
 					agentMessage.AddFinish(message.FinishReasonError, over)
 					a.messages.Update(context.Background(), agentMessage)
@@ -888,6 +891,12 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	a.sentSchemas.Store(sessionID, schemaTokens(sentTools))
 	wireTools := withAdvertisedShell(sentTools)
 	captureRequest(a.agentName, a.prov().Model(), sessionID, wireHistory, wireTools)
+	firstID := ""
+	if len(msgHistory) > 0 {
+		firstID = msgHistory[0].ID
+	}
+	noteRequest(sessionID, a.prov().Model(), len(wireHistory),
+		EstimateRequestTokens(a.prov().SystemPrompt(), wireHistory, sentTools), len(sentTools), firstID, "", msgHistory)
 	// GORILLA OVERRIDE (2026-12-09, plan G1.5): the stream has its own cancel so
 	// a steer can stop the answer being written without ending the turn.
 	streamCtx, stopStream := context.WithCancel(ctx)
@@ -914,11 +923,19 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	ctx = context.WithValue(ctx, tools.MessageIDContextKey, assistantMsg.ID)
 
 	// Process each event in the stream.
+	defer clearLiveSpeed(sessionID)
+	livePrompt := int64(0)
+	if prev, ok := LastSpeed(sessionID); ok {
+		livePrompt = prev.PromptTokens
+	}
 	for event := range eventChan {
 		if a.configRev.Load() != stepRev && ctx.Err() == nil {
 			return abortStaleAssistant()
 		}
 		clock.see(event)
+		if ls, ok := clock.live(event, livePrompt); ok {
+			setLiveSpeed(sessionID, ls)
+		}
 		// The speed is measured BEFORE processEvent and travels into it, so it
 		// is on the same write that marks the answer finished: the printer
 		// prints a finished answer once, and its TrackUsage session save
@@ -928,6 +945,7 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		if event.Type == provider.EventComplete && event.Response != nil {
 			s := clock.speed(event.Response.Usage)
 			noteLastSpeed(sessionID, s)
+			clearLiveSpeed(sessionID)
 			if note := slowLocalNotice(sessionID, a.prov().Model().ID, s); note != "" {
 				logging.WarnPersist(note, logging.PersistTimeArg, 60*time.Second)
 			}
@@ -989,6 +1007,19 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 	// ran[i] is true once call i has been attempted, whatever came of it. A
 	// call that was cancelled or refused stays false. See aftertool.go.
 	ran := make([]bool, len(toolCalls))
+	// P149: read-only calls of this turn run at once; the loop below still
+	// walks them in order and takes the stored result.
+	pre := prefetchReads(ctx, toolCalls, func(c message.ToolCall) tools.BaseTool {
+		av := a.getTools()
+		ns := make([]toolNamer, len(av))
+		for j, t := range av {
+			ns[j] = toolInfoNamer{t}
+		}
+		if k, _, _ := findTool(ns, c.Name); k >= 0 { // safe: name and cleaned flag are reported by the main loop
+			return av[k]
+		}
+		return nil
+	})
 	stuckStop := ""
 	// deniedStop: a refusal that ends the turn (not a person's Deny); the
 	// message is marked finished once the tool results are stored.
@@ -1138,12 +1169,21 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 			}
 			toolCtx, toolCancel := context.WithCancel(ctx)
 			setRunningTool(sessionID, toolCancel)
-			toolResult, toolErr := tool.Run(toolCtx, tools.ToolCall{
-				ID:    toolCall.ID,
-				Name:  toolCall.Name,
-				Input: toolCall.Input,
-			})
+			toolStarted := time.Now()
+			streamjson.Emit("tool_start", map[string]any{"tool": toolCall.Name, "id": toolCall.ID})
+			var toolResult tools.ToolResponse
+			var toolErr error
+			if p, ok := pre[i]; ok && IsParallelRead(tool.Info().Name) {
+				toolResult, toolErr = p.resp, p.err
+			} else {
+				toolResult, toolErr = tool.Run(toolCtx, tools.ToolCall{
+					ID:    toolCall.ID,
+					Name:  toolCall.Name,
+					Input: toolCall.Input,
+				})
+			}
 			toolCancel()
+			noteTool(sessionID, toolCall, toolStarted, time.Now(), toolResult, toolErr)
 			if finishRunningTool(sessionID) && ctx.Err() == nil {
 				// GORILLA OVERRIDE (2026-11-14): Esc stops this tool, not the run.
 				ran[i] = false
@@ -1518,7 +1558,9 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 		return fmt.Errorf("failed to get session: %w", err)
 	}
 
-	addCall(&sess, callCost(model, usage, time.Now()))
+	cr := callCost(model, usage, time.Now())
+	addCall(&sess, cr)
+	noteUsage(sessionID, model, usage, cr.USD, cr.Priced)
 	// GORILLA FIX (2026-08-19): a cache READ is INPUT, not output.
 	//
 	// Upstream did `CompletionTokens = OutputTokens + CacheReadTokens` and left
@@ -1597,6 +1639,7 @@ func (a *agent) Update(agentName config.AgentName, modelID models.ModelID, effor
 	}
 
 	a.setProv(provider)
+	trace.App("", "model_switch", fmt.Sprintf("%s: %s (effort %q)", agentName, a.prov().Model().ID, choice.ReasoningEffort))
 
 	return a.prov().Model(), nil
 }
@@ -1748,6 +1791,7 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 			return
 		}
 		oldSession.SummaryMessageID = msg.ID
+		trace.App(sessionID, "compaction", "/compact: summary message "+msg.ID)
 		// Booked BEFORE the gauge is reset: addCall reads the previous prompt
 		// to count what the summary call sent again (all of it, usually).
 		addCall(&oldSession, callCost(usedProv.Model(), response.Usage, time.Now()))

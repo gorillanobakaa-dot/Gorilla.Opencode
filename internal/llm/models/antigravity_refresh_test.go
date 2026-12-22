@@ -147,3 +147,16 @@ func TestDisabledModelIsNotUsable(t *testing.T) {
 		t.Fatal("hydrogen medium must be usable when listed")
 	}
 }
+
+// Nano Banana is listed by the backend with an output budget, yet refuses every
+// chat call (HTTP 400, probed 2026-12-20): it must not reach the picker.
+func TestBuildDropsTheImageOnlyNanoBanana(t *testing.T) {
+	row := AntigravityRow{ID: "gemini-nano-banana-3", DisplayName: "Nano Banana 3", MaxTokens: 65536, MaxOutputTokens: 65536}
+	if row.Usable() {
+		t.Error("gemini-nano-banana-3 answers no chat call and must not be offered")
+	}
+	ok := AntigravityRow{ID: "gemini-3-flash", DisplayName: "Gemini 3 Flash", MaxTokens: 65536, MaxOutputTokens: 65536}
+	if !ok.Usable() {
+		t.Error("gemini-3-flash answers and must stay")
+	}
+}

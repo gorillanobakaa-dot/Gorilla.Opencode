@@ -31,7 +31,7 @@ trap 'rm -rf "$STAGE"' EXIT
 PKG="$STAGE/gorilla-opencode_${VERSION}_amd64"
 
 install -Dm755 "$BIN" "$PKG/usr/bin/gorilla-opencode"
-for s in 128 256 512 1024; do
+for s in 16 32 48 64 128 256 512 1024; do
   install -Dm644 "$ROOT/internal/assets/icons/gorilla-opencode-$s.png" \
     "$PKG/usr/share/icons/hicolor/${s}x${s}/apps/gorilla-opencode.png"
 done
@@ -49,6 +49,26 @@ install -d "$PKG/usr/share/applications"
 # the copy instead of trying to remember it.
 install -Dm644 "$ROOT/packaging/gorilla-opencode.desktop" \
   "$PKG/usr/share/applications/gorilla-opencode.desktop"
+
+# GORILLA (2026-12-17): build gate for the dock icon. Icons in the package are not
+# enough: GNOME picks the dock, overview and Alt+Tab icon by the WINDOW's name,
+# matched against StartupWMClass. With Terminal=true the window was GNOME
+# Terminal's ("Gnome-terminal", fixed in its binary), so 0.1.171-0.1.174 shipped
+# every icon size and still showed the terminal icon. Refuse to build a .deb whose
+# entry cannot put the gorilla on its own window.
+APP_ID=$(sed -n 's/^const windowAppID = "\(.*\)"$/\1/p' "$ROOT/cmd/launch_window_linux.go")
+ENTRY="$PKG/usr/share/applications/gorilla-opencode.desktop"
+if [ -z "$APP_ID" ] \
+  || ! grep -qx "StartupWMClass=$APP_ID" "$ENTRY" \
+  || ! grep -qx 'Terminal=false' "$ENTRY"; then
+  echo "build-deb: desktop entry would show the TERMINAL icon in the dock: it needs" >&2
+  echo "  Terminal=false and StartupWMClass=$APP_ID (cmd/launch_window_linux.go windowAppID)" >&2
+  exit 1
+fi
+for size in 16x16 32x32 48x48 64x64 128x128 256x256 scalable; do
+  ls "$PKG/usr/share/icons/hicolor/$size/apps/gorilla-opencode."* >/dev/null 2>&1 \
+    || { echo "build-deb: no $size gorilla-opencode icon in the package" >&2; exit 1; }
+done
 
 # GORILLA: the SearXNG installer the agent offers to run when web search is not
 # configured. Shipped from the tracked packaging/ copy for the same reason as
@@ -148,6 +168,11 @@ SIZE_KB=$(du -sk "$PKG" | cut -f1)
 #
 # 641 KB, and it buys the advertised behaviour on every install path. A promise
 # that only holds for people who install the expert way is not a promise.
+# GORILLA (2026-12-17): a terminal that can name its window is a DEPENDS. The menu
+# entry opens the program in its own window named org.gorilla.OpenCode
+# (cmd/launch_window_linux.go) so GNOME shows the gorilla icon in the dock and at
+# Alt+Tab. GNOME Terminal cannot name its window, so without one of these the
+# window falls back to x-terminal-emulator and shows that terminal's icon.
 cat > "$PKG/DEBIAN/control" <<EOF
 Package: gorilla-opencode
 Version: $VERSION
@@ -155,8 +180,8 @@ Section: devel
 Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE_KB
-Depends: lynx, python3, ripgrep, xclip | xsel | wl-clipboard
-Maintainer: gorillanobakaa <gorillanobakaa@gmail.com>
+Depends: lynx, python3, ripgrep, xclip | xsel | wl-clipboard, xterm | foot | kitty | alacritty
+Maintainer: Your GitHub Username <your-email@example.com>
 Homepage: https://github.com/gorillanobakaa-dot/Gorilla.Opencode
 Description: Terminal AI coding agent (revived original OpenCode)
  The original MIT-licensed Go OpenCode by Kujtim Hoxha, revived and

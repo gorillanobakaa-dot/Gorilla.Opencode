@@ -149,6 +149,49 @@ func truncateStatusMsg(msg string, width int) string {
 	return ansi.Truncate(msg, width, "...")
 }
 
+// statusMsgMaxRows caps how tall a long status message may make the footer.
+const statusMsgMaxRows = 4
+
+// wrapStatusMsg wraps msg to width columns on word boundaries, at most
+// statusMsgMaxRows rows; only text past the last row is cut, with "...".
+func wrapStatusMsg(msg string, width int) string {
+	if width <= 0 {
+		return msg
+	}
+	lines := strings.Split(ansi.Wrap(msg, width, " "), "\n")
+	if len(lines) > statusMsgMaxRows {
+		lines = lines[:statusMsgMaxRows]
+		lines[statusMsgMaxRows-1] = ansi.Truncate(lines[statusMsgMaxRows-1], width-3, "") + "..."
+	}
+	return strings.Join(lines, "\n")
+}
+
+// fitPath shortens a path to width columns with an ellipsis in the middle, so
+// the drive and the last folder (the two parts a person recognises) both
+// survive. It never wraps and never returns more than width columns.
+func fitPath(p string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if ansi.StringWidth(p) <= width {
+		return p
+	}
+	if width <= 3 {
+		return ansi.Truncate(p, width, "")
+	}
+	rs := []rune(p)
+	keepHead := (width - 3) / 3
+	keepTail := width - 3 - keepHead
+	for keepTail > 0 {
+		cand := string(rs[:min(keepHead, len(rs))]) + "..." + string(rs[max(0, len(rs)-keepTail):])
+		if ansi.StringWidth(cand) <= width {
+			return cand
+		}
+		keepTail--
+	}
+	return ansi.Truncate(p, width, "")
+}
+
 // clearMessageCmd clears the status message after ttl elapses — but only if it
 // is still the message shown, via the seq stamp checked in the handler.
 func (m statusCmp) clearMessageCmd(ttl time.Duration, seq int) tea.Cmd {
@@ -334,6 +377,7 @@ func (m statusCmp) chrome() statusChrome {
 
 	tokenInfoWidth := 0
 	shortTokens := ""
+	bareTokens := "" // the token box alone: the last thing to give way
 	if m.session.ID != "" {
 		// GORILLA FIX (2026-08-17): count the helpers too. This read
 		// m.session.PromptTokens + CompletionTokens, which is the CONVERSATION
@@ -374,13 +418,20 @@ func (m statusCmp) chrome() statusChrome {
 		// chip, white on bright red, so it reads on dark and white terminals
 		// alike; kept on narrow screens too, where the cost detail goes.
 		speed := ""
-		if s, ok := agent.LastSpeed(m.session.ID); ok {
+		// GORILLA (2026-12-17): while the model streams, the chip is the live
+		// running count (about four updates a second); at the end it becomes
+		// the measured summary.
+		if s, ok := agent.LiveSpeed(m.session.ID); ok {
+			speed = styles.Padded().Background(styles.SpeedBg).
+				Foreground(lipgloss.Color("#FFFFFF")).Render(s.LiveSummary())
+		} else if s, ok := agent.LastSpeed(m.session.ID); ok {
 			speed = styles.Padded().Background(styles.SpeedBg).
 				Foreground(lipgloss.Color("#FFFFFF")).Render(s.Summary())
 		}
 		tokenInfoWidth = lipgloss.Width(tokens) + 2 + lipgloss.Width(speed)
 		c.tokens = tokensStyle.Render(tokens) + speed
 		shortTokens = tokensStyle.Render(short) + speed
+		bareTokens = tokensStyle.Render(short)
 	}
 
 	// GORILLA OVERRIDE (2026-10-28, owner): the mode chip (AUTO, EDITS, PLAN)
@@ -479,6 +530,13 @@ func (m statusCmp) chrome() statusChrome {
 			c.diagnostics = ""
 		}
 		c.avail = max(0, m.width-helpW-lipgloss.Width(c.model)-lipgloss.Width(c.diagnostics)-tokenInfoWidth-helpersWidth-lipgloss.Width(c.yolo))
+		// Still no room for the working folder: drop the speed chip (the token
+		// box stays) rather than let the folder wrap down to nothing.
+		if c.avail < minFolder && bareTokens != "" {
+			c.tokens = bareTokens
+			tokenInfoWidth = lipgloss.Width(bareTokens)
+			c.avail = max(0, m.width-helpW-lipgloss.Width(c.model)-lipgloss.Width(c.diagnostics)-tokenInfoWidth-helpersWidth-lipgloss.Width(c.yolo))
+		}
 	}
 	return c
 }
@@ -486,6 +544,10 @@ func (m statusCmp) chrome() statusChrome {
 // minStatusMsg is the fewest columns a status message may get before the chips
 // beside it are shortened.
 const minStatusMsg = 30
+
+// minFolder is the fewest columns the working folder may get before the speed
+// chip is dropped.
+const minFolder = 12
 
 // InfoBudget is how many COLUMNS a status message actually gets before
 // truncateStatusMsg cuts it — the same number View passes to that function, not
@@ -507,6 +569,7 @@ func (m statusCmp) View() string {
 	// Initialize the help widget
 	status := getHelpWidget()
 	status += c.tokens
+	extra := ""
 
 	// GORILLA OVERRIDE (2026-10-28, owner): the empty middle of the bar was the
 	// theme's near-black, a black gap between the red speed chip and the blue
@@ -525,14 +588,22 @@ func (m statusCmp) View() string {
 			infoStyle = infoStyle.Background(styles.StatusErrorBg)
 		}
 
-		msg := truncateStatusMsg(m.shownMessage(), c.avail-infoPadding)
-		status += infoStyle.Render(msg)
+		full := m.shownMessage()
+		msg := truncateStatusMsg(full, c.avail-infoPadding)
+		status += infoStyle.MaxWidth(max(c.avail, 1)).Render(msg)
+		if msg != full && m.width > 0 {
+			// The footer grows so the whole message can be read: wrapped on
+			// word boundaries, up to statusMsgMaxRows rows (owner 2026-12-18: the
+			// one extra row still cut long messages short).
+			extra = infoStyle.Width(m.width).MaxWidth(m.width).Render(wrapStatusMsg(full, m.width-4))
+		}
 	} else {
 		status += styles.Padded().
 			Foreground(lipgloss.Color("#FFFFFF")).
 			Background(styles.SpeedBg).
 			Width(c.avail).
-			Render(truncateStatusMsg(workingFolderLabel(), c.avail-infoPadding))
+			MaxWidth(max(c.avail, 1)).
+			Render(fitPath(workingFolderLabel(), c.avail-2))
 	}
 
 	status += c.yolo
@@ -540,10 +611,14 @@ func (m statusCmp) View() string {
 	status += c.diagnostics
 	status += c.model
 
-	return lipgloss.NewStyle().
+	row := lipgloss.NewStyle().
 		MaxWidth(m.width).
 		MaxHeight(1).
 		Render(status)
+	if extra != "" {
+		return row + "\n" + extra
+	}
+	return row
 }
 
 func (m *statusCmp) projectDiagnostics() string {

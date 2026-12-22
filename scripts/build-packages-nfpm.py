@@ -60,7 +60,7 @@ under /usr/share/doc/gorilla-opencode."""
 def layout(binary: Path, gen: Path) -> list:
     """[(src, dst, mode)] - the files build-deb.sh installs, in its order."""
     f = [(binary, "/usr/bin/gorilla-opencode", 0o755)]
-    for s in (128, 256, 512, 1024):
+    for s in (16, 32, 48, 64, 128, 256, 512, 1024):   # every installer checklist size (16-256) plus the large ones
         f.append((ROOT / f"internal/assets/icons/gorilla-opencode-{s}.png",
                   f"/usr/share/icons/hicolor/{s}x{s}/apps/gorilla-opencode.png", 0o644))
     f.append((ROOT / "internal/assets/icons/gorilla-opencode.svg",
@@ -110,8 +110,8 @@ def nfpm_yaml(version: str, files: list, gen: Path, release: str = "") -> str:
         "section: devel", "priority: optional", f'maintainer: "{maintainer()}"',
         "homepage: https://github.com/gorillanobakaa-dot/Gorilla.Opencode", "license: MIT",
         "description: |"] + ["  " + l if l else "  ." for l in DESCRIPTION.splitlines()] + [
-        "depends: [lynx, python3, ripgrep, 'xclip | xsel | wl-clipboard']",
-        "overrides:", "  rpm:", "    depends: [python3, lynx, ripgrep]", "    recommends: [xclip]",
+        "depends: [lynx, python3, ripgrep, 'xclip | xsel | wl-clipboard', 'xterm | foot | kitty | alacritty']",
+        "overrides:", "  rpm:", "    depends: [python3, lynx, ripgrep, xterm]", "    recommends: [xclip]",
         # xz, as dpkg-deb and rpmbuild compress by default: gzip made the .deb 27 MB instead of ~20 MB,
         # a cost in download time on the slow links this program is built for.
         "deb:", "  compression: xz", "rpm:", "  compression: xz",

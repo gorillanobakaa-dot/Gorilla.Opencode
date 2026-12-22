@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/llm/models"
@@ -41,7 +42,7 @@ func followDialog(t *testing.T, moves []config.AgentModelMove) ModelFollowDialog
 func followText(m ModelFollowDialogCmp) string {
 	var b strings.Builder
 	for _, l := range m.lines() {
-		b.WriteString(l.text)
+		b.WriteString(restoreUnits(l.text))
 		b.WriteString("\n")
 	}
 	return b.String()
@@ -193,4 +194,87 @@ func configModelOf(t *testing.T, name config.AgentName) models.ModelID {
 	}
 	t.Fatalf("agent %q has no configured model", name)
 	return ""
+}
+
+// Owner screenshots 2026-12-17: the box was taller than the terminal, its top
+// (the title) was cut off, and words broke mid-word. At every size the box
+// fits above the notification, status and meter rows, keeps its title, and
+// every line fits the width.
+func TestTheBoxFitsAtEverySizeAndKeepsItsTitle(t *testing.T) {
+	cheap, dear := followFixture(t)
+	moves := []config.AgentModelMove{
+		{Agent: config.AgentTitle, From: cheap, To: dear},
+		{Agent: config.AgentSummarizer, From: cheap, To: dear},
+		{Agent: config.AgentTask, From: cheap, To: dear},
+		{Agent: config.AgentResearch, From: cheap, To: dear},
+	}
+	for _, sz := range [][2]int{{80, 24}, {120, 40}, {240, 60}} {
+		d, _ := NewModelFollowDialogCmp(moves).Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
+		view := d.(ModelFollowDialogCmp).View()
+		lines := strings.Split(view, "\n")
+		if len(lines) > sz[1]-reservedRows {
+			t.Errorf("%dx%d: box is %d rows, room for %d", sz[0], sz[1], len(lines), sz[1]-reservedRows)
+		}
+		for _, l := range lines {
+			if w := lipgloss.Width(l); w > sz[0] {
+				t.Errorf("%dx%d: a line is %d wide", sz[0], sz[1], w)
+			}
+		}
+		if !strings.Contains(view, "BACKGROUND HELPERS MOVED TOO") {
+			t.Errorf("%dx%d: the title is gone", sz[0], sz[1])
+		}
+		if !strings.Contains(view, "put it back") {
+			t.Errorf("%dx%d: the keys are gone", sz[0], sz[1])
+		}
+	}
+}
+
+func TestNoWordIsBrokenInTheMiddle(t *testing.T) {
+	text := "You changed the model you chat with. These other jobs run on a model as well, and they have followed you to «Dear Thinking»."
+	words := map[string]bool{}
+	for _, w := range strings.Fields(text) {
+		words[strings.Trim(w, "«»")] = true
+	}
+	for _, width := range []int{20, 31, 44, 70} {
+		for _, l := range wrapWords(text, width) {
+			if lipgloss.Width(l) > width+2 { // +2: the closing/opening « » marks
+				t.Errorf("width %d: %q is too wide", width, l)
+			}
+			for _, w := range strings.Fields(l) {
+				if !words[strings.Trim(w, "«»")] {
+					t.Errorf("width %d: %q is not a whole word (line %q)", width, w, l)
+				}
+			}
+		}
+	}
+}
+
+func TestIdenticalMovesAreOneLine(t *testing.T) {
+	cheap, dear := followFixture(t)
+	moves := []config.AgentModelMove{
+		{Agent: config.AgentTitle, From: cheap, To: dear},
+		{Agent: config.AgentSummarizer, From: cheap, To: dear},
+		{Agent: config.AgentTask, From: cheap, To: dear},
+	}
+	text := followText(followDialog(t, moves))
+	if n := strings.Count(text, "Cheap Flash"); n != 1 {
+		t.Errorf("want the move line once, got %d:\n%s", n, text)
+	}
+	if !strings.Contains(text, "all 3 jobs: Cheap Flash -> Dear Thinking") {
+		t.Errorf("the grouped line is missing:\n%s", text)
+	}
+}
+
+func TestScrollKeepsTheTitleAndReachesTheEnd(t *testing.T) {
+	cheap, dear := followFixture(t)
+	moves := []config.AgentModelMove{{Agent: config.AgentTitle, From: cheap, To: dear}, {Agent: config.AgentResearch, From: cheap, To: dear}}
+	d, _ := NewModelFollowDialogCmp(moves).Update(tea.WindowSizeMsg{Width: 80, Height: 16})
+	d, _ = d.(ModelFollowDialogCmp).Update(tea.KeyMsg{Type: tea.KeyEnd})
+	view := d.(ModelFollowDialogCmp).View()
+	if !strings.Contains(view, "BACKGROUND HELPERS MOVED TOO") {
+		t.Error("scrolled down, the title must stay")
+	}
+	if !strings.Contains(view, "put ALL of it back") {
+		t.Errorf("End must reach the last line:\n%s", view)
+	}
 }

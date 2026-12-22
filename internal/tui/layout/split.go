@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"strings"
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -144,6 +145,14 @@ func (s *splitPaneLayout) View() string {
 		}
 	} else {
 		finalView = leftColumn
+		// P54: with no sidebar nothing clamped the column, so a window too short for
+		// messages + prompt gave a frame taller than the window. Drop rows from the
+		// TOP (the transcript); the prompt at the bottom stays.
+		if s.height > 0 {
+			if ls := strings.Split(finalView, "\n"); len(ls) > s.height {
+				finalView = strings.Join(ls[len(ls)-s.height:], "\n")
+			}
+		}
 	}
 
 	if finalView != "" {

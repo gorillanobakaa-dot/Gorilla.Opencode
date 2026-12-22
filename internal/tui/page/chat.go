@@ -443,7 +443,11 @@ func (p *chatPage) sendMessage(text string, attachments []message.Attachment) te
 	}
 	var cmds []tea.Cmd
 	if p.session.ID == "" {
-		session, err := p.app.Sessions.Create(context.Background(), "New Session")
+		title := agent.TitleFromRequest(text)
+		if title == "" {
+			title = "New Session"
+		}
+		session, err := p.app.Sessions.Create(context.Background(), title)
 		if err != nil {
 			return util.ReportError(err)
 		}
@@ -506,7 +510,28 @@ func (p *chatPage) View() string {
 		)
 	}
 
-	return layoutView
+	return clampToHeight(layoutView, p.height())
+}
+
+func (p *chatPage) height() int {
+	_, h := p.layout.GetSize()
+	return h
+}
+
+// clampToHeight is the last guarantee that the chat page never draws more rows
+// than it was given (owner screenshots 2026-12-17: the frame was one or two rows
+// taller than the window at every size, so the top of the screen was pushed off).
+// Rows are dropped from the TOP: that is scrolled conversation, still reachable
+// by scrolling, while the prompt and the status rows at the bottom must stay.
+func clampToHeight(view string, h int) string {
+	if h <= 0 {
+		return view
+	}
+	lines := strings.Split(view, "\n")
+	if len(lines) <= h {
+		return view
+	}
+	return strings.Join(lines[len(lines)-h:], "\n")
 }
 
 func (p *chatPage) BindingKeys() []key.Binding {

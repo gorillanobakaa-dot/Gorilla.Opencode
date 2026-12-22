@@ -28,7 +28,7 @@ Major release fixing mid-session authentication switching and Gemini model picke
 Type: /login
 → Browser opens → Google OAuth consent → Redirect back
 → Credentials saved to ~/.config/gorilla-opencode/gemini-oauth.json
-→ "Signed in as user@gmail.com. Select a Gemini Code Assist model..."
+→ "Signed in as user@gmail.com. Select a Gemini Code Assist model..." <!-- privacy-scan: allow -->
 
 Type: /logout
 → Credentials deleted

@@ -24,6 +24,7 @@ import (
 
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // envFilePath returns ~/.gorilla-opencode/env.
@@ -103,6 +104,13 @@ var launchCmd = &cobra.Command{
 		self, err := os.Executable()
 		if err != nil {
 			return err
+		}
+		// GORILLA OVERRIDE (2026-12-17): a click in the app grid starts this
+		// with no terminal (the entry says Terminal=false). Open the program's
+		// own window, named windowAppID, so the desktop shows the gorilla icon
+		// instead of the terminal's (cmd/launch_window_linux.go).
+		if !term.IsTerminal(int(os.Stdin.Fd())) && openOwnWindow(self, args) {
+			return nil
 		}
 		// GORILLA OVERRIDE: replace this process with the real binary
 		// via execve, rather than spawning it as a child. The child

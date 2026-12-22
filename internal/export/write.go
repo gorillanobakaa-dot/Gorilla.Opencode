@@ -132,13 +132,20 @@ type Branch struct {
 //
 // An export missing 95% of a run is worse than none, because it looks complete.
 func WriteSessionTree(dir string, sess session.Session, msgs []message.Message, branches []Branch, now time.Time) (string, int, error) {
+	return WriteSessionTreeWith(dir, sess, msgs, branches, now, Extras{})
+}
+
+// WriteSessionTreeWith is WriteSessionTree with the run's own record (P146). It
+// writes the markdown for a person and, next to it, the same name ending in
+// .jsonl: one event per line for a tool. The markdown path is returned.
+func WriteSessionTreeWith(dir string, sess session.Session, msgs []message.Message, branches []Branch, now time.Time, x Extras) (string, int, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", 0, fmt.Errorf("cannot create %s: %w", dir, err)
 	}
 
 	total := len(msgs)
 	var b strings.Builder
-	b.WriteString(Render(sess, msgs, now))
+	b.WriteString(RenderWith(sess, msgs, now, x))
 
 	if len(branches) > 0 {
 		fmt.Fprintf(&b, "\n---\n\n# Helper sessions (%d)\n\n", len(branches))
@@ -170,6 +177,10 @@ func WriteSessionTree(dir string, sess session.Session, msgs []message.Message, 
 	path := freePath(dir, SuggestedName(sess.Title, now))
 	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
 		return "", 0, err
+	}
+	twin := freePath(dir, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))+".jsonl")
+	if err := os.WriteFile(twin, []byte(RenderJSONL(sess, msgs, branches, x, now)), 0o600); err != nil {
+		return path, total, fmt.Errorf("the .md was written to %s but the .jsonl twin was not: %w", path, err)
 	}
 	return path, total, nil
 }

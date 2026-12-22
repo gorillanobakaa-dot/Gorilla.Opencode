@@ -52,9 +52,9 @@ var completionBudget = 1500 * time.Millisecond
 // Measured on the owner's machine with the released v0.1.139:
 //
 //	opened in an empty folder   ready in 8.5 s,  79 MB
-//	opened in C:\Users\gorilla1  NOT ready after 150 s, 3,157 MB, 125 s of CPU
+//	opened in C:\Users\user  NOT ready after 150 s, 3,157 MB, 125 s of CPU
 //
-// with `rg --files -L --null C:\Users\gorilla1` feeding `fzf --filter ""`: an
+// with `rg --files -L --null C:\Users\user` feeding `fzf --filter ""`: an // privacy-scan: allow
 // empty filter passes everything, so every path in the home folder was read into
 // memory twice over. The owner saw a window frozen on its first three lines.
 // Every test had started the program in a small folder, where this costs

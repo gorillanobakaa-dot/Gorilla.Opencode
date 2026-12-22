@@ -58,7 +58,7 @@ def make_repo(path, content, message="base"):
     """
     os.makedirs(path, exist_ok=True)
     git(["init", "-q"], path)
-    git(["config", "user.email", "t@example.invalid"], path)
+    git(["config", "user.email", "t@example.invalid"], path)  # privacy-scan: allow
     git(["config", "user.name", "t"], path)
     git(["config", "core.autocrlf", "false"], path)
     git(["config", "commit.gpgsign", "false"], path)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/checkpoint"
 	"io"
 	"os"
 	"path/filepath"
@@ -368,9 +369,9 @@ type appModel struct {
 	showInfoPage bool
 	// GORILLA OVERRIDE (2026-08-19): /arsenal — the capability map. See
 	// internal/arsenal.
-	arsenalPage dialog.ArsenalCmp
+	arsenalPage  dialog.ArsenalCmp
 	installOffer dialog.InstallOffer
-	showArsenal bool
+	showArsenal  bool
 	// GORILLA OVERRIDE (2026-08-18): /sessions — the manager that can reach a
 	// conversation you are no longer in: search it, revive it, export it, erase
 	// it. Built for machines where the power cut ends the session, not the user.
@@ -523,6 +524,35 @@ var quotaAlertStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FF0000"))
 
 func formatQuotaScrollbackLine(at time.Time, line string) string {
 	return quotaAlertStyle.Render("  " + at.Format("15:04:05") + "  quota | " + line)
+}
+
+// quotaLineNeedsFooter: the footer repeats a quota reading only when it was
+// not printed into the scrollback.
+func quotaLineNeedsFooter(scrollback bool) bool { return !scrollback }
+
+// quotaLineIsAlarm says whether a quota reading deserves red (G17.14, owner
+// 2026-12-19): an error does, and so does a share left under the configured
+// threshold. A reading at 39% or 100% left is information: normal colour.
+func quotaLineIsAlarm(kind util.InfoType, fractions map[string]float64, redBelow float64) bool {
+	if kind == util.InfoTypeError {
+		return true
+	}
+	for _, f := range fractions {
+		if f < redBelow {
+			return true
+		}
+	}
+	return false
+}
+
+// formatQuotaReadingLine is the scrollback line for a quota reading: red only
+// when quotaLineIsAlarm says so, plain text otherwise.
+func formatQuotaReadingLine(at time.Time, line string, alarm bool) string {
+	text := "  " + at.Format("15:04:05") + "  quota | " + line
+	if alarm {
+		return quotaAlertStyle.Render(text)
+	}
+	return text
 }
 
 // wrapScrollback breaks a printed line at word boundaries so no row is wider
@@ -1027,7 +1057,8 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.quotaFractions = msg.fractions
 		}
 		if a.scrollback {
-			out := wrapScrollback(formatQuotaScrollbackLine(time.Now(), msg.line), a.width)
+			alarm := quotaLineIsAlarm(msg.kind, msg.fractions, config.QuotaRedBelow())
+			out := wrapScrollback(formatQuotaReadingLine(time.Now(), msg.line, alarm), a.width)
 			if len(msg.meters) > 0 || len(msg.balances) > 0 {
 				out += "\n\n" + renderQuotaPanel(msg.meters, msg.balances, a.width, time.Now()) + "\n"
 			}
@@ -1044,6 +1075,13 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				out += "\nThis session: nothing sent yet, $0.00 spent.\n"
 			}
 			cmds = append(cmds, printAbove(out))
+		}
+		// Said ONCE (G17.14, owner 2026-12-19): with the scrollback on, the
+		// printed line is the reading; a footer toast and its wrapped second
+		// row repeated it three times at once. The footer speaks only when
+		// there is no scrollback to print into.
+		if !quotaLineNeedsFooter(a.scrollback) {
+			return a, tea.Batch(cmds...)
 		}
 		info := util.InfoMsg{Type: msg.kind, Msg: msg.line}
 		st, cmd := a.status.Update(info)
@@ -1666,7 +1704,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				branches = append(branches, export.Branch{Session: kid, Messages: km})
 			}
 		}
-		path, total, err := export.WriteSessionTree(config.SessionExportDir(), msg.Session, msgs, branches, time.Now())
+		path, total, err := export.WriteSessionTreeWith(config.SessionExportDir(), msg.Session, msgs, branches, time.Now(), export.LiveExtras(msg.Session.ID))
 		if err != nil {
 			return a, util.ReportError(err)
 		}
@@ -2036,12 +2074,24 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		// GORILLA OVERRIDE: /settings — every option, its plain-language
 		// description, what it accepts, and its default, all on screen.
+		case "tps":
+			on, err := config.ToggleMeterDetail()
+			if err != nil {
+				return a, util.ReportError(err)
+			}
+			if on {
+				return a, util.ReportInfo("Speed line: detailed (first-word wait, tool time). /tps again for short.")
+			}
+			return a, util.ReportInfo("Speed line: short.")
 		case "settings":
 			a.settingsDialog.Init()
 			a.showSettingsDialog = true
 			return a, nil
 		case "export":
 			return a, a.openExportDialog()
+		// P149: /rewind lists the steps; /rewind N puts the files back.
+		case "rewind":
+			return a, util.ReportInfo(checkpoint.Rewind(context.Background(), a.selectedSession.ID, msg.Args))
 		// GORILLA OVERRIDE (2026-09-01): /copy is the clipboard counterpart
 		// of /export. On Windows the terminal cannot select-all for us, so
 		// the program has to. See copyTranscript in export.go.
@@ -3237,15 +3287,15 @@ func (a appModel) footerView() string {
 	if budget < chat.FooterReservedRows+1 {
 		budget = chat.FooterReservedRows + 1
 	}
-	parts := []string{page.FooterView(budget), status}
+	parts := []string{page.FooterView(budget)}
 	if meterOn {
 		if meter == "" {
 			meter = " "
-		} else {
-			meter = lipgloss.NewStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(meter)
 		}
+		// The dedicated speed bar sits directly above the status bar.
 		parts = append(parts, meter)
 	}
+	parts = append(parts, status)
 	return clampToWidth(lipgloss.JoinVertical(lipgloss.Top, parts...), a.width)
 }
 
@@ -3385,10 +3435,6 @@ func (a appModel) placeOverlayShadow(overlay, bg string, shadow bool) string {
 	if width <= 0 {
 		width = lipgloss.Width(bg)
 	}
-	col := width/2 - lipgloss.Width(overlay)/2
-	if col < 0 {
-		col = 0
-	}
 
 	if a.scrollback {
 		// Grow by the dialog's FULL height and sit it at the top, so the footer
@@ -3396,16 +3442,21 @@ func (a appModel) placeOverlayShadow(overlay, bg string, shadow bool) string {
 		// dialog in a canvas the footer already occupies and draw over it, taking
 		// the prompt and the session numbers off screen for as long as the dialog
 		// was up.
-		return layout.PlaceOverlay(col, 0, overlay, strings.Repeat("\n", oh)+bg, shadow)
+		//
+		// P54: row 0 of the canvas is the notification row (layout.Plan.Notice).
+		// The dialog starts under it, so "Model set to ..." never lands on the
+		// dialog's top border.
+		plan := layout.NewPlan(width, oh+1+lipgloss.Height(bg)+1)
+		r := plan.PlaceDialog(lipgloss.Width(overlay), oh)
+		r.Y = plan.Notice.Bottom()
+		return layout.PlaceOverlay(r.X, r.Y, overlay, strings.Repeat("\n", oh+plan.Notice.Bottom())+bg, shadow)
 	}
 
 	// On the alternate screen the canvas is already a whole screen, so the
-	// dialog is centred in it as it always was.
-	row := lipgloss.Height(bg)/2 - oh/2
-	if row < 0 {
-		row = 0
-	}
-	return layout.PlaceOverlay(col, row, overlay, bg, shadow)
+	// dialog is centred in the area the plan leaves it (under the notice row).
+	plan := layout.NewPlan(width, lipgloss.Height(bg))
+	r := plan.PlaceDialog(lipgloss.Width(overlay), oh)
+	return layout.PlaceOverlay(r.X, r.Y, overlay, bg, shadow)
 }
 
 func (a appModel) View() string {

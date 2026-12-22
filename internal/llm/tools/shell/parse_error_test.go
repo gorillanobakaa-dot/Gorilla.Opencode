@@ -132,8 +132,8 @@ func TestChangingDirectoryStillPersists(t *testing.T) {
 	dir := t.TempDir()
 	exec1(t, s, "Set-Location '"+dir+"'")
 	// PowerShell reports the folder by its long name: t.TempDir() is
-	// C:\Users\RUNNER~1\... on the CI runner, and the session says
-	// C:\Users\runneradmin\.... The same folder, so compared with pathutil.
+	// C:\Users\RUNNER~1\... on the CI runner, and the session says // privacy-scan: allow
+	// C:\Users\runneradmin\.... The same folder, so compared with pathutil. // privacy-scan: allow
 	out, _, _ := exec1(t, s, "(Get-Location).Path")
 	if !pathutil.Same(strings.TrimSpace(out), dir) {
 		t.Errorf("cwd after Set-Location = %q, want %q", strings.TrimSpace(out), dir)

@@ -16,6 +16,7 @@ cost before they start. Everything else is local.
 
 | Type this | What happens |
 |---|---|
+| `/rewind [step number]` · `/undo` | Put the files the AI changed back as they were. |
 | `/clear` · `/new` | Start a fresh conversation. |
 | `/plain` · `/copyable` | Switch to the interface you can select and copy. |
 | `/expand [N]` · `/step` `/show-step` | Show the full output of a finished step. |
@@ -45,6 +46,7 @@ cost before they start. Everything else is local.
 | `/fieldkit [words | help NAME | run TOOL]` · `/fk` | Search Fieldkit's ready-made commands (short: /fk). |
 | `/arsenal` · `/tools` | Built-in tools, what else you can add, and the cost. |
 | `/context [usage|loadout]` · `/loadout` `/tokens` | Inspect context usage and turn features off to spend less. |
+| `/tps` · `/speed` | Switch the speed line between short and detailed. |
 | `/settings` · `/config` `/prefs` | Every option, what it accepts, and its default. |
 | `/prompts` · `/prompt` | Read or change the AI's standing instructions. |
 | `/reset` · `/defaults` | Put things back the way they shipped. |
@@ -62,6 +64,16 @@ cost before they start. Everything else is local.
 | `/sitrep` | A status report read from what was recorded. |
 
 ## Your conversation
+
+### `/rewind [step number]`
+
+*Also: `/undo`*
+
+**Put the files the AI changed back as they were.**
+
+*While the agent works:* queued; it runs when the turn ends.
+
+Before the AI writes or edits a file, the program keeps the old content. /rewind alone lists the steps where files were changed. /rewind 4 puts every file touched from step 4 on back as it was before step 4, and says which files it changed; a file the AI created is removed. Only files changed through the AI's own write, edit and patch tools are kept (not what a shell command changed). The copies are size-capped; when the cap is reached the oldest are dropped first.
 
 ### `/clear`
 
@@ -93,7 +105,7 @@ This interface draws on a screen your terminal keeps no history of, which is one
 
 *While the agent works:* runs at once.
 
-In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it.
+In the default clean layout, finished tool calls and thinking are summarised on one line so the conversation stays easy to read. Nothing is thrown away: /expand prints the full output of the last step, or /expand 2 for the one before it. Enter on an empty prompt does the same for the newest step. A background command shows one live line while it runs and one line when it ends; its whole output stays in /expand and in bash_output.
 
 ### `/fullview [on|off]`
 
@@ -391,6 +403,16 @@ It never installs anything and never asks for your password. It shows the exact 
 
 Everything the AI can do is described to it on every single message, and you pay for that description each time. Switching off what you are not using makes every message cheaper. This is also where you turn language servers off — press L for all of them at once, or pick them one by one. By default only a one-line pointer for most tools (MCP server tools included) is sent; the AI loads a tool's full description with tool_search only when it needs it. New sessions start at low reasoning effort, and helpers run on the cheapest model of the provider.
 
+### `/tps`
+
+*Also: `/speed`*
+
+**Switch the speed line between short and detailed.**
+
+*While the agent works:* runs at once.
+
+The line at the bottom shows how many tokens (small pieces of text) the AI writes each second (writing speed) and how full its memory is. /tps adds the wait before the first word and the time tools took; /tps again goes back.
+
 ### `/settings`
 
 *Also: `/config`, `/prefs`*
@@ -637,7 +659,7 @@ What Gorilla OpenCode does without being asked, and the setting that controls ea
 | `Compact two-column layout` | Groups finished steps into single lines and hides succeeded tool bodies. Prints a clean two-column scrollback with prose capped around 100 columns. Use /expand [N] to inspect any hidden step output, or /fullview on (fullView in config.json) to restore the verbose view. | fullView (config.json) / /fullview |
 | `Helper programs` | Shows which helper programs are here and offers to install a missing one. /arsenal lists helper programs (OCR, video, images, search) and the command for each missing one. A missing one can be offered once as 'install now? y / n / never'; nothing is installed without your y. /settings changes how Gorilla behaves. | /arsenal, /settings |
 | `Small question, small answer` | A look, list or what-is question gets one quick look and an answer, never a heavy job. "What's in this folder?" is answered with the built-in ls or view in about a second. An audit, scan or build starts only when you name it or confirm it, and the Fieldkit suggestions shown beside your message leave out everything you did not ask for. Slash suggestions while you type list only commands that match the typed words. | /find, /settings (always on; nothing to switch) |
-| `Live token meter` | Counts tokens on a line of its own under the status bar while the AI works. Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. A ~ marks an estimate; exact figures are used when the endpoint reports them. The last values stay until the next request. Short labels (R, W, tok/s) fit 80 columns; full words from 120. Turn it off or choose compact or full in /settings. | tui.meter, tui.meterStyle (/settings) |
+| `Live token meter` | Counts tokens on a line of its own under the status bar while the AI works. Shows prompt tokens read so far and the reading speed, tokens written and the writing speed, tokens used this turn and this session, time to the first word and time elapsed, also while a tool runs. The words "about" mark an estimate. The last values stay until the next request. Narrow windows drop the last figures, never letters. Turn it off or choose compact or full in /settings. | tui.meter, tui.meterStyle (/settings) |
 | `Scrollback vs alternate screen` | Writes finished turns into your terminal's real scrollback. By default alternateScreen is off so mouse wheel, Select-All and terminal search work natively. Turn alternateScreen on in /settings to use the full-screen viewport. | alternateScreen (config.json) / /settings |
 | `Project instructions auto-load` | Reads project instruction files in your own repositories. Automatically loads trusted instruction files listed in contextPaths when working in a repository owned by you. Untrusted repositories are skipped for safety. | contextPaths (config.json) |
 | `Session cost warnings` | Warns in the status bar each time session spend crosses the threshold. Highlights the cost chip and warns once per multiple of costWarnUSD (default: $5; set costWarnUSD to 0 in config.json to disable). | costWarnUSD (config.json) |
@@ -662,6 +684,7 @@ Every tool the AI may call. You do not type these: the AI picks them, and the Se
 | `web_fetch` | Opens a web page or document from the internet. Fetches one address you gave or the AI needs (documentation, a changelog, an API answer) and reads it as text. | asks first (/mode) |
 | `web_search` | Searches the web and scholarly sources. Searches by keyword before guessing an address or a fact, and returns the results with their addresses. | asks first (/mode) |
 | `convert` | Turns a document into Markdown. Reads a local PDF, Word, Excel, PowerPoint, EPUB, HTML, CSV or zip file as Markdown; out= saves it as a new .md file. | asks first only to save (out=) |
+| `repomap` | Lists the code: files with their functions and types. Gives the AI a short map of the source files (names only, cut to a size limit) so it finds where something lives without opening whole files. | read-only |
 | `review` | Runs static analysis and security checks over a folder. Runs the code-review and security scanners that are installed over a folder and reports what they find (same as /review). | asks first (/mode) |
 | `binary_inspect` | Looks inside a program without running it. Reads an executable or library (ELF, PE, Mach-O): its sections, imports, strings and signatures, never running it. | read-only |
 | `archive` | Lists or unpacks what is inside an archive. Lists the files inside a zip, tar or similar archive, or unpacks it inside the project after asking; nothing is overwritten. | asks first to unpack |
@@ -674,6 +697,8 @@ Every tool the AI may call. You do not type these: the AI picks them, and the Se
 | `usage` | Says what this session has cost so far. Reports the cost of this session and how much allowance or balance is left (same as /usage). | read-only |
 | `arsenal` | Says which helper programs are installed and offers a missing one. Lists the helper programs (for example for reading scans or video). When one is missing it can ask you whether to install it; nothing is installed without your yes. | read-only |
 | `tool_search` | Loads a tool the AI does not have yet. Some tools are listed by name only to save tokens; this loads one when it is needed (see /context). | read-only |
+| `bash_output` | Shows a long command running in the background. Lists the commands the AI started with background, or shows one's output so far and its exit code. Loaded on demand. | read-only |
+| `bash_stop` | Ends a background command. Stops a background command and what it started. The AI uses it only when you ask; a command is never stopped because it has run long. | only on request |
 | `agent` | Starts a helper AI in its own session. Hands one part of the job to a helper with its own role and tools; its answer comes back to the main conversation (see /helpers). | helpers (/helpers) |
 | `research` | Investigates a question with several helpers. Sends several helpers at one question from fixed angles and merges what they find (same as /research). | costs tokens; says so first |
 

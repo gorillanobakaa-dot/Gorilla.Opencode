@@ -15,16 +15,16 @@ GR="$WORK/goroot"
 export GOTOOLCHAIN=local   # a toolchain switch would bypass the patched GOROOT
 
 SRC_GOROOT="$(go env GOROOT)"
-case "$(go env GOVERSION)" in go1.24.*) ;; *) echo "warn: patch written against go1.24.x, have $(go env GOVERSION); anchors are checked" >&2 ;; esac
+case "$(go env GOVERSION)" in go1.24.*|go1.26.*) ;; *) echo "warn: patch written against go1.24.x and go1.26.x, have $(go env GOVERSION); anchors are checked" >&2 ;; esac
 
 # -L follows symlinks: Debian's GOROOT (/usr/lib/go-1.24) holds relative links
 # (src, api, lib, misc -> ../../share/go-1.24/...) that no longer resolve once
 # copied under $WORK (2026-10-23). BSD cp takes the last of -P/-L, so -aL works there too.
-rm -rf "$GR" && mkdir -p "$WORK" && cp -aL "$SRC_GOROOT" "$GR" && chmod -R u+w "$GR/src/crypto/x509/internal/macos"
+rm -rf "$GR" && mkdir -p "$WORK" && cp -aL "$SRC_GOROOT" "$GR" && chmod -R u+w "$GR/src/crypto/x509" "$GR/src/cmd/link/internal/ld"
 M="$GR/src/crypto/x509/internal/macos"
-python3 -I - "$M/security.go" "$M/security.s" <<'PY'
+python3 -I - "$M/security.go" "$M/security.s" "$GR/src/crypto/x509/root_darwin.go" "$GR/src/cmd/link/internal/ld/macho.go" <<'PY'
 import sys
-g, s = sys.argv[1], sys.argv[2]
+g, s, rd, mo = sys.argv[1:5]
 # UTF-8 and LF on every platform (2026-10-19): without encoding=, Python on
 # Windows reads Go's sources as cp1252 and the "·" in the .s anchor below
 # never matches; without newline='', it would write CRLF into the toolchain.
@@ -56,8 +56,44 @@ func SecTrustEvaluateWithError(trustObj CFRef) (int, error) {
 write(g, t[:start] + new + t[end:])
 a2 = 'TEXT ·x509_SecTrustEvaluateWithError_trampoline(SB),NOSPLIT,$0-0\n\tJMP x509_SecTrustEvaluateWithError(SB)\n'
 u = read(s); assert a2 in u, "anchor missing in security.s"
-write(s, u.replace(a2, ''))
+u = u.replace(a2, '')
+# go1.26 (macOS 12+): SecTrustCopyCertificateChain -> SecTrustGetCertificateCount/AtIndex (10.13).
+t = read(g)
+if 'x509_SecTrustCopyCertificateChain' in t:
+    a3 = '//go:cgo_import_dynamic x509_SecTrustCopyCertificateChain'
+    e3 = 'func x509_SecTrustCopyCertificateChain_trampoline()\n'
+    i3 = t.index(a3); j3 = t.index(e3, i3) + len(e3)
+    D = '"/System/Library/Frameworks/Security.framework/Versions/A/Security"'
+    new3 = ('//go:cgo_import_dynamic x509_SecTrustGetCertificateCount SecTrustGetCertificateCount ' + D + '\n'
+      '//go:cgo_import_dynamic x509_SecTrustGetCertificateAtIndex SecTrustGetCertificateAtIndex ' + D + '\n\n'
+      '// Patched for macOS 10.13: SecTrustCopyCertificateChain needs 12+.\n'
+      'func SecTrustGetCertificateCount(trustObj CFRef) int {\n'
+      '\treturn int(syscall(abi.FuncPCABI0(x509_SecTrustGetCertificateCount_trampoline), uintptr(trustObj), 0, 0, 0, 0, 0))\n}\n'
+      'func x509_SecTrustGetCertificateCount_trampoline()\n\n'
+      'func SecTrustGetCertificateAtIndex(trustObj CFRef, i int) CFRef {\n'
+      '\treturn CFRef(syscall(abi.FuncPCABI0(x509_SecTrustGetCertificateAtIndex_trampoline), uintptr(trustObj), uintptr(i), 0, 0, 0, 0))\n}\n'
+      'func x509_SecTrustGetCertificateAtIndex_trampoline()\n')
+    write(g, t[:i3] + new3 + t[j3:])
+    a4 = 'TEXT ·x509_SecTrustCopyCertificateChain_trampoline(SB),NOSPLIT,$0-0\n\tJMP x509_SecTrustCopyCertificateChain(SB)\n'
+    assert a4 in u, "anchor missing in security.s (CopyCertificateChain)"
+    u = u.replace(a4, 'TEXT ·x509_SecTrustGetCertificateCount_trampoline(SB),NOSPLIT,$0-0\n\tJMP x509_SecTrustGetCertificateCount(SB)\n'
+      'TEXT ·x509_SecTrustGetCertificateAtIndex_trampoline(SB),NOSPLIT,$0-0\n\tJMP x509_SecTrustGetCertificateAtIndex(SB)\n')
+    r = read(rd)
+    i = r.index('\tchainRef, err := macos.SecTrustCopyCertificateChain(trustObj)'); j = r.index('\tif len(chain[0]) == 0 {')
+    r = r[:i] + ('\tfor i := 0; i < macos.SecTrustGetCertificateCount(trustObj); i++ {\n'
+      '\t\tcert, err := exportCertificate(macos.SecTrustGetCertificateAtIndex(trustObj, i))\n'
+      '\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tchain[0] = append(chain[0], cert)\n\t}\n') + r[j:]
+    write(rd, r)
+    # the linker writes minimum OS 12.0 into LC_BUILD_VERSION; the Air runs 10.13
+    m = read(mo); b = 'version = 12<<16 | 0<<8 | 0<<0 // 12.0.0'
+    assert b in m, "anchor missing in macho.go (min OS)"
+    write(mo, m.replace(b, 'version = 10<<16 | 13<<8 | 0<<0 // 10.13.0 (patched)'))
+write(s, u)
 PY
+# go1.26: the linker is a prebuilt tool; rebuild it from the patched source
+if grep -q '(patched)' "$GR/src/cmd/link/internal/ld/macho.go"; then
+  GOROOT="$GR" "$GR/bin/go" build -o "$(GOROOT="$GR" "$GR/bin/go" env GOTOOLDIR)/link$(go env GOEXE)" cmd/link
+fi
 
 BUILD_ARGS=()
 if [ "${MIRROR:-0}" = 1 ]; then
@@ -84,27 +120,39 @@ mkdir -p "$(dirname "$OUT")"
 GOROOT="$GR" CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 \
   "$GR/bin/go" build "${BUILD_ARGS[@]}" ${TAGS:+-tags "$TAGS"} -trimpath -ldflags="-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v${VERSION:?set VERSION, e.g. VERSION=0.1.147}" -o "$OUT" .
 
-# Verify: the 10.14+ import is gone and no macOS 12+ chained-fixups load command exists.
-# The import names are read from __LINKEDIT (symbol table and bind info) only: a grep
-# of the whole file also hit the project's LESSONS, embedded in __TEXT, which quote
-# "Symbol not found: _SecTrustEvaluateWithError", and failed every good binary
-# (2026-10-23). _SecTrustEvaluate, which the patched Go still imports, must be found
-# there, or this check is not reading the import names at all.
+# Verify (2026-12-17, P54): every symbol the binary imports must be in scripts/macos1013-symbols.txt (symbols
+# proven to exist on the real macOS 10.13.6 MacBook Air with dlsym, from Security, CoreFoundation and libSystem),
+# and the minimum OS in the load command must be 10.13 or lower. The old check looked for one symbol only and
+# passed a go1.26 binary that died with "Symbol not found: _SecTrustCopyCertificateChain" on the Air.
+# Names are read from the Mach-O symbol table (undefined external entries), not by grepping the file: the binary
+# embeds the project's LESSONS, which quote missing symbols. Refresh the list after a new Go or dependency:
+#   ssh macair python - < a script that calls getattr(ctypes.CDLL(lib), name) for each import (see the PR for P54).
 # internal/version/darwin_build_check_test.go runs this block on fake binaries.
-python3 -I - "$OUT" <<'PY'
+python3 -I - "$OUT" "$REPO/scripts/macos1013-symbols.txt" <<'PY'
 import struct, sys
 d = open(sys.argv[1], 'rb').read()
+allowed = {l.strip() for l in open(sys.argv[2], encoding='utf-8') if l.strip() and not l.startswith('#')}
 if len(d) < 32 or struct.unpack_from('<I', d, 0)[0] != 0xfeedfacf: sys.exit("FAIL: not a 64-bit Mach-O file")
-n = struct.unpack_from('<I', d, 16)[0]; o = 32; link = None
+n = struct.unpack_from('<I', d, 16)[0]; o = 32; sym = None; minos = []
 for _ in range(n):
     c, sz = struct.unpack_from('<II', d, o)
     if c == 0x80000034: sys.exit("FAIL: LC_DYLD_CHAINED_FIXUPS present (needs macOS 12)")
-    if c == 0x19 and d[o + 8:o + 24].rstrip(b'\0') == b'__LINKEDIT':
-        off, size = struct.unpack_from('<QQ', d, o + 40)
-        link = d[off:off + size]
+    if c == 0x2: sym = struct.unpack_from('<IIII', d, o + 8)
+    if c == 0x32: minos.append(struct.unpack_from('<I', d, o + 12)[0])   # LC_BUILD_VERSION minos
+    if c == 0x24: minos.append(struct.unpack_from('<I', d, o + 8)[0])    # LC_VERSION_MIN_MACOSX
     o += sz
-if link is None: sys.exit("FAIL: no __LINKEDIT segment")
-if b'_SecTrustEvaluateWithError\0' in link: sys.exit("FAIL: binary still imports SecTrustEvaluateWithError (needs macOS 10.14)")
-if b'_SecTrustEvaluate\0' not in link: sys.exit("FAIL: no _SecTrustEvaluate in __LINKEDIT: the import names were not found")
+if not minos: sys.exit("FAIL: no minimum-OS load command (LC_BUILD_VERSION or LC_VERSION_MIN_MACOSX)")
+for v in minos:
+    if v > (10 << 16 | 13 << 8): sys.exit("FAIL: minimum OS is %d.%d.%d, above 10.13 (the Air runs 10.13)" % (v >> 16, v >> 8 & 255, v & 255))
+if sym is None: sys.exit("FAIL: no symbol table")
+symoff, nsyms, stroff, _ = sym
+imports = set()
+for i in range(nsyms):
+    sn, t = struct.unpack_from('<IB', d, symoff + 16 * i)
+    if t & 0xe == 0 and t & 1:   # N_UNDF | N_EXT
+        imports.add(d[stroff + sn:d.index(b'\0', stroff + sn)].decode('latin-1'))
+if '_SecTrustEvaluate' not in imports: sys.exit("FAIL: no _SecTrustEvaluate among the imports: the import names were not found")
+bad = sorted(imports - allowed)
+if bad: sys.exit("FAIL: imports not in macos1013-symbols.txt (missing on macOS 10.13?): " + " ".join(bad))
 PY
 echo "OK: $OUT"

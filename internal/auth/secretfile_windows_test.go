@@ -16,7 +16,7 @@ func fakeLogin() *ChatGPTCreds {
 		RefreshToken: "made-up-refresh-value-for-the-dpapi-test",
 		TokenType:    "Bearer",
 		Expiry:       time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC),
-		Email:        "nobody@example.invalid",
+		Email:        "nobody@example.invalid", // privacy-scan: allow
 	}
 }
 

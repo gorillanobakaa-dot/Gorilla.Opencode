@@ -22,7 +22,7 @@ The release workflow needs two repository secrets (Settings → Secrets → Acti
 | Secret | Purpose |
 |--------|---------|
 | `HOMEBREW_GITHUB_TOKEN` | PAT with `repo` scope (or fine-grained Contents R/W on `opencode-ai/homebrew-tap`) |
-| `AUR_KEY` | SSH private key with push access to `ssh://aur@aur.archlinux.org/opencode-ai-bin.git` |
+| `AUR_KEY` | SSH private key with push access to `ssh://aur@aur.archlinux.org/opencode-ai-bin.git` | <!-- privacy-scan: allow -->
 
 Once both secrets are added, tag a release:
 

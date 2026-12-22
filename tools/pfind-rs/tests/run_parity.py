@@ -130,7 +130,7 @@ def build_fixture(root: Path):
     git = shutil.which("git")
     if git:
         hooks = "NUL" if os.name == "nt" else "/dev/null"
-        g = [git, "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+        g = [git, "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",  # privacy-scan: allow
              "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={hooks}"]
         subprocess.run(g + ["init", "-q"], check=True)
         subprocess.run(g + ["add", "."], check=True)

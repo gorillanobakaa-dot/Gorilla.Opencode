@@ -277,7 +277,7 @@ Every block below is real output, copied from a run on the maintainer's computer
 These are the two helper programs the old version had started, seen while its window showed nothing. The first lists every file under the folder. The second was given an empty filter, which lets every name through.
 
 ```
-rg.exe  --files -L --null C:\Users\gorilla1
+rg.exe  --files -L --null C:\Users\user
 fzf.exe --filter "" --read0 --print0
 ```
 
@@ -298,15 +298,15 @@ Asked to create a file. The program stopped and asked first:
 ```
 Permission Required
 Tool: write
-Path: C:\Users\gorilla1
-File: C:\Users\gorilla1\gorilla-live-check.txt
+Path: C:\Users\user
+File: C:\Users\user\gorilla-live-check.txt
         Allow (a)    Allow for session (s)    Deny (d)
 ```
 
 **Deny** was pressed. No file was created. The program's own record of the conversation:
 
 ```
-CALL    write {"file_path":"C:\\Users\\gorilla1\\gorilla-live-check.txt","content":"ok"}
+CALL    write {"file_path":"C:\\Users\\user\\gorilla-live-check.txt","content":"ok"}
 RESULT  ERR   Permission denied
 ```
 
