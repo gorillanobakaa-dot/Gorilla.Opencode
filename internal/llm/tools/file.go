@@ -6,8 +6,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/opencode-ai/opencode/internal/config"
 )
 
 // File record to track when files were read/written
@@ -34,26 +32,18 @@ func fileRecordKey(path string) string {
 }
 
 func recordFileRead(path string) {
-	key := normaliseFileRecordKey(path)
-	if key == "" {
-		return
-	}
 	fileRecordMutex.Lock()
 	defer fileRecordMutex.Unlock()
 
 	record, exists := fileRecords[fileRecordKey(path)]
 	if !exists {
-		record = fileRecord{path: key}
+		record = fileRecord{path: path}
 	}
 	record.readTime = time.Now()
 	fileRecords[fileRecordKey(path)] = record
 }
 
 func getLastReadTime(path string) time.Time {
-	key := normaliseFileRecordKey(path)
-	if key == "" {
-		return time.Time{}
-	}
 	fileRecordMutex.RLock()
 	defer fileRecordMutex.RUnlock()
 
@@ -65,16 +55,12 @@ func getLastReadTime(path string) time.Time {
 }
 
 func recordFileWrite(path string) {
-	key := normaliseFileRecordKey(path)
-	if key == "" {
-		return
-	}
 	fileRecordMutex.Lock()
 	defer fileRecordMutex.Unlock()
 
 	record, exists := fileRecords[fileRecordKey(path)]
 	if !exists {
-		record = fileRecord{path: key}
+		record = fileRecord{path: path}
 	}
 	record.writeTime = time.Now()
 	fileRecords[fileRecordKey(path)] = record
