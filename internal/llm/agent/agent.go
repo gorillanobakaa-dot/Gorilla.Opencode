@@ -899,7 +899,7 @@ func (a *agent) streamAndHandleEvents(ctx context.Context, sessionID string, msg
 		EstimateRequestTokens(a.prov().SystemPrompt(), wireHistory, sentTools), len(sentTools), firstID, "", msgHistory)
 	// GORILLA OVERRIDE (2026-12-09, plan G1.5): the stream has its own cancel so
 	// a steer can stop the answer being written without ending the turn.
-	streamCtx, stopStream := context.WithCancel(ctx)
+	streamCtx, stopStream := context.WithCancel(stepCtx)
 	defer stopStream()
 	setRunningStream(sessionID, stopStream)
 	defer finishRunningStream(sessionID)
