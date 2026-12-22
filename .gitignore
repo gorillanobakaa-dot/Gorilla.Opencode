@@ -305,3 +305,6 @@ state/
 !/scripts/packaging/build_mac_pkg.py
 !/scripts/packaging/test_build_mac_pkg.py
 !/.github/verify-candidate-install-macos.sh
+
+# GORILLA: exception (2026-12-22) - packaging/no-shadow.sh is PUBLISHED: the installers carry a copy and internal/shadow/installers_test.go reads it.
+!/packaging/no-shadow.sh
