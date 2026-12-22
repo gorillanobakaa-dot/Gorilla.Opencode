@@ -48,7 +48,7 @@ func UnmarshalToolInput(raw string, into any) error {
 	// GORILLA OVERRIDE (2026-09-01): repair unescaped Windows paths.
 	//
 	// A model working on Windows writes what it sees, and what it sees is
-	// C:\Users\someone\project\main.go. Put in JSON unescaped, "\U" is not a
+	// C:\Users\someone\project\main.go. Put in JSON unescaped, "\U" is not a // privacy-scan: allow
 	// legal escape, the decode fails with
 	//
 	//	invalid escape sequence `\U` in string

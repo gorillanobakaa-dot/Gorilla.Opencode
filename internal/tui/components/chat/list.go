@@ -58,6 +58,8 @@ func renderCopyBlock(c ccBlock, width, pos int) uiMessage {
 }
 
 type messagesCmp struct {
+	// bgTicking: a one-second redraw is armed for the background-command line (P148).
+	bgTicking bool
 	copies        []ccBlock
 	app           *app.App
 	width, height int
@@ -163,7 +165,7 @@ func (m *messagesCmp) Init() tea.Cmd {
 	return m.viewport.Init()
 }
 
-func (m *messagesCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *messagesCmp) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	switch msg := msg.(type) {
 	case PeerCopyMsg:
@@ -805,6 +807,12 @@ func formatLiveGorillaLine(task, action string, elapsed time.Duration, maxWidth 
 
 func (m *messagesCmp) working() string {
 	text := ""
+	// P148: idle, with a background command running (or just ended): its one live line.
+	if !(m.IsAgentWorking() && len(m.messages) > 0) {
+		if line := bgStatusLine(time.Now(), m.width); line != "" {
+			return line
+		}
+	}
 	if m.IsAgentWorking() && len(m.messages) > 0 {
 		t := theme.CurrentTheme()
 		baseStyle := styles.BaseStyle()
@@ -980,7 +988,7 @@ func (m *messagesCmp) meterRow() string {
 	if line == "" {
 		return ""
 	}
-	return styles.BaseStyle().Foreground(theme.CurrentTheme().TextMuted()).Render(line)
+	return line // already coloured by speed
 }
 
 // meterLine is the meter text alone.
@@ -1002,9 +1010,26 @@ func (m *messagesCmp) MeterView(width int) (line string, enabled bool) {
 	if working && m.tool.id != "" {
 		tool, toolFor = toolName(m.tool.name), time.Since(m.tool.since)
 	}
-	total := m.session.CumulativePromptTokens + m.session.CumulativeCompletionTokens
-	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), total)
-	return renderMeter(d, width, config.MeterStyle()), true
+	ctx := m.session.PromptTokens + m.session.CompletionTokens
+	var final *message.Speed
+	if !working {
+		for i := len(m.messages) - 1; i >= 0; i-- {
+			if m.messages[i].Role == message.Assistant {
+				if sp := m.messages[i].Speed(); sp != nil {
+					c := *sp
+					final = &c
+				}
+				break
+			}
+		}
+	}
+	m.meter.SetFinal(final)
+	d := m.meter.Update(time.Now(), working, tool, toolFor, provider.CurrentProgress(), ctx, coderContextWindow())
+	folder := ""
+	if cfg := config.Get(); cfg != nil {
+		folder = cfg.WorkingDir
+	}
+	return renderFooterLine(d, width, config.MeterStyle(), folder), true
 }
 
 // turnChars counts the thinking and answer characters received in this turn.

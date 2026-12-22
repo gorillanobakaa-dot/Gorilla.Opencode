@@ -177,6 +177,7 @@ var LoadoutComponents = []LoadoutComponent{
 	// measures both schemas at startup.
 	{BinaryInspectComponentID, "Binary inspection (ELF, PE, Mach-O)", "agent can't look inside programs and libraries: no architecture, linked libraries, minimum macOS, sections or strings unless some external tool happens to be installed (on Windows and macOS usually none is)", 150, true, false},
 	{ConvertComponentID, "Convert documents to Markdown", "agent can't turn a spreadsheet, slide deck, web page or other document into Markdown or save it as a file; view still reads PDF and Office files when ga is installed", 110, true, false},
+	{RepomapComponentID, "Code map (files with their functions and types)", "agent has to open whole files to find where something lives; small models spend their window reading instead of working", 120, true, false},
 	{ArchiveComponentID, "Archives (zip, jar, omni.ja, tar, gz, bz2)", "agent can't list or search an archive or take one file out of it; on Windows it falls back to whatever unzip tool is installed, if any", 150, true, false},
 	// GORILLA OVERRIDE: env estimate was 150 when the block was a recursive
 	// 1000-file tree dump (real cost often 10k–30k). After the shallow
@@ -292,6 +293,8 @@ const (
 	ArchiveComponentID       = "tool.archive"
 	// ConvertComponentID gates the document-to-Markdown tool.
 	ConvertComponentID = "tool.convert"
+	// RepomapComponentID gates the repomap tool (P149).
+	RepomapComponentID = "tool.repomap"
 	// GORILLA FIX (2026-08-17): "EXPENSIVE" left the NAME. It sat beside the
 	// per-turn token column and read as a claim about that number — which is
 	// the smallest on the screen, because arming this only adds a paragraph to
@@ -505,6 +508,8 @@ var lowBandwidthKeep = map[string]string{
 		"less. Now default ON, so the preset genuinely has to leave it alone rather " +
 		"than merely not arm it -- which is why this entry moved from a note about " +
 		"a switched-off row to a real decision.",
+	RepomapComponentID: "it SAVES bandwidth: one capped list of names replaces opening whole files " +
+		"to find where something lives, and it reads local files only.",
 	UsageComponentID: "it SAVES bandwidth: one call answers a question about cost or " +
 		"quota that otherwise took a model 30 tool calls, each re-sending the whole " +
 		"conversation (measured 2026-10-21). Its own reading is the provider already " +

@@ -768,7 +768,7 @@ capability the description denies does not exist, however well it is built.
 **Plain-language version:** someone asked it to look in their screenshots
 folder. It searched the entire home directory, got back documentation images
 from unrelated projects, tried again and gave up after thirty seconds, then
-guessed at /home/gorilla/Pictures through a shell command. Two minutes and three
+guessed at /home/user/Pictures through a shell command. Two minutes and three
 attempts for a folder the operating system could have named instantly.
 
 The obvious reading is that the model is not very clever. The fairer one is that

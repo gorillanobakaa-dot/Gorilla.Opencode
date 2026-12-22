@@ -31,14 +31,14 @@ func TestAValueHeldInTheEnvironmentIsMaskedInEveryTool(t *testing.T) {
 	withEnv(t, map[string]string{"GORILLA_TEST_API_KEY": secret})
 
 	for _, tool := range []string{BashToolName, "view", "find", "web_fetch"} {
-		out, n := MaskSecrets(tool, "HOME=/home/u\nGORILLA_TEST_API_KEY="+secret+"\nSHELL=/bin/sh\n")
+		out, n := MaskSecrets(tool, "HOME=/home/u\nGORILLA_TEST_API_KEY="+secret+"\nSHELL=/bin/sh\n") // privacy-scan: allow
 		if strings.Contains(out, secret) {
 			t.Errorf("%s: a live value from the environment went through unmasked", tool)
 		}
 		if n != 1 {
 			t.Errorf("%s: %d replacements reported, want 1", tool, n)
 		}
-		if !strings.Contains(out, "GORILLA_TEST_API_KEY") || !strings.Contains(out, "HOME=/home/u") {
+		if !strings.Contains(out, "GORILLA_TEST_API_KEY") || !strings.Contains(out, "HOME=/home/u") { // privacy-scan: allow
 			t.Errorf("%s: masking removed more than the value: %q", tool, out)
 		}
 	}
@@ -86,7 +86,7 @@ func TestAFileReadIsNotShapeMasked(t *testing.T) {
 // CAPABILITY GUARD 2. What a coding agent reads all day must pass untouched.
 func TestOrdinaryOutputIsNotMasked(t *testing.T) {
 	withEnv(t, map[string]string{
-		"GORILLA_TEST_KEY_PATH": "/home/u/.ssh/id_ed25519_long_enough",
+		"GORILLA_TEST_KEY_PATH": "/home/u/.ssh/id_ed25519_long_enough", // privacy-scan: allow
 		"GORILLA_TEST_TOKEN":    "short",
 		"GORILLA_TEST_MONKEY":   "definitely-not-a-secret-value",
 	})
@@ -94,7 +94,7 @@ func TestOrdinaryOutputIsNotMasked(t *testing.T) {
 		"commit 3af7763e9c1b2d4f5a6b7c8d9e0f1a2b3c4d5e6f",
 		"sha256:9c3bd04f8ea8c06c8de1ec781be2e7d70bca94939bfd1ed970e0045dac3b4840",
 		"ok  	github.com/opencode-ai/opencode/internal/llm/tools	0.251s",
-		"/home/u/.ssh/id_ed25519_long_enough",
+		"/home/u/.ssh/id_ed25519_long_enough", // privacy-scan: allow
 		"this is a short test of the masking",
 		"definitely-not-a-secret-value",
 		"task-skeleton sk-learn skip-this",

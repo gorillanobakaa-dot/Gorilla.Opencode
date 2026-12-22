@@ -26,7 +26,7 @@ func TestBarSpansTheWholeWidth(t *testing.T) {
 }
 
 func TestFitPathKeepsDriveAndLastFolder(t *testing.T) {
-	p := `C:\Users\someone\Documents\Scripts\Fieldkit\state\jobs\project-name`
+	p := `C:\Users\someone\Documents\Scripts\Fieldkit\state\jobs\project-name` // privacy-scan: allow
 	for _, w := range []int{4, 8, 12, 20, 33, 60} {
 		got := fitPath(p, w)
 		if ansi.StringWidth(got) > w {

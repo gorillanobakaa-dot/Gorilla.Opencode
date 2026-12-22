@@ -58,12 +58,12 @@ func TestWindowsLinesTeachTheMSVCDevShellThroughACmdFile(t *testing.T) {
 
 func TestPowerToysAndSysinternalsAppearOnlyWhenFound(t *testing.T) {
 	f := winFacts()
-	f.PowerToys = `C:\Users\u\AppData\Local\PowerToys`
+	f.PowerToys = `C:\Users\u\AppData\Local\PowerToys` // privacy-scan: allow
 	f.PowerToysCLIs = []string{"FileLocksmithCLI.exe", "PowerToys.Awake.exe"}
 	f.Sysinternals = []string{"handle", "sigcheck"}
 	got := strings.Join(f.Lines(), "\n")
 	for _, want := range []string{
-		`PowerToys: installed at C:\Users\u\AppData\Local\PowerToys; command-line: FileLocksmithCLI.exe, PowerToys.Awake.exe`,
+		`PowerToys: installed at C:\Users\u\AppData\Local\PowerToys; command-line: FileLocksmithCLI.exe, PowerToys.Awake.exe`, // privacy-scan: allow
 		"Sysinternals on PATH: handle, sigcheck",
 	} {
 		if !strings.Contains(got, want) {

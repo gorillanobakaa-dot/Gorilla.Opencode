@@ -46,7 +46,7 @@ type uiMessage struct {
 func toMarkdown(content string, focused bool, width int) string {
 	r := styles.GetMarkdownRenderer(width)
 	rendered, _ := r.Render(content)
-	return rendered
+	return trimLinePadding(rendered)
 }
 
 // renderMessageFlat is the message as ordinary terminal text: no fill, no border,
@@ -105,7 +105,7 @@ func renderMessageFlat(msg string, isUser bool, width int, info ...string) strin
 	for _, part := range append([]string{body}, info...) {
 		parts = append(parts, ansi.Hardwrap(part, width, false))
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, parts...)
+	return trimLinePadding(lipgloss.JoinVertical(lipgloss.Left, parts...))
 }
 
 // blockLabel is the one-word heading over each transcript block, each kind in
@@ -231,6 +231,12 @@ func renderUserMessage(msg message.Message, isFocused bool, width int, position 
 			Render(pad + line)}, info...)
 	}
 
+	// P148: a finished background command is one quiet step line, not a message.
+	if line, ok := backgroundNoticeLine(msg.Content().String()); ok {
+		content := renderNoticeLine(line, width)
+		return uiMessage{ID: msg.ID, messageType: userMessageType, position: position,
+			height: 1, content: content}
+	}
 	// GORILLA FIX (2026-11-15, owner): text from another session is its own
 	// entry, with its own label and colour, never "> " lines like the person's.
 	if peers.IsFence(msg.Content().String()) {

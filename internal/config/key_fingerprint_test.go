@@ -21,7 +21,7 @@ func TestKeyFingerprintNeverContainsTheKey(t *testing.T) {
 	// Deliberately NOT shaped like a real credential ("v1" + hex): GitHub's
 	// push protection reads test constants too, and a fake that matches the
 	// vendor's real pattern blocks every push containing this file.
-	const key = "sk-or-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-EN"
+	const key = "sk-or-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-FAKE-TESTKEY-EN" // privacy-scan: allow
 	cfg := Get()
 	prev := cfg.Providers
 	t.Cleanup(func() { cfg.Providers = prev })
@@ -60,11 +60,11 @@ func TestKeyFingerprintDistinguishesRotatedKeys(t *testing.T) {
 	// exactly what two rotated free-tier keys look like. (Fake shapes on
 	// purpose; see the note in the leak test.)
 	cfg.Providers = map[models.ModelProvider]Provider{
-		models.ProviderOpenRouter: {APIKey: "sk-or-ROTATED-FAKE-KEY-ONE-AAAAAAAAAAAAAA"},
+		models.ProviderOpenRouter: {APIKey: "sk-or-ROTATED-FAKE-KEY-ONE-AAAAAAAAAAAAAA"}, // privacy-scan: allow
 	}
 	a := ProviderKeyFingerprint(models.ProviderOpenRouter)
 	cfg.Providers = map[models.ModelProvider]Provider{
-		models.ProviderOpenRouter: {APIKey: "sk-or-ROTATED-FAKE-KEY-TWO-BBBBBBBBBBBBBB"},
+		models.ProviderOpenRouter: {APIKey: "sk-or-ROTATED-FAKE-KEY-TWO-BBBBBBBBBBBBBB"}, // privacy-scan: allow
 	}
 	b := ProviderKeyFingerprint(models.ProviderOpenRouter)
 	if a == b {

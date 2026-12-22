@@ -85,6 +85,15 @@
 - file: internal/llm/tools/forensics.go
   swap: ['if why := RefuseSensitiveRead(p); why != "" {', 'if why := RefuseSensitiveRead(p); why == "never" {']
   why: both tools keep the credential guard
+- file: internal/llm/tools/sensitive.go
+  swap: ['			if allowedOwnFile(lowAbs) {', '			if true {']
+  why: the data root is refused unless a file is on the allow-list
+- file: internal/llm/tools/sensitive.go
+  swap: ['	case dir == "cache" && strings.HasSuffix(base, "-models.json"):', '	case false:']
+  why: model lists in cache are readable
+- file: internal/llm/tools/sensitive.go
+  swap: ['kind = "your saved conversations"', 'kind = "x"']
+  why: a refusal names the real kind of file
 # Night run 2026-10-22, job 2: exports, PE version info, signer names.
 - file: internal/forensics/pe_extra.go
   swap: ['if rva >= d.VirtualAddress && rva < d.VirtualAddress+d.Size {', 'if false {']

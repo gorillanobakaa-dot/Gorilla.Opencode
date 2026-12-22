@@ -324,9 +324,9 @@ No matches found.
 Second search, the same name with the kind of file added. These are the first lines of the answer, and its last line:
 
 ```
-C:\Users\gorilla1\scoop\apps\zig\0.16.0\README.md
-C:\Users\gorilla1\go\pkg\mod\software.sslmate.com\src\go-pkcs12@v0.7.1\README.md
-C:\Users\gorilla1\scoop\buckets\versions\README.md
+C:\Users\user\scoop\apps\zig\0.16.0\README.md
+C:\Users\user\go\pkg\mod\software.sslmate.com\src\go-pkcs12@v0.7.1\README.md
+C:\Users\user\scoop\buckets\versions\README.md
 … and 120750 more file(s) not shown (raise --limit)
 ```
 
@@ -337,22 +337,22 @@ None of those is the file. The last line also tells the AI to change a setting i
 The same search by name, in the same folder. The last lines of the answer:
 
 ```
-C:\Users\gorilla1\Documents\Build.Work\firefox\155.0.1\media\libyuv\libyuv\GEMINI.md
-C:\Users\gorilla1\Documents\Build.Work\firefox\155.0.1\third_party\libwebrtc\GEMINI.md
+C:\Users\user\Documents\Build.Work\firefox\155.0.1\media\libyuv\libyuv\GEMINI.md
+C:\Users\user\Documents\Build.Work\firefox\155.0.1\third_party\libwebrtc\GEMINI.md
 [15 files found; this list is complete]
 ```
 
 Asked for the folders of the home folder. The first line and some of the 71 lines that follow; the owner's project folders are left out of this page:
 
 ```
-C:\Users\gorilla1: 3,840,385 files in 335,740 folders. That is too many to list one by one, so this shows FOLDERS ONLY, 2 level(s) deep, each with the number of files inside it (sub-folders included). Hidden and git-ignored files are not counted. This is NOT the whole tree.
+C:\Users\user: 3,840,385 files in 335,740 folders. That is too many to list one by one, so this shows FOLDERS ONLY, 2 level(s) deep, each with the number of files inside it (sub-folders included). Hidden and git-ignored files are not counted. This is NOT the whole tree.
 AppData\  (249,905 files)
 Desktop\  (5 files)
 Documents\  (3,392,451 files)
 Downloads\  (2 files)
 Pictures\  (70 files)
 scoop\  (148,215 files)
-(5 file(s) sit directly in C:\Users\gorilla1, not listed here.)
+(5 file(s) sit directly in C:\Users\user, not listed here.)
 To see inside one folder, call find again with path set to that folder.
 ```
 
@@ -374,7 +374,7 @@ The folders question:
 ```
 --- what actually ran (recorded by Gorilla OpenCode, not written by the AI) ---
 1 tool call:
-  find   C:\Users\gorilla1  -> ok
+  find   C:\Users\user  -> ok
 ```
 
 ## The list of AIs

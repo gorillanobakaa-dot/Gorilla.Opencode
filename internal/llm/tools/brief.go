@@ -71,8 +71,8 @@ func bashBrief() string {
 	}
 	b.WriteString(`- Read files with view, change them with edit; search, list and write need tool_search select:find / select:write first; not the shell.
 - For the project in workdir: "project info", "project git", "project deps", "project build", "project test". The right command is chosen for you.
-- Set workdir instead of cd. One line. State stays between commands.
-- Stopped after 60 s: for a build or a test pass timeout in milliseconds, up to 600000.
+- Set workdir instead of cd. State stays between commands.
+- Slow job (build, tests, CI wait): background=true, no limit; told when done.
 - Not allowed here: ` + strings.Join(bannedCommands, ", ") + `. For the web use the web_search and web_fetch tools.
 - ` + trashGuidance() + `
 - Commit or push only when asked. Never change git config, never use git -i.`)

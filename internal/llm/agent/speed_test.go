@@ -139,3 +139,12 @@ func TestBurstStreamOmitsUnbelievableTokPerSec(t *testing.T) {
 		t.Errorf("summary %q, want %q", s.Summary(), want)
 	}
 }
+
+// The speed keeps the model the server reported (Gemini's modelVersion).
+func TestTheSpeedKeepsTheServedModel(t *testing.T) {
+	c := newStreamClock()
+	s := c.speed(provider.TokenUsage{OutputTokens: 5, ModelVersion: "gemini-3.1-flash-image"})
+	if s.Served != "gemini-3.1-flash-image" {
+		t.Errorf("Served = %q, want the provider's modelVersion", s.Served)
+	}
+}

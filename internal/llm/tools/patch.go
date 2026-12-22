@@ -297,6 +297,7 @@ func (p *patchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 			return fmt.Errorf("failed to create parent directories for %s: %w", absPath, err)
 		}
 
+		saveCheckpoint(ctx, absPath)
 		return os.WriteFile(absPath, []byte(content), 0o644)
 	}, func(path string) error {
 		absPath := path
@@ -304,6 +305,7 @@ func (p *patchTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error
 			wd := config.WorkingDirectory()
 			absPath = filepath.Join(wd, absPath)
 		}
+		saveCheckpoint(ctx, absPath)
 		return os.Remove(absPath)
 	})
 	if err != nil {

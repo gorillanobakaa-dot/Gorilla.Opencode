@@ -16,7 +16,9 @@ import (
 // the first token of any kind arrives.
 type streamClock struct {
 	start, first time.Time
-	now          func() time.Time
+	// sawThinking: thinking arrived in the stream, so its tokens fall inside StreamMS.
+	sawThinking bool
+	now         func() time.Time
 	// live meter: characters streamed so far and when it was last published.
 	chars     int64
 	lastLive  time.Time
@@ -32,6 +34,9 @@ func newStreamClockAt(now func() time.Time) *streamClock {
 // see notes the first token. Reasoning counts: the server has finished reading
 // the prompt the moment it emits anything at all.
 func (c *streamClock) see(ev provider.ProviderEvent) {
+	if ev.Type == provider.EventThinkingDelta {
+		c.sawThinking = true
+	}
 	if !c.first.IsZero() {
 		return
 	}
@@ -51,11 +56,13 @@ func (c *streamClock) speed(u provider.TokenUsage) message.Speed {
 		first = end
 	}
 	return message.Speed{
-		FirstMS:         first.Sub(c.start).Milliseconds(),
-		StreamMS:        end.Sub(first).Milliseconds(),
-		PromptTokens:    u.InputTokens + u.CacheReadTokens + u.CacheCreationTokens,
-		OutputTokens:    u.OutputTokens,
-		ReasoningTokens: u.ReasoningTokens,
+		FirstMS:          first.Sub(c.start).Milliseconds(),
+		StreamMS:         end.Sub(first).Milliseconds(),
+		PromptTokens:     u.InputTokens + u.CacheReadTokens + u.CacheCreationTokens,
+		OutputTokens:     u.OutputTokens,
+		ReasoningTokens:  u.ReasoningTokens,
+		ThinkingStreamed: c.sawThinking,
+		Served:           u.ModelVersion,
 	}
 }
 

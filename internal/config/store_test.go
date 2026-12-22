@@ -93,8 +93,8 @@ func assertSecretFile(t *testing.T, path string, info os.FileInfo) {
 	if err != nil {
 		t.Skip("cannot determine the user profile directory")
 	}
-	// pathutil.Within: the CI runner's TEMP is C:\Users\RUNNER~1 and its
-	// profile C:\Users\runneradmin, the same folder spelled two ways.
+	// pathutil.Within: the CI runner's TEMP is C:\Users\RUNNER~1 and its // privacy-scan: allow
+	// profile C:\Users\runneradmin, the same folder spelled two ways. // privacy-scan: allow
 	if !pathutil.Within(home, path) {
 		t.Errorf("config.json is at %s (%s), outside the user profile %s — on Windows that "+
 			"location IS the access control, and it holds API keys", path, pathutil.Canonical(path), home)

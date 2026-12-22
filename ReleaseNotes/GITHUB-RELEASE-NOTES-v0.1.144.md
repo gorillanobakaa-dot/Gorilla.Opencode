@@ -374,23 +374,23 @@ Every block below is real output or a real measurement, taken on the maintainer'
 A client script speaking the Agent Client Protocol started `gorilla-opencode acp` and asked it to create a file. These are the titles of the actions the program reported to it, in order:
 
 ```
-"title": "find C:\\Users\\gorilla1\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample",
-"title": "write C:\\Users\\gorilla1\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
-"title": "view C:\\Users\\gorilla1\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
+"title": "find C:\\Users\\user\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample",
+"title": "write C:\\Users\\user\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
+"title": "view C:\\Users\\user\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
 ```
 
 The permission question the client was asked, before the write:
 
 ```
-"title": "Create file C:\\Users\\gorilla1\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
+"title": "Create file C:\\Users\\user\\Documents\\Gorilla.Opencode.Builds\\e2e\\run5\\sample\\notes2.txt",
 ```
 
 The client answered Allow. The answer ended with the program's record:
 
 ```
-  find   C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok
-  write  C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\notes2.txt  -> ok
-  view   C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\notes2.txt  -> ok
+  find   C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample  -> ok
+  write  C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\notes2.txt  -> ok
+  view   C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\notes2.txt  -> ok
 ```
 
 and the file on disk read:
@@ -404,7 +404,7 @@ acp on 0.1.144
 On the development build of this version, asked to plan how to make a small Python file safe from shell injection. The first lines of the plan the helper returned, verbatim:
 
 ```
-1. `C:\Users\gorilla1\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\app.py`, lines 1 and 4-5 in function `run(cmd)`:
+1. `C:\Users\user\Documents\Gorilla.Opencode.Builds\e2e\run5\sample\app.py`, lines 1 and 4-5 in function `run(cmd)`:
    Add `import shlex` at line 1. Update `run(cmd)` to eliminate `shell=True` ...
 ```
 

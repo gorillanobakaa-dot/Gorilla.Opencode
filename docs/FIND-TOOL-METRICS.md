@@ -105,7 +105,7 @@ fragment reasons about the fragment as if it were the whole answer.
 ## 6. The live proof: the crocodile search (2026-08-17, DeepSeek V4 Flash)
 
 The model was asked "there is a file in here that contains the word crocodile.
-find it" and called `find {"path":"/home/gorilla","query":"crocodile"}` — the
+find it" and called `find {"path":"/home/user","query":"crocodile"}` — the
 entire home directory, maximally careless, exactly what a small model does.
 
 - Raw matches: **348,881 bytes** (kernel source + a wordlist)

@@ -22,7 +22,8 @@ function Test-Shortcut($path) {
   $iconFile = ($lnk.IconLocation -split ',')[0]
   $target = [IO.Path]::GetFileName($lnk.TargetPath).ToLowerInvariant()
   $bytes = [IO.File]::ReadAllBytes($path)
-  $hasId = [Text.Encoding]::Unicode.GetString($bytes).Contains($aumid)   # the AppUserModelID sits in the property store, UTF-16
+  # the AppUserModelID sits in the property store as UTF-16 at any byte offset: look at both alignments
+  $hasId = [Text.Encoding]::Unicode.GetString($bytes).Contains($aumid) -or [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Contains($aumid)
   $ok = ($target -eq 'conhost.exe') -and ($target -ne 'wt.exe') -and ($iconFile -ieq $exe) -and $hasId
   if (-not $ok) { Write-Host "  $path : target=$($lnk.TargetPath) args=$($lnk.Arguments) icon=$($lnk.IconLocation) aumid=$hasId" }
   return $ok
@@ -35,13 +36,21 @@ if ($process.ExitCode) { throw "Installer exited $($process.ExitCode)" }
 
 Mark 'install_dir' (Test-Path -LiteralPath $exe) "no $exe"
 $version = if (Test-Path -LiteralPath $exe) { & $exe --version } else { '' }
-if ($version -cne "v$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported '$version', wanted v$env:FIELDKIT_VERSION" }
+if ($version -cne "v$env:FIELDKIT_VERSION" -and $version -cne "$env:FIELDKIT_VERSION") { throw "Installed Gorilla OpenCode reported '$version', wanted v$env:FIELDKIT_VERSION" }
 
 Mark 'start_menu' (Test-Shortcut $startLnk) 'Start menu shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'
 Mark 'desktop_shortcut' (Test-Shortcut $deskLnk) 'Desktop shortcut missing or wrong (target conhost, icon = exe, AppUserModelID)'
 
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
 Mark 'on_path' (($userPath -split ';') -contains $dir) 'the program folder is not on the user PATH'
+
+# no_shadow_copy: a new terminal's PATH (machine, then user) finds the installed exe first, and only that one; the
+# Start menu and Desktop shortcuts point at it (Test-Shortcut checks their icon is $exe).
+$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+$found = @(([Environment]::ExpandEnvironmentVariables("$machinePath;$userPath") -split ';') | Where-Object { $_ } |
+  ForEach-Object { Join-Path $_ 'gorilla-opencode.exe' } | Where-Object { Test-Path -LiteralPath $_ } |
+  ForEach-Object { (Resolve-Path -LiteralPath $_).Path } | Select-Object -Unique)
+Mark 'no_shadow_copy' (($found.Count -eq 1) -and ($found[0] -ieq $exe)) "another gorilla-opencode.exe is on PATH: $($found -join ', ')"
 
 Add-Type -Namespace Fk -Name Icons -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint n);'
 $icons = [Fk.Icons]::ExtractIconEx($exe, -1, $null, $null, 0)

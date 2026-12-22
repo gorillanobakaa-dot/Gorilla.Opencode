@@ -8,7 +8,7 @@
 // SOURCE file. So a patch reading
 //
 //	*** Update File: README.md
-//	*** Move to: /home/gorilla/.bashrc
+//	*** Move to: /home/user/.bashrc
 //
 // asked "Update file README.md?" and, on approval, wrote model-chosen content to
 // the user's shell profile. MovePath was never validated: it appeared in the
@@ -135,8 +135,8 @@ func resolveExistingAncestor(abs string) (string, error) {
 // withinDir reports whether target is dir itself or lies beneath it, with a
 // separator guard, so /home/user/project-evil is not treated as inside
 // /home/user/project. Both are already resolved; pathutil also expands 8.3
-// short names (a working directory given as C:\Users\RUNNER~1\... and a
-// target resolved to C:\Users\runneradmin\... are the same folder).
+// short names (a working directory given as C:\Users\RUNNER~1\... and a // privacy-scan: allow
+// target resolved to C:\Users\runneradmin\... are the same folder). // privacy-scan: allow
 func withinDir(dir, target string) bool {
 	return pathutil.WithinLexical(dir, target)
 }

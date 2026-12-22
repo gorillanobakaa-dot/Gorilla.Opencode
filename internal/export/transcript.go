@@ -50,6 +50,13 @@ func at(unixSeconds int64) time.Time { return time.Unix(unixSeconds, 0) }
 // Render returns the full transcript. now is the export time, injected so the
 // output is deterministic under test.
 func Render(sess session.Session, msgs []message.Message, now time.Time) string {
+	return RenderWith(sess, msgs, now, Extras{})
+}
+
+// RenderWith is Render with the run's own record (P146): the header facts, a
+// time line after the problems box, and a clock line under each tool result and
+// model turn. With empty Extras it is Render.
+func RenderWith(sess session.Session, msgs []message.Message, now time.Time, x Extras) string {
 	var b strings.Builder
 
 	// Chronological order is the point of the exercise; do not trust the caller.
@@ -60,12 +67,21 @@ func Render(sess session.Session, msgs []message.Message, now time.Time) string 
 	})
 
 	names := toolNamesByCallID(ordered)
-	writeHeader(&b, sess, ordered, now, names)
+	var bt built
+	var mx *mdExtra
+	if !x.empty() {
+		bt = buildSteps(sess.ID, ordered, x, "")
+		mx = newMdExtra(sess.ID, bt, x)
+	}
+	writeHeader(&b, sess, ordered, now, names, x, bt)
 	writeProblems(&b, sess, ordered)
 
 	var start time.Time
 	if len(ordered) > 0 {
 		start = at(ordered[0].CreatedAt)
+	}
+	if mx != nil {
+		writeTimeline(&b, bt, start)
 	}
 
 	// Stored tool RESULTS frequently have an empty Name — only the call carries
@@ -74,7 +90,7 @@ func Render(sess session.Session, msgs []message.Message, now time.Time) string 
 	// from the calls first, so a result can borrow the name of the call it
 	// answers.
 	for _, m := range ordered {
-		writeMessage(&b, m, start, names)
+		writeMessage(&b, m, start, names, mx)
 	}
 	return b.String()
 }
@@ -96,7 +112,7 @@ func renderMessages(msgs []message.Message) string {
 	}
 	names := toolNamesByCallID(ordered)
 	for _, m := range ordered {
-		writeMessage(&b, m, start, names)
+		writeMessage(&b, m, start, names, nil)
 	}
 	return b.String()
 }
@@ -113,7 +129,7 @@ func toolNamesByCallID(msgs []message.Message) map[string]string {
 	return names
 }
 
-func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Message, now time.Time, names map[string]string) {
+func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Message, now time.Time, names map[string]string, x Extras, bt built) {
 	title := strings.TrimSpace(sess.Title)
 	if title == "" {
 		title = "Untitled session"
@@ -164,11 +180,14 @@ func writeHeader(b *strings.Builder, sess session.Session, msgs []message.Messag
 	if n := toolErrorCount(msgs, names); n > 0 {
 		fmt.Fprintf(b, "- **Tool calls that failed:** %d\n", n)
 	}
+	if !x.empty() {
+		writeRunFacts(b, sess, x, bt)
+	}
 
 	b.WriteString("\n---\n\n")
 }
 
-func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time, toolNames map[string]string) {
+func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time, toolNames map[string]string, x *mdExtra) {
 	ts := at(m.CreatedAt)
 	// Absolute time answers "when"; the offset answers "how far into the session",
 	// which is what you actually want when correlating with a log or a build.
@@ -209,6 +228,7 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 		if s := m.Speed(); s != nil {
 			fmt.Fprintf(b, "<sub>speed: %s</sub>\n\n", s.Summary())
 		}
+		b.WriteString(x.turnLine(m.ID))
 		if fr := m.FinishReason(); isAbnormal(fr) {
 			fmt.Fprintf(b, "> **Ended: %s**\n\n", fr)
 			if d := strings.TrimSpace(m.FinishPart().Details); d != "" {
@@ -235,6 +255,7 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 				fmt.Fprintf(b, "  <sub>answers %s</sub>", tr.ToolCallID)
 			}
 			b.WriteString("\n\n")
+			b.WriteString(x.toolLine(tr.ToolCallID, name, tools.ResultStatus(name, tr.Content, tr.IsError)))
 
 			// GORILLA FIX (2026-10-21): an export is a file people pass on.
 			// Rows stored before the metadata was masked still hold
@@ -246,7 +267,8 @@ func writeMessage(b *strings.Builder, m message.Message, sessionStart time.Time,
 			} else {
 				b.WriteString("_(empty result)_\n\n")
 			}
-			if md := strings.TrimSpace(metadata); md != "" && md != "{}" {
+			// The result text is written once: a metadata copy of it is left out.
+			if md := newMetadata(content, metadata); md != "" {
 				fmt.Fprintf(b, "<sub>metadata: `%s`</sub>\n\n", md)
 			}
 		}

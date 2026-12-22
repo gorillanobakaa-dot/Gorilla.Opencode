@@ -33,7 +33,7 @@ func (app *App) initLSPClients(ctx context.Context) {
 			continue
 		}
 		// Resolve the command to its absolute path first, so "gopls" and
-		// "/home/gorilla/go/bin/gopls" — two config entries naming the SAME
+		// "/home/user/go/bin/gopls" — two config entries naming the SAME
 		// binary — collapse to one fingerprint. Without this a bare name that
 		// is not on PATH also starts a doomed second process alongside the
 		// working absolute-path one.

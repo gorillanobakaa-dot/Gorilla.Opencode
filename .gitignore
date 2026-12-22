@@ -261,6 +261,10 @@ internal/llm/tools/codereview/dist/
 # GORILLA: exception (2026-10-27) - the CI test step's annotation script is PUBLISHED: the workflow runs it
 # from a fresh clone. Standard tools only (go, tee, awk), no credentials, no internal paths.
 !/.github/scripts/go-test-annotate.sh
+# GORILLA: exception (2026-12-20) - every script a workflow runs is PUBLISHED: release-inputs.yml ran two scripts this
+# *.sh line kept out of the commit, and 0.1.187 and 0.1.188 failed on the tag. ci.yml checks it
+# (.github/scripts/workflow_files_tracked.py). Standard tools only, no credentials, no internal paths.
+!/.github/scripts/*.sh
 
 # GORILLA: exception (2026-10-27) — pfind.exe (tools/pfind-rs) is SOURCE: its
 # parity runner is a .py file, and its vendored crates must be committed byte
@@ -294,3 +298,13 @@ tools/pfind-rs/target/
 
 # Tool-written state (ship attempts, release-gate hotfix log): local only (plan row G0.2)
 state/
+# GORILLA: exception (2026-12-18) - the Linux install proof run by release-candidate.yml; it was never committed
+# because of *.sh above, so every Linux proof failed on GitHub.
+!/.github/verify-candidate-install.sh
+# GORILLA: exception (2026-12-18, P54) - the Mac .pkg writer, its tests and its macOS install proof; never committed before.
+!/scripts/packaging/build_mac_pkg.py
+!/scripts/packaging/test_build_mac_pkg.py
+!/.github/verify-candidate-install-macos.sh
+
+# GORILLA: exception (2026-12-22) - packaging/no-shadow.sh is PUBLISHED: the installers carry a copy and internal/shadow/installers_test.go reads it.
+!/packaging/no-shadow.sh

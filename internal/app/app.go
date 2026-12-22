@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/checkpoint"
+	"github.com/opencode-ai/opencode/internal/streamjson"
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +22,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/history"
 	"github.com/opencode-ai/opencode/internal/llm/agent"
 	"github.com/opencode-ai/opencode/internal/llm/prompt"
+	"github.com/opencode-ai/opencode/internal/llm/tools/bgjob"
 	"github.com/opencode-ai/opencode/internal/logging"
 	"github.com/opencode-ai/opencode/internal/lsp"
 	"github.com/opencode-ai/opencode/internal/message"
@@ -46,6 +50,11 @@ type App struct {
 
 func New(ctx context.Context, conn *sql.DB) (*App, error) {
 	q := db.New(conn)
+	if cs, err := checkpoint.New(conn); err != nil {
+		logging.Warn("rewind is off: checkpoint table not ready", "error", err)
+	} else {
+		checkpoint.SetDefault(cs)
+	}
 	scrubStoredSecretsAtStart(ctx, conn)
 	sessions := session.NewService(q)
 	messages := message.NewService(q)
@@ -91,6 +100,15 @@ func New(ctx context.Context, conn *sql.DB) (*App, error) {
 		return nil, err
 	}
 
+	// P148: background commands. State and logs live in the data folder, so a
+	// command that was running when the app closed is found again; its end
+	// reaches the conversation as a notice.
+	bgjob.SetDir(filepath.Join(config.DataBase(), "background"))
+	bgjob.OnEnd = func(e bgjob.Event) {
+		agent.DeliverNotice(context.Background(), app.CoderAgent, e.Job.SessionID, bgjob.NoticePrefix+e.Notice())
+	}
+	bgjob.Recover()
+
 	return app, nil
 }
 
@@ -134,6 +152,15 @@ func (a *App) RunNonInteractive(ctx context.Context, prompt string, outputFormat
 		defer cancel()
 	}
 
+	// P149: stream-json writes one line per event; no spinner, no final dump.
+	streaming := false
+	if f, _ := format.Parse(outputFormat); f == format.StreamJSON {
+		streaming = true
+		quiet = true
+		streamjson.SetActive(streamjson.New(os.Stdout))
+		defer streamjson.SetActive(nil)
+	}
+
 	// Start spinner if not in quiet mode
 	var spinner *format.Spinner
 	if !quiet {
@@ -167,12 +194,25 @@ func (a *App) RunNonInteractive(ctx context.Context, prompt string, outputFormat
 	// for the full ten-minute PermissionWait and then be denied.
 	a.Permissions.SetUnattended(true)
 
+	stopText := func() {}
+	if streaming {
+		stopText = a.streamAssistantText(ctx, sess.ID)
+		defer stopText()
+	}
+
 	done, err := a.CoderAgent.Run(ctx, sess.ID, prompt)
 	if err != nil {
+		if streaming {
+			streamjson.Emit("done", map[string]any{"ok": false, "session_id": sess.ID, "error": err.Error()})
+		}
 		return fmt.Errorf("failed to start agent processing stream: %w", err)
 	}
 
 	result := <-done
+	if streaming {
+		stopText()
+		return a.finishStream(sess.ID, result)
+	}
 
 	// GORILLA OVERRIDE (2026-08-18): a deadline is a FAILURE, not a cancellation.
 	//

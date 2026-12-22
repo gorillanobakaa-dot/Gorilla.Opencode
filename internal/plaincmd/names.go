@@ -26,6 +26,7 @@ var Names = []string{
 	"exit", "quit", "q",
 	"help", "?", "commands",
 	"export",
+	"rewind", "undo",
 	"clear", "new",
 	"extras", "context",
 	"show", "hide",

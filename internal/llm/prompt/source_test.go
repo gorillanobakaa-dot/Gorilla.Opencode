@@ -175,8 +175,8 @@ func TestFactoryIsNeverEmpty(t *testing.T) {
 
 // assertInsideProfile is the Windows form of the 0600 check: the override
 // inherits the profile's ACL only if it lives inside the profile. Compared
-// with pathutil.Within: the CI runner's TEMP is C:\Users\RUNNER~1 and its
-// profile C:\Users\runneradmin, the same folder spelled two ways.
+// with pathutil.Within: the CI runner's TEMP is C:\Users\RUNNER~1 and its // privacy-scan: allow
+// profile C:\Users\runneradmin, the same folder spelled two ways. // privacy-scan: allow
 func assertInsideProfile(t *testing.T, path string) {
 	t.Helper()
 	home, err := os.UserHomeDir()

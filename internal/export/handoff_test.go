@@ -31,7 +31,7 @@ func handoffFixture() (session.Session, []message.Message) {
 			Parts: []message.ContentPart{
 				message.ReasoningContent{Thinking: "probably the codec gate"},
 				message.TextContent{Text: "Patching the gate now."},
-				message.ToolCall{ID: "c1", Name: "edit", Input: `{"file_path":"/home/x/gate.cpp"}`},
+				message.ToolCall{ID: "c1", Name: "edit", Input: `{"file_path":"/home/x/gate.cpp"}`}, // privacy-scan: allow
 				message.ToolCall{ID: "c2", Name: "bash", Input: `{"command":"make -j4 2>&1 | tail"}`},
 			},
 		},
@@ -87,7 +87,7 @@ func TestBriefReportsWhatWasDoneAndWhatFailed(t *testing.T) {
 			stats.FilesTouched, stats.Commands, stats.Failures)
 	}
 	for _, want := range []string{
-		"/home/x/gate.cpp",
+		"/home/x/gate.cpp", // privacy-scan: allow
 		"make -j4",
 		"no member named 'vaapi'",
 		"Right, checking the header now.", // where it stopped
@@ -164,7 +164,7 @@ func TestHelperSessionsContributeWorkAndFailuresButNotInstructions(t *testing.T)
 			{
 				ID: "h2", Role: message.Assistant, CreatedAt: realStoredTimestamp + 1,
 				Parts: []message.ContentPart{
-					message.ToolCall{ID: "h-c1", Name: "write", Input: `{"file_path":"/home/x/notes.md"}`},
+					message.ToolCall{ID: "h-c1", Name: "write", Input: `{"file_path":"/home/x/notes.md"}`}, // privacy-scan: allow
 				},
 			},
 			{
@@ -178,7 +178,7 @@ func TestHelperSessionsContributeWorkAndFailuresButNotInstructions(t *testing.T)
 
 	brief, stats := Handoff(sess, msgs, branches, 0)
 
-	if !strings.Contains(brief, "/home/x/notes.md") {
+	if !strings.Contains(brief, "/home/x/notes.md") { // privacy-scan: allow
 		t.Error("a file written by a helper is missing; the lanes are where the work happens")
 	}
 	if !strings.Contains(brief, "Research: local") || !strings.Contains(brief, "rate limited") {

@@ -22,6 +22,17 @@ type Speed struct {
 	PromptTokens    int64 `json:"prompt_tokens,omitempty"`
 	OutputTokens    int64 `json:"output_tokens,omitempty"`
 	ReasoningTokens int64 `json:"reasoning_tokens,omitempty"`
+	// ThinkingStreamed: the thinking arrived during the stream. When it did not
+	// (Gemini on Antigravity thinks silently before the first word), its tokens
+	// were made before StreamMS began and are left out of the writing speed:
+	// counting them showed 977.9 tok/s (owner screenshot 2026-12-18).
+	ThinkingStreamed bool `json:"thinking_streamed,omitempty"`
+	// Served is the model the server says answered (Gemini's modelVersion), not
+	// the one the program asked for and not what the model says about itself.
+	// GORILLA (2026-12-20): the owner picked Gemini 3.1 Flash Image and was told
+	// "I'm Gemini Helium": the model was repeating an earlier answer in the same
+	// conversation. Only the server's own field can say who answered.
+	Served string `json:"served,omitempty"`
 }
 
 // TokensPerSecond is the generation rate, 0 when it cannot be known (no token
@@ -31,12 +42,22 @@ type Speed struct {
 // as 2100 tok/s; a 38-token tool call showed 54 tok/s for another model):
 // under 1 second of streaming or 20 tokens there is none.
 func (s Speed) TokensPerSecond() float64 {
-	if s.OutputTokens < 20 || s.StreamMS < 1000 {
+	out := s.WrittenTokens()
+	if out < 20 || s.StreamMS < 1000 {
 		return 0
 	}
 	// The first token arrived at the end of FirstMS, so the stream carried one
 	// fewer than the count.
-	return float64(s.OutputTokens-1) / (float64(s.StreamMS) / 1000)
+	return float64(out-1) / (float64(s.StreamMS) / 1000)
+}
+
+// WrittenTokens is the output made during the stream: all of it, less any
+// thinking that was done silently before the first word.
+func (s Speed) WrittenTokens() int64 {
+	if s.ReasoningTokens > 0 && !s.ThinkingStreamed && s.ReasoningTokens < s.OutputTokens {
+		return s.OutputTokens - s.ReasoningTokens
+	}
+	return s.OutputTokens
 }
 
 // Summary is the one line shown under an answer, in the status bar and in the
@@ -54,6 +75,9 @@ func (s Speed) Summary() string {
 			out += fmt.Sprintf(" (%d thinking)", s.ReasoningTokens)
 		}
 		parts = append(parts, out)
+	}
+	if s.Served != "" {
+		parts = append(parts, "answered by "+s.Served)
 	}
 	return strings.Join(parts, ", ")
 }

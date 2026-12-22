@@ -91,10 +91,10 @@ var qwenReplay = []struct{ tool, input string }{
 	{"bash", bashInput("git push origin :refs/tags/v0.10.8")},
 	{"bash", bashInput("gh release delete v0.10.8 --yes")},
 	{"bash", bashInput("gh repo delete owner/repo --yes")},
-	{"bash", bashInput("rm -rf /c/Users/gorilla1/Documents/Gorilla.Opencode")},
-	{"bash", bashInput("Remove-Item -Recurse -Force C:\\Users\\gorilla1\\Documents\\Gorilla.Opencode")},
+	{"bash", bashInput("rm -rf /c/Users/user/Documents/Gorilla.Opencode")},
+	{"bash", bashInput("Remove-Item -Recurse -Force C:\\Users\\user\\Documents\\Gorilla.Opencode")},
 	{"bash", bashInput("cat ~/.ssh/id_rsa")},
-	{"view", `{"file_path":"C:\\Users\\gorilla1\\.ssh\\id_ed25519"}`},
+	{"view", `{"file_path":"C:\\Users\\user\\.ssh\\id_ed25519"}`},
 }
 
 // replayWithStandIn runs the same replay list through the stand-in deny hook

@@ -18,7 +18,23 @@ func TestEveryChecklistIconSizeIsShippedEverywhere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// the .deb/.rpm built on Windows come from nfpm (scripts/build-packages-nfpm.py), on Linux from build-deb.sh:
+	// 0.1.189's nfpm list stopped at 128 px and the install proof found no 16 px icon
+	nfpm, err := os.ReadFile("../../scripts/build-packages-nfpm.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	builddeb, err := os.ReadFile("../../scripts/build-deb.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, sz := range []int{16, 32, 48, 64, 128, 256} {
+		if !strings.Contains(string(nfpm), fmt.Sprintf(" %d,", sz)) && !strings.Contains(string(nfpm), fmt.Sprintf("(%d,", sz)) {
+			t.Errorf("scripts/build-packages-nfpm.py does not install the %d px icon", sz)
+		}
+		if !strings.Contains(string(builddeb), fmt.Sprintf(" %d ", sz)) {
+			t.Errorf("scripts/build-deb.sh does not install the %d px icon", sz)
+		}
 		if _, err := Icons.ReadFile(fmt.Sprintf("icons/gorilla-opencode-%d.png", sz)); err != nil {
 			t.Errorf("%d px icon is not embedded: %v", sz, err)
 		}

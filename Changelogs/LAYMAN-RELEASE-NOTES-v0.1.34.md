@@ -377,7 +377,7 @@ This includes 11 papers from 2024-2026 covering:
 sudo dpkg -i gorilla-opencode_0.1.34_amd64.deb
 
 # If you're building from source
-cd /home/gorilla/Documents/ai-tooling/opencode/Gorilla.Opencode
+cd /home/user/Documents/ai-tooling/opencode/Gorilla.Opencode
 make build
 sudo make install
 ```

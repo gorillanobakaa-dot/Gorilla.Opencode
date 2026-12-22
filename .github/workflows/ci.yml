@@ -72,6 +72,16 @@ jobs:
 
       - run: go build ./...
 
+      # A workflow that runs a .github script git does not track fails on every tag, and a tag cannot be moved
+      # (lesson 0.1.187-0.1.188: *.sh in .gitignore kept release-inputs' scripts out of the commit).
+      - name: every .github file a workflow runs is tracked
+        run: |
+          python3 .github/scripts/workflow_files_tracked.py --self-test
+          python3 .github/scripts/workflow_files_tracked.py .
+          python3 .github/scripts/checklist_pins_agree.py --self-test
+          python3 .github/scripts/checklist_pins_agree.py .
+          bash .github/scripts/test_check_local_build.sh
+
   build-test:
     runs-on: ubuntu-latest
     steps:

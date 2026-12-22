@@ -10,7 +10,7 @@ import (
 )
 
 // The CI failure (2026-10-27): the runner's cache under TEMP is spelled
-// C:\Users\RUNNER~1\..., its profile C:\Users\runneradmin, and the find tool
+// C:\Users\RUNNER~1\..., its profile C:\Users\runneradmin, and the find tool // privacy-scan: allow
 // refused to run its own engine from "outside your user profile". A cache
 // reached through a second spelling of a folder inside the profile is inside.
 func TestCacheDirIsPrivateShortPathInsideTheProfile(t *testing.T) {

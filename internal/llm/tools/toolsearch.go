@@ -59,6 +59,8 @@ const scoreFloor = 1.2
 // costs more. What is deferred is specialised: valuable when wanted, dead
 // weight the rest of the time.
 var deferredByDefault = map[string]bool{
+	BashOutputToolName: true, // P148: read a background command; named in bash's own results
+	BashStopToolName:   true, // P148: end one, only on request
 	ReviewToolName:    true, // 759 tokens, used on demand
 	PatchPortToolName: true, // 734, kernel and Firefox work only
 	BioDataToolName:   true, // 506, a minority of users ever
@@ -74,6 +76,7 @@ var deferredByDefault = map[string]bool{
 	BinaryInspectToolName: true,
 	ArchiveToolName:       true,
 	ConvertToolName:       true, // document to Markdown, used on demand
+	RepomapToolName:       true, // code map, one catalogue line until asked for
 	// GORILLA FIX (2026-11-29): only bash, edit, view, write, find, patch, files and tool_search
 	// ride every turn. Everything else is one catalogue line until searched:
 	// on a 4 tok/s local model or a satellite link each schema is minutes.
@@ -351,7 +354,7 @@ func NewToolSearchTool(catalogue func() []BaseTool) BaseTool {
 func (t *toolSearchTool) Info() ToolInfo {
 	return ToolInfo{
 		Name:        ToolSearchToolName,
-		Description: `Load a tool you do not have yet; the listed names cannot be called until loaded. query: "select:name1,name2" or keywords. Search before saying a tool is unavailable.`,
+		Description: `Load a tool you do not have yet; listed names must be loaded first. query: "select:name1,name2" or keywords. Search before saying a tool is unavailable.`,
 		Parameters: map[string]any{
 			"query": map[string]any{
 				"type":        "string",

@@ -30,7 +30,7 @@ func TestASessionGrantDoesNotCoverADifferentCommand(t *testing.T) {
 	}
 
 	// A DIFFERENT command must NOT be covered.
-	if svc.hasGrant(sess, "bash", "execute", "/work", "rm -rf /home/gorilla/Documents") {
+	if svc.hasGrant(sess, "bash", "execute", "/work", "rm -rf /home/user/Documents") {
 		t.Error("approving one command authorised a completely different one — " +
 			"this is the blanket-grant defect")
 	}

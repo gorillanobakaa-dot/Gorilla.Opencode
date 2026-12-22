@@ -60,7 +60,7 @@ under /usr/share/doc/gorilla-opencode."""
 def layout(binary: Path, gen: Path) -> list:
     """[(src, dst, mode)] - the files build-deb.sh installs, in its order."""
     f = [(binary, "/usr/bin/gorilla-opencode", 0o755)]
-    for s in (128, 256, 512, 1024):
+    for s in (16, 32, 48, 64, 128, 256, 512, 1024):   # every installer checklist size (16-256) plus the large ones
         f.append((ROOT / f"internal/assets/icons/gorilla-opencode-{s}.png",
                   f"/usr/share/icons/hicolor/{s}x{s}/apps/gorilla-opencode.png", 0o644))
     f.append((ROOT / "internal/assets/icons/gorilla-opencode.svg",

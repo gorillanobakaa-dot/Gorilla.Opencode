@@ -30,7 +30,7 @@ import (
 
 // promisedCommand matches a slash command as it appears in prose: at a word
 // boundary, lowercase letters and hyphens only, and NOT followed by another
-// path separator — which is what keeps /usr/bin, /home/gorilla and URLs out.
+// path separator — which is what keeps /usr/bin, /home/user and URLs out.
 // A trailing "." is excluded too, so the llms.txt convention's /llms.txt and
 // /llms-full.txt do not read as commands.
 var promisedCommand = regexp.MustCompile(`(^|[\s"'` + "`" + `(\[])/([a-z][a-z-]{1,20})\b([^./a-zA-Z0-9-]|$)`)

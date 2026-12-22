@@ -221,6 +221,23 @@ var All = []Command{
 			"listed is free and needs no account.",
 	},
 	{
+		Name:    "rewind",
+		Aliases: []string{"undo"},
+		Class:   ClassSwap,
+		Busy:    BusyQueued,
+		Group:   GroupSession,
+		Args:    "[step number]",
+		Summary: "Put the files the AI changed back as they were.",
+		Detail: "Before the AI writes or edits a file, the program keeps the old " +
+			"content. /rewind alone lists the steps where files were changed. " +
+			"/rewind 4 puts every file touched from step 4 on back as it was " +
+			"before step 4, and says which files it changed; a file the AI " +
+			"created is removed. Only files changed through the AI's own write, " +
+			"edit and patch tools are kept (not what a shell command changed). " +
+			"The copies are size-capped; when the cap is reached the oldest are " +
+			"dropped first.",
+	},
+	{
 		Name:    "clear",
 		Class:   ClassSwap,
 		Busy:    BusyRuns,
@@ -261,7 +278,10 @@ var All = []Command{
 		Detail: "In the default clean layout, finished tool calls and thinking are " +
 			"summarised on one line so the conversation stays easy to read. Nothing " +
 			"is thrown away: /expand prints the full output of the last step, or " +
-			"/expand 2 for the one before it.",
+			"/expand 2 for the one before it. Enter on an empty prompt does the same " +
+			"for the newest step. A background command shows one live line while it " +
+			"runs and one line when it ends; its whole output stays in /expand and " +
+			"in bash_output.",
 	},
 	{
 		Name:       "fullview",
@@ -675,6 +695,17 @@ var All = []Command{
 			"tool's full description with tool_search only when it needs it. " +
 			"New sessions start at low reasoning effort, and helpers run on the " +
 			"cheapest model of the provider.",
+	},
+	{
+		Name:    "tps",
+		Aliases: []string{"speed"},
+		Class:   ClassSetting,
+		Busy:    BusyRuns,
+		Group:   GroupTuning,
+		Summary: "Switch the speed line between short and detailed.",
+		Detail: "The line at the bottom shows how many tokens (small pieces of text) " +
+			"the AI writes each second (writing speed) and how full its memory is. /tps adds the " +
+			"wait before the first word and the time tools took; /tps again goes back.",
 	},
 	{
 		Name:    "settings",

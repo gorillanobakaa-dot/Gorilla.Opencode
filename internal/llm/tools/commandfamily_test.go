@@ -17,16 +17,16 @@ import (
 
 // The exact commands from the session, verbatim.
 const (
-	nemoPrefix  = `python -c "import sys; sys.path.insert(0, r'C:\Users\gorilla1\Documents\Scripts\Fieldkit'); from fieldkit.cli import main;`
+	nemoPrefix  = `python -c "import sys; sys.path.insert(0, r'C:\Users\user\Documents\Scripts\Fieldkit'); from fieldkit.cli import main;`
 	nemoHost    = nemoPrefix + ` main(['host'])"`
 	nemoCards   = nemoPrefix + ` main(['cards', 'list'])"`
-	nemoScan    = nemoPrefix + ` main(['privacy', 'scan', r'C:\Users\gorilla1\Documents\Scripts\Fieldkit', '--json'])"`
-	nemoSnap    = nemoPrefix + ` main(['snapshot', 'take', 'test-snap', '--path', r'C:\Users\gorilla1\Documents\Scripts\Fieldkit\fieldkit'])"`
-	nemoPyFirst = `python -m pytest C:\Users\gorilla1\Documents\Scripts\Fieldkit\tests -v --tb=short 2>&1 | Select-Object -First 100`
-	nemoPyLast  = `python -m pytest C:\Users\gorilla1\Documents\Scripts\Fieldkit\tests -v --tb=short 2>&1 | Select-Object -Last 100`
-	nemoPyLine  = `python -m pytest C:\Users\gorilla1\Documents\Scripts\Fieldkit\tests --tb=line -q 2>&1 | Select-Object -Last 50`
-	nemoPyGrep  = `python -m pytest C:\Users\gorilla1\Documents\Scripts\Fieldkit\tests --tb=short -q 2>&1 | Select-String -Pattern "FAILED|failed"`
-	nemoPyFam   = `python -m pytest C:\Users\gorilla1\Documents\Scripts\Fieldkit\tests`
+	nemoScan    = nemoPrefix + ` main(['privacy', 'scan', r'C:\Users\user\Documents\Scripts\Fieldkit', '--json'])"`
+	nemoSnap    = nemoPrefix + ` main(['snapshot', 'take', 'test-snap', '--path', r'C:\Users\user\Documents\Scripts\Fieldkit\fieldkit'])"`
+	nemoPyFirst = `python -m pytest C:\Users\user\Documents\Scripts\Fieldkit\tests -v --tb=short 2>&1 | Select-Object -First 100`
+	nemoPyLast  = `python -m pytest C:\Users\user\Documents\Scripts\Fieldkit\tests -v --tb=short 2>&1 | Select-Object -Last 100`
+	nemoPyLine  = `python -m pytest C:\Users\user\Documents\Scripts\Fieldkit\tests --tb=line -q 2>&1 | Select-Object -Last 50`
+	nemoPyGrep  = `python -m pytest C:\Users\user\Documents\Scripts\Fieldkit\tests --tb=short -q 2>&1 | Select-String -Pattern "FAILED|failed"`
+	nemoPyFam   = `python -m pytest C:\Users\user\Documents\Scripts\Fieldkit\tests`
 )
 
 func TestTheSecondFieldkitPromptProposesTheFieldkitFamily(t *testing.T) {

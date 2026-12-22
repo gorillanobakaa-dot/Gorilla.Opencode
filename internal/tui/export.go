@@ -14,12 +14,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/opencode-ai/opencode/internal/config"
 	"github.com/opencode-ai/opencode/internal/export"
+	"github.com/opencode-ai/opencode/internal/trace"
 	"github.com/opencode-ai/opencode/internal/tui/util"
 )
 
@@ -59,20 +61,41 @@ func (a *appModel) writeExport(dir, name string) tea.Cmd {
 		return util.ReportWarn(fmt.Sprintf("%s already exists — choose another name", dst))
 	}
 
-	body := export.Render(sess, msgs, time.Now())
+	now := time.Now()
+	extras := export.LiveExtras(sess.ID)
+	body := export.RenderWith(sess, msgs, now, extras)
 
 	// 0o600: a transcript holds whatever was discussed, including file contents
 	// and command output. It is not world-readable by default.
 	if err := os.WriteFile(dst, []byte(body), 0o600); err != nil {
 		return util.ReportError(err)
 	}
-	return util.ReportInfo(fmt.Sprintf("Exported %d messages to %s", len(msgs), dst))
+	// P146: the same record, one event per line, for a tool.
+	twin := strings.TrimSuffix(dst, filepath.Ext(dst)) + ".jsonl"
+	if _, err := os.Stat(twin); err == nil {
+		return util.ReportInfo(fmt.Sprintf("Exported %d messages to %s (%s already exists, so no .jsonl twin)", len(msgs), dst, twin))
+	}
+	if err := os.WriteFile(twin, []byte(export.RenderJSONL(sess, msgs, nil, extras, now)), 0o600); err != nil {
+		return util.ReportError(err)
+	}
+	return util.ReportInfo(fmt.Sprintf("Exported %d messages to %s and %s", len(msgs), dst, twin))
 }
 
 // suggestedExportName delegates to the export package, where the naming now
 // lives so the sessions manager can use it for a session that is not on screen.
 func suggestedExportName(title string, now time.Time) string {
 	return export.SuggestedName(title, now)
+}
+
+// trimLineEnds removes the spaces and tabs at the end of every line and the
+// blank lines at the very end (P145): text copied from a screen buffer is padded
+// to the window width, thousands of spaces nobody can see and every paste keeps.
+func trimLineEnds(s string) string {
+	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(l, " \t")
+	}
+	return strings.TrimRight(strings.Join(lines, "\n"), "\n") + "\n"
 }
 
 // copyTranscript puts the whole conversation on the system clipboard.
@@ -108,7 +131,7 @@ func (a *appModel) copyTranscript() tea.Cmd {
 		return util.ReportWarn("Nothing to copy yet — this conversation has no messages.")
 	}
 
-	text := export.Render(sess, msgs, time.Now())
+	text := trimLineEnds(export.Render(sess, msgs, time.Now()))
 	if err := clipboard.WriteAll(text); err != nil {
 		// The usual cause on Linux is a headless box with no clipboard tool.
 		// Say which programs would fix it rather than reporting the raw error,
@@ -119,6 +142,7 @@ func (a *appModel) copyTranscript() tea.Cmd {
 				"/export writes the same text to a file instead", err))
 	}
 
+	trace.App(sess.ID, "clipboard", fmt.Sprintf("copied the whole conversation: %d messages, %d characters", len(msgs), len([]rune(text))))
 	return util.ReportInfo(fmt.Sprintf(
 		"Copied the whole conversation to the clipboard — %d messages, %d characters.",
 		len(msgs), len([]rune(text))))

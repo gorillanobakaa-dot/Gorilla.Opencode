@@ -153,7 +153,7 @@ func originRemote(dir string) (string, bool) {
 func remoteOwner(remote string) (string, bool) {
 	r := strings.TrimSuffix(strings.TrimSpace(remote), ".git")
 	if i := strings.Index(r, "@"); i >= 0 && !strings.Contains(r[:i], "/") {
-		r = r[i+1:] // git@github.com:owner/repo
+		r = r[i+1:] // git@github.com:owner/repo // privacy-scan: allow
 	}
 	if i := strings.Index(r, "://"); i >= 0 {
 		r = r[i+3:]

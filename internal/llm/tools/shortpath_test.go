@@ -1,8 +1,8 @@
 package tools
 
 // GORILLA FIX (2026-10-27): the windows-latest CI runner's TEMP is
-// C:\Users\RUNNER~1\... (an 8.3 short name) and its profile
-// C:\Users\runneradmin. Every guard below compared the two spellings as
+// C:\Users\RUNNER~1\... (an 8.3 short name) and its profile // privacy-scan: allow
+// C:\Users\runneradmin. Every guard below compared the two spellings as // privacy-scan: allow
 // strings, so the workspace was not the workspace. These tests give every
 // machine a second spelling (pathutiltest.ShortAlias) and run the real checks.
 
