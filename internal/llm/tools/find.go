@@ -709,6 +709,9 @@ func (f *findTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	}
 
 	body := stdout.String()
+	if params.View == "tree" && strings.Contains(body, "sit directly in ") && strings.Contains(body, "not listed here") {
+		body = appendDirectRootFiles(body, searchPath, limit, wantsHidden(params))
+	}
 	// pfind's --count summary goes to stderr as "--- N file(s) matched, showing M ---".
 	// When more files matched than the cap allowed, say so in the result body;
 	// a silently capped list reads as the complete answer.
@@ -742,6 +745,48 @@ func (f *findTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 			DurationS: elapsed.Round(time.Millisecond).String(),
 		},
 	), nil
+}
+
+func appendDirectRootFiles(body, root string, limit int, showHidden bool) string {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return body
+	}
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if !showHidden && strings.HasPrefix(name, ".") {
+			continue
+		}
+		names = append(names, name)
+	}
+	if len(names) == 0 {
+		return body
+	}
+	sort.Strings(names)
+	shown := names
+	more := 0
+	if limit > 0 && len(shown) > limit {
+		more = len(shown) - limit
+		shown = shown[:limit]
+	}
+	var b strings.Builder
+	b.WriteString(strings.TrimRight(body, "\n"))
+	b.WriteString("\nDirect files in ")
+	b.WriteString(root)
+	b.WriteString(":\n")
+	for _, n := range shown {
+		b.WriteString("  ")
+		b.WriteString(n)
+		b.WriteString("\n")
+	}
+	if more > 0 {
+		fmt.Fprintf(&b, "  ... and %d more direct file(s)\n", more)
+	}
+	return b.String()
 }
 
 // withinHome reports a search rooted at the home directory itself — the case
