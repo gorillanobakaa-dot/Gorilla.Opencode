@@ -628,6 +628,15 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		stdout += "\n" + errorMessage
 	}
 
+	// GORILLA FIX (2026-12-24): a command that failed is an error result, so a
+	// small model does not read "Exit code 2" inside a normal answer as success.
+	// A code the program defines as information (diff 1, robocopy 1-7) is not.
+	isErr := interrupted
+	if !isErr && exitCode != 0 {
+		_, infoOK := ExitCodeMeaning(params.Command, exitCode)
+		isErr = !infoOK
+	}
+
 	metadata := BashResponseMetadata{
 		StartTime: startTime.UnixMilli(),
 		EndTime:   time.Now().UnixMilli(),
@@ -651,6 +660,9 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return WithResponseMetadata(
 			NewTextResponse("no output (exit code 0 — the command succeeded and printed nothing)"),
 			metadata), nil
+	}
+	if isErr {
+		return WithResponseMetadata(NewTextErrorResponse(stdout), metadata), nil
 	}
 	return WithResponseMetadata(NewTextResponse(stdout), metadata), nil
 }
