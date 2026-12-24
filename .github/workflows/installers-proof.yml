@@ -16,6 +16,7 @@ on:
     paths: &proof-paths
       - 'VERSION'
       - 'scripts/build-deb.sh'
+      - 'scripts/build-packages-nfpm.py'
       - 'packaging/**'
       - 'cmd/install*'
       - 'cmd/launch*'
@@ -93,7 +94,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build the .deb (scripts/build-deb.sh, the script a release uses)
+      - name: Build the .deb (scripts/build-deb.sh, for a build made on Linux)
         run: |
           ver="$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)"
           CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$ver" -o gorilla-opencode .
@@ -107,6 +108,43 @@ jobs:
           python3 .github/scripts/require-checks.py deb "$FIELDKIT_CHECKS"
         env:
           FIELDKIT_CHECKS: ${{ runner.temp }}/checks.json
+
+  # The published .deb and .rpm come from scripts/build-packages-nfpm.py. Only build-deb.sh was proven here, so
+  # 0.1.193's packages failed at install after every check had passed.
+  published-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: debian-x86_64, image: 'debian:stable', kind: deb, file: 'gorilla-opencode_*_amd64.deb'}
+          - {target: rpm-x86_64, image: 'fedora:latest', kind: deb, file: 'gorilla-opencode-*.x86_64.rpm'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gorillanobakaa-dot/Gorilla.Fieldkit
+          ref: ${{ env.FIELDKIT_CHECKLIST_REF }}
+          path: .fieldkit
+          sparse-checkout: fieldkit/method/installer_checklist.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build both packages (scripts/build-packages-nfpm.py, the script a release uses)
+        run: |
+          ver="$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/opencode-ai/opencode/internal/version.Version=v$ver" -o gorilla-opencode .
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          PATH="$RUNNER_TEMP/bin:$PATH" python3 scripts/build-packages-nfpm.py "$ver" gorilla-opencode dist
+      - name: Install it in a clean ${{ matrix.image }} and check every item on disk
+        run: |
+          mkdir -p proof
+          docker run --rm -v "$PWD:/w" -w /w -e FIELDKIT_VERSION="$VERSION" -e FIELDKIT_CHECKS=/w/proof/checks.json \
+            -e FIELDKIT_INSTALLER="/w/$(ls dist/${{ matrix.file }})" ${{ matrix.image }} bash .github/verify-candidate-install.sh ${{ matrix.target }}
+          python3 .github/scripts/require-checks.py ${{ matrix.kind }} proof/checks.json
 
   arch:
     runs-on: ubuntu-latest
