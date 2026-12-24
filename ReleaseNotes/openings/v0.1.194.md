@@ -1,6 +1,6 @@
 ## What this is
 
-Gorilla OpenCode is a coding agent in your terminal. 0.1.193 makes sure that the version you just installed is the one that starts, even when an old copy is still on your computer.
+Gorilla OpenCode is a coding agent in your terminal. 0.1.194 makes sure that the version you just installed is the one that starts, even when an old copy is still on your computer.
 
 - An old copy can no longer hide a new install. The installer moves old copies aside and never deletes them.
 - `gorilla-opencode doctor` lists every copy of the program it finds.

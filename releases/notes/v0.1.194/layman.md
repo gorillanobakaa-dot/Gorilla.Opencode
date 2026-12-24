@@ -1,7 +1,7 @@
-# Gorilla OpenCode 0.1.193 — The version you install is the version that starts
+# Gorilla OpenCode 0.1.194 — The version you install is the version that starts
 
 **Date:** 2026-12-24
-**Previous version:** 0.1.191 (0.1.192 was never published: we found a fault in its Linux installer first)
+**Previous version:** 0.1.191 (0.1.192 and 0.1.193 were never published: our own install test found a fault in their Linux installers first)
 
 ---
 
@@ -13,7 +13,7 @@ On one of our Linux computers, version 0.1.174 was installed the normal way, but
 
 **After an update**
 - Before: An old copy in another folder could keep starting instead of the new one, with no message.
-- After:  The installer moves each older copy it finds aside. The old file gets a new name that ends in `.replaced-by-0.1.193`. Nothing is deleted.
+- After:  The installer moves each older copy it finds aside. The old file gets a new name that ends in `.replaced-by-0.1.194`. Nothing is deleted.
 - Affects: people who once installed the program in a different way
 
 **A warning when two copies are left**
@@ -39,7 +39,7 @@ On one of our Linux computers, version 0.1.174 was installed the normal way, but
 ## Deliberately not done
 
 - **Signed installers** — Signing needs a paid certificate. Windows and macOS may still warn about an unknown publisher; the SHA-256 list on this page is the way to check a file.
-- **Deleting old copies** — The installer only renames them, because the file is yours. Delete the `.replaced-by-0.1.193` files yourself when you no longer want them.
+- **Deleting old copies** — The installer only renames them, because the file is yours. Delete the `.replaced-by-0.1.194` files yourself when you no longer want them.
 
 ## Privacy and security
 
@@ -51,26 +51,26 @@ No change in what the program sends: nothing beyond your messages to the AI prov
 - Windows 10 or 11, a 64-bit Linux, or macOS 10.13 or later
 - The file for your system from this page
 
-**Step 1:** On Windows, download `gorilla-opencode-0.1.193-windows-x86_64-setup.exe` and double-click it. Click Next until it finishes.
+**Step 1:** On Windows, download `gorilla-opencode-0.1.194-windows-x86_64-setup.exe` and double-click it. Click Next until it finishes.
 ✓ The Gorilla OpenCode icon is on the Desktop and in the Start menu.
 
 **Step 2:** On Debian or Ubuntu, download the .deb and install it.
 ```
-sudo apt install ./gorilla-opencode_0.1.193_amd64.deb
+sudo apt install ./gorilla-opencode_0.1.194_amd64.deb
 ```
-✓ `gorilla-opencode --version` prints 0.1.193.
+✓ `gorilla-opencode --version` prints 0.1.194.
 
 **Step 3:** On Fedora, download the .rpm and install it.
 ```
-sudo dnf install ./gorilla-opencode-0.1.193-1.x86_64.rpm
+sudo dnf install ./gorilla-opencode-0.1.194-1.x86_64.rpm
 ```
-✓ `gorilla-opencode --version` prints 0.1.193.
+✓ `gorilla-opencode --version` prints 0.1.194.
 
 **Step 4:** On Arch, download the .pkg.tar.zst and install it.
 ```
-sudo pacman -U gorilla-opencode-0.1.193-1-x86_64.pkg.tar.zst
+sudo pacman -U gorilla-opencode-0.1.194-1-x86_64.pkg.tar.zst
 ```
-✓ `gorilla-opencode --version` prints 0.1.193.
+✓ `gorilla-opencode --version` prints 0.1.194.
 
 **Step 5:** On a Mac, double-click the .pkg and follow the installer. Or download the .zip, unzip it and double-click Install Gorilla OpenCode.
 ✓ The icon is on the Desktop.
@@ -94,7 +94,7 @@ Status: none known
 **Q: Do I lose anything by updating?**
 A: No. Your sessions and settings stay as they are.
 
-**Q: What is a file that ends in `.replaced-by-0.1.193`?**
+**Q: What is a file that ends in `.replaced-by-0.1.194`?**
 A: An older copy of the program that the installer moved aside. The new version does not use it.
 
 **Q: Can I get the old copy back?**

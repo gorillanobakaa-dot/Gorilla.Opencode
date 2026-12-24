@@ -149,7 +149,8 @@ gorilla_no_shadow() {
       echo "$gns_msg" >> "$gns_log" 2>/dev/null || true
     fi
   }
-  gns_homes="${GORILLA_HOMES-$(ls -d /home/* /Users/* /root 2>/dev/null)}"
+  # ls fails when one of these is missing (/Users on Linux); a package script stops at the first failure
+  gns_homes="${GORILLA_HOMES-$(ls -d /home/* /Users/* /root 2>/dev/null || true)}"
   for gns_h in $gns_homes; do
     gns_move "$gns_h/.local/bin/gorilla-opencode"
     gns_move "$gns_h/.gorilla-opencode/bin/gorilla-opencode"

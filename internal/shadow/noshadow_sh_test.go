@@ -59,3 +59,27 @@ func TestInstallerScriptMovesOlderCopiesAside(t *testing.T) {
 		t.Errorf("install log lacks the move: %s", b)
 	}
 }
+
+// The .deb and .rpm scripts start with `set -e`. On Linux there is no /Users, so `ls` answers with a failure:
+// 0.1.193's packages stopped there and the install failed (found by the install proof, 2026-12-24).
+func TestInstallerScriptGoesOnWhereAFolderIsMissing(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil || runtime.GOOS == "windows" {
+		t.Skip("needs a Linux or Mac sh")
+	}
+	home := t.TempDir()
+	old := filepath.Join(home, ".local/bin/gorilla-opencode")
+	os.MkdirAll(filepath.Dir(old), 0o755)
+	os.WriteFile(old, []byte("old"), 0o755)
+	script, _ := filepath.Abs("../../packaging/no-shadow.sh")
+	// `ls` names only the test's own home, and fails as the real one does when a folder is missing.
+	cmd := exec.Command(sh, "-c", `set -e; ls() { echo "$TEST_HOME"; return 2; }; . "$1"; gorilla_no_shadow 0.1.194 /nowhere/gorilla-opencode; echo finished`, "sh", script)
+	cmd.Env = []string{"TEST_HOME=" + home, "GORILLA_EXTRA_DIRS=", "GORILLA_INSTALL_LOG=" + filepath.Join(t.TempDir(), "log"), "PATH=/usr/bin:/bin"}
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "finished") {
+		t.Fatalf("the script stopped the install: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(old + ".replaced-by-0.1.194"); err != nil {
+		t.Errorf("the old copy was not moved aside: %v", err)
+	}
+}
