@@ -4,7 +4,7 @@ It writes, reads and fixes code for you from the terminal, on Windows, Linux and
 
 ## What this is
 
-Gorilla OpenCode is a coding agent in your terminal. 0.1.192 makes sure that the version you just installed is the one that starts, even when an old copy is still on your computer.
+Gorilla OpenCode is a coding agent in your terminal. 0.1.193 makes sure that the version you just installed is the one that starts, even when an old copy is still on your computer.
 
 - An old copy can no longer hide a new install. The installer moves old copies aside and never deletes them.
 - `gorilla-opencode doctor` lists every copy of the program it finds.
@@ -47,7 +47,7 @@ On one of our Linux computers, version 0.1.174 was installed the normal way, but
 
 **After an update**
 - Before: An old copy in another folder could keep starting instead of the new one, with no message.
-- After:  The installer moves each older copy it finds aside. The old file gets a new name that ends in `.replaced-by-0.1.192`. Nothing is deleted.
+- After:  The installer moves each older copy it finds aside. The old file gets a new name that ends in `.replaced-by-0.1.193`. Nothing is deleted.
 - Affects: people who once installed the program in a different way
 
 **A warning when two copies are left**
@@ -73,7 +73,7 @@ On one of our Linux computers, version 0.1.174 was installed the normal way, but
 ### Deliberately not done
 
 - **Signed installers** — Signing needs a paid certificate. Windows and macOS may still warn about an unknown publisher; the SHA-256 list on this page is the way to check a file.
-- **Deleting old copies** — The installer only renames them, because the file is yours. Delete the `.replaced-by-0.1.192` files yourself when you no longer want them.
+- **Deleting old copies** — The installer only renames them, because the file is yours. Delete the `.replaced-by-0.1.193` files yourself when you no longer want them.
 
 ### Privacy and security
 
@@ -85,26 +85,26 @@ No change in what the program sends: nothing beyond your messages to the AI prov
 - Windows 10 or 11, a 64-bit Linux, or macOS 10.13 or later
 - The file for your system from this page
 
-**Step 1:** On Windows, download `gorilla-opencode-0.1.192-windows-x86_64-setup.exe` and double-click it. Click Next until it finishes.
+**Step 1:** On Windows, download `gorilla-opencode-0.1.193-windows-x86_64-setup.exe` and double-click it. Click Next until it finishes.
 ✓ The Gorilla OpenCode icon is on the Desktop and in the Start menu.
 
 **Step 2:** On Debian or Ubuntu, download the .deb and install it.
 ```
-sudo apt install ./gorilla-opencode_0.1.192_amd64.deb
+sudo apt install ./gorilla-opencode_0.1.193_amd64.deb
 ```
-✓ `gorilla-opencode --version` prints 0.1.192.
+✓ `gorilla-opencode --version` prints 0.1.193.
 
 **Step 3:** On Fedora, download the .rpm and install it.
 ```
-sudo dnf install ./gorilla-opencode-0.1.192-1.x86_64.rpm
+sudo dnf install ./gorilla-opencode-0.1.193-1.x86_64.rpm
 ```
-✓ `gorilla-opencode --version` prints 0.1.192.
+✓ `gorilla-opencode --version` prints 0.1.193.
 
 **Step 4:** On Arch, download the .pkg.tar.zst and install it.
 ```
-sudo pacman -U gorilla-opencode-0.1.192-1-x86_64.pkg.tar.zst
+sudo pacman -U gorilla-opencode-0.1.193-1-x86_64.pkg.tar.zst
 ```
-✓ `gorilla-opencode --version` prints 0.1.192.
+✓ `gorilla-opencode --version` prints 0.1.193.
 
 **Step 5:** On a Mac, double-click the .pkg and follow the installer. Or download the .zip, unzip it and double-click Install Gorilla OpenCode.
 ✓ The icon is on the Desktop.
@@ -128,7 +128,7 @@ Status: none known
 **Q: Do I lose anything by updating?**
 A: No. Your sessions and settings stay as they are.
 
-**Q: What is a file that ends in `.replaced-by-0.1.192`?**
+**Q: What is a file that ends in `.replaced-by-0.1.193`?**
 A: An older copy of the program that the installer moved aside. The new version does not use it.
 
 **Q: Can I get the old copy back?**
@@ -142,7 +142,7 @@ After this update the program you start is the one you installed, because older 
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
-| Changes since 0.1.191 are those listed above. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393 |
+| Changes since 0.1.191 are those listed above. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393, 397 |
 | An old copy kept starting on a Linux computer. | 📄 stated in input | the .deb put 0.1.174 in /usr/bin while an old ~/.local/bin copy, earlier on PATH, kept starting 0.1.171 |
 
 
@@ -160,11 +160,11 @@ stay consistent between runs.
 
 ## Screenshots
 
-Taken on 2026-12-24 from 0.1.192 on a Windows laptop, in a demo folder. The text and colours are the program's own output, drawn as a picture.
+Taken on 2026-12-24 on a Windows laptop, in a demo folder. The program on them reads 0.1.192; 0.1.193 looks the same. The text and colours are the program's own output, drawn as a picture.
 
-[![The doctor command names the older copy that would start first, and says how to fix it](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-doctor-copies.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-doctor-copies.png)
+[![The doctor command names the older copy that would start first, and says how to fix it](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.193/docs/screenshots/gallery/v0192-doctor-copies.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.193/docs/screenshots/gallery/v0192-doctor-copies.png)
 
-[![The first start in a narrow window: the explanation goes to the next line between words](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-narrow-window.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-narrow-window.png)
+[![The first start in a narrow window: the explanation goes to the next line between words](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.193/docs/screenshots/gallery/v0192-narrow-window.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.193/docs/screenshots/gallery/v0192-narrow-window.png)
 
 ---
 
@@ -176,7 +176,7 @@ Written for someone who will audit, fork or change the code. It covers the same 
 
 ### Summary
 
-Everything merged since 0.1.191 (PR 330, 390, 392 and 393). `internal/shadow` finds other copies of `gorilla-opencode` on PATH and in the usual per-user folders. The program prints one line to stderr at start when the first copy on PATH is a different version, and `doctor` lists all copies. Every installer renames older copies to `<name>.replaced-by-<version>` and deletes nothing. The session banner wraps at spaces (`ansi.Wrap`) where it used `MaxWidth`. `find` with `view: tree` names the files directly in the root, which `pfind` only counts. `internal/words` holds the texts of the start-up screens, the permission dialog and some notices in five languages; English is the default.
+Everything merged since 0.1.191 (PR 330, 390, 392, 393 and 397). 0.1.192 is tagged but was never published: its install proof was red. On systems where `/bin` is a link to `/usr/bin`, `no-shadow.sh` took the new program for an old copy and renamed it, and under apt it did not look in `/usr/local/bin`. 0.1.193 compares the files themselves (`-ef`), names `/usr/local/bin`, and its proof plants an old copy first. `internal/shadow` finds other copies of `gorilla-opencode` on PATH and in the usual per-user folders. The program prints one line to stderr at start when the first copy on PATH is a different version, and `doctor` lists all copies. Every installer renames older copies to `<name>.replaced-by-<version>` and deletes nothing. The session banner wraps at spaces (`ansi.Wrap`) where it used `MaxWidth`. `find` with `view: tree` names the files directly in the root, which `pfind` only counts. `internal/words` holds the texts of the start-up screens, the permission dialog and some notices in five languages; English is the default.
 
 ### Known alternatives considered
 
@@ -202,7 +202,7 @@ N/A
 |------|--------|--------------|--------------|
 | `internal/shadow/shadow.go` | added | No check for other copies. | Finds copies on PATH and in per-user folders; one warning line at start. |
 | `cmd/doctor.go` | modified | No list of copies. | A section named Copies of this program. |
-| `packaging/no-shadow.sh` | added | An older copy earlier on PATH kept starting. | Shared by the .deb, .rpm, Arch and Mac installers: renames older copies and logs each move. |
+| `packaging/no-shadow.sh` | added | An older copy earlier on PATH kept starting. | Shared by the .deb, .rpm, Arch and Mac installers: renames older copies on PATH, in /usr/local/bin and in per-user folders, and logs each move. |
 | `packaging/windows/gorilla-opencode.iss` | modified | The same defect on Windows. | `MoveAsideOlderCopies` runs at the start of the install step. |
 | `internal/tui/components/chat/banner.go` | modified | Banner lines cut at the window edge. | Lines wrap at spaces. |
 | `internal/llm/tools/find.go` | modified | Root files counted, not named, in the tree view. | `appendDirectRootFiles` lists them, up to the limit of the call. |
@@ -231,17 +231,17 @@ No new network calls. At start the program runs `--version` of the first copy on
 
 ```bash
 # fetch
-gh release download v0.1.192 -R gorillanobakaa-dot/Gorilla.Opencode
+gh release download v0.1.193 -R gorillanobakaa-dot/Gorilla.Opencode
 # Expected: The installers in the current folder.
 # verify
-sha256sum -c SHA256SUMS-v0.1.192.txt --ignore-missing
+sha256sum -c SHA256SUMS-v0.1.193.txt --ignore-missing
 # Expected: OK for each file.
 # install
-sudo apt install ./gorilla-opencode_0.1.192_amd64.deb
+sudo apt install ./gorilla-opencode_0.1.193_amd64.deb
 # Expected: The package installs.
 # verify_active
 gorilla-opencode --version
-# Expected: 0.1.192
+# Expected: 0.1.193
 ```
 
 **Rollback:**
@@ -258,7 +258,7 @@ gorilla-opencode --version
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
-| Changes merged since 0.1.191. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393 |
+| Changes merged since 0.1.191. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393, 397 |
 
 
 ---

@@ -8,8 +8,9 @@ gorilla_no_shadow() {
   gns_log="${GORILLA_INSTALL_LOG:-/var/log/gorilla-opencode-install.log}"
   gns_move() {
     [ -e "$1" ] || [ -L "$1" ] || return 0
-    [ "$1" = "$gns_keep" ] && return 0
-    [ -n "$gns_keep2" ] && [ "$1" = "$gns_keep2" ] && return 0
+    # the same file under another name is the new install: /bin is /usr/bin on Debian, Fedora and Arch
+    [ "$1" = "$gns_keep" ] || [ "$1" -ef "$gns_keep" ] && return 0
+    [ -n "$gns_keep2" ] && { [ "$1" = "$gns_keep2" ] || [ "$1" -ef "$gns_keep2" ]; } && return 0
     gns_to="$1.replaced-by-$gns_ver"
     if mv "$1" "$gns_to" 2>/dev/null; then
       gns_msg="gorilla-opencode: moved older copy aside: $1 -> $gns_to"

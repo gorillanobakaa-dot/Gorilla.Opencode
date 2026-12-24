@@ -11,8 +11,11 @@
 #          (macOS 10.13 cannot run on GitHub: the build checks the program's minimum macOS instead.)
 name: installers-proof
 on:
-  pull_request:
-    paths:
+  push:   # a release tags a commit of main: a red proof has to stand on that commit, not only on a request
+    branches: [main]
+    paths: &proof-paths
+      - 'VERSION'
+      - 'scripts/build-deb.sh'
       - 'packaging/**'
       - 'cmd/install*'
       - 'cmd/launch*'
@@ -22,13 +25,15 @@ on:
       - 'scripts/packaging/build_mac_pkg.py'
       - '.github/scripts/require-checks.py'
       - '.github/workflows/installers-proof.yml'
+  pull_request:
+    paths: *proof-paths
   workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
 concurrency:
   group: installers-proof-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FIELDKIT_CHECKLIST_REF: 44ce02c19fa21a73fbc10a5694403657e16fd72a   # the same Fieldkit commit as release-candidate.yml (ci.yml checks it)
 jobs:
@@ -127,7 +132,7 @@ jobs:
           pacman -S --noconfirm --needed lynx python ripgrep xclip xterm   # root installs the depends; builder has no sudo
           mkdir /build
           git archive --prefix="Gorilla.Opencode-$ver/" -o "/build/gorilla-opencode-$ver.tar.gz" HEAD
-          cp packaging/PKGBUILD packaging/setup-searxng.sh /build/
+          cp packaging/PKGBUILD packaging/setup-searxng.sh packaging/gorilla-opencode.install /build/
           chown -R builder /build
           cd /build
           sudo -u builder makepkg --nodeps --noconfirm --skipchecksums

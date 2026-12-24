@@ -28,10 +28,15 @@ func TestInstallerScriptMovesOlderCopiesAside(t *testing.T) {
 	mk(keep)
 	oldExtra := filepath.Join(t.TempDir(), "gorilla-opencode") // a folder that is not on PATH, as /usr/local/bin under apt
 	mk(oldExtra)
+	// /bin links to /usr/bin on Debian, Fedora and Arch: the new program seen through the link must stay
+	link := filepath.Join(t.TempDir(), "bin")
+	if err := os.Symlink(bin, link); err != nil {
+		t.Fatal(err)
+	}
 	script, _ := filepath.Abs("../../packaging/no-shadow.sh")
 	log := filepath.Join(t.TempDir(), "install.log")
 	cmd := exec.Command(sh, "-c", `. "$1"; gorilla_no_shadow 0.1.174 "$2"`, "sh", script, keep)
-	cmd.Env = append(os.Environ(), "GORILLA_HOMES="+home, "GORILLA_EXTRA_DIRS="+filepath.Dir(oldExtra), "GORILLA_INSTALL_LOG="+log, "PATH="+filepath.Join(home, ".local/bin")+":"+bin+":"+os.Getenv("PATH"))
+	cmd.Env = append(os.Environ(), "GORILLA_HOMES="+home, "GORILLA_EXTRA_DIRS="+filepath.Dir(oldExtra), "GORILLA_INSTALL_LOG="+log, "PATH="+filepath.Join(home, ".local/bin")+":"+link+":"+bin+":"+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
