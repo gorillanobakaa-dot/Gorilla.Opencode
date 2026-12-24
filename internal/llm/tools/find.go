@@ -708,10 +708,6 @@ func (f *findTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse(fmt.Sprintf("search FAILED (it did not run to completion — this is not \"no matches\"): %s", stderr)), nil
 	}
 
-	// A search rooted at one file read that file: Edit must not refuse it as unread.
-	if fi, statErr := os.Stat(searchPath); statErr == nil && !fi.IsDir() {
-		recordFileRead(searchPath)
-	}
 	body := stdout.String()
 	// pfind's --count summary goes to stderr as "--- N file(s) matched, showing M ---".
 	// When more files matched than the cap allowed, say so in the result body;
