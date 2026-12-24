@@ -70,3 +70,24 @@ func TestLocaleFilesHaveAllEightNumberedEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestItalianPortugueseAndTheMenu(t *testing.T) {
+	if s := Render(prof(), "6"); !strings.Contains(s, "Esci dall'account") {
+		t.Fatalf("italian missing:\n%s", s)
+	}
+	if s := Render(prof(), "7"); !strings.Contains(s, "Sair da conta") {
+		t.Fatalf("portuguese missing:\n%s", s)
+	}
+	if m := Menu(); m != "1 English, 2 Română, 3 Español, 6 Italiano, 7 Português" {
+		t.Fatalf("menu: %s", m)
+	}
+}
+
+func TestDefaultFollowsTheChoice(t *testing.T) {
+	for lang, want := range map[string]string{"": "1", "ro": "2", "es": "3", "it": "6", "pt": "7", "fr": "1"} {
+		t.Setenv("FIELDKIT_LANG", lang)
+		if got := Default(); got != want {
+			t.Errorf("%q: got %s want %s", lang, got, want)
+		}
+	}
+}

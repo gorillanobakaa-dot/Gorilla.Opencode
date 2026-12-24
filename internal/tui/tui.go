@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/opencode-ai/opencode/internal/checkpoint"
+	"github.com/opencode-ai/opencode/internal/words"
 	"io"
 	"os"
 	"path/filepath"
@@ -460,14 +461,14 @@ func (a appModel) Init() tea.Cmd {
 		case v.Loaded:
 			return util.InfoMsg{
 				Type: util.InfoTypeInfo,
-				Msg: fmt.Sprintf("Loaded %s (%s) into the system prompt — %s.",
-					config.AgentsFile, humanBytes(int64(v.Bytes)), v.Reason),
+				Msg: words.T("tui.loaded", "Loaded {file} ({size}) into the system prompt — {why}.",
+					"file", config.AgentsFile, "size", humanBytes(int64(v.Bytes)), "why", v.Reason),
 			}
 		default:
 			return util.InfoMsg{
 				Type: util.InfoTypeWarn,
-				Msg: fmt.Sprintf("NOT loading %s (%s): %s. Read it yourself, and if you trust it, paste what matters.",
-					config.AgentsFile, humanBytes(int64(v.Bytes)), v.Reason),
+				Msg: words.T("tui.not_loaded", "NOT loading {file} ({size}): {why}. Read it yourself, and if you trust it, paste what matters.",
+					"file", config.AgentsFile, "size", humanBytes(int64(v.Bytes)), "why", v.Reason),
 			}
 		}
 	})
@@ -479,7 +480,7 @@ func (a appModel) Init() tea.Cmd {
 			return nil
 		}
 		arsenal.Ask(o)
-		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Tip: /arsenal lists helper programs, /settings changes how Gorilla behaves."}
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: words.T("tui.tip", "Tip: /arsenal lists helper programs, /settings changes how Gorilla behaves.")}
 	})
 
 	// Check if we should show the init dialog
@@ -488,7 +489,7 @@ func (a appModel) Init() tea.Cmd {
 		if err != nil {
 			return util.InfoMsg{
 				Type: util.InfoTypeError,
-				Msg:  "Failed to check init status: " + err.Error(),
+				Msg:  words.T("tui.init_fail", "Failed to check init status: {err}", "err", err.Error()),
 			}
 		}
 		return dialog.ShowInitDialogMsg{Show: shouldShow}
@@ -1292,7 +1293,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// seconds during a run and nothing at all at rest.
 		spend := a.liveHelperSpend()
 		if spend > 0 {
-			notice += fmt.Sprintf(" Burned $%.2f so far.", spend)
+			notice += words.T("tui.burned", " Burned ${sum} so far.", "sum", fmt.Sprintf("%.2f", spend))
 		}
 		return a, tea.Batch(
 			util.ReportInfo(notice),
@@ -2556,7 +2557,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if cfg != nil {
 			delete(cfg.Providers, models.ProviderGeminiCA)
 		}
-		return a, util.ReportInfo("Signed out. Use /login to sign in again, or type /model to pick a different provider.")
+		return a, util.ReportInfo(words.T("tui.signed_out", "Signed out. Use /login to sign in again, or type /model to pick a different provider."))
 
 	case dialog.LoadoutChangedMsg:
 		// Rebuild the coder agent's tools so toggles take effect now.
@@ -2734,7 +2735,7 @@ func (a appModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return a, util.ReportError(err)
 				}
 				if len(all) == 0 {
-					return a, util.ReportWarn("No sessions available")
+					return a, util.ReportWarn(words.T("tui.no_sessions", "No sessions available"))
 				}
 				a.sessionDialog.SetSessions(scoped, all, cwd)
 				a.showSessionDialog = true
@@ -4192,27 +4193,27 @@ func hardWrap(s string, w int) []string {
 func (a appModel) adoptPortalModel() tea.Msg {
 	cfg := config.Get()
 	if cfg == nil || a.app == nil || a.app.CoderAgent == nil {
-		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Provider updated."}
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: words.T("tui.prov_updated", "Provider updated.")}
 	}
 	want := cfg.Agents[config.AgentCoder].Model
 	if want == "" {
-		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Provider updated."}
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: words.T("tui.prov_updated", "Provider updated.")}
 	}
 	if a.app.CoderAgent.Model().ID == want {
-		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: "Provider updated — still on " + modelLabel(want) + "."}
+		return util.InfoMsg{Type: util.InfoTypeInfo, Msg: words.T("tui.prov_still", "Provider updated — still on {model}.", "model", modelLabel(want))}
 	}
 	if _, err := a.app.CoderAgent.Update(config.AgentCoder, want); err != nil {
 		// Say exactly what is true: the credential is saved, and the session is
 		// NOT on the new model. Silence here is what produced the original bug.
 		return util.InfoMsg{
 			Type: util.InfoTypeError,
-			Msg: fmt.Sprintf("Provider saved, but this session is STILL answering as %s — could not switch to %s: %v",
-				modelLabel(a.app.CoderAgent.Model().ID), modelLabel(want), err),
+			Msg: words.T("tui.prov_saved", "Provider saved, but this session is STILL answering as {old} — could not switch to {new}: {err}",
+				"old", modelLabel(a.app.CoderAgent.Model().ID), "new", modelLabel(want), "err", err.Error()),
 		}
 	}
 	return util.InfoMsg{
 		Type: util.InfoTypeInfo,
-		Msg:  "Now answering as " + modelLabel(want) + ". Use /model for a different one from this provider.",
+		Msg:  words.T("tui.now_as", "Now answering as {model}. Use /model for a different one from this provider.", "model", modelLabel(want)),
 	}
 }
 

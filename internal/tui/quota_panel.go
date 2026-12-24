@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/words"
 	"math"
 	"strings"
 	"time"
@@ -83,23 +84,23 @@ func bananaTier(remaining float64) int {
 func bananaStatus(remaining float64) string {
 	switch bananaTier(remaining) {
 	case 8:
-		return "🍌🍌🍌 Loaded up on bananas... let's go nuts."
+		return "🍌🍌🍌 " + words.T("ban.8", "Loaded up on bananas... let's go nuts.")
 	case 7:
-		return "🍌🍌 You're halfway through your bananas..."
+		return "🍌🍌 " + words.T("ban.7", "You're halfway through your bananas...")
 	case 6:
-		return "🍌🍌 Running low on bananas..."
+		return "🍌🍌 " + words.T("ban.6", "Running low on bananas...")
 	case 5:
-		return "🍌 Yeah... just a few bananas left."
+		return "🍌 " + words.T("ban.5", "Yeah... just a few bananas left.")
 	case 4:
-		return "🦍 Banana emergency! Scraping the peel..."
+		return "🦍 " + words.T("ban.4", "Banana emergency! Scraping the peel...")
 	case 3:
-		return "🦍 This is not a drill. The barrel has a bottom and I can see it."
+		return "🦍 " + words.T("ban.3", "This is not a drill. The barrel has a bottom and I can see it.")
 	case 2:
-		return "🦍 Rationing mode: sniff the banana, don't eat it."
+		return "🦍 " + words.T("ban.2", "Rationing mode: sniff the banana, don't eat it.")
 	case 1:
-		return "🦍 Last banana spotted. Nobody make any sudden prompts."
+		return "🦍 " + words.T("ban.1", "Last banana spotted. Nobody make any sudden prompts.")
 	default:
-		return "🦍 Zero bananas. Even the peel is gone."
+		return "🦍 " + words.T("ban.0", "Zero bananas. Even the peel is gone.")
 	}
 }
 

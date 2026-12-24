@@ -16,6 +16,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 	"github.com/opencode-ai/opencode/internal/tui/util"
+	"github.com/opencode-ai/opencode/internal/words"
 )
 
 type PermissionAction string
@@ -263,13 +264,21 @@ func (p *permissionDialogCmp) selectCurrentOption() tea.Cmd {
 	return p.respond(p.currentAction())
 }
 
-// buttonLabels are the captions, in the order options lists them.
-var buttonLabels = map[PermissionAction]string{
-	PermissionAllow:           "Allow (a)",
-	PermissionAllowForSession: "Allow for session (s)",
-	PermissionAllowFamily:     "Allow family (f)",
-	PermissionTrustFolder:     "Trust this folder (t)",
-	PermissionDeny:            "Deny (d)",
+// buttonLabel gives the captions, in the order options lists them.
+func buttonLabel(a PermissionAction) string {
+	switch a {
+	case PermissionAllow:
+		return words.T("perm.allow", "Allow (a)")
+	case PermissionAllowForSession:
+		return words.T("perm.session", "Allow for session (s)")
+	case PermissionAllowFamily:
+		return words.T("perm.family", "Allow family (f)")
+	case PermissionTrustFolder:
+		return words.T("perm.trust", "Trust this folder (t)")
+	case PermissionDeny:
+		return words.T("perm.deny", "Deny (d)")
+	}
+	return ""
 }
 
 func (p *permissionDialogCmp) renderButtons() string {
@@ -283,7 +292,7 @@ func (p *permissionDialogCmp) renderButtons() string {
 		if i == p.selectedOption {
 			style = baseStyle.Background(t.Primary()).Foreground(t.Background())
 		}
-		parts = append(parts, style.Padding(0, 1).Render(buttonLabels[o]), spacerStyle.Render("  "))
+		parts = append(parts, style.Padding(0, 1).Render(buttonLabel(o)), spacerStyle.Render("  "))
 	}
 	content := lipgloss.JoinHorizontal(lipgloss.Left, parts...)
 	if p.currentAction() == PermissionTrustFolder {
@@ -303,13 +312,13 @@ func (p *permissionDialogCmp) renderHeader() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
-	toolKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render("Tool")
+	toolKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render(words.T("perm.tool", "Tool"))
 	toolValue := baseStyle.
 		Foreground(t.Text()).
 		Width(p.width - lipgloss.Width(toolKey)).
 		Render(fmt.Sprintf(": %s", p.permission.ToolName))
 
-	pathKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render("Path")
+	pathKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render(words.T("perm.path", "Path"))
 	pathValue := baseStyle.
 		Foreground(t.Text()).
 		Width(p.width - lipgloss.Width(pathKey)).
@@ -335,10 +344,10 @@ func (p *permissionDialogCmp) renderHeader() string {
 	// Add tool-specific header information
 	switch p.permission.ToolName {
 	case tools.BashToolName:
-		headerParts = append(headerParts, baseStyle.Foreground(t.TextMuted()).Width(p.width).Bold(true).Render("Command"))
+		headerParts = append(headerParts, baseStyle.Foreground(t.TextMuted()).Width(p.width).Bold(true).Render(words.T("perm.command", "Command")))
 	case tools.EditToolName:
 		params := p.permission.Params.(tools.EditPermissionsParams)
-		fileKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render("File")
+		fileKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render(words.T("perm.file", "File"))
 		filePath := baseStyle.
 			Foreground(t.Text()).
 			Width(p.width - lipgloss.Width(fileKey)).
@@ -354,7 +363,7 @@ func (p *permissionDialogCmp) renderHeader() string {
 
 	case tools.WriteToolName:
 		params := p.permission.Params.(tools.WritePermissionsParams)
-		fileKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render("File")
+		fileKey := baseStyle.Foreground(t.TextMuted()).Bold(true).Render(words.T("perm.file", "File"))
 		filePath := baseStyle.
 			Foreground(t.Text()).
 			Width(p.width - lipgloss.Width(fileKey)).
@@ -368,7 +377,7 @@ func (p *permissionDialogCmp) renderHeader() string {
 			baseStyle.Render(strings.Repeat(" ", p.width)),
 		)
 	case tools.FetchToolName:
-		headerParts = append(headerParts, baseStyle.Foreground(t.TextMuted()).Width(p.width).Bold(true).Render("URL"))
+		headerParts = append(headerParts, baseStyle.Foreground(t.TextMuted()).Width(p.width).Bold(true).Render(words.T("perm.url", "URL")))
 	}
 
 	return lipgloss.NewStyle().Background(styles.PanelBackground()).Render(lipgloss.JoinVertical(lipgloss.Left, headerParts...))
@@ -566,14 +575,14 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 	}
 	blank := []string{""}
 
-	label, subject, purpose := "Command", "", ""
+	label, subject, purpose := words.T("perm.command", "Command"), "", ""
 	switch pr := p.permission.Params.(type) {
 	case tools.BashPermissionsParams:
 		subject = pr.Command
 		purpose = tools.CommandPurpose(pr.Command)
 	case tools.FetchPermissionsParams:
-		label, subject = "URL", pr.URL
-		purpose = "Downloads this page and gives its text to the model."
+		label, subject = words.T("perm.url", "URL"), pr.URL
+		purpose = words.T("perm.fetch", "Downloads this page and gives its text to the model.")
 	}
 	if subject == "" {
 		// Never an empty field: fall back to the request's own sentence.
@@ -581,7 +590,7 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 	}
 	subjectLines := text(t.Text(), true, subject)
 
-	title := text(t.Primary(), true, "Permission Required")
+	title := text(t.Primary(), true, words.T("perm.title", "Permission Required"))
 	head := append(text(t.TextMuted(), true, label), subjectLines...)
 
 	// Optional lines, each with a keep-priority (lower kept first) and a
@@ -592,22 +601,22 @@ func (p *permissionDialogCmp) renderCommandDialog() string {
 		lines []string
 	}
 	var scope, fam, what, where part
-	scope = part{2, text(t.TextMuted(), false, "Allow for session (s) covers: "+permission.SessionScope(p.permission))}
+	scope = part{2, text(t.TextMuted(), false, words.T("perm.covers", "Allow for session (s) covers: {what}", "what", permission.SessionScope(p.permission)))}
 	if f := p.family(); f != "" {
 		pr, _ := p.permission.Params.(tools.BashPermissionsParams)
-		block := text(t.Text(), false, fmt.Sprintf("Allow family (f) also allows, this session, every command beginning with ([ shorter, ] longer, %d of %d):",
-			p.familyIdx+1, len(p.familyCandidates)))
+		block := text(t.Text(), false, words.T("perm.family_also", "Allow family (f) also allows, this session, every command beginning with ([ shorter, ] longer, {i} of {n}):",
+			"i", fmt.Sprint(p.familyIdx+1), "n", fmt.Sprint(len(p.familyCandidates))))
 		block = append(block, text(t.Text(), true, f)...)
 		if note := tools.BashFamilyNote(pr.Command, f); note != "" {
 			block = append(block, text(t.Warning(), false, note)...)
 		}
-		block = append(block, text(t.TextMuted(), false, "Never covered by a family: a dangerous command, a different path.")...)
+		block = append(block, text(t.TextMuted(), false, words.T("perm.never", "Never covered by a family: a dangerous command, a different path."))...)
 		fam = part{3, block}
 	}
 	if purpose != "" {
 		what = part{4, text(t.TextMuted(), false, purpose)}
 	}
-	where = part{5, text(t.TextMuted(), false, "Tool: "+p.permission.ToolName+"   Path: "+p.permission.Path)}
+	where = part{5, text(t.TextMuted(), false, words.T("perm.where", "Tool: {tool}   Path: {path}", "tool", p.permission.ToolName, "path", p.permission.Path))}
 
 	// Rows available inside the window: border 2 + top padding 1, and one row
 	// of the window left free so the box never touches both edges.
@@ -686,7 +695,7 @@ func (p *permissionDialogCmp) renderButtonsWithin(width int) string {
 		if i == p.selectedOption {
 			style = base.Background(t.Primary()).Foreground(t.Background())
 		}
-		b := style.Padding(0, 1).Render(buttonLabels[o])
+		b := style.Padding(0, 1).Render(buttonLabel(o))
 		if line != "" && lipgloss.Width(line)+2+lipgloss.Width(b) > width {
 			rows = append(rows, line)
 			line = ""
@@ -711,7 +720,7 @@ func (p *permissionDialogCmp) render() string {
 		Bold(true).
 		Width(p.width - 4).
 		Foreground(t.Primary()).
-		Render("Permission Required")
+		Render(words.T("perm.title", "Permission Required"))
 	// Render header
 	headerContent := p.renderHeader()
 	// Render buttons

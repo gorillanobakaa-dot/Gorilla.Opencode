@@ -18,6 +18,7 @@ package startup
 
 import (
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/words"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -128,19 +129,16 @@ func (m *connModel) View() string {
 	dim := lipgloss.NewStyle().Faint(true)
 
 	var b strings.Builder
-	b.WriteString(bold.Render("How fast is your connection?") + "\n")
+	b.WriteString(bold.Render(words.T("conn.title", "How fast is your connection?")) + "\n")
 
 	// The measurement, hedged on purpose. One sample on a high-latency link
 	// under-reports, so this is a floor and must read like one. A confident
 	// wrong number is worse than an honest vague one.
 	// 2026-10-19: wrapped like the rest; unwrapped it ran past an 80-column edge.
 	if m.measured != "" {
-		b.WriteString(dim.Render(wrapPlain("Measured "+m.measured+
-			" from traffic already sent - nothing extra was downloaded to find out. "+
-			"It is a lower bound; your link may be faster.", w)) + "\n")
+		b.WriteString(dim.Render(wrapPlain(words.T("conn.measured", "Measured {speed} from traffic already sent - nothing extra was downloaded to find out. It is a lower bound; your link may be faster.", "speed", m.measured), w)) + "\n")
 	} else {
-		b.WriteString(dim.Render(wrapPlain("Nothing measured yet, so there is no suggestion below. "+
-			"Pick whichever line sounds like your connection.", w)) + "\n")
+		b.WriteString(dim.Render(wrapPlain(words.T("conn.none", "Nothing measured yet, so there is no suggestion below. Pick whichever line sounds like your connection."), w)) + "\n")
 	}
 	b.WriteString("\n")
 
@@ -156,10 +154,10 @@ func (m *connModel) View() string {
 		}
 		var tags []string
 		if r.Recommended {
-			tags = append(tags, "suggested for your speed")
+			tags = append(tags, words.T("conn.suggested", "suggested for your speed"))
 		}
 		if r.Active {
-			tags = append(tags, "current")
+			tags = append(tags, words.T("conn.current", "current"))
 		}
 		if len(tags) > 0 {
 			line += dim.Render("  (" + strings.Join(tags, ", ") + ")")
@@ -198,7 +196,7 @@ func (m *connModel) View() string {
 			b.WriteString("\n" + x + "\n")
 		}
 	}
-	b.WriteString("\n" + dim.Render("up/down move | enter choose | esc keep current | ctrl+c quit") + "\n")
+	b.WriteString("\n" + dim.Render(words.T("conn.keys", "up/down move | enter choose | esc keep current | ctrl+c quit")) + "\n")
 	return b.String()
 }
 
