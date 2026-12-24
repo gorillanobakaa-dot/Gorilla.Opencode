@@ -21,6 +21,7 @@ import (
 	"github.com/opencode-ai/opencode/internal/tui/styles"
 	"github.com/opencode-ai/opencode/internal/tui/theme"
 	"github.com/opencode-ai/opencode/internal/tui/util"
+	"github.com/opencode-ai/opencode/internal/words"
 )
 
 // CloseSettingsDialogMsg closes the dialog.
@@ -128,7 +129,9 @@ func (m *settingsDialogCmp) rebuildRows() {
 		}
 		return strings.Contains(strings.ToLower(s.Name), needle) ||
 			strings.Contains(strings.ToLower(s.ID), needle) ||
-			strings.Contains(strings.ToLower(s.Layman), needle)
+			strings.Contains(strings.ToLower(s.Layman), needle) ||
+			strings.Contains(strings.ToLower(s.NameT()), needle) ||
+			strings.Contains(strings.ToLower(s.LaymanT()), needle)
 	}
 
 	for _, g := range config.GroupOrder {
@@ -142,16 +145,16 @@ func (m *settingsDialogCmp) rebuildRows() {
 		if len(group) == 0 {
 			continue
 		}
-		m.rows = append(m.rows, settingsRow{header: string(g)})
+		m.rows = append(m.rows, settingsRow{header: g.T()})
 		m.rows = append(m.rows, group...)
 	}
 
 	// Read-only pointers, so /settings is a complete inventory without becoming
 	// a second source of truth for things another command owns.
 	if needle == "" {
-		m.rows = append(m.rows, settingsRow{header: "Owned by other commands"})
+		m.rows = append(m.rows, settingsRow{header: words.T("set.other", "Owned by other commands")})
 		m.rows = append(m.rows, settingsRow{
-			pointer: fmt.Sprintf("AI model — %s   (press /model to change)", config.CurrentModelSummary()),
+			pointer: words.T("set.model", "AI model — {model}   (press /model to change)", "model", config.CurrentModelSummary()),
 		})
 		for _, e := range config.ModelOwnedElsewhere {
 			if e.Name == "AI model" {
@@ -343,7 +346,7 @@ func (m *settingsDialogCmp) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case key.Matches(msg, settingsKeys.Filter):
 		in := textinput.New()
-		in.Placeholder = "filter settings"
+		in.Placeholder = words.T("set.filter", "filter settings")
 		in.Width = 30
 		applyInputTheme(&in)
 		in.Focus()
@@ -388,7 +391,7 @@ func (m *settingsDialogCmp) current() *config.Setting {
 // refuseReadOnly reports the reason rather than silently doing nothing, so a
 // row that cannot be changed explains itself.
 func (m *settingsDialogCmp) refuseReadOnly(s *config.Setting) tea.Cmd {
-	m.status = s.Name + ": " + s.ReadOnlyWhy
+	m.status = s.NameT() + ": " + s.ReadOnlyWhyT()
 	return nil
 }
 
@@ -437,7 +440,7 @@ func (m *settingsDialogCmp) nudge(dir int) tea.Cmd {
 
 	case config.KindEnum:
 		if len(s.Options) == 0 {
-			m.status = s.Name + ": no options available"
+			m.status = words.T("set.noopts", "{name}: no options available", "name", s.NameT())
 			return nil
 		}
 		cur, _ := s.Get().(string)
@@ -547,7 +550,7 @@ func splitList(raw string) ([]string, error) {
 
 func (m *settingsDialogCmp) applySet(s *config.Setting, v any) tea.Cmd {
 	if err := s.Set(v); err != nil {
-		m.status = s.Name + ": " + err.Error()
+		m.status = s.NameT() + ": " + err.Error()
 		return nil
 	}
 	m.status = ""
@@ -564,23 +567,23 @@ func (m *settingsDialogCmp) resetOne() tea.Cmd {
 	}
 	old := config.FormatSettingValue(s.Get())
 	if old == config.FormatSettingValue(s.Default) {
-		m.status = s.Name + " is already the default"
+		m.status = words.T("set.isdefault", "{name} is already the default", "name", s.NameT())
 		return nil
 	}
 	if err := s.Set(s.Default); err != nil {
-		m.status = s.Name + ": " + err.Error()
+		m.status = s.NameT() + ": " + err.Error()
 		return nil
 	}
 	// Name the old value so the user knows what was discarded.
-	m.status = fmt.Sprintf("%s reset to %s (was %s)",
-		s.Name, config.FormatSettingValue(s.Default), old)
+	m.status = words.T("set.reset", "{name} reset to {value} (was {old})",
+		"name", s.NameT(), "value", config.FormatSettingValue(s.Default), "old", old)
 	return m.changedCmd(s)
 }
 
 func (m *settingsDialogCmp) changedCmd(s *config.Setting) tea.Cmd {
-	info := fmt.Sprintf("%s: %s", s.Name, config.FormatSettingValue(s.Get()))
+	info := fmt.Sprintf("%s: %s", s.NameT(), config.FormatSettingValue(s.Get()))
 	if s.Restart {
-		info += " — takes effect next time you start gorilla-opencode"
+		info += " — " + words.T("set.restart", "takes effect next time you start gorilla-opencode")
 	}
 	return util.CmdHandler(SettingsChangedMsg{
 		Info:          info,
@@ -600,7 +603,7 @@ func (m *settingsDialogCmp) View() string {
 	changed := config.SettingsChangedFromDefault()
 	head := []string{
 		base.Foreground(t.Primary()).Bold(true).Width(w).
-			Render("Settings — every option, what it accepts, and its default"),
+			Render(words.T("set.title", "Settings — every option, what it accepts, and its default")),
 	}
 	if !m.cramped() {
 		head = append(head, base.Foreground(t.TextMuted()).Width(w).
@@ -666,7 +669,7 @@ func (m *settingsDialogCmp) View() string {
 	}
 	foot = append(foot,
 		base.Foreground(t.TextMuted()).Width(w).
-			Render("up/down move  left/right change  space toggle/edit  r reset one  / filter  esc close"+scrollNote),
+			Render(words.T("set.keys", "up/down move  left/right change  space toggle/edit  r reset one  / filter  esc close")+scrollNote),
 	)
 
 	all := append(append(head, body...), foot...)
@@ -712,31 +715,31 @@ func (m *settingsDialogCmp) settingRows(s *config.Setting, selected bool, w int)
 
 	value := config.FormatSettingValue(s.Get())
 	if s.Unit != "" && s.Kind != config.KindBool {
-		value += " " + s.Unit
+		value += " " + s.UnitT()
 	}
-	tail := fmt.Sprintf("(%s, default %s)", config.SettingRange(s), config.FormatSettingValue(s.Default))
+	tail := "(" + config.SettingRange(s) + ", " + words.T("set.default", "default {value}", "value", config.FormatSettingValue(s.Default)) + ")"
 	if s.ReadOnly {
-		tail = "FIXED"
+		tail = words.T("set.fixed", "FIXED")
 	}
 	if s.Restart {
-		tail += " (next launch)"
+		tail += words.T("set.nextlaunch", " (next launch)")
 	}
 
 	nameW := settingsNameWidth(w)
-	main := fmt.Sprintf("   %-*s %-22s %s", nameW, clip(s.Name, nameW), clip(value, 22), tail)
+	main := fmt.Sprintf("   %-*s %-22s %s", nameW, clip(s.NameT(), nameW), clip(value, 22), tail)
 
 	// Bool rows explain BOTH states, so the off case is never left to inference.
-	desc := s.Layman
+	desc := s.LaymanT()
 	if s.Kind == config.KindBool {
 		cur, _ := s.Get().(bool)
 		if cur {
-			desc = "ON: " + s.WhenOn + "   |   OFF: " + s.WhenOff
+			desc = words.T("set.on", "ON: {text}   |   OFF: {other}", "text", s.WhenOnT(), "other", s.WhenOffT())
 		} else {
-			desc = "OFF: " + s.WhenOff + "   |   ON: " + s.WhenOn
+			desc = words.T("set.off", "OFF: {text}   |   ON: {other}", "text", s.WhenOffT(), "other", s.WhenOnT())
 		}
 	}
 	if s.ReadOnly {
-		desc = s.ReadOnlyWhy
+		desc = s.ReadOnlyWhyT()
 	}
 
 	mainStyle := base.Width(w)
@@ -761,9 +764,9 @@ func (m *settingsDialogCmp) editView(w int) string {
 	s := m.current()
 
 	rows := []string{
-		base.Foreground(t.Primary()).Bold(true).Width(w).Render("Edit: " + s.Name),
+		base.Foreground(t.Primary()).Bold(true).Width(w).Render(words.T("set.edit", "Edit: {name}", "name", s.NameT())),
 		base.Width(w).Render(""),
-		base.Foreground(t.TextMuted()).Width(w).Render("  " + clip(s.Layman, w-4)),
+		base.Foreground(t.TextMuted()).Width(w).Render("  " + clip(s.LaymanT(), w-4)),
 		base.Foreground(t.TextMuted()).Width(w).Render(fmt.Sprintf("  accepts: %s   |   default: %s",
 			config.SettingRange(s), config.FormatSettingValue(s.Default))),
 		base.Width(w).Render(""),
@@ -774,7 +777,7 @@ func (m *settingsDialogCmp) editView(w int) string {
 	}
 	rows = append(rows,
 		base.Width(w).Render(""),
-		base.Foreground(t.TextMuted()).Width(w).Render("enter save   esc cancel"),
+		base.Foreground(t.TextMuted()).Width(w).Render(words.T("set.editkeys", "enter save   esc cancel")),
 	)
 
 	return base.Padding(1, 2).Border(lipgloss.RoundedBorder()).
@@ -786,7 +789,7 @@ func (m *settingsDialogCmp) editView(w int) string {
 func settingsNameWidth(w int) int {
 	longest := 0
 	for _, s := range config.Settings {
-		longest = max(longest, len(s.Name))
+		longest = max(longest, len(s.NameT()))
 	}
 	return min(longest, max(30, w-47))
 }
