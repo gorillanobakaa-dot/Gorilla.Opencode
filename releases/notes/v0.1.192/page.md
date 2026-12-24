@@ -158,6 +158,16 @@ stay consistent between runs.
 
 ---
 
+## Screenshots
+
+Taken on 2026-12-24 from 0.1.192 on a Windows laptop, in a demo folder. The text and colours are the program's own output, drawn as a picture.
+
+[![The doctor command names the older copy that would start first, and says how to fix it](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-doctor-copies.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-doctor-copies.png)
+
+[![The first start in a narrow window: the explanation goes to the next line between words](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-narrow-window.png)](https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Opencode/v0.1.192/docs/screenshots/gallery/v0192-narrow-window.png)
+
+---
+
 # For developers: how it works, and how to check it
 
 Written for someone who will audit, fork or change the code. It covers the same release as the plain-language part above; neither is a summary of the other.
