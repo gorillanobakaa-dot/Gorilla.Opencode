@@ -15,6 +15,7 @@ package startup
 
 import (
 	"fmt"
+	"github.com/opencode-ai/opencode/internal/words"
 	"os"
 	"strings"
 
@@ -222,7 +223,7 @@ func (m *providerModel) updateAcking(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		if !strings.EqualFold(strings.TrimSpace(string(m.ack)), costAckPhrase) {
-			m.hint = "Type I understand (those two words) and press Enter, or Esc to go back."
+			m.hint = words.T("prov.ack_hint", "Type I understand (those two words) and press Enter, or Esc to go back.")
 			m.ack = nil
 			return m, nil
 		}
@@ -271,7 +272,7 @@ func (m *providerModel) updateEntering(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		row := m.rows[m.sel]
 		if m.stage == 0 {
 			if len(m.input) == 0 {
-				m.hint = "Nothing entered yet — press Ctrl+V to paste the value, or Esc to go back."
+				m.hint = words.T("prov.empty_first", "Nothing entered yet — press Ctrl+V to paste the value, or Esc to go back.")
 				return m, nil
 			}
 			if row.Check != nil {
@@ -289,7 +290,7 @@ func (m *providerModel) updateEntering(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		} else if len(m.input2) == 0 {
-			m.hint = "Nothing entered yet — paste the value, or Esc to go back."
+			m.hint = words.T("prov.empty_second", "Nothing entered yet — paste the value, or Esc to go back.")
 			return m, nil
 		}
 		m.choice = ProviderChoice{
@@ -331,7 +332,7 @@ func (m *providerModel) updateEntering(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// (ProviderRow.Check) instead of being saved.
 		text, err := readClipboard()
 		if err != nil || strings.TrimSpace(text) == "" {
-			m.hint = "The clipboard is empty or could not be read. Copy the key again, then press Ctrl+V."
+			m.hint = words.T("prov.clip_empty", "The clipboard is empty or could not be read. Copy the key again, then press Ctrl+V.")
 			return m, nil
 		}
 		m.insert(cleanPasted(text))
@@ -419,8 +420,8 @@ func (m *providerModel) View() string {
 		}
 	}
 
-	writeWrapped(title, "Choose a provider for this session")
-	writeWrapped(dim, "Enter continues with the highlighted one.")
+	writeWrapped(title, words.T("prov.title", "Choose a provider for this session"))
+	writeWrapped(dim, words.T("prov.sub", "Enter continues with the highlighted one."))
 	b.WriteString("\n")
 
 	// GORILLA FIX (2026-10-19): on an 80x24 terminal (the default on the owner's
@@ -446,7 +447,7 @@ func (m *providerModel) View() string {
 		first, last = visibleWindow(len(m.rows), m.sel, m.height-fixed-1)
 	}
 	if first > 0 {
-		b.WriteString(dim.Render(fmt.Sprintf("  ^ %d more above", first)) + "\n")
+		b.WriteString(dim.Render(words.T("prov.above", "  ^ {n} more above", "n", fmt.Sprint(first))) + "\n")
 	}
 	for i := first; i < last; i++ {
 		r := m.rows[i]
@@ -456,13 +457,13 @@ func (m *providerModel) View() string {
 		}
 		tag := ""
 		if r.Free {
-			tag = "  free"
+			tag = "  " + words.T("prov.free", "free")
 		}
 		switch {
 		case r.Active:
-			tag += "  (current)"
+			tag += "  (" + words.T("prov.current", "current") + ")"
 		case r.Configured:
-			tag += "  (ready)"
+			tag += "  (" + words.T("prov.ready", "ready") + ")"
 		}
 		label := clip(cursor+r.Name, w-len([]rune(tag)))
 		st := lipgloss.NewStyle()
@@ -472,7 +473,7 @@ func (m *providerModel) View() string {
 		b.WriteString(st.Render(label) + dim.Render(tag) + "\n")
 	}
 	if last < len(m.rows) {
-		b.WriteString(dim.Render(fmt.Sprintf("  v %d more below", len(m.rows)-last)) + "\n")
+		b.WriteString(dim.Render(words.T("prov.below", "  v {n} more below", "n", fmt.Sprint(len(m.rows)-last))) + "\n")
 	}
 
 	// Description of the SELECTED row only. Rendering all eleven would make
@@ -498,7 +499,7 @@ func (m *providerModel) View() string {
 			b.WriteString(dim.Render(m.echo(m.input, cur.Secret, w)) + "\n\n")
 			writeWrapped(lipgloss.NewStyle(), "2. "+cur.InputPrompt2)
 			b.WriteString(m.echo(m.input2, cur.Secret2, w) + "\n")
-			writeWrapped(dim, "Ctrl+V to paste | Enter to save | Esc to go back to the first value")
+			writeWrapped(dim, words.T("prov.keys_second", "Ctrl+V to paste | Enter to save | Esc to go back to the first value"))
 		} else {
 			prompt := cur.InputPrompt
 			if cur.InputPrompt2 != "" {
@@ -506,9 +507,9 @@ func (m *providerModel) View() string {
 			}
 			writeWrapped(lipgloss.NewStyle(), prompt)
 			b.WriteString(m.echo(m.input, cur.Secret, w) + "\n")
-			next := "Ctrl+V to paste | Enter to save | Esc to go back"
+			next := words.T("prov.keys_save", "Ctrl+V to paste | Enter to save | Esc to go back")
 			if cur.InputPrompt2 != "" {
-				next = "Ctrl+V to paste | Enter for the next value | Esc to go back"
+				next = words.T("prov.keys_next", "Ctrl+V to paste | Enter for the next value | Esc to go back")
 			}
 			writeWrapped(dim, next)
 		}
@@ -570,13 +571,13 @@ func dimKeys(m *providerModel) string {
 	cur := m.rows[m.sel]
 	switch {
 	case cur.Configured && cur.NeedsInput:
-		return "up/down move | enter select | r replace saved key | esc keep current | ctrl+c quit"
+		return words.T("prov.k_replace", "up/down move | enter select | r replace saved key | esc keep current | ctrl+c quit")
 	case cur.Configured && cur.SignIn:
-		return "up/down move | enter select | r sign in again | esc keep current | ctrl+c quit"
+		return words.T("prov.k_again", "up/down move | enter select | r sign in again | esc keep current | ctrl+c quit")
 	case !m.canKeep:
-		return "up/down move | enter select | esc/ctrl+c quit"
+		return words.T("prov.k_quit", "up/down move | enter select | esc/ctrl+c quit")
 	}
-	return "up/down move | enter select | esc keep current setup | ctrl+c quit"
+	return words.T("prov.k_keep", "up/down move | enter select | esc keep current setup | ctrl+c quit")
 }
 
 // visibleWindow is the slice [first, last) of n list rows to draw when only

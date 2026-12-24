@@ -25,6 +25,7 @@ package startup
 import (
 	"fmt"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
+	"github.com/opencode-ai/opencode/internal/words"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,7 +83,7 @@ type Options struct {
 
 func newModel(o Options) *model {
 	ti := textinput.New()
-	ti.Placeholder = "type or paste a path, e.g. ~/Documents/my-project"
+	ti.Placeholder = words.T("ws.placeholder", "type or paste a path, e.g. ~/Documents/my-project")
 	ti.Prompt = "> "
 	ti.CharLimit = 0
 
@@ -99,17 +100,17 @@ func newModel(o Options) *model {
 
 	// Order is deliberate: the folder the user last worked in is the answer far
 	// more often than the folder the launcher happened to start in.
-	add(o.LastUsed, "last used")
+	add(o.LastUsed, words.T("ws.last", "last used"))
 	// The whole reason for this prompt is that an icon launch lands in $HOME.
 	// Offering $HOME as a neat one-key choice would be offering the mistake, so
 	// it is labelled for what it is and never preselected.
 	if o.Cwd == o.Home && o.Home != "" {
-		add(o.Cwd, "your home folder — everything in it comes into scope")
+		add(o.Cwd, words.T("ws.home", "your home folder — everything in it comes into scope"))
 	} else {
-		add(o.Cwd, "where this was started")
+		add(o.Cwd, words.T("ws.here", "where this was started"))
 	}
 	for _, d := range o.Recent {
-		add(d, "also added")
+		add(d, words.T("ws.added", "also added"))
 	}
 
 	// Preselect the first candidate that is not $HOME.
@@ -204,7 +205,7 @@ func (m *model) accept() tea.Cmd {
 	if m.typing() {
 		raw = strings.TrimSpace(m.input.Value())
 		if raw == "" {
-			m.err = "type a path, or press up to pick one of the folders above"
+			m.err = words.T("ws.err_path", "type a path, or press up to pick one of the folders above")
 			return nil
 		}
 	} else {
@@ -304,10 +305,10 @@ func (m *model) View() string {
 	}
 
 	var b strings.Builder
-	b.WriteString(line(lipgloss.NewStyle().Bold(true).Foreground(accent).Render("Which folder are you working in?")))
+	b.WriteString(line(lipgloss.NewStyle().Bold(true).Foreground(accent).Render(words.T("ws.title", "Which folder are you working in?"))))
 	b.WriteString("\n")
 	b.WriteString(line(lipgloss.NewStyle().Foreground(dim).Render(
-		"This is the only folder the AI reads and searches by default.")))
+		words.T("ws.sub", "This is the only folder the AI reads and searches by default."))))
 	b.WriteString("\n\n")
 
 	for i, c := range m.candidates {
@@ -327,7 +328,7 @@ func (m *model) View() string {
 	if m.typing() {
 		marker = "> "
 	}
-	b.WriteString(line(marker + "somewhere else:"))
+	b.WriteString(line(marker + words.T("ws.else", "somewhere else:")))
 	b.WriteString("\n")
 	b.WriteString(line("    " + m.input.View()))
 	b.WriteString("\n")
@@ -343,10 +344,10 @@ func (m *model) View() string {
 		check = "[x]"
 	}
 	b.WriteString(line(lipgloss.NewStyle().Foreground(dim).Render(
-		fmt.Sprintf("ctrl+r %s don't ask again — remember this folder", check))))
+		words.T("ws.dontask", "ctrl+r {box} don't ask again — remember this folder", "box", check))))
 	b.WriteString("\n")
 	b.WriteString(line(lipgloss.NewStyle().Foreground(dim).Render(
-		"enter choose  up/down move  esc quit    add more folders later with /add-dir")))
+		words.T("ws.keys", "enter choose  up/down move  esc quit    add more folders later with /add-dir"))))
 
 	// GORILLA OVERRIDE: tell people their model list has gone stale, but only
 	// when it actually has.
@@ -425,9 +426,9 @@ func Ask(o Options) (Choice, error) {
 // assert the record survives, which is the whole reason the picker prints it.
 func AnswerLine(dir string, remembered bool) string {
 	if remembered {
-		return "folder: " + dir + " (remembered — /add-dir to add more)"
+		return words.T("ws.answer_kept", "folder: {dir} (remembered — /add-dir to add more)", "dir", dir)
 	}
-	return "folder: " + dir
+	return words.T("ws.answer", "folder: {dir}", "dir", dir)
 }
 
 // staleModelsHeadline is the shouted first line of the stale-model warning.
@@ -497,9 +498,9 @@ func renderStaleNotice(w int, age time.Duration, refreshed bool) string {
 		return strings.Join(lines, "\n")
 	}
 
-	when := "NEVER BEEN UPDATED"
+	when := words.T("ws.never", "NEVER BEEN UPDATED")
 	if refreshed {
-		when = fmt.Sprintf("NOT BEEN UPDATED FOR %d DAYS", int(age.Hours()/24))
+		when = words.T("ws.days", "NOT BEEN UPDATED FOR {n} DAYS", "n", fmt.Sprint(int(age.Hours()/24)))
 	}
 
 	var b strings.Builder
@@ -507,11 +508,9 @@ func renderStaleNotice(w int, age time.Duration, refreshed bool) string {
 	// box made it spill — caught by the test, not by reading it.
 	b.WriteString(para(shout, "  ", "🦍  "+staleModelsHeadline))
 	b.WriteString("\n")
-	b.WriteString(para(shout, indent, fmt.Sprintf("YOUR MODEL LIST HAS %s — IT GOES OFF WEEKLY.", when)))
+	b.WriteString(para(shout, indent, words.T("ws.stale", "YOUR MODEL LIST HAS {when} — IT GOES OFF WEEKLY.", "when", when)))
 	b.WriteString("\n")
-	b.WriteString(para(body, indent, "Providers retire models all the time, and a retired one just errors "+
-		"when you pick it. Refreshing takes about 650 KB — roughly 80 seconds even on a very "+
-		"slow line, and it saves a lot of swearing later. Inside the program, type:"))
+	b.WriteString(para(body, indent, words.T("ws.stale_body", "Providers retire models all the time, and a retired one just errors when you pick it. Refreshing takes about 650 KB — roughly 80 seconds even on a very slow line, and it saves a lot of swearing later. Inside the program, type:")))
 	b.WriteString("\n\n")
 	// GORILLA FIX (2026-08-21): /update, not `gorilla-opencode models refresh`.
 	// The CLI subcommand means quitting the session to run it, "so in practice
@@ -519,6 +518,6 @@ func renderStaleNotice(w int, age time.Duration, refreshed bool) string {
 	// that asks for a quit is a notice that gets ignored.
 	b.WriteString(indent + warn.Render("/update"))
 	b.WriteString("\n")
-	b.WriteString(para(body, indent, "No account, nothing sent about you. You're welcome.  🦍"))
+	b.WriteString(para(body, indent, words.T("ws.thanks", "No account, nothing sent about you. You're welcome.  🦍")))
 	return b.String()
 }

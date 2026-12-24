@@ -29,6 +29,9 @@ one to a free account. English by default; pick another language with
 In a terminal, type an agent's number to open its sign-in here.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if signinLang == "" {
+			signinLang = signin.Default()
+		}
 		file := filepath.Join(dataroot.State(), "agent-profile.json")
 		pr, err := agentscan.Load(file, false, agentscan.SystemProbe(), time.Now())
 		if err != nil {
@@ -63,6 +66,6 @@ In a terminal, type an agent's number to open its sign-in here.`,
 }
 
 func init() {
-	signinCmd.Flags().StringVar(&signinLang, "lang", "1", "language number (1 = English)")
+	signinCmd.Flags().StringVar(&signinLang, "lang", "", "language number (default: the one chosen in Fieldkit, else 1 = English)")
 	rootCmd.AddCommand(signinCmd)
 }
