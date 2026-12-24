@@ -18,6 +18,9 @@ func read(t *testing.T, p string) string {
 // Every installer carries the move-aside step (owner rule 2026-12-17). Runs on every OS in CI.
 func TestEveryInstallerMovesOlderCopiesAside(t *testing.T) {
 	snippet := read(t, "../../packaging/no-shadow.sh")
+	if !strings.Contains(snippet, "${GORILLA_EXTRA_DIRS-/usr/local/bin}") {
+		t.Error("no-shadow.sh does not look in /usr/local/bin, which apt leaves out of PATH")
+	}
 	for _, f := range []string{"../../packaging/gorilla-opencode.install", "../../packaging/macos/postinstall", "../../packaging/macos/Install Gorilla OpenCode.command"} {
 		if !strings.Contains(read(t, f), snippet) {
 			t.Errorf("%s does not carry packaging/no-shadow.sh unchanged", f)

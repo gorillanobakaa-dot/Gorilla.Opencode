@@ -17,6 +17,9 @@ app=gorilla-opencode
 desktop=/usr/share/applications/$app.desktop
 hicolor=/usr/share/icons/hicolor
 
+# An older copy that would be found first: the installer has to move it aside (check no_shadow_copy).
+mkdir -p /usr/local/bin && printf '#!/bin/sh\necho old\n' > /usr/local/bin/$app && chmod 755 /usr/local/bin/$app
+
 case "$target" in
   debian-x86_64)
     apt-get update -qq && apt-get install -y -qq desktop-file-utils python3 >/dev/null
