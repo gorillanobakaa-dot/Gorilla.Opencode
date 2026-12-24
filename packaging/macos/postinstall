@@ -44,8 +44,9 @@ gorilla_no_shadow() {
   done
   # a duplicate of the app in /Applications while the new one is elsewhere
   gns_move "/Applications/Gorilla OpenCode.app"
+  # apt starts this with a PATH that leaves out /usr/local/bin, so it is named here
   gns_old_ifs="$IFS"; IFS=:
-  for gns_d in $PATH ${GORILLA_EXTRA_DIRS-}; do
+  for gns_d in $PATH ${GORILLA_EXTRA_DIRS-/usr/local/bin}; do
     [ -n "$gns_d" ] && gns_move "$gns_d/gorilla-opencode"
   done
   IFS="$gns_old_ifs"

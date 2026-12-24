@@ -26,15 +26,17 @@ func TestInstallerScriptMovesOlderCopiesAside(t *testing.T) {
 	mk(oldBin)
 	mk(oldDesk)
 	mk(keep)
+	oldExtra := filepath.Join(t.TempDir(), "gorilla-opencode") // a folder that is not on PATH, as /usr/local/bin under apt
+	mk(oldExtra)
 	script, _ := filepath.Abs("../../packaging/no-shadow.sh")
 	log := filepath.Join(t.TempDir(), "install.log")
 	cmd := exec.Command(sh, "-c", `. "$1"; gorilla_no_shadow 0.1.174 "$2"`, "sh", script, keep)
-	cmd.Env = append(os.Environ(), "GORILLA_HOMES="+home, "GORILLA_INSTALL_LOG="+log, "PATH="+filepath.Join(home, ".local/bin")+":"+bin+":"+os.Getenv("PATH"))
+	cmd.Env = append(os.Environ(), "GORILLA_HOMES="+home, "GORILLA_EXTRA_DIRS="+filepath.Dir(oldExtra), "GORILLA_INSTALL_LOG="+log, "PATH="+filepath.Join(home, ".local/bin")+":"+bin+":"+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	for _, p := range []string{oldBin, oldDesk} {
+	for _, p := range []string{oldBin, oldDesk, oldExtra} {
 		if _, err := os.Stat(p); err == nil {
 			t.Errorf("%s still there", p)
 		}
