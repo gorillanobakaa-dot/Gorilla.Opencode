@@ -1,0 +1,9 @@
+# Sign-in screen text. Entry numbers are fixed: 1 name, 2 title, 3 none, 4 step, 5 out, 6 in, 7 nologout, 8 pick.
+1: "Português"
+2: "Agentes de programação neste computador"
+3: "Nenhum agente encontrado."
+4: "Para usar uma conta gratuita, execute estas duas linhas nesta janela:"
+5: "1. Sair da conta"
+6: "2. Entrar com a sua conta gratuita"
+7: "(sem comando para sair: entre de novo e escolha a conta gratuita)"
+8: "Digite um número para abrir o acesso desse agente, ou aperte Enter para sair"

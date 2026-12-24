@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/opencode-ai/opencode/internal/agentscan"
+	"github.com/opencode-ai/opencode/internal/words"
 )
 
 //go:embed locales/*.yaml
@@ -49,12 +50,21 @@ func Languages() (map[string]Words, error) {
 	return out, nil
 }
 
+// menu is the five languages Fieldkit writes, by file number. 4 (French) and
+// 5 (German) stay on disk but are not offered.
+var menu = []string{"1", "2", "3", "6", "7"}
+
+// Default is the number of the language the person chose in Fieldkit, else "1".
+func Default() string {
+	return map[string]string{"en": "1", "ro": "2", "es": "3", "it": "6", "pt": "7"}[words.Lang()]
+}
+
 // Menu lists the languages as "1 English, 2 Română, ...".
 func Menu() string {
 	l, _ := Languages()
 	var parts []string
-	for i := 1; i <= len(l); i++ {
-		parts = append(parts, fmt.Sprintf("%d %s", i, l[fmt.Sprint(i)].Name))
+	for _, n := range menu {
+		parts = append(parts, fmt.Sprintf("%s %s", n, l[n].Name))
 	}
 	return strings.Join(parts, ", ")
 }

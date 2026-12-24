@@ -18,6 +18,7 @@ package startup
 import (
 	"fmt"
 	"github.com/opencode-ai/opencode/internal/tui/styles"
+	"github.com/opencode-ai/opencode/internal/words"
 	"os"
 	"strings"
 
@@ -128,11 +129,10 @@ func (m *extrasModel) View() string {
 		}
 	}
 
-	writeWrapped(title, "Before we start — how much do you want to see?")
+	writeWrapped(title, words.T("ex.title", "Before we start — how much do you want to see?"))
 	b.WriteString("\n")
 	writeWrapped(lipgloss.NewStyle(),
-		"This agent can show you its working: what it was thinking, which commands "+
-			"it ran, and when. Most of that is free. One part is not.")
+		words.T("ex.intro", "This agent can show you its working: what it was thinking, which commands it ran, and when. Most of that is free. One part is not."))
 	b.WriteString("\n")
 
 	for i, r := range m.rows {
@@ -144,9 +144,9 @@ func (m *extrasModel) View() string {
 		if i == m.sel {
 			cursor = "> "
 		}
-		tagText := "free"
+		tagText := words.T("ex.free", "free")
 		if r.Costs {
-			tagText = "COSTS EXTRA"
+			tagText = words.T("ex.costs", "COSTS EXTRA")
 		}
 
 		// Build the label plain, clip it to the width, and only then style — so
@@ -174,14 +174,14 @@ func (m *extrasModel) View() string {
 		b.WriteString("\n")
 	}
 
-	writeWrapped(warn, "What \"COSTS EXTRA\" means")
+	writeWrapped(warn, words.T("ex.means", "What \"COSTS EXTRA\" means"))
 	for _, l := range extrasCostLines(w) {
 		b.WriteString(l + "\n")
 	}
 
 	b.WriteString("\n")
-	writeWrapped(dim, "up/down move | space toggle | enter continue | esc quit")
-	writeWrapped(dim, "Asked once. Change it any time with /context or /settings.")
+	writeWrapped(dim, words.T("ex.keys", "up/down move | space toggle | enter continue | esc quit"))
+	writeWrapped(dim, words.T("ex.once", "Asked once. Change it any time with /context or /settings."))
 	return b.String()
 }
 
@@ -211,16 +211,12 @@ func clip(s string, w int) string {
 // that are true.
 func extrasCostLines(w int) []string {
 	paras := []string{
-		"Thinking out loud means the model writes a lot more than just the answer — " +
-			"often several times as much. What that costs depends on where it runs:",
-		"  | a provider that bills per token — real money, more of it",
-		"  | a free tier such as NVIDIA NIM — no money, but your allowance runs " +
-			"down faster and you may start hitting request limits",
-		"  | a model on this machine such as Ollama — no money, but more CPU, " +
-			"more heat, more battery",
-		"Either way, every reply takes longer.",
-		"No figure is shown because none is published for these models. A made-up " +
-			"number would be worse than none.",
+		words.T("ex.p1", "Thinking out loud means the model writes a lot more than just the answer — often several times as much. What that costs depends on where it runs:"),
+		words.T("ex.p2", "  | a provider that bills per token — real money, more of it"),
+		words.T("ex.p3", "  | a free tier such as NVIDIA NIM — no money, but your allowance runs down faster and you may start hitting request limits"),
+		words.T("ex.p4", "  | a model on this machine such as Ollama — no money, but more CPU, more heat, more battery"),
+		words.T("ex.p5", "Either way, every reply takes longer."),
+		words.T("ex.p6", "No figure is shown because none is published for these models. A made-up number would be worse than none."),
 	}
 	out := []string{}
 	for _, p := range paras {
