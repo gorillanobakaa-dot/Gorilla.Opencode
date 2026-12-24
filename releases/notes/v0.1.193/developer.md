@@ -1,13 +1,13 @@
-# 0.1.192: no shadowed installs, word-wrapped banner, root files in the find tree
+# 0.1.193: no shadowed installs, word-wrapped banner, root files in the find tree
 
-**Version:** 0.1.192
+**Version:** 0.1.193
 **Date:** 2026-12-24
 
 ---
 
 ## Summary
 
-Everything merged since 0.1.191 (PR 330, 390, 392 and 393). `internal/shadow` finds other copies of `gorilla-opencode` on PATH and in the usual per-user folders. The program prints one line to stderr at start when the first copy on PATH is a different version, and `doctor` lists all copies. Every installer renames older copies to `<name>.replaced-by-<version>` and deletes nothing. The session banner wraps at spaces (`ansi.Wrap`) where it used `MaxWidth`. `find` with `view: tree` names the files directly in the root, which `pfind` only counts. `internal/words` holds the texts of the start-up screens, the permission dialog and some notices in five languages; English is the default.
+Everything merged since 0.1.191 (PR 330, 390, 392, 393 and 397). 0.1.192 is tagged but was never published: its install proof was red. On systems where `/bin` is a link to `/usr/bin`, `no-shadow.sh` took the new program for an old copy and renamed it, and under apt it did not look in `/usr/local/bin`. 0.1.193 compares the files themselves (`-ef`), names `/usr/local/bin`, and its proof plants an old copy first. `internal/shadow` finds other copies of `gorilla-opencode` on PATH and in the usual per-user folders. The program prints one line to stderr at start when the first copy on PATH is a different version, and `doctor` lists all copies. Every installer renames older copies to `<name>.replaced-by-<version>` and deletes nothing. The session banner wraps at spaces (`ansi.Wrap`) where it used `MaxWidth`. `find` with `view: tree` names the files directly in the root, which `pfind` only counts. `internal/words` holds the texts of the start-up screens, the permission dialog and some notices in five languages; English is the default.
 
 ## Known alternatives considered
 
@@ -33,7 +33,7 @@ N/A
 |------|--------|--------------|--------------|
 | `internal/shadow/shadow.go` | added | No check for other copies. | Finds copies on PATH and in per-user folders; one warning line at start. |
 | `cmd/doctor.go` | modified | No list of copies. | A section named Copies of this program. |
-| `packaging/no-shadow.sh` | added | An older copy earlier on PATH kept starting. | Shared by the .deb, .rpm, Arch and Mac installers: renames older copies and logs each move. |
+| `packaging/no-shadow.sh` | added | An older copy earlier on PATH kept starting. | Shared by the .deb, .rpm, Arch and Mac installers: renames older copies on PATH, in /usr/local/bin and in per-user folders, and logs each move. |
 | `packaging/windows/gorilla-opencode.iss` | modified | The same defect on Windows. | `MoveAsideOlderCopies` runs at the start of the install step. |
 | `internal/tui/components/chat/banner.go` | modified | Banner lines cut at the window edge. | Lines wrap at spaces. |
 | `internal/llm/tools/find.go` | modified | Root files counted, not named, in the tree view. | `appendDirectRootFiles` lists them, up to the limit of the call. |
@@ -62,17 +62,17 @@ No new network calls. At start the program runs `--version` of the first copy on
 
 ```bash
 # fetch
-gh release download v0.1.192 -R gorillanobakaa-dot/Gorilla.Opencode
+gh release download v0.1.193 -R gorillanobakaa-dot/Gorilla.Opencode
 # Expected: The installers in the current folder.
 # verify
-sha256sum -c SHA256SUMS-v0.1.192.txt --ignore-missing
+sha256sum -c SHA256SUMS-v0.1.193.txt --ignore-missing
 # Expected: OK for each file.
 # install
-sudo apt install ./gorilla-opencode_0.1.192_amd64.deb
+sudo apt install ./gorilla-opencode_0.1.193_amd64.deb
 # Expected: The package installs.
 # verify_active
 gorilla-opencode --version
-# Expected: 0.1.192
+# Expected: 0.1.193
 ```
 
 **Rollback:**
@@ -89,7 +89,7 @@ gorilla-opencode --version
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
-| Changes merged since 0.1.191. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393 |
+| Changes merged since 0.1.191. | 📄 stated in input | git log v0.1.191..main, PR 330, 390, 392, 393, 397 |
 
 
 ---

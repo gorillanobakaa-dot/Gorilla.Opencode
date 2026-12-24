@@ -68,7 +68,7 @@ jobs:
           useradd -m builder
           mkdir /build
           git archive --prefix="Gorilla.Opencode-$VERSION/" -o "/build/gorilla-opencode-$VERSION.tar.gz" HEAD
-          cp packaging/PKGBUILD packaging/setup-searxng.sh /build/
+          cp packaging/PKGBUILD packaging/setup-searxng.sh packaging/gorilla-opencode.install /build/
           chown -R builder /build
           cd /build
           sudo -u builder makepkg --syncdeps --noconfirm --skipchecksums
